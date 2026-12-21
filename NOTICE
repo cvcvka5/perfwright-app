@@ -1,0 +1,13 @@
+Perfwright
+Copyright 2026 Ulus Vatansever
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes part data (pin names, numbering and package codes) taken from
+Perfboard Studio, Copyright 2026 medinstech, licensed under the Apache License 2.0.
+It includes software developed at medinstech.
+https://github.com/medinstech/perfboard-studio
+
+The data was converted to a different format and the hole positions were rebuilt
+(src/gen.mjs, src/imported-catalog.json). No 3D models, logos or trademarks from that
+project are included.

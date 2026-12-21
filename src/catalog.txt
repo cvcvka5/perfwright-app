@@ -1,0 +1,313 @@
+# id|name|category|footprint|description|pins (physical order, space separated; ~ = no connect; NAME:role overrides)
+# footprint keys: dipN (0.3in rows) dipNw (0.6in rows), to92 to220 to126, sipN, hdrN, hdr2xN, axialN, radialN, ledN, special modules
+# ---------- 74HC / 74HCT logic ----------
+74hc00|74HC00|logic|dip14|Quad 2-input NAND|1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC
+74hc02|74HC02|logic|dip14|Quad 2-input NOR|1Y 1A 1B 2Y 2A 2B GND 3A 3B 3Y 4A 4B 4Y VCC
+74hc04|74HC04|logic|dip14|Hex inverter|1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC
+74hc08|74HC08|logic|dip14|Quad 2-input AND|1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC
+74hc10|74HC10|logic|dip14|Triple 3-input NAND|1A 1B 2A 2B 2C 2Y GND 3Y 3A 3B 3C 1Y 1C VCC
+74hc11|74HC11|logic|dip14|Triple 3-input AND|1A 1B 2A 2B 2C 2Y GND 3Y 3A 3B 3C 1Y 1C VCC
+74hc14|74HC14|logic|dip14|Hex Schmitt-trigger inverter|1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC
+74hc20|74HC20|logic|dip14|Dual 4-input NAND|1A 1B ~ 1C 1D 1Y GND 2Y 2A 2B ~ 2C 2D VCC
+74hc32|74HC32|logic|dip14|Quad 2-input OR|1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC
+74hc74|74HC74|logic|dip14|Dual D flip-flop|1CLR 1D 1CLK 1PRE 1Q 1nQ GND 2nQ 2Q 2PRE 2CLK 2D 2CLR VCC
+74hc86|74HC86|logic|dip14|Quad XOR|1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC
+74hc125|74HC125|logic|dip14|Quad buffer, 3-state|1nOE 1A 1Y 2nOE 2A 2Y GND 3Y 3A 3nOE 4Y 4A 4nOE VCC
+74hc138|74HC138|logic|dip16|3-to-8 line decoder|A B C nG2A nG2B G1 Y7 GND Y6 Y5 Y4 Y3 Y2 Y1 Y0 VCC
+74hc139|74HC139|logic|dip16|Dual 2-to-4 decoder|1nG 1A 1B 1Y0 1Y1 1Y2 1Y3 GND 2Y3 2Y2 2Y1 2Y0 2B 2A 2nG VCC
+74hc151|74HC151|logic|dip16|8-to-1 multiplexer|D3 D2 D1 D0 Y W nG GND C B A D7 D6 D5 D4 VCC
+74hc153|74HC153|logic|dip16|Dual 4-to-1 multiplexer|1nG B 1C3 1C2 1C1 1C0 1Y GND 2Y 2C0 2C1 2C2 2C3 A 2nG VCC
+74hc157|74HC157|logic|dip16|Quad 2-to-1 multiplexer|SEL 1A 1B 1Y 2A 2B 2Y GND 3Y 3B 3A 4Y 4B 4A nE VCC
+74hc164|74HC164|logic|dip14|8-bit serial-in parallel-out shift register|A B QA QB QC QD GND CLK nCLR QE QF QG QH VCC
+74hc165|74HC165|logic|dip16|8-bit parallel-in serial-out shift register|nPL CP D4 D5 D6 D7 nQ7 GND Q7 DS D0 D1 D2 D3 nCE VCC
+74hc174|74HC174|logic|dip16|Hex D flip-flop|nMR Q0 D0 D1 Q1 D2 Q2 GND CP Q3 D3 Q4 D4 D5 Q5 VCC
+74hc175|74HC175|logic|dip16|Quad D flip-flop|nMR Q0 nQ0 D0 D1 nQ1 Q1 GND CP Q2 nQ2 D2 D3 nQ3 Q3 VCC
+74hc193|74HC193|logic|dip16|4-bit up/down binary counter|D1 Q1 Q0 DOWN UP Q2 Q3 GND D3 D2 nPL nTCU nTCD MR D0 VCC
+74hc240|74HC240|logic|dip20|Octal inverting buffer|1nOE 1A1 2Y4 1A2 2Y3 1A3 2Y2 1A4 2Y1 GND 2A1 1Y4 2A2 1Y3 2A3 1Y2 2A4 1Y1 2nOE VCC
+74hc244|74HC244|logic|dip20|Octal buffer, 3-state|1nOE 1A1 2Y4 1A2 2Y3 1A3 2Y2 1A4 2Y1 GND 2A1 1Y4 2A2 1Y3 2A3 1Y2 2A4 1Y1 2nOE VCC
+74hc245|74HC245|logic|dip20|Octal bus transceiver|DIR A1 A2 A3 A4 A5 A6 A7 A8 GND B8 B7 B6 B5 B4 B3 B2 B1 nOE VCC
+74hc273|74HC273|logic|dip20|Octal D flip-flop with clear|nMR Q0 D0 D1 Q1 Q2 D2 D3 Q3 GND CP Q4 D4 D5 Q5 Q6 D6 D7 Q7 VCC
+74hc373|74HC373|logic|dip20|Octal transparent latch|nOE Q0 D0 D1 Q1 Q2 D2 D3 Q3 GND LE Q4 D4 D5 Q5 Q6 D6 D7 Q7 VCC
+74hc374|74HC374|logic|dip20|Octal D flip-flop, 3-state|nOE Q0 D0 D1 Q1 Q2 D2 D3 Q3 GND CP Q4 D4 D5 Q5 Q6 D6 D7 Q7 VCC
+74hc393|74HC393|logic|dip14|Dual 4-bit binary counter|1CP 1MR 1Q0 1Q1 1Q2 1Q3 GND 2Q3 2Q2 2Q1 2Q0 2MR 2CP VCC
+74hc595|74HC595|logic|dip16|8-bit shift register with output latch|QB QC QD QE QF QG QH GND QH' nSRCLR SRCLK RCLK nOE SER QA VCC
+# ---------- CD4000 CMOS ----------
+cd4001|CD4001|logic|dip14|Quad 2-input NOR|1A 1B 1Y 2Y 2A 2B VSS 3A 3B 3Y 4Y 4A 4B VDD
+cd4011|CD4011|logic|dip14|Quad 2-input NAND|1A 1B 1Y 2Y 2A 2B VSS 3A 3B 3Y 4Y 4A 4B VDD
+cd4070|CD4070|logic|dip14|Quad XOR|1A 1B 1Y 2Y 2A 2B VSS 3A 3B 3Y 4Y 4A 4B VDD
+cd4071|CD4071|logic|dip14|Quad 2-input OR|1A 1B 1Y 2Y 2A 2B VSS 3A 3B 3Y 4Y 4A 4B VDD
+cd4081|CD4081|logic|dip14|Quad 2-input AND|1A 1B 1Y 2Y 2A 2B VSS 3A 3B 3Y 4Y 4A 4B VDD
+cd4093|CD4093|logic|dip14|Quad 2-input Schmitt NAND|1A 1B 1Y 2Y 2A 2B VSS 3A 3B 3Y 4Y 4A 4B VDD
+cd4069|CD4069UB|logic|dip14|Hex inverter|1A 1Y 2A 2Y 3A 3Y VSS 4Y 4A 5Y 5A 6Y 6A VDD
+cd4013|CD4013|logic|dip14|Dual D flip-flop|1Q 1nQ 1CLK 1RESET 1D 1SET VSS 2SET 2D 2RESET 2CLK 2nQ 2Q VDD
+cd4017|CD4017|logic|dip16|Decade counter / 10 outputs|Q5 Q1 Q0 Q2 Q6 Q7 Q3 VSS Q8 Q4 Q9 CO CLKINH CLK RESET VDD
+cd4020|CD4020|logic|dip16|14-stage ripple counter|Q12 Q13 Q14 Q6 Q5 Q7 Q4 VSS Q1 CLK RESET Q9 Q8 Q10 Q11 VDD
+cd4040|CD4040|logic|dip16|12-stage ripple counter|Q12 Q6 Q5 Q7 Q4 Q3 Q2 VSS Q1 CLK RESET Q9 Q8 Q10 Q11 VDD
+cd4051|CD4051|logic|dip16|8-channel analog mux|Y4 Y6 Z Y7 Y5 nINH VEE VSS C B A Y3 Y0 Y1 Y2 VDD
+cd4066|CD4066|logic|dip14|Quad analog switch|1IO 1OI 2OI 2IO 2CTL 3CTL VSS 3IO 3OI 4OI 4IO 4CTL 1CTL VDD
+cd4094|CD4094|logic|dip16|8-bit shift/store register|STR D CLK Q1 Q2 Q3 Q4 VSS QS QS' Q8 Q7 Q6 Q5 OE VDD
+cd4511|CD4511|logic|dip16|BCD to 7-segment latch/decoder|B C nLT nBI LE D A VSS e d c b a g f VDD
+# ---------- op-amps, comparators, timers, analog ----------
+lm358|LM358|analog|dip8|Dual op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+lm2904|LM2904|analog|dip8|Dual op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+tl072|TL072|analog|dip8|Dual JFET op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+tl082|TL082|analog|dip8|Dual JFET op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+lf353|LF353|analog|dip8|Dual JFET op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+ne5532|NE5532|analog|dip8|Dual low-noise audio op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+mcp6002|MCP6002|analog|dip8|Dual rail-to-rail op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+lm324|LM324|analog|dip14|Quad op-amp|OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4
+tl074|TL074|analog|dip14|Quad JFET op-amp|OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4
+op07|OP07|analog|dip8|Precision op-amp|TRIM1 IN- IN+ V- ~ OUT V+ TRIM2
+lm741|LM741|analog|dip8|General-purpose op-amp|OFFSET1 IN- IN+ V- OFFSET2 OUT V+ ~
+ad620|AD620|analog|dip8|Instrumentation amplifier|RG1 IN- IN+ V- REF OUT V+ RG2
+lm393|LM393|analog|dip8|Dual comparator|OUT1 IN1- IN1+ GND IN2+ IN2- OUT2 V+
+lm339|LM339|analog|dip14|Quad comparator|OUT2 OUT1 V+ IN1- IN1+ IN2- IN2+ IN3- IN3+ IN4- IN4+ GND OUT4 OUT3
+lm311|LM311|analog|dip8|Voltage comparator|GND IN+ IN- V- BAL BAL/STB OUT V+
+lm386|LM386|analog|dip8|Audio power amplifier|GAIN1 IN- IN+ GND OUT VS BYPASS GAIN2
+ne555|NE555|timer|dip8|Timer|GND TRIG OUT RESET CTRL THR DIS VCC
+ne556|NE556|timer|dip14|Dual timer|DIS1 THR1 CTRL1 RESET1 OUT1 TRIG1 GND TRIG2 OUT2 RESET2 CTRL2 THR2 DIS2 VCC
+tlc555|TLC555|timer|dip8|CMOS timer|GND TRIG OUT RESET CTRL THR DIS VCC
+max232|MAX232|interface|dip16|RS-232 line driver/receiver|C1+ V+ C1- C2+ C2- V- T2OUT R2IN R2OUT T2IN T1IN R1OUT R1IN T1OUT GND VCC
+max485|MAX485|interface|dip8|RS-485 transceiver|RO nRE DE DI GND A B VCC
+mcp3008|MCP3008|adc|dip16|8-channel 10-bit SPI ADC|CH0 CH1 CH2 CH3 CH4 CH5 CH6 CH7 DGND nCS DIN DOUT CLK AGND VREF VDD
+pcf8591|PCF8591|adc|dip16|8-bit ADC/DAC, I2C|AIN0 AIN1 AIN2 AIN3 A0 A1 A2 VSS SDA SCL OSC EXT AGND VREF AOUT VDD
+pcf8574|PCF8574|interface|dip16|8-bit I2C I/O expander|A0 A1 A2 P0 P1 P2 P3 VSS P4 P5 P6 P7 nINT SCL SDA VDD
+mcp23017|MCP23017|interface|dip28|16-bit I2C I/O expander|GPB0 GPB1 GPB2 GPB3 GPB4 GPB5 GPB6 GPB7 VDD VSS ~ SCL SDA ~ A0 A1 A2 nRESET INTB INTA GPA0 GPA1 GPA2 GPA3 GPA4 GPA5 GPA6 GPA7
+max7219|MAX7219|display-driver|dip24|8-digit LED display driver|DIN DIG0 DIG4 GND DIG6 DIG2 DIG3 DIG7 GND DIG5 DIG1 LOAD CLK SEGA SEGF SEGB SEGG ISET V+ SEGC SEGE SEGDP SEGD DOUT
+24lc256|24LC256|memory|dip8|256 kbit I2C EEPROM|A0 A1 A2 VSS SDA SCL WP VCC
+24lc64|24LC64|memory|dip8|64 kbit I2C EEPROM|A0 A1 A2 VSS SDA SCL WP VCC
+25lc256|25LC256|memory|dip8|256 kbit SPI EEPROM|nCS SO nWP VSS SI SCK nHOLD VCC
+ds1307|DS1307|rtc|dip8|I2C real-time clock|X1 X2 VBAT GND SDA SCL SQW VCC
+# ---------- drivers ----------
+l293d|L293D|driver|dip16|Dual H-bridge motor driver|EN12 1A 1Y GND GND 2Y 2A VS EN34 3A 3Y GND GND 4Y 4A VSS:power
+sn754410|SN754410|driver|dip16|Dual H-bridge motor driver|EN12 1A 1Y GND GND 2Y 2A VCC2 EN34 3A 3Y GND GND 4Y 4A VCC1
+uln2003|ULN2003A|driver|dip16|7-channel Darlington array|1B 2B 3B 4B 5B 6B 7B GND COM 7C 6C 5C 4C 3C 2C 1C
+uln2803|ULN2803A|driver|dip18|8-channel Darlington array|1B 2B 3B 4B 5B 6B 7B 8B GND COM 8C 7C 6C 5C 4C 3C 2C 1C
+# ---------- microcontrollers (DIP) ----------
+atmega328p|ATmega328P-PU|mcu|dip28|AVR 8-bit, 32 KB flash|PC6/RESET PD0 PD1 PD2 PD3 PD4 VCC GND PB6 PB7 PD5 PD6 PD7 PB0 PB1 PB2 PB3 PB4 PB5 AVCC AREF GND PC0 PC1 PC2 PC3 PC4 PC5
+atmega8|ATmega8-16PU|mcu|dip28|AVR 8-bit, 8 KB flash|PC6/RESET PD0 PD1 PD2 PD3 PD4 VCC GND PB6 PB7 PD5 PD6 PD7 PB0 PB1 PB2 PB3 PB4 PB5 AVCC AREF GND PC0 PC1 PC2 PC3 PC4 PC5
+attiny85|ATtiny85-20PU|mcu|dip8|AVR 8-bit, 8 KB flash|PB5/RESET PB3 PB4 GND PB0 PB1 PB2 VCC
+attiny13|ATtiny13A-PU|mcu|dip8|AVR 8-bit, 1 KB flash|PB5/RESET PB3 PB4 GND PB0 PB1 PB2 VCC
+attiny2313|ATtiny2313A-PU|mcu|dip20|AVR 8-bit, 2 KB flash|RESET PD0 PD1 XTAL2 XTAL1 PD2 PD3 PD4 PD5 GND PD6 PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 VCC
+atmega32|ATmega32-16PU|mcu|dip40w|AVR 8-bit, 32 KB flash|PB0 PB1 PB2 PB3 PB4 PB5 PB6 PB7 RESET VCC GND XTAL2 XTAL1 PD0 PD1 PD2 PD3 PD4 PD5 PD6 PD7 PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 AVCC GND AREF PA7 PA6 PA5 PA4 PA3 PA2 PA1 PA0
+pic12f675|PIC12F675|mcu|dip8|PIC 8-bit, 1.75 KB flash|VDD GP5 GP4 GP3/MCLR GP2 GP1 GP0 VSS
+pic16f628a|PIC16F628A|mcu|dip18|PIC 8-bit, 2 KB flash|RA2 RA3 RA4 RA5/MCLR VSS RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7 VDD RA6 RA7 RA0 RA1
+pic16f84a|PIC16F84A|mcu|dip18|PIC 8-bit, 1 KB flash|RA2 RA3 RA4 MCLR VSS RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7 VDD OSC2 OSC1 RA0 RA1
+pic16f877a|PIC16F877A|mcu|dip40w|PIC 8-bit, 14 KB flash|MCLR RA0 RA1 RA2 RA3 RA4 RA5 RE0 RE1 RE2 VDD VSS OSC1 OSC2 RC0 RC1 RC2 RC3 RD0 RD1 RD2 RD3 RC4 RC5 RC6 RC7 RD4 RD5 RD6 RD7 VSS VDD RB0 RB1 RB2 RB3 RB4 RB5 RB6 RB7
+# ---------- regulators (TO-220 front view, pins left to right) ----------
+7805|7805|regulator|to220|+5 V 1 A regulator|IN GND OUT
+7806|7806|regulator|to220|+6 V 1 A regulator|IN GND OUT
+7808|7808|regulator|to220|+8 V 1 A regulator|IN GND OUT
+7809|7809|regulator|to220|+9 V 1 A regulator|IN GND OUT
+7812|7812|regulator|to220|+12 V 1 A regulator|IN GND OUT
+7815|7815|regulator|to220|+15 V 1 A regulator|IN GND OUT
+7905|7905|regulator|to220|-5 V 1 A regulator|GND IN OUT
+7912|7912|regulator|to220|-12 V 1 A regulator|GND IN OUT
+lm317t|LM317T|regulator|to220|Adjustable +1.25..37 V regulator|ADJ OUT IN
+lm337t|LM337T|regulator|to220|Adjustable -1.25..-37 V regulator|ADJ IN OUT
+ld1117v33|LD1117V33|regulator|to220|+3.3 V 800 mA LDO|GND OUT IN
+lm1117t33|LM1117T-3.3|regulator|to220|+3.3 V 800 mA LDO|GND OUT IN
+lm2940t5|LM2940T-5.0|regulator|to220|+5 V 1 A LDO|IN GND OUT
+# ---------- BJTs (TO-92 front view = flat face toward you, legs down, left to right) ----------
+2n3904|2N3904|transistor|to92|NPN 200 mA|E B C
+2n3906|2N3906|transistor|to92|PNP 200 mA|E B C
+bc547|BC547B|transistor|to92|NPN 100 mA|C B E
+bc548|BC548B|transistor|to92|NPN 100 mA|C B E
+bc557|BC557B|transistor|to92|PNP 100 mA|C B E
+bc337|BC337-40|transistor|to92|NPN 800 mA|C B E
+bc327|BC327-40|transistor|to92|PNP 800 mA|C B E
+s8050|S8050|transistor|to92|NPN 700 mA|E B C
+s8550|S8550|transistor|to92|PNP 700 mA|E B C
+tip120|TIP120|transistor|to220|NPN Darlington 5 A|B C E
+tip122|TIP122|transistor|to220|NPN Darlington 5 A|B C E
+tip31c|TIP31C|transistor|to220|NPN 3 A|B C E
+tip32c|TIP32C|transistor|to220|PNP 3 A|B C E
+bd139|BD139|transistor|to126|NPN 1.5 A|E C B
+bd140|BD140|transistor|to126|PNP 1.5 A|E C B
+# ---------- MOSFETs ----------
+2n7000|2N7000|mosfet|to92|N-MOSFET 60 V 200 mA|S G D
+bs170|BS170|mosfet|to92|N-MOSFET 60 V 500 mA|D G S
+irf520|IRF520N|mosfet|to220|N-MOSFET 100 V 9.7 A|G D S
+irf540|IRF540N|mosfet|to220|N-MOSFET 100 V 33 A|G D S
+irlz44n|IRLZ44N|mosfet|to220|Logic-level N-MOSFET 55 V 47 A|G D S
+irlb8721|IRLB8721|mosfet|to220|Logic-level N-MOSFET 30 V 62 A|G D S
+irf9540|IRF9540N|mosfet|to220|P-MOSFET 100 V 23 A|G D S
+# ---------- diodes (axial: pin1 = anode, pin2 = cathode/banded end) ----------
+1n4148|1N4148|diode|axial3|Signal diode 100 V 200 mA|A K
+1n914|1N914|diode|axial3|Signal diode 100 V 200 mA|A K
+1n4001|1N4001|diode|axial4|Rectifier 50 V 1 A|A K
+1n4004|1N4004|diode|axial4|Rectifier 400 V 1 A|A K
+1n4007|1N4007|diode|axial4|Rectifier 1000 V 1 A|A K
+1n5408|1N5408|diode|axial5|Rectifier 1000 V 3 A|A K
+1n5817|1N5817|diode|axial4|Schottky 20 V 1 A|A K
+1n5819|1N5819|diode|axial4|Schottky 40 V 1 A|A K
+1n5822|1N5822|diode|axial5|Schottky 40 V 3 A|A K
+bat85|BAT85|diode|axial3|Schottky 30 V 200 mA|A K
+bzx55c3v3|BZX55C3V3|diode|axial3|Zener 3.3 V 0.5 W|A K
+bzx55c5v1|BZX55C5V1|diode|axial3|Zener 5.1 V 0.5 W|A K
+bzx55c12|BZX55C12|diode|axial3|Zener 12 V 0.5 W|A K
+bzx55c15|BZX55C15|diode|axial3|Zener 15 V 0.5 W|A K
+1n4733a|1N4733A|diode|axial4|Zener 5.1 V 1 W|A K
+1n4742a|1N4742A|diode|axial4|Zener 12 V 1 W|A K
+p6ke6v8|P6KE6.8A|diode|axial5|TVS 6.8 V 600 W|A K
+p6ke15|P6KE15A|diode|axial5|TVS 15 V 600 W|A K
+# ---------- LEDs, optos ----------
+led-3mm|LED 3 mm|led|led3|Indicator LED, longer leg = anode|A K
+led-5mm|LED 5 mm|led|led5|Indicator LED, longer leg = anode|A K
+led-ir-5mm|IR LED 5 mm 940 nm|led|led5|Infrared emitter|A K
+photodiode-5mm|Photodiode 5 mm|led|led5|Photodiode, reverse-biased|A K
+phototransistor-5mm|Phototransistor 5 mm|led|led5|NPN phototransistor|C E
+rgb-led-cc|RGB LED 5 mm common cathode|led|led5-rgb|R, common cathode, G, B (check your part)|RA K GA BA|varies
+rgb-led-ca|RGB LED 5 mm common anode|led|led5-rgb|R, common anode, G, B (check your part)|RK A GK BK|varies
+sevenseg-1d-ca|7-seg 1 digit common anode|display|dip10-seg|5161-style digit|E D CA C DP B A CA F G
+sevenseg-1d-cc|7-seg 1 digit common cathode|display|dip10-seg|5161-style digit|E D CC C DP B A CC F G
+sevenseg-4d-cc|7-seg 4 digit common cathode|display|dip12-seg|5641-style 4-digit|E D DP C G D4 B D3 D2 F A D1
+pc817|PC817|opto|dip4|Optocoupler, transistor output|A K E C
+4n25|4N25|opto|dip6|Optocoupler, transistor output|A K ~ E C B
+4n35|4N35|opto|dip6|Optocoupler, transistor output|A K ~ E C B
+6n137|6N137|opto|dip8|High-speed optocoupler|~ A K ~ GND VO VE VCC
+moc3021|MOC3021|opto|dip6|Triac-output optocoupler|A K ~ MT1 ~ MT2
+# ---------- displays ----------
+lcd-2004|LCD 2004 (HD44780, 16-pin)|display|hdr16|20x4 character LCD|VSS VDD V0 RS RW E D0 D1 D2 D3 D4 D5 D6 D7 A K
+st7789-13|ST7789 1.3" TFT|display|hdr8|240x240 SPI TFT|GND VCC SCL SDA RES DC CS BLK|varies
+sh1106-oled|SH1106 1.3" OLED I2C|display|hdr4|128x64 OLED|GND VCC SCL SDA|varies
+# ---------- passives ----------
+res-eighth|Resistor 1/8 W|passive|axial3|Axial resistor|1 2
+res-quarter|Resistor 1/4 W|passive|axial4|Axial resistor|1 2
+res-half|Resistor 1/2 W|passive|axial5|Axial resistor|1 2
+res-1w|Resistor 1 W|passive|axial6|Axial power resistor|1 2
+res-2w|Resistor 2 W|passive|axial8|Axial power resistor|1 2
+res-array-sip9|Resistor network SIP-9 bussed|passive|sip9|8 resistors, one common pin|COM R1 R2 R3 R4 R5 R6 R7 R8
+res-array-sip6|Resistor network SIP-6 bussed|passive|sip6|5 resistors, one common pin|COM R1 R2 R3 R4 R5
+pot-trimmer-3296|Trimmer 3296W|passive|sip3|Multi-turn trimmer, pins in a row|1 W 3
+pot-9mm|Potentiometer 9 mm|passive|sip3|Rotary pot, 3 pins in a row|1 W 3
+thermistor-ntc|NTC thermistor 10k disc|passive|radial2|NTC disc|1 2
+thermistor-ptc|PTC resettable fuse radial|passive|radial2|Polyfuse|1 2
+varistor-7mm|Varistor 7 mm disc|passive|radial2|MOV|1 2
+ldr-gl5528|LDR GL5528|passive|radial2|Photoresistor|1 2
+cap-disc|Ceramic disc capacitor 5 mm|passive|radial2|Ceramic disc|1 2
+cap-mlcc-2p54|MLCC capacitor 2.54 mm|passive|radial1|Multilayer ceramic|1 2
+cap-mlcc-5p08|MLCC capacitor 5.08 mm|passive|radial2|Multilayer ceramic|1 2
+cap-film-5|Film capacitor 5 mm box|passive|radial2|Polyester film|1 2
+cap-film-10|Film capacitor 10 mm box|passive|radial4|Polyester film|1 2
+cap-film-15|Film capacitor 15 mm box|passive|radial6|Polyester film|1 2
+cap-elec-6v3|Electrolytic 6.3 mm|passive|elec1|Radial electrolytic, longer lead +|+ -
+cap-elec-10|Electrolytic 10 mm|passive|elec2|Radial electrolytic, longer lead +|+ -
+cap-elec-16|Electrolytic 16 mm|passive|elec3|Radial electrolytic, longer lead +|+ -
+cap-tantalum|Tantalum radial 2.5 mm|passive|elec1|Tantalum, + marked|+ -
+supercap-5v5|Supercapacitor 5.5 V radial|passive|elec2|Supercap, + marked|+ -
+ind-axial|Inductor axial|passive|axial4|Axial choke|1 2
+ferrite-bead|Ferrite bead axial|passive|axial3|Axial bead|1 2
+fuse-5x20|Fuse holder 5x20 mm|passive|axial9|Fuse clips|1 2
+crystal-hc49|Crystal HC-49|passive|radial2|Two-pin crystal|1 2
+crystal-32k|Crystal 32.768 kHz cylinder|passive|radial1|Watch crystal|1 2
+resonator-3p|Ceramic resonator 3-pin|passive|sip3|Resonator with internal caps|1 GND 3
+osc-can-14|Crystal oscillator, full-size can|passive|dip14-can|Metal-can oscillator|EN ~ ~ ~ ~ ~ GND OUT ~ ~ ~ ~ ~ VCC
+osc-can-8|Crystal oscillator, half-size can|passive|dip8-can|Metal-can oscillator|EN ~ ~ GND OUT ~ ~ VCC
+# ---------- switches, buzzers, motors ----------
+tact-6x6|Tactile switch 6x6|switch|tact|4-leg tact switch, A pins joined|A1 B1 A2 B2
+tact-12x12|Tactile switch 12x12|switch|tact12|4-leg tact switch|A1 B1 A2 B2
+slide-spdt|Slide switch SPDT|switch|sip3|Slide switch, centre = common|1 COM 3
+toggle-spdt|Toggle switch SPDT (3 pin)|switch|sip3|Mini toggle, centre = common|1 COM 3
+dipsw-2|DIP switch 2 position|switch|dip4|2 switches, pin k to pin 5-k|1 2 3 4
+dipsw-4|DIP switch 4 position|switch|dip8|4 switches, pin k to pin 9-k|1 2 3 4 5 6 7 8
+dipsw-6|DIP switch 6 position|switch|dip12|6 switches, pin k to pin 13-k|1 2 3 4 5 6 7 8 9 10 11 12
+dipsw-8|DIP switch 8 position|switch|dip16|8 switches, pin k to pin 17-k|1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+dipsw-10|DIP switch 10 position|switch|dip20|10 switches, pin k to pin 21-k|1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+buzzer-active|Buzzer active 12 mm|sound|radial3|Active buzzer, + marked|+ -
+buzzer-passive|Buzzer passive 12 mm|sound|radial3|Passive buzzer, + marked|+ -
+speaker-8r|Speaker 8 ohm (wires)|sound|hdr2|Two solder pads|1 2
+motor-dc|DC motor (wires)|motor|hdr2|Two solder pads|1 2
+stepper-28byj|Stepper 28BYJ-48 (5-pin)|motor|hdr5|Blue Pink Yellow Orange Red|BLUE PINK YELLOW ORANGE RED|varies
+servo-sg90|Servo SG90 / MG90S|motor|hdr3|Signal, +, - (brown/red/orange)|GND VCC SIG|varies
+fan-3pin|Fan 3-pin|motor|hdr3|GND +12 V TACH|GND VCC TACH|varies
+# ---------- sensors and breakouts (pin order = common seller layout) ----------
+ds18b20|DS18B20|sensor|to92|1-wire thermometer (front view)|GND DQ VDD
+lm35|LM35|sensor|to92|Analog thermometer 10 mV/degC (front view)|VS VOUT GND
+tmp36|TMP36|sensor|to92|Analog thermometer (front view)|VS VOUT GND
+dht11|DHT11|sensor|hdr4|Temp/humidity|VCC DATA ~ GND
+dht22|DHT22 / AM2302|sensor|hdr4|Temp/humidity|VCC DATA ~ GND
+hc-sr04|HC-SR04|sensor|hdr4|Ultrasonic ranger|VCC TRIG ECHO GND
+jsn-sr04t|JSN-SR04T|sensor|hdr4|Waterproof ultrasonic ranger|VCC TRIG ECHO GND
+hc-sr501|HC-SR501|sensor|hdr3|PIR motion|VCC OUT GND|varies
+fc-51|FC-51 IR obstacle|sensor|hdr3|IR proximity|VCC GND OUT|varies
+ky-038|KY-038 sound sensor|sensor|hdr4|Mic with comparator|AO GND VCC DO|varies
+mq-2|MQ-2 gas module|sensor|hdr4|Gas sensor board|VCC GND DO AO|varies
+mq-135|MQ-135 air quality module|sensor|hdr4|Air sensor board|VCC GND DO AO|varies
+soil-moisture|Soil moisture module|sensor|hdr3|Capacitive probe board|AO VCC GND|varies
+bmp280|BMP280 breakout|sensor|hdr6|Pressure/temp, I2C+SPI|VCC GND SCL SDA CSB SDO|varies
+bme280|BME280 breakout|sensor|hdr6|Pressure/temp/humidity|VCC GND SCL SDA CSB SDO|varies
+mpu6050|GY-521 MPU-6050|sensor|hdr8|6-axis IMU|VCC GND SCL SDA XDA XCL AD0 INT|varies
+adxl345|ADXL345 breakout|sensor|hdr8|3-axis accelerometer|GND VCC CS INT1 INT2 SDO SDA SCL|varies
+bh1750|BH1750 breakout|sensor|hdr5|Light sensor|VCC GND SCL SDA ADDR|varies
+vl53l0x|VL53L0X breakout|sensor|hdr6|Time-of-flight|VIN GND SCL SDA GPIO1 XSHUT|varies
+ina219|INA219 breakout|sensor|hdr6|Current/voltage monitor|VCC GND SCL SDA VIN+ VIN-|varies
+ads1115|ADS1115 breakout|sensor|hdr10|16-bit ADC|VDD GND SCL SDA ADDR ALRT A0 A1 A2 A3|varies
+ds3231|DS3231 RTC module|rtc|hdr6|Precision RTC|32K SQW SCL SDA VCC GND|varies
+max6675|MAX6675 module|sensor|hdr5|K thermocouple amp|VCC GND SCK CS SO|varies
+hx711|HX711 module|sensor|hdr4|Load-cell amplifier|GND DT SCK VCC|varies
+rc522|RC522 RFID|module|hdr8|13.56 MHz reader|SDA SCK MOSI MISO IRQ GND RST 3V3|varies
+nrf24l01|nRF24L01+|module|hdr2x4|2.4 GHz radio|GND VCC CE CSN SCK MOSI MISO IRQ|varies
+hc-05|HC-05|module|hdr6|Bluetooth serial|STATE RXD TXD GND VCC EN|varies
+hc-06|HC-06|module|hdr4|Bluetooth serial|VCC GND TXD RXD|varies
+neo6m|GY-NEO6M GPS|module|hdr4|GPS receiver|VCC RX TX GND|varies
+esp01|ESP-01 (ESP8266)|module|hdr2x4|Wi-Fi module|GND GPIO2 GPIO0 RXD TXD CH_PD RST VCC|varies
+a4988|A4988 stepper driver|driver|m2x8_6|Pololu-style carrier|ENABLE MS1 MS2 MS3 RESET SLEEP STEP DIR VMOT GND 2B 2A 1A 1B VDD GND
+drv8825|DRV8825 stepper driver|driver|m2x8_6|Pololu-style carrier|ENABLE M0 M1 M2 RESET SLEEP STEP DIR VMOT GND B2 A2 A1 B1 FAULT GND
+lm2596-mod|LM2596 buck module (pads)|power|hdr4|Step-down module, 4 solder pads|IN+ IN- OUT+ OUT-|varies
+mt3608-mod|MT3608 boost module (pads)|power|hdr4|Step-up module, 4 solder pads|IN+ IN- OUT+ OUT-|varies
+mp1584-mod|MP1584 buck module (pads)|power|hdr4|Step-down module, 4 solder pads|IN+ IN- OUT+ OUT-|varies
+# ---------- microcontroller boards (pin order: left column top to bottom, then right, USB at the top) ----------
+rpi-pico|Raspberry Pi Pico|board|m2x20_7|RP2040, 21 x 51 mm|GP0 GP1 GND GP2 GP3 GP4 GP5 GND GP6 GP7 GP8 GP9 GND GP10 GP11 GP12 GP13 GND GP14 GP15 VBUS VSYS GND 3V3_EN 3V3 ADC_VREF GP28 AGND GP27 GP26 RUN GP22 GND GP21 GP20 GP19 GP18 GND GP17 GP16
+rpi-pico-w|Raspberry Pi Pico W|board|m2x20_7|RP2040 + Wi-Fi, same pinout|GP0 GP1 GND GP2 GP3 GP4 GP5 GND GP6 GP7 GP8 GP9 GND GP10 GP11 GP12 GP13 GND GP14 GP15 VBUS VSYS GND 3V3_EN 3V3 ADC_VREF GP28 AGND GP27 GP26 RUN GP22 GND GP21 GP20 GP19 GP18 GND GP17 GP16
+arduino-nano|Arduino Nano|board|m2x15_6|ATmega328P, 18 x 45 mm|D1 D0 RST GND D2 D3 D4 D5 D6 D7 D8 D9 D10 D11 D12 VIN GND RST 5V A7 A6 A5 A4 A3 A2 A1 A0 AREF 3V3 D13
+pro-micro|Pro Micro (ATmega32U4)|board|m2x12_6|Leonardo-compatible|TX0 RX1 GND GND SDA SCL D4 D5 D6 D7 D8 D9 RAW GND RST VCC A3 A2 A1 A0 D15 D14 D16 D10|varies
+pro-mini|Arduino Pro Mini|board|m2x12_6|ATmega328P, no USB|TXO RXI RST GND D2 D3 D4 D5 D6 D7 D8 D9 RAW GND RST VCC A3 A2 A1 A0 D13 D12 D11 D10|varies
+# ---------- connectors ----------
+isp-2x3|AVR ISP header 2x3|connector|hdr2x3|Standard 6-pin ISP (pin 1 MISO)|MISO VCC SCK MOSI RESET GND
+ftdi-6|FTDI header 6-pin|connector|hdr6|Standard FTDI basic layout|GND CTS VCC TXD RXD DTR
+usb-micro-bo|USB micro-B breakout|connector|hdr5|Five-pad breakout|VBUS D- D+ ID GND|varies
+usb-c-bo|USB-C breakout (power)|connector|hdr4|Four-pad breakout|VBUS CC1 CC2 GND|varies
+sdcard-bo|microSD breakout (SPI)|connector|hdr6|Level-shifted breakout|VCC CS MOSI SCK MISO GND|varies
+jst-xh-2|JST-XH 2-pin|connector|hdr2|2.50 mm pitch, rounds to the 2.54 grid|1 2
+jst-xh-3|JST-XH 3-pin|connector|hdr3|2.50 mm pitch|1 2 3
+jst-xh-4|JST-XH 4-pin|connector|hdr4|2.50 mm pitch|1 2 3 4
+jst-xh-5|JST-XH 5-pin|connector|hdr5|2.50 mm pitch|1 2 3 4 5
+terminal-2-508|Screw terminal 2-way 5.08 mm|connector|term2|Pitch 5.08 mm = 2 holes|1 2
+terminal-3-508|Screw terminal 3-way 5.08 mm|connector|term3|Pitch 5.08 mm = 2 holes|1 2 3
+terminal-4-508|Screw terminal 4-way 5.08 mm|connector|term4|Pitch 5.08 mm = 2 holes|1 2 3 4
+terminal-5-508|Screw terminal 5-way 5.08 mm|connector|term5|Pitch 5.08 mm = 2 holes|1 2 3 4 5
+terminal-6-508|Screw terminal 6-way 5.08 mm|connector|term6|Pitch 5.08 mm = 2 holes|1 2 3 4 5 6
+battery-9v|9 V battery clip (wires)|power|hdr2|Snap clip, red +, black -|+ -
+battery-aa-2|2xAA holder (wires)|power|hdr2|Holder with leads|+ -
+battery-18650|18650 holder (wires)|power|hdr2|Holder with leads|+ -
+dc-jack-55x21|DC jack 5.5 x 2.1 mm|connector|hdr3|Centre-positive: tip, sleeve, switch|TIP SLEEVE SW|varies
+# ---------- extra ICs and transistors ----------
+icl7660|ICL7660|analog|dip8|Voltage inverter / doubler|~ CAP+ GND CAP- VOUT LV OSC V+
+lm3914|LM3914|analog|dip18|Dot/bar LED display driver|L1 V- V+ RLO SIG RHI REFOUT REFADJ MODE L10 L9 L8 L7 L6 L5 L4 L3 L2
+tl494|TL494|analog|dip16|PWM controller|1IN+ 1IN- FB DTC CT RT GND C1 E1 E2 C2 VCC OUTCTRL REF 2IN- 2IN+
+sg3525|SG3525|analog|dip16|PWM controller|INV NI SYNC OSCOUT CT RT DISCH SOFTSTART COMP SHUTDOWN OUTA GND VC OUTB VCC VREF
+adc0804|ADC0804|adc|dip20|8-bit parallel ADC|nCS nRD nWR CLKIN nINTR VIN+ VIN- AGND VREF/2 DGND DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 CLKR VCC
+ds1302|DS1302|rtc|dip8|Trickle-charge RTC, 3-wire|VCC2 X1 X2 GND CE IO SCLK VCC1
+rc4558|RC4558|analog|dip8|Dual op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+lm833|LM833|analog|dip8|Dual audio op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+opa2134|OPA2134|analog|dip8|Dual audio op-amp|OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+
+mcp2515|MCP2515|interface|dip18|CAN controller, SPI|TXCAN RXCAN CLKOUT nTX0RTS nTX1RTS nTX2RTS OSC2 OSC1 VSS nRX1BF nRX0BF nINT SCK SI SO nCS nRESET VDD
+mcp2551|MCP2551|interface|dip8|CAN transceiver|TXD VSS VDD RXD VREF CANL CANH RS
+74hc126|74HC126|logic|dip14|Quad buffer, 3-state, active-high OE|1OE 1A 1Y 2OE 2A 2Y GND 3Y 3A 3OE 4Y 4A 4OE VCC
+74hc4017|74HC4017|logic|dip16|Decade counter|Q5 Q1 Q0 Q2 Q6 Q7 Q3 GND Q8 Q4 Q9 CO CLKINH CLK RESET VCC
+74hc4020|74HC4020|logic|dip16|14-stage ripple counter|Q12 Q13 Q14 Q6 Q5 Q7 Q4 GND Q1 CLK RESET Q9 Q8 Q10 Q11 VCC
+74hc4040|74HC4040|logic|dip16|12-stage ripple counter|Q12 Q6 Q5 Q7 Q4 Q3 Q2 GND Q1 CLK RESET Q9 Q8 Q10 Q11 VCC
+74hc4051|74HC4051|logic|dip16|8-channel analog mux|Y4 Y6 Z Y7 Y5 nE VEE GND S2 S1 S0 Y3 Y0 Y1 Y2 VCC
+74hc4066|74HC4066|logic|dip14|Quad analog switch|1Z 1Y 2Y 2Z 2E 3E GND 3Z 3Y 4Y 4Z 4E 1E VCC
+74hc4094|74HC4094|logic|dip16|8-bit shift/store register|STR D CLK Q1 Q2 Q3 Q4 GND QS QS' Q8 Q7 Q6 Q5 OE VCC
+pn2222a|PN2222A|transistor|to92|NPN 600 mA|E B C
+2n5551|2N5551|transistor|to92|NPN 160 V 600 mA|E B C
+2n5401|2N5401|transistor|to92|PNP 150 V 600 mA|E B C
+mpsa42|MPSA42|transistor|to92|NPN 300 V 500 mA|E B C
+mpsa92|MPSA92|transistor|to92|PNP 300 V 500 mA|E B C
+irf3205|IRF3205|mosfet|to220|N-MOSFET 55 V 110 A|G D S
+irf9z34n|IRF9Z34N|mosfet|to220|P-MOSFET 55 V 19 A|G D S
+fqp30n06l|FQP30N06L|mosfet|to220|Logic-level N-MOSFET 60 V 32 A|G D S
+ne5534|NE5534|analog|dip8|Low-noise op-amp (single)|BAL1 IN- IN+ V- BAL2 OUT V+ COMP
+mcp6004|MCP6004|analog|dip14|Quad rail-to-rail op-amp|OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4

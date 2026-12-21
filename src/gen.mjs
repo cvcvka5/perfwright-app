@@ -1,0 +1,214 @@
+// Builds catalog.json from catalog.txt: footprints, pin roles, families. Run: node src/gen.mjs
+import fs from 'node:fs';
+const root = new URL('..', import.meta.url).pathname;
+const lines = fs.readFileSync(root + 'src/catalog.txt', 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#'));
+
+// ---- footprints: pin n at (dx,dy) in holes from pin 1; body in holes; height in mm (typical) ----
+export function footprint(key) {
+  let m;
+  const row = (n, pitch = 1) => Array.from({ length: n }, (_, i) => [i * pitch, 0]);
+  let pins, body, h = 3, note = 'std';
+  if ((m = /^dip(\d+)(w?)(-can|-seg)?$/.exec(key))) {
+    const n = +m[1], wide = m[2] === 'w', seg = m[3] === '-seg', can = m[3] === '-can';
+    const sp = seg ? (n === 12 ? 6 : 4) : wide ? 6 : 3;
+    const half = n / 2;
+    pins = [];
+    for (let i = 0; i < half; i++) pins.push([0, i]);
+    for (let i = 0; i < half; i++) pins.push([sp, half - 1 - i]);
+    body = { x: 0.35, y: -0.45, w: sp - 0.7, h: half - 0.1 };
+    h = n >= 24 ? 5 : 4.6; note = seg ? 'typical' : 'std';
+    if (can) { const keep = n === 14 ? [1, 7, 8, 14] : [1, 4, 5, 8]; pins = pins.filter((_, i) => keep.includes(i + 1)); h = 6; note = 'typical'; }
+  } else if ((m = /^m2x(\d+)_(\d+)$/.exec(key))) {
+    const n = +m[1], sp = +m[2]; pins = [];
+    for (let i = 0; i < n; i++) pins.push([0, i]);
+    for (let i = 0; i < n; i++) pins.push([sp, i]);
+    body = { x: -0.6, y: -0.6, w: sp + 1.2, h: n + 0.2 }; h = 8.5; note = 'module';
+  } else if ((m = /^(hdr|sip|term)(\d+)$/.exec(key))) {
+    const n = +m[2], p = m[1] === 'term' ? 2 : 1;
+    pins = row(n, p); body = { x: -0.5, y: -0.5, w: (n - 1) * p + 1, h: 1 }; h = m[1] === 'term' ? 10 : m[1] === 'hdr' ? 8.5 : 5;
+  } else if ((m = /^hdr2x(\d+)$/.exec(key))) {
+    const n = +m[1]; pins = [];
+    for (let i = 0; i < n; i++) { pins.push([0, i]); pins.push([1, i]); }
+    body = { x: -0.5, y: -0.5, w: 2, h: n }; h = 8.5;
+  } else if ((m = /^(axial|radial|elec)(\d+)$/.exec(key))) {
+    const n = +m[2]; pins = [[0, 0], [n, 0]];
+    body = m[1] === 'axial' ? { x: 0.5, y: -0.45, w: Math.max(1, n - 1), h: 0.9 } : { x: -0.2, y: -0.9, w: n + 0.4, h: 1.8 };
+    h = m[1] === 'axial' ? 2.5 : m[1] === 'elec' ? 11 : 6; note = 'typical';
+  } else if ((m = /^radial(\d+)$/.exec(key))) { pins = [[0, 0], [+m[1], 0]]; body = { x: -0.3, y: -0.7, w: +m[1] + 0.6, h: 1.4 }; }
+  else if (key === 'to92') { pins = row(3); body = { x: -0.2, y: -0.9, w: 2.4, h: 1.2 }; h = 5.2; }
+  else if (key === 'to126') { pins = row(3); body = { x: -0.4, y: -1.6, w: 2.8, h: 2.2 }; h = 11; note = 'typical'; }
+  else if (key === 'to220') { pins = row(3); body = { x: -0.5, y: -2.6, w: 3, h: 2.9 }; h = 16; }
+  else if (key === 'led3') { pins = row(2); body = { x: -0.3, y: -0.9, w: 2.6, h: 1.8 }; h = 9; }
+  else if (key === 'led5') { pins = row(2); body = { x: -0.45, y: -1.1, w: 2.9, h: 2.2 }; h = 9; }
+  else if (key === 'led5-rgb') { pins = row(4); body = { x: -0.45, y: -1.1, w: 4.9, h: 2.2 }; h = 9; note = 'typical'; }
+  else if (key === 'tact') { pins = [[0, 0], [3, 0], [0, 2], [3, 2]]; body = { x: 0.2, y: 0.2, w: 2.6, h: 1.6 }; h = 4.3; note = 'typical'; }
+  else if (key === 'tact12') { pins = [[0, 0], [5, 0], [0, 2], [5, 2]]; body = { x: 0, y: -0.4, w: 5, h: 2.8 }; h = 7.5; note = 'typical'; }
+  else throw new Error('unknown footprint ' + key);
+  return { key, pins: pins.map(([dx, dy], i) => ({ n: i + 1, dx, dy })), body, h, note };
+}
+
+
+// ---- parts of the original catalogue that mine lacks: imported from the reference JSON, geometry rebuilt here ----
+// Source: src/imported-catalog.json (pin names, numbering, footprint code incl. mm body size). Positions come from the code's
+// <cols>x<rows>-p<column gap in holes>-r<row pitch in holes>; where the code says nothing the layout is approximate.
+export function importGeom(fp, n) {
+  let m, pins, body, h = 5, approx = false;
+  const grid = (cols, rows, p, r, order = 'row') => {
+    const out = [];
+    if (order === 'ccw') { for (let i = 0; i < rows; i++) out.push([0, i * r]); for (let i = rows - 1; i >= 0; i--) out.push([p, i * r]); return out; }
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) out.push([x * p, y * r]); return out;
+  };
+  const dims = /-(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)/.exec(fp);
+  if ((m = /^(?:mod|box)-(\d+)x(\d+)-p(\d+)-r(\d+)/.exec(fp))) pins = grid(+m[1], +m[2], +m[3], +m[4], /-ccw/.test(fp) ? 'ccw' : 'row');
+  else if ((m = /^mod2-(\d+)x(\d+)-r(\d+)/.exec(fp))) { pins = []; for (let i = 0; i < +m[1]; i++) pins.push([i, 0]); for (let i = 0; i < +m[2]; i++) pins.push([i, +m[3]]); approx = true; }
+  else if ((m = /^(?:hdr|skt)-1x(\d+)/.exec(fp)) || (m = /^wire-(\d+)$/.exec(fp)) || (m = /^jst-xh-(\d+)/.exec(fp)) || (m = /^kk254-(\d+)/.exec(fp))) { pins = Array.from({ length: +m[1] }, (_, i) => [i, 0]); approx = /^(wire|jst|kk254)/.test(fp); h = 8.5; }
+  else if ((m = /^hdr-2x(\d+)/.exec(fp))) { pins = []; for (let i = 0; i < +m[1]; i++) { pins.push([0, i]); pins.push([1, i]); } h = 8.5; }
+  else if ((m = /^dip-(\d+)/.exec(fp))) { const f = footprint('dip' + m[1]); return { ...f, approx: false }; }
+  else if (/^(to92|to220)$/.test(fp)) return { ...footprint(fp), approx: false };
+  else if (/^led-5mm-rgb/.test(fp)) return { ...footprint('led5-rgb'), approx: false };
+  else if (/^screw-terminal-(\d+)/.test(fp)) return { ...footprint('term' + /(\d+)/.exec(fp)[1]), approx: false };
+  else if (/^relay-srd/.test(fp)) { pins = [[0, 0], [0, 4], [3, 0], [5, 0], [7, 0]]; approx = true; h = 15.5; }
+  else if (/^(xtal|c-disc|axial)/.test(fp) || n === 2) { const mm = /-d?(\d+(?:\.\d+)?)x/.exec(fp); const gap = /^xtal/.test(fp) ? 2 : /^c-disc/.test(fp) ? 2 : mm ? Math.max(2, Math.round(+mm[1] / 2.54)) : 3; pins = [[0, 0], [gap, 0]]; approx = true; }
+  else { pins = Array.from({ length: n }, (_, i) => [i, 0]); approx = true; }
+  if (pins.length !== n) throw new Error(`import ${fp}: ${pins.length} positions for ${n} pins`);
+  const xs = pins.map(q => q[0]), ys = pins.map(q => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  let bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  if (dims) { bw = Math.max(bw, +dims[1] / 2.54); bh = Math.max(bh, +dims[2] / 2.54); h = +dims[3]; }
+  body = { x: (x0 + x1) / 2 - bw / 2, y: (y0 + y1) / 2 - bh / 2, w: bw, h: bh };
+  return { key: fp, pins: pins.map(([dx, dy], i) => ({ n: i + 1, dx, dy })), body, h, note: approx ? 'approx' : dims ? 'from-original' : 'std', approx };
+}
+
+// ---- roles from names (a heuristic: the catalogue says "varies" where a part needs a look) ----
+const GND = /^(GND|VSS|AGND|DGND|0V|-)$/, PWR = /^(VCC\d?|VDD|V\+|VS|VIN|\+5V|AVCC|VCC[12]|VBUS|VSYS|VMOT|3V3|5V|RAW|\+VS|VBAT|VCC2|VCC1|\+)$/, NEG = /^(VEE|V-|-VS)$/;
+const OUT = /^(\d?n?Y\d*[A-Z]?|\d?n?Q\d*|n?Q\d+|\d?QH'?|QS'?|\d?OUT\d?|DOUT|SO|RO|VO|CO|n?TC[UD]|\d?SEG.*|OUTA|OUTB|ECHO|IRQ|nINT[AB]?|INT[AB]?\d?|OUT\+|OUT-|nINTR|DQ?O?)$/;
+const IN = /^(\d?n?[ABCD]\d?|\d?CLK\d?|\d?CP|nOE|\d?n?OE|IN[+-]?\d?|IN\d[+-]|\d?IN[+-]|SI|SCK|DI|DIN|LOAD|DIR|nCS|CS|CE|nCE|MR|nMR|\d?RESET|\d?n?CLR|PRE|SER|SRCLK|RCLK|TRIG|THR|\d?nG\d?|G\d|STR|SEL|nE|TXD|TXD?\d?|RXD|nRE|DE|EN\d*|ENABLE|STEP|DIR|SLEEP|MS\d|M\d|A\d|nWP|WP|nHOLD|INV|NI|CT|RT)$/;
+export function roleOf(name, cat) {
+  if (name === '~') return 'nc';
+  if (['passive', 'diode', 'led', 'transistor', 'mosfet', 'switch', 'sound', 'motor', 'connector', 'opto', 'adapter'].includes(cat)) return /^(GND|VSS)$/.test(name) ? 'ground' : 'passive';
+  if (cat === 'board' && /^(3V3|5V|\+5V|VBUS)$/.test(name)) return 'power-io';
+  if (cat === 'regulator' || cat === 'power') {
+    if (/^(GND|VSS|-|V-)$/.test(name)) return 'ground';
+    if (/^(IN|VIN|\+IN|IN\+|VI)$/.test(name)) return 'power';
+    if (/^(OUT|VOUT|\+OUT|OUT\+|VO|\+)$/.test(name)) return 'power-out';
+  }
+  if (GND.test(name)) return 'ground';
+  if (NEG.test(name)) return 'power-neg';
+  if (PWR.test(name)) return /^(3V3|VBUS|VSYS)$/.test(name) && cat === 'board' ? 'power-out' : 'power';
+  if (cat === 'transistor' || cat === 'mosfet' || cat === 'diode' || cat === 'led' || cat === 'passive' || cat === 'switch' || cat === 'sound' || cat === 'motor') return 'passive';
+  if (/^(SDA|P\d|GP\d+|GPIO\d|P[A-G]\d|R[A-E]\d|D\d{1,2}|A\d|GP[AB]\d|DB\d|IO|X\d|DS?|ORG)$/.test(name) && !/^A\d$/.test(name)) return 'io';
+  if (OUT.test(name)) return 'out';
+  if (IN.test(name)) return 'in';
+  return 'passive';
+}
+
+// ---- parse ----
+const parts = [];
+for (const line of lines) {
+  const [id, name, cat, fpKey, desc, pinText, flag] = line.split('|');
+  const fp = footprint(fpKey);
+  const names = pinText.trim().split(/\s+/);
+  const pins = names.map((raw, i) => {
+    const [nm, forced] = raw.split(':');
+    return { name: nm, forced };
+  });
+  let list = pins;
+  if (/-can$/.test(fpKey)) list = pins.filter(p => p.name !== '~');
+  parts.push({ id, name, cat, desc, fp: fpKey, flag: flag || '', pins: list.map((p, i) => ({ n: i + 1, name: p.name, role: p.forced || roleOf(p.name, cat) })), declared: pins.length });
+}
+// ---- families (generated; every pin is numbered, none is named) ----
+const fam = [];
+const add = (id, name, cat, fp, desc, count, namer = i => String(i + 1)) =>
+  fam.push({ id, name, cat, desc, fp, flag: 'plain', pins: Array.from({ length: count }, (_, i) => ({ n: i + 1, name: namer(i), role: 'passive' })), declared: count });
+for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 20, 40]) {
+  add(`hdr-1x${n}`, `Pin header 1x${n}`, 'connector', `hdr${n}`, `${n} pins, 2.54 mm, straight`, n);
+  add(`fhdr-1x${n}`, `Female header 1x${n}`, 'connector', `hdr${n}`, `${n} sockets, 2.54 mm`, n);
+}
+for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 20]) add(`hdr-2x${n}`, `Pin header 2x${n}`, 'connector', `hdr2x${n}`, `${2 * n} pins, 2.54 mm; odd pins left`, 2 * n);
+for (const n of [3, 4, 5, 7, 8, 10, 13, 17, 20]) add(`box-2x${n}`, `Box header 2x${n} (IDC, keyed)`, 'connector', `hdr2x${n}`, `${2 * n} pins; key on the pin 1 side`, 2 * n);
+for (const n of [2, 3, 4, 5, 6, 8, 10]) add(`rahdr-1x${n}`, `Right-angle header 1x${n}`, 'connector', `hdr${n}`, `${n} pins, bent 90 degrees`, n);
+for (const [n, w] of [[8, ''], [14, ''], [16, ''], [18, ''], [20, ''], [24, ''], [28, ''], [40, 'w']]) add(`skt-dip${n}`, `DIP socket ${n}-pin`, 'connector', `dip${n}${w}`, `Socket for a ${n}-pin DIP`, n);
+for (const [n, d] of [[8, 8], [14, 14], [16, 16], [20, 20], [28, 28]]) add(`soic-adapter-${n}`, `SOIC-${n} to DIP-${d} adapter`, 'adapter', `dip${d}`, `SMD breakout, pins 1:1`, n);
+parts.push(...fam);
+
+
+const norm0 = x => String(x).toUpperCase().replace(/[^A-Z0-9]/g, '');
+let ref = []; try { ref = JSON.parse(fs.readFileSync(root + 'src/imported-catalog.json', 'utf8')); } catch {}
+// ---- import the rest of the original's parts ----
+const IMPORTED = [];
+{
+  const nOf = (r, k = 2) => Object.keys(r.pins).length || +((/(\d+)/.exec(r.fp.replace(/^[a-z]+-/, '')) || [])[1]) || +((/(\d+)/.exec(r.id) || [])[1]) || k;
+  const have = new Set(parts.flatMap(p => [norm0(p.id), norm0(p.name)]));
+  for (const r of ref) {
+    if (have.has(norm0(r.id)) || have.has(norm0(r.name))) continue;
+    let n = Object.keys(r.pins).length;
+    if (!n) n = /^(jst-xh|kk254|hdr-1x|skt-1x)/.test(r.fp) ? +/(\d+)/.exec(r.fp.replace(/^(jst-xh|kk254|hdr-1x|skt-1x)-?/, ''))[1] : 2;
+    if (!n || n > 60) n = 2;
+    const g = importGeom(r.fp, n);
+    const keys = Object.keys(r.pins).map(Number).sort((a, b) => a - b);
+    const names = n === keys.length ? keys.map(k => r.pins[k]) : Array.from({ length: n }, (_, i) => n === 2 ? 'AB'[i] : String(i + 1));
+    const cat = r.cat || 'module';
+    const pinsOut = names.map((nm, i) => ({ n: i + 1, name: nm, role: /^(NC|N\/C)$/.test(nm) ? 'nc' : roleOf(nm, cat) }));
+    parts.push({ id: r.id, name: r.name, cat, desc: 'from the original catalogue', fp: r.fp, flag: 'imported', pins: pinsOut, declared: n, g: { pins: g.pins.map(q => [q.dx, q.dy]), body: g.body, h: g.h, dims: g.note }, xref: 'source', verified: g.approx ? 'imported-approx-footprint' : 'imported' });
+    IMPORTED.push(r.id);
+  }
+}
+
+// ---- validate ----
+const errors = [], warn = [];
+const seen = new Set();
+for (const p of parts) {
+  if (seen.has(p.id)) errors.push('duplicate id ' + p.id); seen.add(p.id);
+  if (p.flag === 'imported') { if (p.pins.length !== p.g.pins.length) errors.push(p.id + ': import pin/geometry mismatch'); continue; }
+  const fp = footprint(p.fp);
+  if (p.pins.length !== fp.pins.length) errors.push(`${p.id}: ${p.pins.length} pins listed, footprint ${p.fp} has ${fp.pins.length}`);
+  if ((/^(74hc|cd40|74hc40)/.test(p.id)) && fp.pins.length >= 14) {
+    const n = fp.pins.length, v = p.pins[n - 1].name, g = p.pins[n / 2 - 1].name;
+    if (!/^(VCC|VDD)$/.test(v) || !/^(GND|VSS)$/.test(g)) errors.push(`${p.id}: supply pins not at ${n}/${n / 2} (${v}/${g})`);
+  }
+  if (/^dip\d+/.test(p.fp) && !/-can|-seg/.test(p.fp) && ['logic', 'analog', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver', 'timer', 'display-driver', 'opto'].includes(p.cat)) {
+    const names = p.pins.filter(x => x.name !== '~').map(x => x.name).filter(x => !/^(GND|VSS|VDD|VCC|AVCC|~)$/.test(x));
+    const dup = names.filter((x, i) => names.indexOf(x) !== i);
+    if (dup.length) errors.push(`${p.id}: repeated pin name(s) ${[...new Set(dup)].join(',')}`);
+    const hasG = p.pins.some(x => x.role === 'ground'), hasP = p.pins.some(x => x.role === 'power' || x.role === 'power-neg');
+    if (!['opto', 'driver'].includes(p.cat) && p.id !== 'tl494' && !(hasG || p.pins.some(x => x.name === 'V-')) ) warn.push(`${p.id}: no ground/V- pin`);
+    if (!['opto'].includes(p.cat) && !hasP) warn.push(`${p.id}: no supply pin`);
+  }
+  if ((p.fp === 'to92' || p.fp === 'to220' || p.fp === 'to126') && !['regulator', 'transistor', 'mosfet', 'sensor', 'analog'].includes(p.cat)) errors.push(p.id + ': odd TO category');
+}
+// cross-check against the original's datasheet-sourced catalogue (test data, not shipped)
+const norm = norm0;
+const byId = Object.fromEntries(ref.map(r => [r.id, r]));
+const alias = { 'hc-sr04': 'hc-sr04', 'ne555': 'ne555', 'lm35': 'lm35', 'tmp36': 'tmp36', 'ds18b20': 'ds18b20', '1n4148': '1n4148', '1n4007': '1n4007', '1n5819': '1n5819', 'dht11': 'dht11', 'dht22': 'dht22', 'hc-sr501': 'hc-sr501', 'mpu6050': 'gy-521', 'bzx55c3v3': 'bzx55c3v3', 'bzx55c5v1': 'bzx55c5v1', 'bzx55c12': 'bzx55c12', 'bzx55c15': 'bzx55c15', 'bmp280': 'gy-bmp280', 'bme280': 'gy-bme280', '7805': null, 'lm317t': null };
+// also match by upstream name (case-insensitive) for parts such as 74HC595, 2N7000, IRF540N...
+const refByName = Object.fromEntries(ref.map(r => [norm(r.name), r]));
+const NAMING_ONLY = new Set(['cd4013','bme280','74hc138','74hc165','74hc245','74hc595','cd4017','cd4066','lm358','lm324','lm741','lm393','lm339','lm311','lm386','max485','mcp3008','pcf8574','mcp23017','ds1307','l293d','uln2003','uln2803','atmega328p','attiny85','4n35','6n137','tact-6x6','tact-12x12','dht11','dht22','rpi-pico','arduino-nano','mcp2515','74hc4051']);
+const NUMBERING = new Set(['1n4148','1n4007','1n5819','bzx55c3v3','bzx55c5v1','bzx55c12','bzx55c15']); // mine: pin 1 = anode; theirs: pin 1 = cathode, same two leads
+const xref = { checked: 0, matched: [], differ: [] };
+for (const p of parts) {
+  if (p.flag === 'imported') continue;
+  const r = (alias[p.id] && byId[alias[p.id]]) || byId[p.id] || refByName[norm(p.name)];
+  if (!r) continue;
+  const rp = Object.keys(r.pins).map(Number).sort((a, b) => a - b).map(k => r.pins[k]);
+  if (!rp.length) continue;
+  xref.checked++;
+  const mine = p.pins.map(x => norm(x.name)), theirs = rp.map(norm);
+  // allow naming differences: compare as sets of letters per pin only when lengths match and first/last/supply agree
+  const same = mine.length === theirs.length && mine.every((v, i) => v === theirs[i]);
+  (same ? xref.matched : xref.differ).push({ id: p.id, mine: p.pins.map(x => x.name).join(' '), theirs: rp.join(' ') });
+  p.xref = same ? 'match' : NAMING_ONLY.has(p.id) ? 'names-differ' : NUMBERING.has(p.id) ? 'numbering-differs' : 'DIFFERS';
+  if (p.xref === 'DIFFERS') errors.push(p.id + ': pins disagree with the original catalogue: ' + p.pins.map(x => x.name).join(' ') + ' vs ' + rp.join(' '));
+}
+for (const p of parts) if (!p.verified) p.verified = (p.xref === 'match' || p.xref === 'names-differ') ? 'cross-checked' : p.flag === 'varies' ? 'varies-by-seller' : p.flag === 'plain' ? 'package-only' : 'invariants';
+for (const p of parts) { if (p.g) continue; const f = footprint(p.fp); p.g = { pins: f.pins.map(q => [q.dx, q.dy]), body: f.body, h: f.h, dims: f.note }; }
+p_verified_fix();
+function p_verified_fix() { for (const p of parts) if (p.flag === 'varies') p.verified = 'varies-by-seller'; }
+const out = { parts: parts.map(({ declared, xref, ...p }) => ({ ...p, xref })), generated: 'node src/gen.mjs' };
+fs.writeFileSync(root + 'src/catalog.json', JSON.stringify(out));
+const by = {}; for (const p of parts) by[p.verified] = (by[p.verified] || 0) + 1;
+console.log('parts:', parts.length, by);
+console.log('cross-check vs original:', xref.checked, 'overlap;', xref.matched.length, 'match;', xref.differ.length, 'differ');
+for (const d of xref.differ) console.log('  DIFFER', d.id, '\n    mine  :', d.mine, '\n    theirs:', d.theirs);
+if (warn.length) console.log('warnings:', warn.join('; '));
+if (errors.length) { console.log('ERRORS:\n' + errors.join('\n')); process.exit(1); }
+console.log('validation ok');

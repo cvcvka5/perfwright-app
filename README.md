@@ -1,0 +1,57 @@
+# Perfwright
+
+A perfboard layout studio in one HTML file. Place parts, wire them, let it route, check the result, then solder from the step list.
+
+![Perfwright with the 555 blinker demo](docs/screenshot.png)
+
+## Use it
+
+Open `dist/index.html` in a desktop browser. It needs no server and makes no network requests. The board is saved in the browser; use Export > Project JSON to keep a copy.
+
+| Task | How |
+|---|---|
+| Place a part | Pick it in the library, click the board. `R` rotates. |
+| Declare a connection | Select tool (`V`): click one pin, then another. |
+| Lay a solder trace | `T`, then click hole after hole. `Esc` ends it. |
+| Add a jumper wire | `J`, then click both ends. |
+| Remove copper | `E`, then click a trace or jumper. |
+| Autoroute | Route. Hand-laid copper stays where it is. |
+| Clear routing | Removes autorouted copper first. Press again to remove hand wiring. |
+
+Wiring two loose pins by hand also creates their net. A wire that joins two different nets is kept and reported as a short.
+
+## Develop
+
+Needs Node 20 or later. The browser test also needs Python 3 and Playwright.
+
+```sh
+npm ci
+npm test                 # engine tests
+npm run build            # writes dist/index.html
+pip install playwright && playwright install chromium
+npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
+```
+
+| Path | Contents |
+|---|---|
+| `src/engine.mjs` | Board model, router, DRC, ERC, LVS, placement, guide, project file validation |
+| `src/art.mjs` | Top-view drawing of every part |
+| `src/ui.html` | Interface |
+| `src/catalog.txt` | Hand-written parts; edit, then `npm run catalog` |
+| `src/imported-catalog.json` | Parts taken from Perfboard Studio |
+| `src/catalog.json` | Generated, do not edit |
+
+`build.mjs` joins these into one file. `engine.mjs` has no browser dependencies, so it can be tested and reused in Node.
+
+## Limits of 1.0.0
+
+- Part pins and sizes were checked by script rules and against Perfboard Studio's catalogue, **not against datasheets**. The Part tab shows each part's check level. Verify anything you are about to solder.
+- Some imported footprints are approximate and marked so. Pin order varies by seller on some modules.
+- Pin numbers follow position on the package, which can differ from the maker's numbering.
+- Power budget figures are typical values per category, not datasheet maxima.
+- Hand traces are horizontal and vertical only; jumpers can go at any angle.
+- Built for desktop. Narrow windows work, touch is untested. Tested in Chrome only.
+
+## Licence
+
+Apache-2.0. See `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md`.

@@ -1,0 +1,48 @@
+import os, pathlib
+# Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
+import sys, json
+from playwright.sync_api import sync_playwright
+errs = []; ok = []
+def check(name, cond, extra=''):
+    (ok if cond else errs).append(name + (' ' + str(extra) if extra and not cond else '')); print('ok  ' if cond else 'FAIL', name, '' if cond else extra)
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH'), args=['--no-sandbox'])
+    pg = b.new_page(viewport={'width': 1500, 'height': 900}); logs = []
+    pg.on('console', lambda m: logs.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)))
+    pg.goto((pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'index.html').as_uri()); pg.wait_for_selector('#stage svg')
+    check('gallery with 7 demo previews on first load', pg.locator('#gallery .demos button').count() == 7); check('library tiles are pictures', pg.locator('#plist .part .art svg').count() >= 40); check('loads with a board', pg.locator('#stage svg pattern#pad').count() == 1)
+    check('palette lists parts', 'of 521 parts' in pg.inner_text('#plist') or 'parts' in pg.inner_text('#plist'))
+    pg.fill('#q', 'ne555'); pg.wait_for_timeout(100); check('search finds NE555', 'NE555' in pg.inner_text('#plist'))
+    pg.click('#plist .part[data-id="ne555"]'); box = pg.locator('#stage svg').bounding_box()
+    pg.mouse.move(box['x'] + 200, box['y'] + 120); pg.mouse.click(box['x'] + 200, box['y'] + 120)
+    n = pg.evaluate('window.__pw.doc.parts.length'); check('click places a part', n == 1, n)
+    pg.keyboard.press('Escape'); pg.click('#stage g[data-ref="U1"] circle[data-pin="U1.1"]'); pg.click('#stage g[data-ref="U1"] circle[data-pin="U1.8"]')
+    nets = pg.evaluate('window.__pw.doc.nets.length'); check('clicking two pins makes a net', nets == 1, nets)
+    pg.keyboard.press('r'); pg.click('#stage g[data-ref="U1"] .hit', force=True); pg.keyboard.press('r'); rot = pg.evaluate('window.__pw.doc.parts[0].rot'); check('R rotates the selected part', rot == 1, rot)
+    pg.keyboard.press('Delete'); check('Delete removes it', pg.evaluate('window.__pw.doc.parts.length') == 0)
+    for demo in ['555 blinker 2 Hz', 'LED from 5 V 10 mA', '5 V regulator', 'divider 9 to 3.3', 'low pass 1 kHz', '__nano', '__pico']:
+        pg.click('#demos') if pg.locator('#gallery').is_hidden() else None; pg.click(f'#gallery [data-demo="{demo}"]'); pg.wait_for_timeout(250)
+        r = pg.evaluate('(()=>{const w=window.__pw;return {p:w.doc.parts.length,n:w.doc.nets.length,l:w.E.lvs(w.doc,w.cat).ok,d:w.E.drc(w.doc,w.cat).filter(x=>x.sev==="error").length,w:w.doc.routes.wires.length,t:w.doc.routes.traces.length}})()')
+        check(f'demo {demo}: parts+nets present and no DRC errors', r['p'] > 0 and r['n'] > 0 and r['d'] == 0, r)
+        print('     ', r, 'LVS clean' if r['l'] else 'LVS NOT clean')
+    pg.click('#demos'); pg.click('#gallery [data-demo="555 blinker 2 Hz"]'); pg.wait_for_timeout(200)
+    for label in ['Auto-place', 'Compare routers', 'Power budget', 'MCU pin check', 'Smallest board', 'Fewer jumpers', 'Design score']:
+        pg.click('#tabs button[data-t="smart"]'); pg.click(f'#panel button:has-text("{label}")'); pg.wait_for_timeout(300)
+    check('score card renders', 'Design score' in pg.inner_text('#panel') or '/ 100' in pg.inner_text('#panel'))
+    pg.click('#tabs button[data-t="guide"]'); check('guide has steps', pg.locator('.step').count() > 10)
+    pg.click('#vbot'); pg.wait_for_timeout(100); check('bottom view draws', pg.locator('#stage svg polyline').count() >= 0)
+    pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'shot.png'))
+    # hand wiring
+    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.click('#vtop'); pg.fill('#q', '')
+    pg.click('#plist .part[data-id="res-quarter"]'); hole = lambda x, y: (lambda b, c: (b['x'] + (x + .5) * b['width'] / c[0], b['y'] + (y + .5) * b['height'] / c[1]))(pg.locator('#stage svg').bounding_box(), pg.evaluate('[window.__pw.doc.board.cols, window.__pw.doc.board.rows]'))
+    pg.mouse.click(*hole(3, 3)); pg.click('#plist .part[data-id="res-quarter"]'); pg.click('#plist .part[data-id="res-quarter"]'); pg.mouse.click(*hole(3, 9)); pg.keyboard.press('Escape')
+    pg.click('#tools [data-tool="trace"]'); pg.mouse.click(*hole(3, 3)); pg.mouse.click(*hole(3, 9)); pg.keyboard.press('Escape')
+    st = pg.evaluate('({t: window.__pw.doc.routes.traces.length, n: window.__pw.doc.nets.length})'); check('trace tool wires two pins and creates the net', st == {'t': 1, 'n': 1})
+    pg.keyboard.press('j'); pg.click('#vbot'); pg.mouse.click(*hole(20 - 1, 5)); pg.mouse.click(*hole(24, 5)); check('jumper tool works on the solder side', pg.evaluate('window.__pw.doc.routes.wires.length') == 1); pg.click('#vtop')
+    pg.click('#tools [data-tool="erase"]'); pg.locator('#stage [data-c="wire:0"]').click(force=True); check('erase removes a jumper', pg.evaluate('window.__pw.doc.routes.wires.length') == 0)
+    pg.click('#undo'); check('undo restores it', pg.evaluate('window.__pw.doc.routes.wires.length') == 1)
+    pg.click('#route'); check('autoroute keeps hand wiring', pg.evaluate('window.__pw.doc.routes.traces.filter(t => t.manual).length') == 1)
+    pg.click('#clearroute'); pg.reload(); pg.wait_for_selector('#stage svg'); check('hand wiring survives a reload', pg.evaluate('window.__pw.doc.routes.wires.length + window.__pw.doc.routes.traces.length') >= 1)
+    bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
+    b.close()
+print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)

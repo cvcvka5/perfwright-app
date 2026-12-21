@@ -1,0 +1,21 @@
+{
+  "name": "perfwright",
+  "version": "1.0.0",
+  "description": "Perfboard layout studio that runs in the browser: place parts, wire them, route, check and build.",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Ulus Vatansever",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "catalog": "node src/gen.mjs",
+    "build": "node build.mjs",
+    "test": "node test/engine.test.mjs",
+    "test:ui": "npm run build && python3 test/ui.test.py"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "lucide-static": "1.94.0"
+  }
+}

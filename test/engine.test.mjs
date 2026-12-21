@@ -1,0 +1,126 @@
+import fs from 'node:fs'; import assert from 'node:assert/strict';
+import * as E from '../src/engine.mjs';
+const json = JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))); const cat = E.makeCatalog(json);
+const ref = JSON.parse(fs.readFileSync(new URL('../src/imported-catalog.json', import.meta.url)));
+let n = 0; const t = (name, fn) => { try { fn(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n    ', e.message); process.exitCode = 1; } };
+
+t('catalogue: >= 361 parts, all original ids or names covered', () => {
+  assert.ok(json.parts.length >= 361, 'count ' + json.parts.length);
+  const norm = s => String(s).toUpperCase().replace(/[^A-Z0-9]/g, ''); const have = new Set(json.parts.flatMap(p => [norm(p.id), norm(p.name)]));
+  const miss = ref.filter(r => !have.has(norm(r.id)) && !have.has(norm(r.name))); assert.equal(miss.length, 0, 'missing ' + miss.map(r => r.id));
+  assert.ok(json.parts.length - ref.length >= 100, 'only ' + (json.parts.length - ref.length) + ' more than the original');
+});
+t('catalogue: unique ids, pin count equals geometry, unique pin holes', () => {
+  const ids = new Set();
+  for (const p of json.parts) { assert.ok(!ids.has(p.id), 'dup ' + p.id); ids.add(p.id); assert.equal(p.pins.length, p.g.pins.length, p.id); const h = new Set(p.g.pins.map(q => q.join())); assert.equal(h.size, p.pins.length, 'two pins share a hole in ' + p.id); }
+});
+t('catalogue: DIP packages follow the standard 0.1 in pitch, 0.3 / 0.6 in row spacing', () => {
+  for (const p of json.parts.filter(q => /^dip\d+w?$/.test(q.fp) && q.flag !== 'imported')) { const n = +/\d+/.exec(p.fp)[0], w = /w$/.test(p.fp) ? 6 : 3; assert.equal(p.g.pins.length, n, p.id); assert.deepEqual(p.g.pins[0], [0, 0]); assert.deepEqual(p.g.pins[n / 2 - 1], [0, n / 2 - 1], p.id); assert.deepEqual(p.g.pins[n / 2], [w, n / 2 - 1], p.id); assert.deepEqual(p.g.pins[n - 1], [w, 0], p.id); }
+});
+t('catalogue: 74HC/CD40 supply pins on pin 14/16 and 7/8', () => {
+  for (const p of json.parts.filter(q => /^(74hc|cd40)/.test(q.id) && q.pins.length >= 14)) { const n = p.pins.length; assert.match(p.pins[n - 1].name, /^(VCC|VDD)$/, p.id); assert.match(p.pins[n / 2 - 1].name, /^(GND|VSS)$/, p.id); }
+});
+t('catalogue: cross-checked parts agree with the original pin lists', () => {
+  const by = Object.fromEntries(ref.map(r => [r.id, r])); let c = 0;
+  for (const p of json.parts.filter(q => q.xref === 'match')) { const r = by[p.id]; if (!r) continue; const names = Object.keys(r.pins).map(Number).sort((a, b) => a - b).map(k => r.pins[k]); const nz = x => String(x).toUpperCase().replace(/[^A-Z0-9]/g, ''); assert.deepEqual(p.pins.map(q => nz(q.name)), names.map(nz), p.id); c++; }
+  assert.ok(c >= 40, 'only ' + c);
+});
+t('rotation keeps hole spacing', () => {
+  const d = E.addPart(E.newDoc(20, 20), cat, 'ne555', 5, 5, 1); const h = E.pinHoles(d.parts[0], cat); assert.equal(Math.hypot(h[0].x - h[1].x, h[0].y - h[1].y), 1);
+  const w = E.pinHoles({ ...d.parts[0], rot: 0 }, cat); assert.equal(w[4].x - w[0].x, 3);
+});
+const gen = x => { const g = E.generate(x, cat); assert.ok(g.ok, x); return g; };
+t('555 generator: 2 Hz lands within 10 %, passes DRC with no errors, routes fully', () => {
+  const g = gen('555 blinker 2 Hz'); const f = +/built ([\d.]+) Hz/.exec(g.notes[0])[1]; assert.ok(Math.abs(f - 2) / 2 < 0.1, 'f=' + f);
+  assert.equal(E.drc(g.doc, cat).filter(x => x.sev === 'error').length, 0, JSON.stringify(E.drc(g.doc, cat)));
+  const r = E.route(g.doc, cat); assert.equal(r.failed.length, 0, 'failed ' + r.failed); const d = E.withRoutes(g.doc, r.routes);
+  const l = E.lvs(d, cat); assert.ok(l.ok, JSON.stringify(l)); assert.equal(E.drc(d, cat).filter(x => x.sev === 'error').length, 0);
+});
+t('router never shorts: every generated circuit passes LVS', () => {
+  for (const q of ['led from 5v', '5 v regulator', '3.3v regulator', 'divider 9 to 3.3', 'low pass 1 khz']) { const g = gen(q); const r = E.route(g.doc, cat); const d = E.withRoutes(g.doc, r.routes); assert.equal(r.failed.length, 0, q); assert.ok(E.lvs(d, cat).ok, q); }
+});
+t('LVS catches a short and an open', () => {
+  const g = gen('divider 5 to 3.3'); const r = E.route(g.doc, cat); let d = E.withRoutes(g.doc, r.routes); const open = JSON.parse(JSON.stringify(d)); open.routes.traces.pop(); open.routes.wires.pop();
+  assert.ok(E.lvs(open, cat).opens.length >= 1);
+  const sh = JSON.parse(JSON.stringify(d)); const a = E.allPins(d, cat); const p1 = a.find(p => p.id === 'J1.1'), p3 = a.find(p => p.id === 'J1.3'); sh.routes.wires.push({ net: 'X', a: [p1.x, p1.y], b: [p3.x, p3.y] }); assert.ok(E.lvs(sh, cat).shorts.length >= 1);
+});
+t('DRC: overlap, shared hole, off-board', () => {
+  let d = E.addPart(E.newDoc(10, 10), cat, 'ne555', 1, 1); d = E.addPart(d, cat, 'ne555', 1, 1); const c = E.drc(d, cat).map(x => x.code); assert.ok(c.includes('body-overlap') && c.includes('shared-hole'));
+  const o = E.addPart(E.newDoc(5, 5), cat, 'atmega328p', 0, 0); assert.ok(E.drc(o, cat).some(x => x.code === 'pin-off-board'));
+});
+t('ERC: LED straight across supply, contention, no decoupling, floating supply pin', () => {
+  let d = E.newDoc(30, 20); d = E.addPart(d, cat, 'led-5mm', 2, 2); d = E.addPart(d, cat, 'hdr-1x2', 2, 8); d = E.connect(d, 'J1.1', 'D1.1'); d = E.nameNet(d, 'J1.1', '5V'); d = E.connect(d, 'J1.2', 'D1.2'); d = E.nameNet(d, 'J1.2', 'GND');
+  assert.ok(E.erc(d, cat).some(x => x.code === 'led-without-resistor'));
+  let k = E.newDoc(30, 20); k = E.addPart(k, cat, '74hc04', 2, 2); k = E.addPart(k, cat, '74hc04', 12, 2); k = E.connect(k, 'U1.2', 'U2.2'); const e = E.erc(k, cat).map(x => x.code); assert.ok(e.includes('output-contention') && e.includes('no-decoupling') || e.includes('supply-pin-open'), e.join());
+});
+t('ERC: 5 V output into a Pico pin is flagged; a resistor-limited LED is not', () => {
+  let d = E.newDoc(60, 30); d = E.addPart(d, cat, '74hc04', 2, 2); d = E.addPart(d, cat, 'rpi-pico', 20, 2); d = E.connect(d, 'U1.14', 'U1.14');
+  d = E.connect(d, 'U1.2', 'M1.1'); const pw = E.connect(d, 'U1.14', 'U1.14'); d = E.nameNet(d, 'U1.2', 'SIG');
+  d.nets.push({ name: '5V', pins: ['U1.14'] }); d.nets.push({ name: 'X', pins: ['U1.14'] }); d.nets.pop(); d.nets.pop();
+  d.nets.push({ name: '5V', pins: ['U1.14', 'U1.7'] }); assert.ok(E.erc(d, cat).some(x => x.code === 'level-mismatch'), JSON.stringify(E.erc(d, cat).map(x => x.code)));
+  const g = gen('led from 5v'); assert.ok(!E.erc(g.doc, cat).some(x => x.code === 'led-without-resistor'));
+});
+t('power budget flags an overloaded rail', () => {
+  let d = E.newDoc(60, 40); d = E.addPart(d, cat, 'ld1117v33', 2, 2); d = E.addPart(d, cat, 'esp32-devkitc', 20, 2); d = E.addPart(d, cat, 'esp32-devkitc', 20, 22); d = E.addPart(d, cat, 'esp32-devkitc', 40, 2); d = E.addPart(d, cat, 'esp32-devkitc', 40, 22); for (let i = 0; i < 8; i++) d = E.addPart(d, cat, 'esp32-devkitc', 2, 22 + i);
+  const reg = cat.get('ld1117v33'); d.nets.push({ name: '3V3', pins: ['U1.' + reg.pins.find(p => p.name === 'OUT').n, ...Array.from({ length: 12 }, (_, i) => 'M' + (i + 1)).map(r => r + '.' + cat.get('esp32-devkitc').pins.find(p => /^3V3$/.test(p.name)).n)] });
+  const b = E.powerBudget(d, cat); const rail = b.find(r => r.net === '3V3'); assert.ok(rail && rail.status === 'OVERLOADED', JSON.stringify(rail));
+});
+t('MCU pin check: ESP32 strapping pin', () => {
+  let d = E.addPart(E.newDoc(60, 30), cat, 'esp32-devkitc', 2, 2); const p = cat.get('esp32-devkitc').pins.find(q => /^(IO0|GPIO0|IO2|GPIO2)$/i.test(q.name)); if (!p) return; d.nets.push({ name: 'X', pins: ['M1.' + p.n, 'M1.' + p.n] });
+  assert.ok(E.mcuPinCheck(d, cat).length >= 1);
+});
+t('auto-place: result has no DRC errors for the 555 blinker and is not worse than the generator', () => {
+  const g = gen('555 blinker 5 Hz'); const shuffled = JSON.parse(JSON.stringify(g.doc)); shuffled.parts.forEach((p, i) => { p.x = 1 + i; p.y = 1; });
+  const placed = E.autoPlace(shuffled, cat, { seed: 3 }); assert.equal(E.drc(placed, cat).filter(x => x.sev === 'error').length, 0, JSON.stringify(E.drc(placed, cat).slice(0, 3)));
+});
+t('router comparison returns every profile with real stats; jumper minimizer never adds wires', () => {
+  const g = gen('555 blinker 1 Hz'); const c = E.compareRouters(g.doc, cat); assert.equal(c.length, 4); assert.ok(c.every(x => x.bridges > 0));
+  const base = E.route(g.doc, cat, { profile: 'balanced' }).stats.wires; const m = E.minimizeJumpers(g.doc, cat); assert.ok(m.after.wires <= base, `${m.after.wires} > ${base}`);
+});
+t('board fit finds a size that routes', () => { const g = gen('5 v regulator'); const f = E.fitBoard(g.doc, cat); assert.ok(f.at(-1).fits, JSON.stringify(f.map(x => [x.cols, x.rows, x.fits]))); });
+t('score drops when a net is left unrouted', () => { const g = gen('led from 5v'); const a = E.score(E.withRoutes(g.doc, E.route(g.doc, cat).routes), cat).total, b = E.score(g.doc, cat).total; assert.ok(a > b, `${a} <= ${b}`); });
+t('guide: one step per part, traces, wires and nets, low parts first', () => {
+  const g = gen('555 blinker 2 Hz'); const d = E.withRoutes(g.doc, E.route(g.doc, cat).routes); const gd = E.guide(d, cat);
+  assert.ok(gd.steps.filter(s => s.ref).length === d.parts.length); assert.ok(gd.steps.filter(s => s.phase === 'Test').length === d.nets.length);
+  const first = gd.steps.find(s => s.ref); assert.ok(cat.get(d.parts.find(p => p.ref === first.ref).id).g.h <= 3.5);
+});
+t('exports are non-empty and mention every part', () => {
+  const g = gen('555 blinker 2 Hz'); const nl = E.exportNetlist(g.doc, cat), bom = E.exportBom(g.doc, cat), sp = E.exportSpice(g.doc, cat); for (const p of g.doc.parts) assert.ok(nl.includes(p.ref) && sp.includes(p.ref));
+  assert.ok(bom.split('\n').length > 3); assert.ok(E.svg(g.doc, cat).startsWith('<svg'));
+});
+t('board supply pins: Nano 5 V pin feeding a 74HC is a valid source; unused VIN is not an error', () => {
+  let d = E.newDoc(40, 30); d = E.addPart(d, cat, 'arduino-nano', 2, 2); d = E.addPart(d, cat, '74hc04', 14, 3); const nano = cat.get('arduino-nano'), ic = cat.get('74hc04');
+  d.nets = [{ name: '5V', pins: ['M1.' + nano.pins.find(p => p.name === '5V').n, 'U1.14'] }, { name: 'GND', pins: ['M1.' + nano.pins.find(p => p.name === 'GND').n, 'U1.7'] }];
+  const c = E.erc(d, cat).map(x => x.code); assert.ok(!c.includes('no-supply-source') && !c.includes('supply-pin-open'), c.join());
+});
+
+// ---- hand wiring ----
+const two = () => { let d = E.newDoc(20, 12); d = E.addPart(d, cat, 'res-quarter', 2, 2, 0, '1k'); d = E.addPart(d, cat, 'res-quarter', 2, 6, 0, '1k'); return d; }; // R1 pins (2,2)(6,2), R2 (2,6)(6,6)
+t('wiring: a hand trace between two pins creates their net and satisfies LVS', () => {
+  const d = E.addConductor(two(), cat, 'trace', [[2, 2], [2, 6]]);
+  assert.deepEqual(d.nets.map(n => n.pins.slice().sort()), [['R1.1', 'R2.1']]); assert.equal(d.routes.traces[0].cells.length, 5); assert.ok(d.routes.traces[0].manual); assert.equal(d.routes.traces[0].net, d.nets[0].name); assert.ok(E.lvs(d, cat).ok);
+});
+t('wiring: a jumper joining two different nets is kept and reported as a short', () => {
+  let d = E.connect(two(), 'R1.1', 'R1.2'); d = E.connect(d, 'R2.1', 'R2.2'); d = E.addConductor(d, cat, 'wire', [[2, 2], [2, 6]]);
+  assert.equal(d.nets.length, 2); assert.equal(E.lvs(d, cat).shorts.length, 1); assert.ok(E.drc(d, cat).some(x => x.code === 'net-short'));
+});
+t('wiring: hand copper survives new connections, part removal and autoroute, and is not routed twice', () => {
+  let d = E.addConductor(two(), cat, 'wire', [[2, 2], [2, 6]]); d = E.connect(d, 'R1.2', 'R2.2'); assert.equal(d.routes.wires.length, 1);
+  const r = E.route(d, cat); assert.equal(r.failed.length, 0); const all = E.withRoutes(d, r.routes); assert.ok(E.lvs(all, cat).ok);
+  assert.equal(r.routes.wires.filter(w => w.manual).length, 1); assert.equal(r.routes.traces.filter(x => !x.manual && x.net === all.nets[0].name).length + r.routes.wires.filter(x => !x.manual && x.net === all.nets[0].name).length, 0);
+  assert.equal(E.removePart(all, 'R2').routes.wires.length, 1); assert.equal(E.removePart(all, 'R2').routes.traces.length, 0);
+});
+t('wiring: erase, off-board rejection, and unique net names', () => {
+  let d = E.addConductor(two(), cat, 'trace', [[2, 2], [2, 6]]); d = E.removeConductor(d, cat, 'trace', 0); assert.equal(d.routes.traces.length, 0); assert.equal(E.lvs(d, cat).opens.length, 1);
+  assert.equal(E.addConductor(two(), cat, 'wire', [[2, 2], [99, 2]]).routes.wires.length, 0); assert.equal(E.addConductor(two(), cat, 'wire', [[2, 2], [2, 2]]).routes.wires.length, 0);
+  let c = E.connect(two(), 'R1.1', 'R2.1'); c.nets[0].name = 'N2'; c = E.connect(c, 'R1.2', 'R2.2'); assert.equal(new Set(c.nets.map(n => n.name)).size, 2);
+  const m = E.renameNet(c, c.nets[1].name, 'N2'); assert.equal(m.nets.length, 1); assert.equal(m.nets[0].pins.length, 4);
+});
+t('project file: round trip, hostile strings stripped, junk rejected', () => {
+  const d = E.addConductor(two(), cat, 'trace', [[2, 2], [2, 6]]); assert.deepEqual(E.parseProject(JSON.stringify(d), cat), { ...d, format: 1 });
+  const bad = JSON.parse(JSON.stringify(d)); bad.parts[0].value = '<img src=x onerror=alert(1)>'; bad.nets[0].name = '"><script>'; const p = E.parseProject(JSON.stringify(bad), cat);
+  assert.ok(!/[<>"]/.test(p.parts[0].value + p.nets[0].name));
+  for (const junk of ['nope', '{}', '{"board":{"cols":1e9,"rows":2},"parts":[],"nets":[]}', JSON.stringify({ ...d, parts: [{ ref: 'R1', id: 'no-such', x: 0, y: 0 }] })]) assert.throws(() => E.parseProject(junk, cat), junk);
+});
+
+console.log(`${n} tests passed`);
