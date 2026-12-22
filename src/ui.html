@@ -80,6 +80,7 @@ a.dl{display:inline-flex;align-items:center;gap:6px;color:var(--a);margin:4px 0;
 .recent{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}.recent button{height:auto;padding:8px 14px;gap:10px;text-align:left}.recent small{display:block;color:var(--m);font-size:11px}.recent svg{color:var(--a)}
 .labhead h3{display:flex;align-items:center;gap:8px}.labhead h3 svg{color:var(--a)}.meter td{vertical-align:middle}.meter input[data-read]{width:58px;height:28px;padding:0 6px}.meter label{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--m);font-size:11px}.meter input[type=checkbox],.labform input[type=checkbox]{height:auto;accent-color:var(--a)}button:disabled{opacity:.6;cursor:default}
 .labform label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}.labform input,.labform select{width:150px;height:30px}.ownpins input{width:110px;height:28px}.ownpins select{height:28px}.ownpins td:first-child{color:var(--m);width:24px}
+.blk{display:flex;gap:6px;margin-bottom:6px}.blk button:first-child{flex:1;min-width:0;height:auto;justify-content:flex-start;gap:10px;padding:8px 10px;text-align:left}.blk svg{color:var(--a)}.blk .sq svg{color:var(--m)}.blk span{overflow:hidden;text-overflow:ellipsis}.blk small{display:block;color:var(--m);font-size:11px}
 [hidden]{display:none!important}
 @media(max-width:1100px){main{grid-template-columns:260px minmax(0,1fr) 300px}.cats{grid-template-columns:repeat(4,1fr)}#peek{left:268px}}
 @media(max-width:800px){body{height:auto;overflow:auto;display:block}.hrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hrow>*{flex:none}.genbox{width:250px}#cmdkbtn{width:34px;padding:0;justify-content:center}#cmdkbtn span,#cmdkbtn kbd{display:none}main{display:flex;flex-direction:column}#stagewrap{height:70vh;order:-1}#left{height:60vh}#right{height:60vh}footer{flex-wrap:wrap;white-space:normal;padding:6px 14px}#peek{display:none}}
@@ -161,9 +162,9 @@ function renderList() {
   const hit = p => (p.name.toLowerCase().startsWith(q) || p.id.startsWith(q)) ? 0 : (p.id + ' ' + p.name).toLowerCase().includes(q) ? 1 : 2;
   const list = CATALOG.parts.filter(p => (!g.cats || g.cats.includes(p.cat)) && partMatches(p, q))
     .sort((a, b) => q ? hit(a) - hit(b) : rank(a) - rank(b));
-  $('plist').innerHTML = `<div class="count">${list.length} of ${CATALOG.parts.length} parts</div><div class="cards">` + list.slice(0, limit).map(p => `<button class="part ${armed === p.id ? 'sel' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.pins.length} pins"><span class="art">${thumb(p, 128, 68)}</span><span class="nm">${esc(p.name)}</span><span class="sub"><span>${esc(p.desc === 'from the original catalogue' ? p.cat : p.desc)}</span><span>${p.pins.length}p</span></span></button>`).join('') + '</div>' + (list.length > limit ? `<button class="more" data-more>${ic('chevrons-down')}Show more (${list.length - limit})</button>` : '') + (list.length ? '' : note('info', catFilter === 'own' && !q ? 'Parts you describe yourself appear here.' : 'No part matches. Try fewer words, pick another group, or describe the part yourself.')) + (!list.length || catFilter === 'own' ? `<button class="more" data-make>${ic('puzzle')}Describe a part</button>` : '');
+  $('plist').innerHTML = (catFilter === 'own' && !q ? blockList() : '') + `<div class="count">${list.length} of ${CATALOG.parts.length} parts</div><div class="cards">` + list.slice(0, limit).map(p => `<button class="part ${armed === p.id ? 'sel' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.pins.length} pins"><span class="art">${thumb(p, 128, 68)}</span><span class="nm">${esc(p.name)}</span><span class="sub"><span>${esc(p.desc === 'from the original catalogue' ? p.cat : p.desc)}</span><span>${p.pins.length}p</span></span></button>`).join('') + '</div>' + (list.length > limit ? `<button class="more" data-more>${ic('chevrons-down')}Show more (${list.length - limit})</button>` : '') + (list.length ? '' : note('info', catFilter === 'own' && !q ? 'Parts you describe yourself appear here.' : 'No part matches. Try fewer words, pick another group, or describe the part yourself.')) + (!list.length || catFilter === 'own' ? `<button class="more" data-make>${ic('puzzle')}Describe a part</button>` : '');
 }
-$('plist').onclick = e => { if (e.target.closest('[data-make]')) return editOwn(null, $('q').value.trim()); if (e.target.closest('[data-more]')) { limit += 90; const t = $('plist').scrollTop; renderList(); $('plist').scrollTop = t; return; } if (e.target.closest('.part')) leaveModes(); const el = e.target.closest('.part'); if (!el) return; armed = armed === el.dataset.id ? null : el.dataset.id; armedRot = 0; pinA = null; $('peek').hidden = true; $('gallery').hidden = true; if (armed) { tab = 'part'; panelFor = armed; } const t = $('plist').scrollTop; tool = 'select'; from = null; renderList(); $('plist').scrollTop = t; render(); };
+$('plist').onclick = e => { if (blockClick(e)) return; if (e.target.closest('[data-make]')) return editOwn(null, $('q').value.trim()); if (e.target.closest('[data-more]')) { limit += 90; const t = $('plist').scrollTop; renderList(); $('plist').scrollTop = t; return; } if (e.target.closest('.part')) leaveModes(); const el = e.target.closest('.part'); if (!el) return; armed = armed === el.dataset.id ? null : el.dataset.id; armedRot = 0; pinA = null; $('peek').hidden = true; $('gallery').hidden = true; if (armed) { tab = 'part'; panelFor = armed; } const t = $('plist').scrollTop; tool = 'select'; from = null; renderList(); $('plist').scrollTop = t; render(); };
 $('plist').onmouseover = e => { const el = e.target.closest('.part'); const k = $('peek'); if (!el) { k.hidden = true; return; } const p = cat.get(el.dataset.id); k.innerHTML = `<div class="hero">${thumb(p, 254, 150)}</div><h3>${esc(p.name)}</h3><div style="color:var(--m);margin-bottom:6px">${esc(p.desc === 'from the original catalogue' ? groupOf(p).t : p.desc)}</div>${pinout(p, true)}`; k.hidden = false; const r = el.getBoundingClientRect(); k.style.top = Math.max(62, Math.min(r.top - 40, innerHeight - k.offsetHeight - 8)) + 'px'; };
 $('plist').onmouseleave = () => { $('peek').hidden = true; };
 let panelFor = null;
@@ -192,6 +193,7 @@ function drawBoard() {
   if (view === 'schematic') { stage.innerHTML = schematic(doc, cat, { columns: Math.max(1, Math.floor((stage.clientWidth - 40) / 260)) }); if (selected) stage.querySelector(`[data-ref="${selected}"] .hit`)?.setAttribute('stroke', '#f0b94b'); stage.scrollLeft = sc; stage.scrollTop = st; return; }
   stage.innerHTML = svg(doc, cat, { view: tool !== 'select' && view === 'top' ? 'both' : view, cell: CELL, erase: tool === 'erase' });
   const s = stage.firstChild; if (selected) { const h = s.querySelector(`[data-ref="${selected}"] .hit`); h?.setAttribute('stroke', '#f0b94b'); h?.setAttribute('stroke-width', '2.5'); h?.setAttribute('stroke-dasharray', '6 4'); } if (pinA) s.querySelector(`[data-pin="${pinA}"]`)?.classList.add('pin-hl');
+  for (const r of picked()) { const h = s.querySelector(`[data-ref="${r}"] .hit`); h?.setAttribute('stroke', '#f0b94b'); h?.setAttribute('stroke-width', '2.5'); h?.setAttribute('stroke-dasharray', '6 4'); }
   for (const r of hl) { const h = s.querySelector(`[data-ref="${r}"] .hit`); h?.setAttribute('stroke', '#ff6b5e'); h?.setAttribute('stroke-width', '4'); }
   decorate(s); stage.scrollLeft = sc; stage.scrollTop = st;
 }
@@ -207,7 +209,7 @@ $('stage').addEventListener('pointerdown', e => {
 });
 
 const S = () => $('stage').querySelector('svg');
-$('stage').onmousemove = ev => { const s = S(); if (!s || view === 'schematic') return; mouse = holeAt(s, ev); if (drag) { drag.d = clone(doc); const p = drag.d.parts.find(q => q.ref === drag.ref); p.x = mouse[0] - drag.ox; p.y = mouse[1] - drag.oy; const sc = $('stage'); const l = sc.scrollLeft, t = sc.scrollTop; sc.innerHTML = svg(drag.d, cat, { view, cell: CELL }); sc.scrollLeft = l; sc.scrollTop = t; } else if (armed) ghost(s); else if (from) rubber(s); };
+$('stage').onmousemove = ev => { const s = S(); if (!s || view === 'schematic') return; mouse = holeAt(s, ev); if (groupMove(s)) return; if (drag) { drag.d = clone(doc); const p = drag.d.parts.find(q => q.ref === drag.ref); p.x = mouse[0] - drag.ox; p.y = mouse[1] - drag.oy; const sc = $('stage'); const l = sc.scrollLeft, t = sc.scrollTop; sc.innerHTML = svg(drag.d, cat, { view, cell: CELL }); sc.scrollLeft = l; sc.scrollTop = t; } else if (armed) ghost(s); else if (from) rubber(s); };
 function rubber(s) {
   s.querySelector('.ghost')?.remove(); if (!mouse) return; const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, Y = y => y * CELL + CELL / 2;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'ghost'); const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => X(c[0]) + ',' + Y(c[1])).join(' ');
@@ -220,13 +222,15 @@ $('stage').onclick = ev => {
   if (tool === 'erase') { const c = ev.target.closest('[data-c]'); if (c) { const [kind, i] = c.dataset.c.split(':'); commit(removeConductor(doc, cat, kind, +i)); } return; }
   if (tool !== 'select') { const h = holeAt(s, ev); if (!from) { from = h; rubber(s); return; } const a = from; from = tool === 'trace' && String(a) !== String(h) ? h : null; commit(addConductor(doc, cat, tool, [a, h])); return; }
   if (view === 'bottom') return; const pin = ev.target.closest('[data-pin]');
-  if (pin && !armed) { const id = pin.dataset.pin; if (!pinA) pinA = id; else if (pinA !== id) { commit(connect(doc, pinA, id), true); pinA = null; } else pinA = null; render(); return; }
+  if (pin && !armed && !ev.shiftKey) { const id = pin.dataset.pin; if (!pinA) pinA = id; else if (pinA !== id) { commit(connect(doc, pinA, id), true); pinA = null; } else pinA = null; render(); return; }
   const [x, y] = holeAt(s, ev);
   if (armed) { place(armed, x, y); return; }
-  const g = ev.target.closest('[data-ref]'); selected = g ? g.dataset.ref : null; if (g) { tab = 'part'; panelFor = doc.parts.find(p => p.ref === selected).id; } hl = []; render();
+  const g = ev.target.closest('[data-ref]');
+  if (ev.shiftKey && g) { const now = new Set(picked().length ? picked() : selected ? [selected] : []), r = g.dataset.ref; if (!now.delete(r)) now.add(r); return pick([...now]); }
+  multi = []; selected = g ? g.dataset.ref : null; if (g) { tab = 'part'; panelFor = doc.parts.find(p => p.ref === selected).id; } hl = []; render();
 };
-$('stage').onmousedown = ev => { const s = S(); if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom' || ev.target.closest('[data-pin]')) return; const g = ev.target.closest('[data-ref]'); if (!g) return; const p = doc.parts.find(q => q.ref === g.dataset.ref), [x, y] = holeAt(s, ev); drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null }; selected = p.ref; };
-$('stage').onmouseup = () => { if (drag && drag.d && (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x || drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)) { const d = drag.d; const m = d.parts.find(q => q.ref === drag.ref), to = snap({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref); if (to) Object.assign(m, { x: to.x, y: to.y }); let n = d; for (const l of links(n, cat, m)) n = connect(n, l.a, l.b); n.routes = handOnly(n); drag = null; commit(auto ? rewire(n, cat, $('profile').value).doc : n); } else drag = null; };
+$('stage').onmousedown = ev => { const s = S(); if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom' || ev.target.closest('[data-pin]')) return; const g = ev.target.closest('[data-ref]'); if (groupDown(ev, s, g?.dataset.ref) || !g) return; const p = doc.parts.find(q => q.ref === g.dataset.ref), [x, y] = holeAt(s, ev); drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null }; selected = p.ref; };
+$('stage').onmouseup = () => { if (groupUp()) return; if (drag && drag.d && (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x || drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)) { const d = drag.d; const m = d.parts.find(q => q.ref === drag.ref), to = snap({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref); if (to) Object.assign(m, { x: to.x, y: to.y }); let n = d; for (const l of links(n, cat, m)) n = connect(n, l.a, l.b); n.routes = handOnly(n); drag = null; commit(auto ? rewire(n, cat, $('profile').value).doc : n); } else drag = null; };
 $('stage').oncontextmenu = ev => { ev.preventDefault(); const part = ev.target.closest('[data-ref]'); if (part && !armed && !from && view !== 'schematic' && !modeOn()) return partMenu(ev, part.dataset.ref); armed = null; pinA = null; from = null; renderList(); render(); };
 function ghost(s) {
   s.querySelector('.ghost')?.remove(); if (!mouse) return; const def = cat.get(armed); const part = snap(doc, cat, armed, mouse[0], mouse[1], armedRot); if (!part) return;
@@ -236,8 +240,9 @@ function ghost(s) {
 }
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+  if (/TEXTAREA/.test(e.target.tagName)) return; if (groupKey(e)) { e.preventDefault(); return; }
   if (modeOn()) { if (modeKey(e)) return; if (e.key === 'Escape') { setTab('checks'); return; } if (/^(r|R|Delete|Backspace)$/.test(e.key)) return; }
-  if (e.key === 'Escape') { if (from) { from = null; render(); } else { armed = null; pinA = null; selected = null; setTool('select'); } }
+  if (e.key === 'Escape') { if (from) { from = null; render(); } else { armed = null; pinA = null; selected = null; multi = []; setTool('select'); } }
   const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase()); if (hot) setTool(hot[0]);
   if (e.key === 'r' || e.key === 'R') { if (armed) armedRot = (armedRot + 1) % 4; else if (selected) { const d = clone(doc); const p = d.parts.find(q => q.ref === selected); p.rot = ((p.rot || 0) + 1) % 4; d.routes = handOnly(d); commit(auto ? rewire(d, cat, $('profile').value).doc : d); } }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { const d = removeWithHelpers(doc, selected); commit(auto ? rewire(d, cat, $('profile').value).doc : d); selected = null; }
@@ -388,6 +393,7 @@ function panelHTML() {
   if (tab === 'smart') return (lastOut || '') + TOOLS.map(([k, t, d, i, c]) => (GROUPED[k] ? `<h4 class="grouph">${GROUPED[k]}</h4>` : '') + `<button class="tool" data-s="${k}" style="--c:${c}"><span class="ib">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
   if (tab === 'guide') return buildPanel();
   if (tab === 'sim') return simPanel();
+  if (tab === 'part' && picked().length > 1 && !armed) return groupPanel();
   if (tab === 'part') {
     const sel = selected && doc.parts.find(p => p.ref === selected); const id = armed || sel?.id || panelFor; const p = id && cat.get(id); const n = k => CATALOG.parts.filter(q => k.test(q.verified)).length;
     if (!p) return note('info', 'Pick a part on the left, or click one on the board.') + `<h4>${ic('shield-check')}How the catalogue was checked</h4>` + [['Agrees with the original catalogue', n(/^cross/)], ['Imported from the original', n(/^imported/)], ['Package rules only', n(/^(invariants|package)/)], ['Pin order varies by seller', n(/^varies/)]].map(([t, c]) => `<div class="pinrow"><span>${t}</span><small>${c}</small></div>`).join('');
@@ -401,6 +407,7 @@ function panelHTML() {
 }
 $('tabs').innerHTML = TABS.map(([k, t, i]) => `<button data-t="${k}">${ic(i)}<span>${t}</span></button>`).join(''); $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { $('panel').scrollTop = 0; setTab(b.dataset.t); } };
 $('panel').onclick = e => {
+  if (tab === 'part' && groupPanelClick(e)) return;
   if (modeOn() && modePanelClick(e)) return;
   const fix = e.target.closest('[data-fix]'); if (fix) {
     const r = applyFix(doc, cat, erc(doc, cat)[+fix.dataset.fix]); if (!r) return toast('No room or no matching supply net next to the pin. Add the part by hand.', true);

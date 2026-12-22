@@ -30,7 +30,7 @@ $('pname').onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { if 
 // another window saved: keep its projects, stay on ours
 addEventListener('storage', e => { if (e.key === STORE_KEY) store = { current: store.current, items: readStore(e.newValue).items }; });
 
-function leaveBoard() { leaveModes(); selected = null; armed = null; pinA = null; from = null; lastOut = null; hl = []; zoomed = false; $('gallery').hidden = true; }
+function leaveBoard() { leaveModes(); selected = null; multi = []; armed = null; pinA = null; from = null; lastOut = null; hl = []; zoomed = false; $('gallery').hidden = true; }
 // a new board arrives (demo, import, generator, New): work someone has touched is kept as its own project
 function startDoc(d, name, scratch) {
   const cur = project();
@@ -113,6 +113,7 @@ function commands(q) {
     ...TOOLBAR.map(([k, t, i, key]) => ({ group: 'Tool', title: t, icon: i, keys: key, run: () => setTool(k) })),
     ...TOOLS.filter(t => t[0] !== 'guide' && t[0] !== 'erc').map(([k, t, , i]) => ({ group: 'Smart', title: t, icon: i, run: () => { setTab('smart'); $('panel').querySelector(`[data-s="${k}"]`)?.click(); } })),
     ...[...$('exp').options].filter(o => o.value).map(o => ({ group: 'Export', title: `Export ${o.text}`, icon: 'download', run: () => exportAs(o.value) })),
+    ...blocks.map(b => ({ group: 'Block', title: b.name, icon: 'blocks', run: () => placeBlock(b.doc) })), ...STARTERS.map(([n, t]) => ({ group: 'Block', title: n, icon: 'blocks', run: () => placeBlock(starter(t)) })),
     ...projectList(store).filter(p => p.id !== store.current).map(p => ({ group: 'Open', title: p.name, icon: 'circuit-board', run: () => openProject(p.id) })),
     ...DEMOS.map(([v, t, i]) => ({ group: 'Demo', title: t, icon: i, run: () => loadDemo(v) })),
   ];
@@ -147,6 +148,7 @@ const KEYS = [
   ['View', [['Ctrl wheel', 'Zoom (or pinch)'], ['Middle drag', 'Pan']]],
   ['Tools', [['V', 'Select'], ['T', 'Solder trace'], ['J', 'Jumper'], ['E', 'Erase'], ['Esc', 'Stop what you are doing']]],
   ['Selected part', [['R', 'Rotate'], ['← ↑ → ↓', 'Move one hole'], ['Ctrl D', 'Duplicate'], ['Del', 'Remove'], ['Right click', 'Part menu']]],
+  ['Several parts', [['Drag a box', 'Select'], ['Shift click', 'Add or drop one'], ['Ctrl A', 'Select all'], ['Ctrl C', 'Copy'], ['Ctrl X', 'Cut'], ['Ctrl V', 'Paste']]],
   ['Build mode', [['← →', 'Previous or next step'], ['Enter', 'Mark the step done']]],
 ];
 function showKeys() { closeMenus(); $('keylist').innerHTML = KEYS.map(([h, rows]) => `<section><h4>${h}</h4>${rows.map(([k, t]) => `<div class="pinrow"><span>${t}</span><kbd>${k}</kbd></div>`).join('')}</section>`).join(''); $('keys').showModal(); }
@@ -168,7 +170,7 @@ function partMenu(ev, ref) {
   selected = ref; armed = null; pinA = null; render();
   const item = (act, icon, text, key) => `<button role="menuitem" data-act="${act}">${ic(icon)}<span>${text}</span><kbd>${key}</kbd></button>`;
   const m = $('ctx'); m.dataset.ref = ref;
-  m.innerHTML = `<small>${ref}</small>${item('r', 'rotate-cw', 'Rotate', 'R')}${item('d', 'copy', 'Duplicate', 'Ctrl D')}${item('info', 'microchip', 'Pinout and value', '')}${item('Delete', 'trash-2', 'Remove', 'Del')}`;
+  multi = []; m.innerHTML = `<small>${ref}</small>${item('r', 'rotate-cw', 'Rotate', 'R')}${item('d', 'copy', 'Duplicate', 'Ctrl D')}${item('info', 'microchip', 'Pinout and value', '')}${item('Delete', 'trash-2', 'Remove', 'Del')}`;
   m.hidden = false; m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';
   m.querySelector('button').focus();
 }
