@@ -2,6 +2,7 @@
 import { allPins, netMap, pinHoles, bodyRect, overlap } from './doc.mjs';
 import { key } from './util.mjs';
 import { segments } from './copper.mjs';
+import { addressOn, i2cModel } from './i2c.mjs';
 import { stripShorts } from './strip.mjs';
 import { railVolts, parseValue, isGround, isSupply } from './names.mjs';
 
@@ -368,6 +369,31 @@ export function erc(doc, cat) {
       W('floating-gate', `${part.ref} gate has no pull resistor; add about 100k from the gate to its source`, [
         part.ref,
       ]);
+  }
+  // two devices with one address answer at the same time
+  const atAddress = new Map();
+  for (const part of doc.parts) {
+    const model = i2cModel(part.id);
+    if (!model) continue;
+    const netOf = pattern => {
+      const pin = cat.get(part.id).pins.find(q => pattern.test(q.name));
+      return pin && nm.get(`${part.ref}.${pin.n}`);
+    };
+    const bus = netOf(/^SD[AI]/);
+    if (!bus) continue;
+    const address = addressOn(model, netOf),
+      place = `${bus} ${address}`;
+    atAddress.set(place, [...(atAddress.get(place) || []), { ref: part.ref, address, pin: model.address.pin }]);
+  }
+  for (const same of atAddress.values()) {
+    if (same.length < 2) continue;
+    const refs = same.map(({ ref }) => ref),
+      movable = same.find(({ pin }) => pin);
+    W(
+      'i2c-same-address',
+      `${refs.join(' and ')} both answer at 0x${same[0].address.toString(16).toUpperCase()}${movable ? `; connect ${movable.pin.source.replace(/\W/g, '')} of ${movable.ref} to the supply or to ground, so its address changes` : ', and it cannot be changed with a pin'}`,
+      refs,
+    );
   }
   // I2C lines want pull-ups
   for (const [name, ps] of netPins) {

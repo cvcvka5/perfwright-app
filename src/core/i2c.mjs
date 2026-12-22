@@ -1,5 +1,7 @@
-// I2C devices for the emulated Arduino: displays, clocks and a light sensor.
+// I2C for the emulated Arduino: the bus, displays and clocks.
 // A device has write(byte) and read(), and optionally start(write) and stop(). It is addressed only when wired and powered.
+import { isGround } from './names.mjs';
+import { SENSORS } from './sensors.mjs';
 
 // 128 x 64 OLED. The SH1106 has the same commands for what is used here, but 132 columns and no automatic addressing modes.
 class Oled {
@@ -260,38 +262,34 @@ class Clock {
   }
 }
 
-// BH1750 light sensor: any measurement command, then two bytes of lux x 1.2
-class Light {
-  constructor(lux) {
-    this.lux = lux;
-    this.at = 0;
-    this.on = false;
-  }
-  start() {
-    this.at = 0;
-    if (this.on) this.raw = Math.min(65535, Math.round(this.lux() * 1.2));
-  }
-  write(b) {
-    this.on = b !== 0;
-    return true;
-  }
-  read() {
-    return this.on ? (this.at++ ? this.raw & 255 : this.raw >> 8) : 0;
-  }
-}
-
-// catalogue id -> { address, kind, make }. The address is the usual one of the module.
+// Displays and clocks; the sensors are in sensors.mjs. Address: the usual one of the module, or how a pin of it decides.
 const MODELS = [
   [/^ssd1306-i2c/, 0x3c, 'oled', () => new Oled(false)],
   [/^sh1106-oled$/, 0x3c, 'oled', () => new Oled(true)],
   [/^lcd-1602-i2c$/, 0x27, 'lcd', () => new Lcd()],
-  [/^(ds1307|ds3231)(-|$)/, 0x68, 'clock', o => new Clock(o.now)],
-  [/^(adafruit-)?bh1750$/, 0x23, 'light', o => new Light(o.lux)],
-];
-export const i2cModel = id => {
-  const m = MODELS.find(([re]) => re.test(id));
-  return m && { address: m[1], kind: m[2], make: m[3] };
-};
+  [/^(ds1307|ds3231)(-|$)/, 0x68, 'clock', (_, now) => new Clock(now)],
+].map(([test, address, kind, make]) => ({ test, address, kind, make, knobs: [] }));
+// { address, kind, make(see, now), knobs } for a part, or undefined
+export const i2cModel = id => [...MODELS, ...SENSORS].find(({ test }) => test.test(id));
+
+// Is this pin of a part its I2C data or clock? 'SDA', 'SCL' or null. Displays and card readers on SPI use the same
+// letters for other things, and the sensors that can do both print SDI and SCK.
+export function busPin(def, name) {
+  if (/^st77/.test(def.id) || def.pins.some(pin => /^(MOSI|DC)$/.test(pin.name))) return null;
+  const both = i2cModel(def.id);
+  if (/SDA/i.test(name) || (both && name === 'SDI')) return 'SDA';
+  return /SCL/i.test(name) || (both && name === 'SCK') ? 'SCL' : null;
+}
+
+// the address a part has in a finished circuit. netOf(pattern): the net of its pin with a name like that
+export function addressOn({ address }, netOf) {
+  if (typeof address === 'number') return address;
+  const net = netOf(address.pin);
+  if (!net) return address.open;
+  if (net === netOf(/^SD[AI]/)) return address.sda;
+  if (net === netOf(/^SC[LK]/)) return address.scl;
+  return isGround(net) ? address.low : address.high;
+}
 
 // The bus as avr8js wants it. devices: [{ address, device, ready() }]; ready says whether it is wired to the bus and has power.
 export class Bus {

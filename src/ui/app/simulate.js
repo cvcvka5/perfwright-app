@@ -46,7 +46,7 @@ function resetSim() {
   if (n) simError = simText(n);
   if (code && simNet.mcu && !simError) {
     for (const s of simNet.mcu.sonars) s.cm = () => simState[s.ref + ':cm'] ?? 20;
-    for (const d of simNet.mcu.i2c) d.lux = () => simState[d.ref + ':lux'] ?? 300;
+    for (const d of simNet.mcu.i2c) d.see = name => simState[`${d.ref}:${name}`];
     const step = s => {
       const bad = simx.sim_step(1, s);
       if (bad) throw new Error(simText(bad));
@@ -131,7 +131,12 @@ async function openSim() {
   }
   simRun();
 }
-const amps = a => (Math.abs(a) >= 1 ? a.toFixed(2) + ' A' : (a * 1000).toFixed(Math.abs(a) < 0.01 ? 2 : 1) + ' mA');
+const amps = a =>
+  Math.abs(a) < 5e-6
+    ? '0 mA'
+    : Math.abs(a) >= 1
+      ? a.toFixed(2) + ' A'
+      : (a * 1000).toFixed(Math.abs(a) < 0.01 ? 2 : 1) + ' mA';
 // displays: drawn once per change, shown on the board and larger in the panel
 const pictures = new Map();
 function screenshot(d) {
@@ -303,11 +308,12 @@ function simPanel() {
         `<label class="knob">${s.ref} cm<input type="range" min="2" max="300" value="${simState[s.ref + ':cm'] ?? 20}" data-sonar="${s.ref}"></label>`,
     )
     .join('');
-  const lux = (simNet?.mcu?.i2c || [])
-    .filter(d => /bh1750/.test(d.id))
-    .map(
-      d =>
-        `<label class="knob">${d.ref} lux<input type="range" min="0" max="5000" step="10" value="${simState[d.ref + ':lux'] ?? 300}" data-lux="${d.ref}"></label>`,
+  const senses = (simNet?.mcu?.i2c || [])
+    .flatMap(({ ref, knobs }) =>
+      knobs.map(({ name, label, min, max, step, usual }) => {
+        const value = simState[`${ref}:${name}`] ?? usual;
+        return `<label class="knob">${ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-sense="${ref}:${name}"><small>${value} ${label}</small></label>`;
+      }),
     )
     .join('');
   const screens = (nano?.devices || [])
@@ -325,7 +331,7 @@ function simPanel() {
     board +
     screens +
     sonar +
-    lux +
+    senses +
     beep +
     `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
     (codeError ? '' : (simNet?.notes || []).map(t => note('info', esc(t))).join('')) +
@@ -380,7 +386,11 @@ $('panel').addEventListener('input', e => {
     showVolts = el.checked;
     render();
   }
-  if (el.dataset.lux) simState[el.dataset.lux + ':lux'] = +el.value;
+  if (el.dataset.sense) {
+    simState[el.dataset.sense] = +el.value;
+    const said = el.nextElementSibling;
+    said.textContent = said.textContent.replace(/^\S+/, el.value);
+  }
   if (el.dataset.sound !== undefined) sound = el.checked;
   if (el.dataset.sensor) {
     const ref = el.dataset.sensor;

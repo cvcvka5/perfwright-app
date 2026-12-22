@@ -15,6 +15,7 @@ import {
 import { route } from './route.mjs';
 import { artBox } from './art.mjs';
 import { stripRot } from './strip.mjs';
+import { busPin } from './i2c.mjs';
 import { isGround } from './names.mjs';
 
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
@@ -211,7 +212,7 @@ export function complete(doc, cat, ref) {
           }
         }
       for (const p of pins) {
-        const bus = /SDA/i.test(p.name) ? 'SDA' : /SCL/i.test(p.name) ? 'SCL' : null;
+        const bus = busPin(def, p.name);
         if (bus && !netMap(d).has(p.id)) {
           if (!d.nets.some(n => n.name === bus)) {
             const r = helper('res-quarter', '4.7k', p.pin - 1);

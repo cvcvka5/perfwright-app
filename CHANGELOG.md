@@ -4,6 +4,18 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.42.0] - 2026-12-22
+
+### Added
+
+- Eight kinds of I2C sensors answer Arduino code in the simulator: BME280, BMP280, AHT20, SHT31, MPU6050, INA219, ADS1115 and the BH1750 as before. Sliders set what they see. The INA219 and the ADS1115 measure the simulated board.
+- Their Adafruit libraries work in the code editor, and the sketch written for a board reads its sensors.
+- Address pins such as ADDR, SDO and AD0 change the address, and the checks warn when two devices share one.
+
+### Fixed
+
+- Auto and the exported sketch no longer take the SDA pin of SPI card readers and displays for I2C.
+
 ## [1.41.1] - 2026-12-22
 
 ### Added

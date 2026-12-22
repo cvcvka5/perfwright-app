@@ -864,6 +864,20 @@ with sync_playwright() as p:
     check("any value can go in the drawer", pg.input_value('[data-stock-value="4.7k"]') == "25")
     check("the drawer survives a reload", pg.input_value('[data-stock-value="1k"]') == "10")
     pg.click('#tabs button[data-t="checks"]')
+    # a sensor on the bus, read by the sketch that is written for it
+    pg.fill("#gen", "BME280 with Arduino")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.click('[data-code="edit"]')
+    check("the sketch uses the library of the sensor", "Adafruit_BME280 sensorM2" in pg.input_value("#csrc"))
+    pg.press("#csrc", "Control+Enter")
+    pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('humidity 45')", timeout=30000)
+    slide = "() => { const s = document.querySelector('[data-sense=\"M2:humidity\"]'); s.value = 80; s.dispatchEvent(new Event('input', { bubbles: true })); return s.nextElementSibling.textContent; }"
+    check("a sensor has sliders", pg.evaluate(slide) == "80 % humidity")
+    pg.wait_for_function("/humidity (79.9|80)/.test(document.querySelector('#cserial')?.textContent)", timeout=30000)
+    check("and the sketch reads the new value", True)
+    pg.screenshot(path=str(root / "dist" / "sensor.png"))
+    pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

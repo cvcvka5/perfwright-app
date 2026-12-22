@@ -2,6 +2,7 @@
 import { netMap } from './doc.mjs';
 import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.mjs';
 import { i2cModel } from './i2c.mjs';
+import { INA219_OHMS } from './sensors.mjs';
 
 const BATTERY = {
   'battery-9v': 9,
@@ -81,6 +82,8 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     };
     const pin = k => pinNode(ref + '.' + def.pins[k].n);
     const two = (kind, line) => add(ref, kind, line);
+    // the current it measures runs through it, with or without a sketch
+    if (/ina219/.test(id)) add(ref, 'shunt', `R ${at('VIN+')} ${at('VIN-')} ${INA219_OHMS}`);
     if (isResistor(id)) two('res', `R ${pin(0)} ${pin(1)} ${parseValue(p.value, 1000)}`);
     else if (/^(thermistor|ldr)/.test(id))
       two('sensor', `R ${pin(0)} ${pin(1)} ${state[ref] ?? parseValue(p.value, 10000)}`);
@@ -195,6 +198,15 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     } else skipped.push(ref);
   }
 
+  // an I2C part with the nodes of its pins
+  const i2cPart = ({ ref, id, def }, nodesOfBus) => {
+    const { knobs, address } = i2cModel(id),
+      picks = address.pin && def.pins.find(q => address.pin.test(q.name));
+    const wired = Object.fromEntries(
+      def.pins.filter(q => nm.has(ref + '.' + q.n)).map(q => [q.name, pinNode(ref + '.' + q.n)]),
+    );
+    return { ref, id, knobs, pins: wired, select: (picks && wired[picks.name]) ?? null, ...nodesOfBus };
+  };
   if (mcu) {
     const pinsNamed = name => mcu.def.pins.filter(q => q.name === name).map(q => pinNode(mcu.ref + '.' + q.n)),
       [gnd, ...grounds] = pinsNamed('GND').sort((a, b) => a - b);
@@ -229,7 +241,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       if (x.id === 'servo-sg90') mcu.servos.push({ ref: x.ref, signal: named(/^SIG$/), ...power });
       else if (x.id === 'buzzer-passive')
         mcu.tones.push({ ref: x.ref, a: node(q => q.n === 1), b: node(q => q.n === 2) });
-      else mcu.i2c.push({ ref: x.ref, id: x.id, sda: named(/^SDA/), scl: named(/^SCL/), ...power });
+      else mcu.i2c.push(i2cPart(x, { sda: named(/^SD[AI]/), scl: named(/^SC[LK]/), ...power }));
     }
   } else skipped.push(...[...sonars, ...extras].map(s => s.ref));
 

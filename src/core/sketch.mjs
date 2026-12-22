@@ -1,5 +1,6 @@
 // Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them.
 import { netMap } from './doc.mjs';
+import { addressOn, busPin, i2cModel } from './i2c.mjs';
 import { isGround, isSupply, isResistor } from './names.mjs';
 
 const BOARDS = {
@@ -18,6 +19,104 @@ export function pinCode(board, name) {
   if (board === 'pro-micro' && /^(SDA|SCL)$/.test(name)) return name === 'SDA' ? '2' : '3';
   const m = /^(?:D(\d+)|(A\d))$/.exec(name);
   return m ? (m[1] ?? m[2]) : null;
+}
+
+// How to read a sensor with its usual library: the header, the class, extra setup, and what to print.
+// `it` is the name of the object. before: lines that fetch the values first.
+const EVENTS = it => [`sensors_event_t a_${it}, g_${it}, t_${it};`, `${it}.getEvent(&a_${it}, &g_${it}, &t_${it});`];
+const READERS = [
+  [
+    /bme280/,
+    'Adafruit_BME280',
+    it => [
+      ['temperature', `${it}.readTemperature()`],
+      ['humidity', `${it}.readHumidity()`],
+      ['hPa', `${it}.readPressure() / 100`],
+    ],
+  ],
+  [
+    /bmp280/,
+    'Adafruit_BMP280',
+    it => [
+      ['temperature', `${it}.readTemperature()`],
+      ['hPa', `${it}.readPressure() / 100`],
+    ],
+  ],
+  [
+    /sht31/,
+    'Adafruit_SHT31',
+    it => [
+      ['temperature', `${it}.readTemperature()`],
+      ['humidity', `${it}.readHumidity()`],
+    ],
+  ],
+  [
+    /aht20/,
+    'Adafruit_AHTX0',
+    it => [
+      ['temperature', `t_${it}.temperature`],
+      ['humidity', `h_${it}.relative_humidity`],
+    ],
+    { fixed: true, before: it => [`sensors_event_t h_${it}, t_${it};`, `${it}.getEvent(&h_${it}, &t_${it});`] },
+  ],
+  [
+    /mpu6050/,
+    'Adafruit_MPU6050',
+    it => ['x', 'y', 'z'].map(axis => [axis, `a_${it}.acceleration.${axis}`]),
+    { before: EVENTS },
+  ],
+  [
+    /ina219/,
+    'Adafruit_INA219',
+    it => [
+      ['mA', `${it}.getCurrent_mA()`],
+      ['V', `${it}.getBusVoltage_V()`],
+    ],
+    { fixed: true },
+  ],
+  [
+    /ads1115/,
+    'Adafruit_ADS1115',
+    it => [0, 1, 2, 3].map(k => [`A${k} V`, `${it}.computeVolts(${it}.readADC_SingleEnded(${k}))`]),
+    { header: 'Adafruit_ADS1X15' },
+  ],
+  [
+    /bh1750/,
+    'BH1750',
+    it => [['lux', `${it}.readLightLevel()`]],
+    { begin: address => `BH1750::CONTINUOUS_HIGH_RES_MODE, ${address}` },
+  ],
+];
+// the sensors on the bus of this board, each with its reader
+function busSensors(doc, cat, nm, refs) {
+  return doc.parts.flatMap(part => {
+    const model = refs.has(part.ref) && i2cModel(part.id),
+      reader = model && READERS.find(([test]) => test.test(part.id));
+    if (!reader) return [];
+    const [, type, values, { header = type, fixed, before, begin } = {}] = reader,
+      name = 'sensor' + part.ref,
+      address =
+        '0x' +
+        addressOn(
+          model,
+          pin =>
+            cat
+              .get(part.id)
+              .pins.filter(q => pin.test(q.name))
+              .map(q => nm.get(`${part.ref}.${q.n}`))[0],
+        )
+          .toString(16)
+          .toUpperCase();
+    return {
+      ref: part.ref,
+      type,
+      header,
+      name,
+      begin: fixed ? '' : begin ? begin(address) : address,
+      before: before?.(name) || [],
+      values: values(name),
+    };
+  });
 }
 
 // what one board pin does: { kind, name, pin, note, low } where low means "on" is LOW
@@ -65,8 +164,8 @@ function roleOf(doc, cat, nm, board, pinId, code) {
     if (name === 'ECHO') return make('echo', x, 'echo');
     if (/^buzzer|^speaker|^piezo/.test(id)) return make(id === 'buzzer-active' ? 'out' : 'tone', x, 'buzzer');
     if (/servo/.test(id) && name === 'SIG') return make('servo', x, 'servo');
-    if (/SDA|SDI/i.test(name) && nm.get(pinId) && /SDA/i.test(name)) return make('i2c', x, 'sda');
-    if (/^SCL/i.test(name)) return make('i2c', x, 'scl');
+    const bus = busPin(def, name);
+    if (bus) return make('i2c', x, bus.toLowerCase());
     if ((def.cat === 'transistor' && name === 'B') || (def.cat === 'mosfet' && name === 'G'))
       return make('out', x, 'drive');
     if (/^relay-module/.test(id) && name === 'IN') return make('out', x, 'relay');
@@ -110,6 +209,12 @@ export function exportSketch(doc, cat, title = 'board') {
     r.name = n;
     seen.add(n);
   }
+  // everything on a net with a bus pin of the board
+  const onBus = new Set(
+    used
+      .filter((_, i) => roles[i].kind === 'i2c')
+      .flatMap(({ id }) => doc.nets.find(net => net.pins.includes(id)).pins.map(pin => pin.split('.')[0])),
+  );
   const leds = all('led'),
     buttons = all('button'),
     analog = all('analog'),
@@ -117,7 +222,8 @@ export function exportSketch(doc, cat, title = 'board') {
     outs = all('out'),
     tones = all('tone'),
     servos = all('servo'),
-    i2c = all('i2c').length > 0;
+    i2c = all('i2c').length > 0,
+    sensors = busSensors(doc, cat, nm, onBus);
   const pair = (kind, ref) => roles.find(r => r.kind === kind && r.ref === ref),
     sonar = all('trig')
       .map(t => [t, pair('echo', t.ref)])
@@ -136,6 +242,7 @@ export function exportSketch(doc, cat, title = 'board') {
     '',
   );
   if (i2c) L.push('#include <Wire.h>');
+  for (const header of new Set(sensors.map(sensor => sensor.header))) L.push(`#include <${header}.h>`);
   if (servos.length) L.push('#include <Servo.h>');
   if (i2c || servos.length) L.push('');
   for (const r of roles.filter(x => x.kind !== 'i2c'))
@@ -143,6 +250,7 @@ export function exportSketch(doc, cat, title = 'board') {
       `const int ${r.name} = ${r.pin}; // ${r.note}${r.need ? ', needs the library ' + r.need : ''}${/^[01]$/.test(r.pin) && !/pico|pro-micro/.test(board.id) ? '. Shared with USB serial, so unplug it while uploading' : ''}`,
     );
   for (const r of servos) L.push(`Servo motor${r.ref};`);
+  for (const { type, name } of sensors) L.push(`${type} ${name};`);
   L.push('', 'unsigned long lastStep = 0;', 'unsigned int count = 0;', '');
   for (const [t, e] of sonar)
     L.push(
@@ -179,6 +287,8 @@ export function exportSketch(doc, cat, title = 'board') {
       '  }',
       '}',
     );
+  for (const { ref, name, begin } of sensors)
+    setup.push(`if (!${name}.begin(${begin})) Serial.println("${ref} does not answer");`);
   loop.push('if (millis() - lastStep < 500) return;', 'lastStep = millis();', 'count++;');
   leds.forEach((r, i) =>
     loop.push(
@@ -195,6 +305,10 @@ export function exportSketch(doc, cat, title = 'board') {
   const show = (label, expr) => loop.push(`Serial.print("${label} ");`, `Serial.println(${expr});`);
   for (const r of analog) show(r.ref, `analogRead(${r.name})`);
   for (const r of inputs) show(r.ref, `digitalRead(${r.name})`);
+  for (const { ref, before, values } of sensors) {
+    loop.push(...before);
+    for (const [what, expression] of values) show(`${ref} ${what}`, expression);
+  }
   for (const [t] of sonar) show(t.ref + ' cm', `distance${t.ref}()`);
   L.push('void setup() {', ...setup.map(s => '  ' + s), '}', '', 'void loop() {', ...loop.map(s => '  ' + s), '}', '');
   return {

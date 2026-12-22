@@ -22,16 +22,26 @@ export class Board {
       sda = bus('A4'),
       scl = bus('A5');
     this.devices = (wiring.i2c || []).map(d => {
-      const model = i2cModel(d.id);
+      const { kind, address, make } = i2cModel(d.id),
+        level = node => sim.volts()[node] - sim.volts()[d.gnd];
+      const see = name => d.see?.(name) ?? d.knobs.find(knob => knob.name === name).usual;
+      see.volts = pin => (d.pins[pin] === undefined ? 0 : level(d.pins[pin]));
+      // some modules have a pin that picks the address
+      const pick = () => {
+        const { open, low, high, sda: onSda, scl: onScl } = address;
+        if (d.select === null) return open;
+        if (d.select === d.sda) return onSda;
+        if (d.select === d.scl) return onScl;
+        return level(d.select) > level(d.vcc) / 2 ? high : low;
+      };
       return {
         ref: d.ref,
-        kind: model.kind,
-        address: model.address,
-        device: model.make({ now: d.now, lux: d.lux || (() => 300) }),
-        ready: () => {
-          const v = sim.volts();
-          return d.sda === sda && d.scl === scl && v[d.vcc] - v[d.gnd] > 2.4;
+        kind,
+        get address() {
+          return typeof address === 'number' ? address : pick();
         },
+        device: make(see, d.now),
+        ready: () => d.sda === sda && d.scl === scl && level(d.vcc) > 2.4,
       };
     });
     this.servos = (wiring.servos || []).map(s => ({ ...s, high: false, since: 0, angle: null }));

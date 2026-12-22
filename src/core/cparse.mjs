@@ -1,4 +1,5 @@
 // Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs.
+import { DRIVERS, driverOf } from './drivers.mjs';
 export class SketchError extends Error {
   constructor(message, line) {
     super(message);
@@ -60,6 +61,7 @@ export const LIBRARY = {
   'ctype.h': [],
   'avr/interrupt.h': [],
   'util/delay.h': [],
+  ...Object.fromEntries(DRIVERS.map(file => [file, []])),
 };
 
 // ---- tokens ----
@@ -421,7 +423,7 @@ export class Parser {
     return t.v;
   }
   unknownType(at) {
-    const lib = Object.keys(LIBRARY).find(k => LIBRARY[k].includes(at.v));
+    const lib = Object.keys(LIBRARY).find(k => LIBRARY[k].includes(at.v)) || driverOf(at.v);
     fail(
       lib
         ? `${at.v} needs #include <${lib}> at the top.`
