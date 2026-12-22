@@ -957,6 +957,15 @@ with sync_playwright() as p:
     pg.click('#tabs button[data-t="sim"]')
     pg.wait_for_function("window.__pw.displays[0]?.device.segments()[0] === 6", timeout=15000)
     check("a seven-segment digit shows a 1", True)
+    mixed = """(() => {
+      const d = structuredClone(window.__pw.doc);
+      d.parts[0] = { ref: 'U1', id: 'rgb-led-cc', x: 20, y: 5, rot: 0 };
+      d.nets = [{ name: '5V', pins: ['R1.1', 'R2.1'] }, { name: 'GND', pins: ['U1.2'] }, { name: 'R', pins: ['R1.2', 'U1.1'] }, { name: 'B', pins: ['R2.2', 'U1.4'] }];
+      window.__pw.doc = d;
+    })()"""
+    pg.evaluate(mixed)
+    pg.wait_for_selector('#simlive:has-text("red + blue")', timeout=15000)
+    check("an RGB LED mixes its colours", True)
     pg.screenshot(path=str(root / "dist" / "seg.png"))
     pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]

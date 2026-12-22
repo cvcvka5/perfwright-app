@@ -25,6 +25,7 @@ const LAYERS = {
   'Show and export': ['art', 'draw', 'schematic', 'bom', 'stock', 'exports', 'guidebook', 'sketch'],
   Simulate: [
     'sim',
+    'chips',
     'board',
     'mcu',
     'arduino',

@@ -106,6 +106,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `sim` | Turns a document into the line format read by the Rust simulator in sim/ |
+| `chips` | Logic chips for the simulator: which functions each one consists of, and on which pins |
 | `board` | An Arduino Nano wired into the circuit simulator |
 | `mcu` | Runs a compiled Arduino sketch on an emulated ATmega328P (Arduino Nano, 16 MHz) wired into the circuit simulator |
 | `arduino` | Runs what compile.mjs made of a sketch, on the simulated board, one statement at a time if wanted |

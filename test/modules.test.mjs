@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { expected, makeRunner } from '../src/core/bench.mjs';
 import { addPart, newDoc } from '../src/core/doc.mjs';
 import { moduleOf } from '../src/core/modules.mjs';
-import { simNetlist } from '../src/core/sim.mjs';
+import { isSimulated, simNetlist } from '../src/core/sim.mjs';
 import { cat, read } from './helpers.mjs';
 
 const { instance } = await WebAssembly.instantiate(read('sim/target/wasm32-unknown-unknown/release/perfsim.wasm'), {});
@@ -94,4 +94,78 @@ test('the expected voltages of a board include its modules', () => {
     pins: [`${doc.parts[0].ref}.${cat.get('tmp36').pins.find(q => q.name === pin).n}`],
   }));
   near(expected(doc, cat, run).volts.TEMP.mean, 0.71, 0.002);
+});
+// the volts at the nets of a circuit: parts as [id, value], nets as name to pins, such as { OUT: ['U1.6', 'R1.2'] }
+function solve(parts, nets) {
+  const doc = parts.reduce(
+    (d, [id, value], i) => addPart(d, cat, id, 3 + (i % 4) * 14, 3 + 10 * Math.floor(i / 4), 0, value),
+    newDoc(60, 40),
+  );
+  doc.nets = Object.entries(nets).map(([name, pins]) => ({ name, pins }));
+  const net = simNetlist(doc, cat),
+    all = run(net.text, Math.max(...Object.values(net.nodes), ...Object.values(net.holes)));
+  assert.deepEqual(net.skipped, []);
+  return Object.fromEntries(Object.entries(net.nodes).map(([name, k]) => [name, all[k].mean]));
+}
+test('a Zener diode holds its voltage backwards and is a diode forwards', () => {
+  const back = solve([['res-quarter', '470'], ['bzx55c5v1']], {
+    '12V': ['R1.1'],
+    OUT: ['R1.2', 'D1.2'],
+    GND: ['D1.1'],
+  });
+  near(back.OUT, 5.1, 0.1);
+  const forward = solve([['res-quarter', '470'], ['1n4742a']], {
+    '12V': ['R1.1'],
+    OUT: ['R1.2', 'D1.1'],
+    GND: ['D1.2'],
+  });
+  near(forward.OUT, 0.75, 0.1);
+});
+test('an optocoupler carries a signal between two grounds', () => {
+  const opto = drive =>
+    solve([['pc817'], ['res-quarter', '330'], ['res-quarter', '10k']], {
+      [drive]: ['R1.1'],
+      IN: ['R1.2', 'U1.1'],
+      '9V': ['R2.1'],
+      OUT: ['R2.2', 'U1.4'],
+      GND: ['U1.2', 'U1.3'],
+    });
+  near(opto('5V').OUT, 0, 0.2);
+  near(opto('0V1').OUT, 9, 0.1);
+});
+test('single op amps, a comparator with an open output, and a negative regulator', () => {
+  const follower = solve([['op07']], {
+    '12V': ['U1.7'],
+    '-12V': ['U1.4'],
+    '3V': ['U1.3'],
+    OUT: ['U1.6', 'U1.2'],
+    GND: [],
+  });
+  near(follower.OUT, 3, 0.02);
+  const compare = plus =>
+    solve([['lm311'], ['res-quarter', '1k']], {
+      '12V': ['U1.8'],
+      [plus]: ['U1.2'],
+      '3V': ['U1.3'],
+      '5V': ['R1.1'],
+      OUT: ['R1.2', 'U1.7'],
+      GND: ['U1.1', 'U1.4'],
+    });
+  near(compare('4V').OUT, 5, 0.05);
+  near(compare('2V').OUT, 0, 0.3);
+  near(solve([['7905']], { GND: ['U1.1'], VIN: ['U1.2'], OUT: ['U1.3'] }).OUT, -5);
+});
+test('an RGB LED is three LEDs', () => {
+  const lit = solve([['rgb-led-cc'], ['res-quarter', '330']], {
+    '5V': ['R1.1'],
+    BLUE: ['R1.2', 'U1.4'],
+    GND: ['U1.2'],
+  });
+  near(lit.BLUE, 3, 0.15);
+});
+
+test('parts with a model: the count in the README is right, and chips that run code have none', () => {
+  const modelled = [...cat.byId.values()].filter(def => isSimulated(cat, def.id)).length;
+  assert.match(String(read('README.md')), new RegExp(`${modelled} of them work in the simulator`));
+  assert.ok(isSimulated(cat, 'ne555') && isSimulated(cat, 'bme280') && !isSimulated(cat, 'attiny85'));
 });

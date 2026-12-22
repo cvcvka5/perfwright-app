@@ -4,6 +4,18 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-22
+
+### Added
+
+- 32 logic chips in the simulator: flip-flops, latches, registers, buffers, decoders, multiplexers, shift registers, counters, the CD4511 and analog switches.
+- Zener diodes, RGB LEDs, optocouplers, resistor networks, single op amps, the LM311 and negative regulators are simulated as well.
+- The Part panel says when a part is not simulated.
+
+### Fixed
+
+- A net with a negative voltage in its name, such as -12V, got a positive supply in the simulator.
+
 ## [1.45.0] - 2026-12-22
 
 ### Added

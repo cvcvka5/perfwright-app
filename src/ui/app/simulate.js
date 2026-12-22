@@ -172,7 +172,8 @@ function paintSim() {
   const v = simVolts(),
     i = simAmps(),
     o = [liveCopper(v)],
-    states = [];
+    states = [],
+    mixed = new Map(); // LEDs with several colours in one case
   for (const it of simNet.items) {
     const p = doc.parts.find(q => q.ref === it.ref);
     if (!p) continue;
@@ -201,7 +202,8 @@ function paintSim() {
         it.ref,
         on ? (it.kind === 'motor' ? (cur < 0 ? 'turning backwards, ' : 'turning, ') : 'sounding, ') + amps(cur) : 'off',
       ]);
-    } else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
+    } else if (it.kind === 'lamp') mixed.set(it.ref, { ...mixed.get(it.ref), at: [mx, my], [it.colour]: cur });
+    else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
     else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
     if (isSwitch(it)) {
       const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref];
@@ -209,6 +211,16 @@ function paintSim() {
         `<rect x="${(r.x0 + 0.5) * CELL}" y="${(r.y0 + 0.5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="6" fill="none" stroke="${on ? '#4cc38a' : '#67b0ff'}" stroke-width="3"/>`,
       );
     }
+  }
+  for (const [ref, { at, ...lit }] of mixed) {
+    const strength = colour => Math.max(0, Math.min(1, (lit[colour] || 0) / 0.012)),
+      parts = Object.keys(lit).filter(colour => lit[colour] > 3e-4);
+    if (parts.length)
+      o.push(
+        `<circle cx="${at[0]}" cy="${at[1]}" r="${CELL * 2}" fill="rgb(${['red', 'green', 'blue'].map(colour => Math.round(255 * strength(colour) ** 0.5)).join(' ')})" opacity=".8"/>`,
+      );
+    const over = Object.values(lit).some(amps => amps > 0.03);
+    states.push([ref, over ? 'over current' : parts.join(' + ') || 'off', over]);
   }
   let hum = 0;
   o.push(...displaysOnBoard());

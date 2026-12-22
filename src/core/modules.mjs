@@ -42,6 +42,56 @@ const MODULES = [
   // two H-bridges; the motor supply is a pin of its own
   [/^l293d$/, { bridge: { logic: 'VSS', motor: 'VS' } }],
   [/^sn754410$/, { bridge: { logic: 'VCC1', motor: 'VCC2' } }],
+  // three LEDs in one case, or two; each is [colour, anode, cathode]
+  [
+    /^rgb-led(-5mm)?-cc/,
+    {
+      lamps: [
+        ['red', 'RA', 'K'],
+        ['green', 'GA', 'K'],
+        ['blue', 'BA', 'K'],
+      ],
+    },
+  ],
+  [
+    /^rgb-led(-5mm)?-ca/,
+    {
+      lamps: [
+        ['red', 'A', 'RK'],
+        ['green', 'A', 'GK'],
+        ['blue', 'A', 'BK'],
+      ],
+    },
+  ],
+  [
+    /^ky-0(09|16)-rgb-led$/,
+    {
+      lamps: [
+        ['red', 'R', 'GND'],
+        ['green', 'G', 'GND'],
+        ['blue', 'B', 'GND'],
+      ],
+    },
+  ],
+  [
+    /^ky-011-two-colour-led$/,
+    {
+      lamps: [
+        ['red', 'R', 'GND'],
+        ['green', 'G', 'GND'],
+      ],
+    },
+  ],
+  // the voltage is in the name
+  [/^bzx55c|^p6ke/, { zener: id => parseFloat(/(\d+)v?(\d*)$/.exec(id).slice(1).join('.')) }],
+  [/^1n47/, { zener: id => ({ '1n4733a': 5.1, '1n4742a': 12 })[id] }],
+  [/^(pc817|4n25|4n35)$/, { opto: { lamp: ['A', 'K'], output: ['C', 'E'] } }],
+  [/^res-array/, { network: 10000 }],
+  [/^(fuse|ptc)/, { wire: 0.05 }],
+  // no current flows through these in normal use, or none that matters here
+  [/^(varistor|crystal|resonator)/, { nothing: true }],
+  [/^(dc-jack-panel|power-terminal-2|power-header-2)$/, { nothing: true }],
+  [/^sw-520d$/, click('A', { pin: 'B', ohms: 0.1 })],
   [/^sensor-board-4pin$/, level('A0', '% of its range', 0.5)],
   [/^sensor-board-3pin$/, level('S', '% of its range', 0.5)],
   [/^ss49e$/, level('VOUT', '% (50 is no magnet)', 0.5)],

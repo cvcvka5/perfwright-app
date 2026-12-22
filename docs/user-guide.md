@@ -173,7 +173,7 @@ Sliders set what a sensor sees. The INA219 and the ADS1115 have none: they measu
 
 A sketch from the editor runs at about the speed of a real Nano, but not exactly. Use a `.hex` file when microseconds matter.
 
-Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. Use it to check logic and rough currents.
+Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. The Part panel says **not simulated** for those. Logic chips follow their function tables, but not their delays or output currents. Use it to check logic and rough currents.
 
 ## Build
 
