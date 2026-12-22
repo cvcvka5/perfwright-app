@@ -420,7 +420,10 @@ const ago = (y, m, d, h, i, s) => Date.UTC(y, m - 1, d, h, i, s),
 function i2c(vm, address, out = [], count = 0) {
   vm.cycles += (out.length + count + 2) * 9 * 160;
   const found = vm.devices.filter(d => d.address === address && d.ready());
-  if (!found.length) return null;
+  if (!found.length) {
+    vm.silent(address);
+    return null;
+  }
   const back = [];
   for (const { device } of found) {
     if (out.length || !count) {
@@ -801,7 +804,7 @@ export const CLASSES = {
           return 0;
         }
         o.address = a;
-        const ok = i2c(vm, a, [
+        i2c(vm, a, [
           0,
           0xae,
           0x20,
@@ -818,8 +821,6 @@ export const CLASSES = {
           0xa6,
           0xaf,
         ]);
-        if (!ok)
-          vm.hint(`No display answers at 0x${a.toString(16)}. Check SDA on A4, SCL on A5, power and the address.`);
         return 1;
       }),
       display: F([], 'v', (vm, [o]) => {

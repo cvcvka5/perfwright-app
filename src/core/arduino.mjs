@@ -36,6 +36,7 @@ export class Sketch extends Board {
     this.breaks = new Set();
     this.stepping = null;
     this.hints = new Map();
+    this.tried = new Set(); // I2C addresses nothing answered at
     this.mode = new Uint8Array(22);
     this.out = new Uint8Array(22);
     this.level = new Uint8Array(22);
@@ -57,6 +58,12 @@ export class Sketch extends Board {
   // ---- what library.mjs uses ----
   hint(text) {
     if (!this.hints.has(text)) this.hints.set(text, this.line);
+  }
+  // A sketch that tries one or two addresses means a certain part. One that tries many is looking around.
+  silent(address) {
+    this.tried.add(address);
+    if (this.tried.size <= 2) this.hint(this.explainSilence(address));
+    else for (const text of this.hints.keys()) if (text.startsWith('Nothing answers at')) this.hints.delete(text);
   }
   stop(text) {
     throw new SketchStop(text, this.line);

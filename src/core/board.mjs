@@ -51,6 +51,12 @@ export class Board {
         },
         device: make(see, d.now),
         ready: () => d.sda === sda && d.scl === scl && level(d.vcc) > 2.4,
+        fault() {
+          if (d.sda === scl && d.scl === sda) return 'has SDA and SCL the wrong way round';
+          if (d.sda !== sda) return 'is not wired to A4 with its SDA pin';
+          if (d.scl !== scl) return 'is not wired to A5 with its SCL pin';
+          return 'has no power';
+        },
       };
     });
     this.panels = (wiring.panels || []).map(({ ref, id, pins, drives }) => {
@@ -155,6 +161,14 @@ export class Board {
       }
     }
     return moved;
+  }
+  // Why nothing answers at an I2C address, in words
+  explainSilence(address) {
+    const hex = n => '0x' + n.toString(16).toUpperCase().padStart(2, '0'),
+      there = this.devices.find(d => d.address === address);
+    if (there) return `Nothing answers at ${hex(address)}. ${there.ref} should, but it ${there.fault()}.`;
+    const others = this.devices.filter(d => d.ready()).map(d => `${d.ref} at ${hex(d.address)}`);
+    return `Nothing answers at ${hex(address)}. ${others.length ? `On this bus: ${others.join(', ')}.` : 'No simulated I2C part is ready on this bus.'}`;
   }
   // everything with a picture of its own
   get displays() {

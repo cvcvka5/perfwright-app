@@ -58,6 +58,7 @@ function run(doc, code, seconds, sees = {}) {
   const nano =
     typeof code === 'string' ? new Sketch(compile(code), sim, net.mcu, hear) : new Nano(code, sim, net.mcu, hear);
   nano.run(seconds);
+  run.hints = [...(nano.hints?.keys() || [])];
   return out.trim().split(/\r?\n/);
 }
 const sketch = (header, made, setup, loop = '') =>
@@ -359,4 +360,27 @@ test('the sketch written for a DHT22 and a DS18B20 runs as well', () => {
     /temperature 23\.50\r?\nM2 humidity 61\.00/,
   );
   assert.match(run(dallas, exportSketch(dallas, cat).text, 2, sees).join('\n'), /M2 temperature 23\.50/);
+});
+
+test('a sketch that uses the wrong address or wires is told what is there', () => {
+  const code = at => sketch('Adafruit_BME280.h', 'Adafruit_BME280 bme;', `Serial.println(bme.begin(${at}));`);
+  const hints = (doc, at) => {
+    run(doc, code(at), 0.2);
+    return run.hints.filter(text => text.startsWith('Nothing answers'));
+  };
+  assert.deepEqual(hints(board('gy-bme280'), '0x77'), ['Nothing answers at 0x77. On this bus: M2 at 0x76.']);
+  assert.deepEqual(hints(board('gy-bme280'), '0x76'), []);
+  const swapped = board('gy-bme280'),
+    [a, b] = ['SDA', 'SCL'].map(name => swapped.nets.find(net => net.name === name).pins);
+  [a[1], b[1]] = [b[1], a[1]];
+  assert.match(hints(swapped, '0x76')[0], /M2 should, but it has SDA and SCL the wrong way round/);
+  const dark = board('gy-bme280');
+  dark.nets.find(net => net.name === '5V').pins.pop();
+  assert.match(hints(dark, '0x76')[0], /has no power/);
+  const scan = 'Wire.begin(); for (byte a = 8; a < 120; a++) { Wire.beginTransmission(a); Wire.endTransmission(); }';
+  run(board('gy-bme280'), sketch('Wire.h', '', scan), 0.2);
+  assert.deepEqual(
+    run.hints.filter(text => text.startsWith('Nothing answers')),
+    [],
+  );
 });

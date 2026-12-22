@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.46.1] - 2026-12-22
+
+### Changed
+
+- When a sketch talks to an I2C address where nothing answers, the editor says why: another address on the bus, SDA and SCL the wrong way round, a missing wire or no power. A sketch that scans the bus is left alone.
+
 ## [1.46.0] - 2026-12-22
 
 ### Added
