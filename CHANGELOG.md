@@ -1,8 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Simulate mode: run the board in the browser. LEDs light, switches and buttons respond, pots turn, and a scope shows any net. 5 V is assumed on VCC when the board has no supply.
+
 ## 1.1.0
 
-- Circuit simulator written in Rust (`sim/`): resistors, capacitors, inductors, diodes, BJTs, MOSFETs, switches, logic gates, op-amps, comparators, the 555, the CD4017 and the 74HC595. Not wired into the app yet.
+- Circuit simulator written in Rust (`sim/`): resistors, capacitors, inductors, diodes, BJTs, MOSFETs, switches, logic gates, op-amps, comparators, the 555, the CD4017 and the 74HC595.
 - Build mode: the Build tab shows one step at a time, highlights it on the board, flips to the solder side for bridges and jumpers, and saves your progress in the project.
 
 ## 1.0.0

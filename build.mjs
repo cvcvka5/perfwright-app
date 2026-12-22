@@ -4,7 +4,7 @@ const read = f => fs.readFileSync(f, 'utf8');
 const strip = s => s.replace(/^import .*$/gm, '').replace(/^export /gm, '');
 const art = `const { artBody, artBox, thumb, kindOf } = (() => {\n${strip(read(here + 'src/art.mjs'))}\nreturn { artBody, artBox, thumb, kindOf };\n})();\n`;
 const eng = strip(read(here + 'src/engine.mjs'));
-const modes = read(here + 'src/modes.js');
+const modes = strip(read(here + 'src/sim.mjs')) + read(here + 'src/modes.js').replace('/*SIMWASM*/', () => fs.readFileSync(here + 'sim/target/wasm32-unknown-unknown/release/perfsim.wasm').toString('base64'));
 const slim = JSON.stringify(JSON.parse(read(here + 'src/catalog.json')).parts.map(p => ({ id: p.id, name: p.name, cat: p.cat, desc: p.desc, fp: p.fp, flag: p.flag, pins: p.pins.map(q => ({ n: q.n, name: q.name, role: q.role })), g: p.g, verified: p.verified })));
 const font = (fam, file, w) => `@font-face{font-family:'${fam}';font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(deps + '@fontsource/' + file + '-latin-' + w + '-normal.woff2').toString('base64')}) format('woff2')}`;
 const fonts = [font('Plex Sans', 'ibm-plex-sans/files/ibm-plex-sans', 400), font('Plex Sans', 'ibm-plex-sans/files/ibm-plex-sans', 500), font('Plex Sans', 'ibm-plex-sans/files/ibm-plex-sans', 600), font('Plex Mono', 'ibm-plex-mono/files/ibm-plex-mono', 500)].join('\n');

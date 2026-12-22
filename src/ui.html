@@ -50,7 +50,7 @@ kbd{font:500 11px 'Plex Mono',monospace;border:1px solid var(--line);border-bott
 #peek{position:fixed;left:326px;width:300px;padding:12px;z-index:5;pointer-events:none;max-height:calc(100vh - 70px);overflow:hidden}
 .hero{display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 0,#303c4c,#171e27);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:8px}
 h3{margin:0;font-size:16px;letter-spacing:-.01em}h4{margin:16px 0 6px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}h4:first-child{margin-top:0}h4 svg{color:var(--a)}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}.tabs button{flex-direction:column;gap:2px;height:54px;border:0;border-radius:0;background:transparent;color:var(--m);font-size:11px}.tabs button.on{color:var(--a);background:var(--s2)}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--line)}.tabs button{flex-direction:column;gap:2px;height:54px;border:0;border-radius:0;background:transparent;color:var(--m);font-size:11px}.tabs button.on{color:var(--a);background:var(--s2)}
 #panel{overflow:auto;padding:12px;flex:1;min-height:0}
 .item{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;margin:5px 0;background:var(--s2);border:1px solid var(--line);border-radius:var(--r);--c:var(--info)}.item>svg{color:var(--c);margin-top:1px}.item b{display:block;font-size:12px}
 .item.error{--c:var(--bad);border-color:#6b332f;background:#2a1b1c}.item.warning{--c:var(--warn);border-color:#5d4a22;background:#27211a}.item.ok{--c:var(--ok)}.item[data-refs]:not([data-refs=""]){cursor:pointer}.item[data-refs]:not([data-refs=""]):hover{border-color:var(--c)}
@@ -74,6 +74,8 @@ footer{display:flex;align-items:center;gap:18px;padding:0 14px;background:var(--
 .bar{height:6px;background:var(--s3);border-radius:9px;overflow:hidden;margin-bottom:8px}.bar i{display:block;height:100%;background:var(--ok)}
 .nowcard{background:var(--s2);border:1px solid var(--a);border-radius:var(--r);padding:10px;margin-bottom:12px}.nowcard p{font-size:14px;margin:8px 0}.nowcard small,.fine{color:var(--m)}.row{display:flex;gap:6px;align-items:center;margin:6px 0}.row .primary{flex:1}
 .link{height:auto;padding:0;border:0;background:none;color:var(--info);text-decoration:underline}.step.now{background:var(--s3);box-shadow:inset 3px 0 0 var(--a)}.step.done>span{opacity:.55}
+button.net{width:100%;justify-content:flex-start;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;height:28px}button.net.on{color:var(--ok)}small.bad{color:var(--bad);font-weight:600}
+#scope{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin-top:6px}.knob{display:flex;gap:8px;align-items:center;margin:6px 0}.knob input{flex:1}
 </style></head><body>
 <header>
 <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17503a"/><path d="M8 24V8h9a5 5 0 0 1 0 10h-9" fill="none" stroke="#e9eef3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#f0b94b"><circle cx="8" cy="8" r="2.6"/><circle cx="8" cy="18" r="2.6"/><circle cx="8" cy="24" r="2.6"/><circle cx="24" cy="24" r="2.6"/></g></svg><span class="lbl">Perfwright</span></div>
@@ -265,13 +267,14 @@ $('exp').onchange = () => {
 };
 
 // ---- panels ----
-const TABS = [['checks', 'Checks', 'shield-check'], ['smart', 'Smart', 'sparkles'], ['guide', 'Build', 'list-checks'], ['part', 'Part', 'microchip'], ['nets', 'Nets', 'cable']];
+const TABS = [['checks', 'Checks', 'shield-check'], ['smart', 'Smart', 'sparkles'], ['guide', 'Build', 'list-checks'], ['sim', 'Simulate', 'play'], ['part', 'Part', 'microchip'], ['nets', 'Nets', 'cable']];
 const sev = list => list.length ? list.map(x => `<div class="item ${x.sev}" data-refs="${(x.refs || []).join(',')}">${ic({ error: 'octagon-alert', warning: 'triangle-alert', info: 'info' }[x.sev] || 'info')}<div><b>${x.code.replace(/-/g, ' ')}</b>${esc(x.msg)}</div></div>`).join('') : note('ok', 'Nothing to report.');
 const TOOLS = [['gen', 'Text to circuit', 'Describe it, get it built', 'wand-sparkles', '#f0b94b'], ['place', 'Auto-place', 'Shorter wires, no overlaps', 'move', '#67b0ff'], ['cmp', 'Compare routers', 'Four real routes, ranked', 'git-compare-arrows', '#c79bff'], ['erc', 'Electrical check', 'LED resistor, clashes, decoupling, levels', 'shield-check', '#4cc38a'], ['pwr', 'Power budget', 'Load per supply rail', 'zap', '#ff8a65'], ['mcu', 'MCU pin check', 'Boot and serial pin traps', 'microchip', '#5ad1a8'], ['fit', 'Smallest board', 'Which stock size still routes', 'minimize-2', '#67d3d9'], ['guide', 'Build order', 'Solder step by step', 'list-checks', '#b6c65a'], ['jum', 'Fewer jumpers', 'Trade wires for bridges', 'spline', '#f29ad0'], ['score', 'Design score', '0 to 100 with reasons', 'gauge', '#ffa94d']];
 function panelHTML() {
   if (tab === 'checks') { const d = drc(doc, cat), e = erc(doc, cat), l = lvs(doc, cat); return `${lastOut || ''}<h4>${ic('ruler')}Board rules (${d.length})</h4>${sev(d)}<h4>${ic('zap')}Electrical (${e.length})</h4>${sev(e)}<h4>${ic('cable')}Wiring matches the nets</h4>${note(!doc.nets.length ? 'info' : l.ok ? 'ok' : 'error', doc.nets.length ? `${l.matched}/${doc.nets.length} nets match, ${l.opens.length} open, ${l.shorts.length} short` : 'No nets yet. Click one pin, then another.')}`; }
   if (tab === 'smart') return (lastOut || '') + TOOLS.map(([k, t, d, i, c]) => `<button class="tool" data-s="${k}" style="--c:${c}"><span class="ib">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
   if (tab === 'guide') return buildPanel();
+  if (tab === 'sim') return simPanel();
   if (tab === 'part') {
     const sel = selected && doc.parts.find(p => p.ref === selected); const id = armed || sel?.id || panelFor; const p = id && cat.get(id); const n = k => CATALOG.parts.filter(q => k.test(q.verified)).length;
     if (!p) return note('info', 'Pick a part on the left, or click one on the board.') + `<h4>${ic('shield-check')}How the catalogue was checked</h4>` + [['Agrees with the original catalogue', n(/^cross/)], ['Imported from the original', n(/^imported/)], ['Package rules only', n(/^(invariants|package)/)], ['Pin order varies by seller', n(/^varies/)]].map(([t, c]) => `<div class="pinrow"><span>${t}</span><small>${c}</small></div>`).join('');

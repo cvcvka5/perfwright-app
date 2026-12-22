@@ -26,6 +26,12 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 
 Wiring two loose pins by hand also creates their net. A wire that joins two different nets is kept and reported as a short.
 
+## Simulate mode
+
+The Simulate tab runs the circuit on the board with the Rust solver compiled to WebAssembly. Click a switch or button to operate it, turn pots, and pick a net to watch on the scope. Digital parts react one time step late and transistor models use generic values, so treat the numbers as a sanity check.
+
+![Simulate mode running the 555 blinker](docs/simulate-mode.png)
+
 ## Develop
 
 Needs Node 20 or later, and Rust with the `wasm32-unknown-unknown` target for the simulator. The browser test also needs Python 3 and Playwright.
@@ -44,7 +50,8 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 | `src/engine.mjs` | Board model, router, DRC, ERC, LVS, placement, guide, project file validation |
 | `src/art.mjs` | Top-view drawing of every part |
 | `src/ui.html` | Interface |
-| `src/modes.js` | Build mode |
+| `src/modes.js` | Build and Simulate modes |
+| `src/sim.mjs` | Board to simulator netlist |
 | `sim/` | Circuit simulator (Rust) |
 | `src/catalog.txt` | Hand-written parts; edit, then `npm run catalog` |
 | `src/imported-catalog.json` | Parts taken from Perfboard Studio |
