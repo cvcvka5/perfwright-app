@@ -32,6 +32,14 @@ The Simulate tab runs the circuit on the board with the Rust solver compiled to 
 
 ![Simulate mode running the 555 blinker](docs/simulate-mode.png)
 
+## Drag, snap, done
+
+Drag a part onto the board. With Auto on, it arrives with power, its resistor or capacitor, and copper already routed. Turn Auto off to wire by hand.
+
+Check supply voltages before you solder: Auto assumes 5 V unless a part is marked 3.3 V.
+
+![A dragged LED with its resistor and supply added](docs/auto-drop.png)
+
 ## Schematic and printing
 
 The Schematic view draws the circuit from the nets: symbols with named connections, no routing to untangle. Export > Print sheet 1:1 writes an SVG of both sides at true size; print it at 100 % and lay it on the board.
@@ -65,6 +73,7 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 |---|---|
 | `src/engine.mjs` | Board model, router, DRC, ERC, LVS, placement, guide, project file validation |
 | `src/art.mjs` | Top-view drawing of every part |
+| `src/smart.mjs` | Snapping and auto-completion |
 | `src/schematic.mjs` | Schematic and 1:1 print sheet |
 | `src/ui.html` | Interface |
 | `src/modes.js` | Build and Simulate modes |

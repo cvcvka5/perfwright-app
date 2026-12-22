@@ -1,0 +1,128 @@
+// Snapping and auto-completion: drop a part and it arrives placed, powered and supported.
+import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart } from './engine.mjs';
+
+const hit = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
+const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
+const fits = (doc, cat, part) => {
+  const pins = pinHoles(part, cat), body = bodyRect(part, cat);
+  if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
+  return doc.parts.every(o => o.ref === part.ref || (!hit(body, bodyRect(o, cat)) &&
+    !pinHoles(o, cat).some(q => inHole(body, q) || pins.some(p => p.x === q.x && p.y === q.y)) && !pins.some(p => inHole(bodyRect(o, cat), p))));
+};
+// pins one hole apart, never power against ground
+export function links(doc, cat, part) {
+  const others = allPins({ parts: doc.parts.filter(p => p.ref !== part.ref) }, cat), out = [];
+  for (const a of pinHoles(part, cat)) for (const b of others) {
+    if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
+    const r = [a.role, b.role]; if (r.includes('ground') && r.some(x => x.startsWith('power'))) continue;
+    if (!out.some(l => l.a === a.id)) out.push({ a: a.id, b: b.id, from: [a.x, a.y], to: [b.x, b.y] });
+  }
+  return out;
+}
+// nearest free position to (x, y); within two holes, a position that touches another pin wins
+export function snap(doc, cat, id, x, y, rot = 0, ref = '?') {
+  let best = null, score = 1e9;
+  for (let dy = -30; dy <= 30; dy++) for (let dx = -30; dx <= 30; dx++) {
+    const dist = Math.hypot(dx, dy); if (dist - 2 >= score) continue;
+    const part = { ref, id, x: x + dx, y: y + dy, rot };
+    if (!fits(doc, cat, part)) continue;
+    const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0);
+    if (s < score) { score = s; best = part; }
+  }
+  return best;
+}
+
+const net = (doc, name, pins) => {
+  let d = doc;
+  const n = d.nets.find(q => q.name === name);
+  const free = pins.filter(p => !netMap(d).has(p));
+  if (n) n.pins.push(...free); else if (free.length > 1) d.nets.push({ name, pins: free });
+  return d;
+};
+const is33 = (def, pin) => /3V3|3\.3/i.test(pin.name) || /3v3/i.test(def.id);
+const DIGITAL = ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adc', 'analog', 'driver', 'display-driver'];
+const TIE = { ne555: { RESET: 'VCC' }, '74hc595': { nOE: 'GND', nSRCLR: 'VCC' } };
+const SIGNAL = /^(OUT|TRIG|ECHO|DATA|DOUT|DQ|SIG|S)$/i;
+const I2C = { 'arduino-nano': { SDA: 'A4', SCL: 'A5' }, 'rpi-pico': { SDA: 'GP4', SCL: 'GP5' } };
+
+// Adds what the part needs to work. Returns { doc, added: [plain-language notes] }.
+export function complete(doc, cat, ref) {
+  let d = structuredClone(doc); const added = [];
+  const part = d.parts.find(p => p.ref === ref), def = cat.get(part.id);
+  const board = d.parts.find(p => cat.get(p.id).cat === 'board');
+  const bpin = test => board && pinHoles(board, cat).find(p => test(p) && !netMap(d).has(p.id));
+  const helper = (id, value, near) => {
+    const at = pinHoles(d.parts.find(p => p.ref === ref), cat)[near] || pinHoles(part, cat)[0];
+    let spot = null; for (const rot of [0, 1]) spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot);
+    if (!spot) return null;
+    d = addPart(d, cat, id, spot.x, spot.y, spot.rot, value); const h = d.parts.at(-1); h.for = ref; return h.ref;
+  };
+  const supply = rail => {
+    const n = d.nets.find(q => q.name === rail);
+    // a board on the canvas is the supply; otherwise a two-pin header
+    const b = board && pinHoles(board, cat);
+    if (b) {
+      const out = b.find(p => p.name === (rail === '3V3' ? '3V3' : '5V')) || (rail === 'VCC' && b.find(p => p.name === 'VBUS'));
+      const gnd = b.find(p => p.role === 'ground' && !netMap(d).has(p.id));
+      if (out && !netMap(d).has(out.id)) n ? n.pins.push(out.id) : d.nets.push({ name: rail, pins: [out.id] });
+      const g = d.nets.find(q => q.name === 'GND'); if (gnd && !g?.pins.some(p => p.startsWith(board.ref + '.'))) g ? g.pins.push(gnd.id) : d.nets.push({ name: 'GND', pins: [gnd.id] });
+    } else if (!d.parts.some(p => p.supply === rail)) {
+      const spot = snap(d, cat, 'hdr-1x2', 1, rail === '3V3' ? 4 : 1, 1); if (!spot) return;
+      d = addPart(d, cat, 'hdr-1x2', spot.x, spot.y, 1); const j = d.parts.at(-1); j.supply = rail;
+      for (const [name, pin] of [[rail, j.ref + '.1'], ['GND', j.ref + '.2']]) { const q = d.nets.find(x => x.name === name); q ? q.pins.push(pin) : d.nets.push({ name, pins: [pin] }); }
+      added.push(`${rail === '3V3' ? '3.3 V' : '5 V'} supply header ${j.ref}`);
+    }
+  };
+  const join = (name, pin) => { if (netMap(d).has(pin)) return; const n = d.nets.find(q => q.name === name); n ? n.pins.push(pin) : d.nets.push({ name, pins: [pin] }); };
+
+  if (def.cat === 'led' && def.pins.length === 2) {
+    const r = helper('res-quarter', '330', 0);
+    if (r) {
+      const gpio = bpin(p => p.role === 'io' && !/^(D0|D1|GP0|GP1)$/.test(p.name));
+      if (gpio) { d = connect(d, gpio.id, r + '.1'); added.push(`${r} 330 Ω to ${gpio.name}`); }
+      else { supply('VCC'); join('VCC', r + '.1'); added.push(`${r} 330 Ω to 5 V`); }
+      d = connect(d, r + '.2', ref + '.1'); supply('VCC'); join('GND', ref + '.2');
+    }
+  } else if (def.cat !== 'board' && !['passive', 'connector', 'regulator', 'power', 'transistor', 'mosfet', 'diode', 'switch'].includes(def.cat)) {
+    const pins = pinHoles(part, cat); let rail = null;
+    pins.forEach(p => {
+      const tie = TIE[part.id]?.[p.name];
+      if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|5V|\+5V|V\+)$/i.test(p.name)) { rail = is33(def, p) ? '3V3' : 'VCC'; supply(rail); join(rail, p.id); }
+      else if (p.role === 'ground') join('GND', p.id);
+      else if (tie) join(tie, p.id);
+    });
+    if (rail) {
+      if (DIGITAL.includes(def.cat)) { const i = pins.findIndex(p => p.role === 'power'); const c = helper('cap-disc', '100n', i); if (c) { join(rail, c + '.1'); join('GND', c + '.2'); added.push(`${c} 100 nF across the supply`); } }
+      for (const p of pins) {
+        const bus = /SDA/i.test(p.name) ? 'SDA' : /SCL/i.test(p.name) ? 'SCL' : null;
+        if (bus && !netMap(d).has(p.id)) {
+          if (!d.nets.some(n => n.name === bus)) { const r = helper('res-quarter', '4.7k', p.pin - 1); if (r) { join(bus, r + '.1'); join(rail, r + '.2'); added.push(`${r} 4.7 kΩ pull-up on ${bus}`); } }
+          join(bus, p.id);
+          const m = board && I2C[board.id]?.[bus], q = m && bpin(x => x.name === m); if (q) join(bus, q.id);
+        } else if (def.cat === 'sensor' && SIGNAL.test(p.name)) {
+          const q = bpin(x => x.role === 'io' && !/^(D0|D1|GP0|GP1|GP4|GP5)$/.test(x.name));
+          if (q) { d = connect(d, q.id, p.id); added.push(`${p.name} to ${q.name}`); }
+        }
+      }
+    }
+  }
+  d.nets = d.nets.filter(n => n.pins.length > 1);
+  return { doc: d, added };
+}
+
+// remove a part together with the parts that were added for it
+export function removeWithHelpers(doc, ref) {
+  return doc.parts.filter(p => p.for === ref).reduce((d, p) => removePart(d, p.ref), removePart(doc, ref));
+}
+
+export function rewire(doc, cat, profile) { const r = route(doc, cat, { profile }); return { doc: withRoutes(doc, r.routes), failed: r.failed }; }
+
+// the whole drop: snap, place, connect touching pins, complete, route
+export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile } = {}) {
+  const spot = snap(doc, cat, id, x, y, rot); if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
+  let d = addPart(doc, cat, id, spot.x, spot.y, rot, value); const ref = d.parts.at(-1).ref, added = [];
+  for (const l of links(d, cat, d.parts.at(-1))) { d = connect(d, l.a.replace('?', ref), l.b); added.push(`${l.a.replace('?', ref)} joined to ${l.b}`); }
+  if (!auto) return { doc: d, ref, added, failed: [] };
+  const c = complete(d, cat, ref), w = rewire(c.doc, cat, profile);
+  return { doc: w.doc, ref, added: [...added, ...c.added], failed: w.failed };
+}

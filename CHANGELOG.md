@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+
+- Drag a part from the list onto the board. It snaps to a free spot, and pins one hole apart are joined.
+- Auto: a placed part gets power, ground, the resistor or capacitor it needs, and routing. With a Nano or Pico on the board, LEDs and sensors go to free pins.
+- Deleting a part also removes the parts added for it.
+
 ## 1.5.0
 
 - New checks: an electrolytic capacitor or LED put backwards across the supply, and a diode that shorts the supply.

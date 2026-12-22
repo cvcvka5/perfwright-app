@@ -15,6 +15,7 @@ with sync_playwright() as p:
     pg.fill('#q', 'ne555'); pg.wait_for_timeout(100); check('search finds NE555', 'NE555' in pg.inner_text('#plist'))
     pg.fill('#q', 'zener 5.1'); pg.wait_for_timeout(100); check('search matches several words in any order', pg.locator('#plist .part[data-id="1n4733a"]').count() == 1)
     pg.fill('#q', 'ne555'); pg.wait_for_timeout(100)
+    pg.click('#auto')  # manual editing first; drag and drop with Auto is covered below
     pg.click('#plist .part[data-id="ne555"]'); box = pg.locator('#stage svg').bounding_box()
     pg.mouse.move(box['x'] + 200, box['y'] + 120); pg.mouse.click(box['x'] + 200, box['y'] + 120)
     n = pg.evaluate('window.__pw.doc.parts.length'); check('click places a part', n == 1, n)
@@ -57,6 +58,14 @@ with sync_playwright() as p:
     pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'shot.png'))
     # hand wiring
     pg.click('#clear'); pg.click('#gallery [data-x]'); pg.click('#vtop'); pg.fill('#q', '')
+    pg.click('#auto')
+    card = pg.locator('#plist .part[data-id="led-5mm"]').bounding_box(); board = pg.locator('#stage svg').bounding_box()
+    pg.mouse.move(card['x'] + 40, card['y'] + 40); pg.mouse.down(); pg.mouse.move(board['x'] + board['width'] / 2, board['y'] + board['height'] / 2, steps=8)
+    check('dragging shows a snapping ghost', pg.locator('#stage .ghost').count() == 1); pg.mouse.up()
+    st = pg.evaluate('({p: window.__pw.doc.parts.length, c: window.__pw.doc.routes.traces.length})'); check('a dragged LED arrives with resistor, supply and copper', st['p'] == 3 and st['c'] > 0, st)
+    pg.screenshot(path=str(root / 'dist' / 'drop.png'))
+    pg.click('#tabs button[data-t="sim"]'); pg.wait_for_selector('#simlive .pinrow'); pg.wait_for_timeout(300); check('the dropped LED lights in the simulator', 'lit' in pg.inner_text('#simlive'), pg.inner_text('#simlive')); pg.click('#tabs button[data-t="checks"]')
+    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.click('#auto')
     pg.click('#plist .part[data-id="res-quarter"]'); hole = lambda x, y: (lambda b, c: (b['x'] + (x + .5) * b['width'] / c[0], b['y'] + (y + .5) * b['height'] / c[1]))(pg.locator('#stage svg').bounding_box(), pg.evaluate('[window.__pw.doc.board.cols, window.__pw.doc.board.rows]'))
     pg.mouse.click(*hole(3, 3)); pg.click('#plist .part[data-id="res-quarter"]'); pg.click('#plist .part[data-id="res-quarter"]'); pg.mouse.click(*hole(3, 9)); pg.keyboard.press('Escape')
     pg.click('#tools [data-tool="trace"]'); pg.mouse.click(*hole(3, 3)); pg.mouse.click(*hole(3, 9)); pg.keyboard.press('Escape')
