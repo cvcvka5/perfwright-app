@@ -5,7 +5,7 @@ let store = emptyStore(); try { store = readStore(localStorage.getItem(STORE_KEY
 const project = () => store.items[store.current];
 const projectName = () => project()?.name || UNTITLED;
 
-// Everything is written as it happens. An untouched demo or generated board is "scratch": the next one may replace it.
+// Everything is written as it happens. An untouched demo is "scratch": the next board may replace it.
 function save(scratch) {
   if (project() || doc.parts.length) store.items[store.current] = { name: projectName(), updated: Date.now(), scratch: scratch === true, doc };
   persist();

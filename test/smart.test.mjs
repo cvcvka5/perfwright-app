@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject, addPart } from '../src/engine.mjs';
 import { applyFix, drop, dropGrow, snap, removeWithHelpers, withBoard } from '../src/smart.mjs';
+import { artBox } from '../src/art.mjs';
 const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
 const clean = d => { assert.deepEqual(drc(d, cat).filter(x => x.sev === 'error'), []); if (d.nets.length) assert.ok(lvs(d, cat).ok, JSON.stringify(lvs(d, cat))); };
 
@@ -78,7 +79,9 @@ test('"<part> with a board" places both and says what is left to wire', () => {
     const g = withBoard(text, cat); assert.ok(g?.ok, text);
     assert.ok(g.doc.parts.some(p => p.id === id), text + ' used ' + g.doc.parts.map(p => p.id));
     assert.ok(g.doc.parts.some(p => cat.get(p.id).cat === 'board'), text);
-    assert.deepEqual(drc(g.doc, cat).filter(x => x.sev === 'error'), [], text);
+    const part = g.doc.parts.find(p => p.id === id), box = artBox(cat.get(id));
+    assert.ok(part.x + box.x0 > -1 && part.y + box.y0 > -1, text + ' is drawn off the board at ' + [part.x + box.x0, part.y + box.y0]);
+    assert.deepEqual(drc(g.doc, cat).filter(x => x.sev === 'error' || x.code === 'body-overhang' || /edge/.test(x.msg)), [], text);
   }
   for (const text of ['555 blinker 2 Hz', 'arduino', 'flux capacitor with arduino', 'traffic light arduino']) assert.equal(withBoard(text, cat), null, text);
 });

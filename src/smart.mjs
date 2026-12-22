@@ -1,5 +1,6 @@
 // Snapping and auto-completion: drop a part and it arrives placed, powered and supported.
 import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart, newDoc, partMatches } from './engine.mjs';
+import { artBox } from './art.mjs';
 
 const hit = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
@@ -182,7 +183,8 @@ export function withBoard(text, cat) {
   const query = words.join(' '), starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);
   const def = cat.parts.filter(p => p.cat !== 'board' && partMatches(p, query)).sort((a, b) => starts(b) - starts(a) || (b.id === 'led-5mm') - (a.id === 'led-5mm') || a.id.length - b.id.length)[0]; // 5 mm is the everyday LED
   if (!def) return null;
-  const base = addPart(newDoc(44, 30), cat, boardId, 2, 2), r = dropGrow(base, cat, def.id, 16, 4);
+  // room for the whole drawing: some modules reach far above or left of their pins
+  const art = artBox(def), base = addPart(newDoc(44, 30), cat, boardId, 2, 2), r = dropGrow(base, cat, def.id, 16 - Math.min(0, Math.floor(art.x0)), 1 - Math.min(0, Math.floor(art.y0)));
   if (r.error) return null;
   const nm = netMap(r.doc), open = def.pins.filter(p => p.role !== 'nc' && !nm.has(r.ref + '.' + p.n)).map(p => p.name);
   const board = cat.get(boardId).name;
