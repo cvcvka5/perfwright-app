@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.0
+
+- Fixed: dropping a part next to another no longer shorts its own leads or ties outputs to each other or to a supply.
+- Fixed: a power pin that was joined to a neighbour now still reaches its supply rail.
+- Auto ties an op-amp's V- to ground.
+
 ## 1.13.0
 
 - Fixed: part names with commas no longer split into extra columns in the BOM CSV.
