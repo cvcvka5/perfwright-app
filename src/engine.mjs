@@ -120,7 +120,8 @@ export function parseProject(text, cat) {
   for (const p of list(j.parts, 1000, 'parts')) {
     if (!cat.get(p.id)) fail('unknown part ' + cleanText(p.id));
     const q = { ref: /^[A-Za-z]{1,6}\d{1,4}$/.test(p.ref) ? p.ref : fail('part reference'), id: p.id, x: int(p.x, -200, 200, 'position'), y: int(p.y, -200, 200, 'position'), rot: int(p.rot ?? 0, 0, 3, 'rotation') };
-    if (p.value != null) q.value = cleanText(p.value); d.parts.push(q);
+    if (p.value != null) q.value = cleanText(p.value);
+    if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for; if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply; d.parts.push(q);
   }
   for (const n of list(j.nets, 2000, 'nets')) d.nets.push({ name: cleanText(n.name) || unusedNet(d.nets), pins: list(n.pins, 2000, 'net pins').map(x => /^[A-Za-z]{1,6}\d{1,4}\.\d{1,3}$/.test(x) ? x : fail('pin id')) });
   const meta = c => ({ net: cleanText(c.net), ...(c.manual ? { manual: true } : {}) });

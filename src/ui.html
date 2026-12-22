@@ -38,7 +38,7 @@ aside{background:var(--s1);min-height:0;display:flex;flex-direction:column}#left
 .pin-hl{stroke:#67b0ff!important;stroke-width:4!important}.ghost{opacity:.66;pointer-events:none}
 .float{position:absolute;background:color-mix(in srgb,var(--s1) 94%,transparent);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px -10px #000a}
 #tools{left:50%;transform:translateX(-50%);bottom:14px;display:flex;padding:3px;gap:2px}#tools button{border:0;background:transparent}#tools button.on{background:var(--a);color:var(--a-ink)}#tools kbd{background:transparent;border-color:currentColor;opacity:.6}
-#stage .cu{cursor:pointer}#stage .cu:hover{stroke-opacity:.75}@media(max-width:1400px){#tools .lbl,#tools kbd{display:none}#tools{left:14px;transform:none}}
+#toast{left:50%;transform:translateX(-50%);bottom:64px;max-width:min(560px,90%);padding:10px 14px;border-color:var(--ok)}#toast.bad{border-color:var(--a)}#auto.on{border-color:var(--a);color:var(--a)}#plist .part{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}@media(max-width:1500px){#profile{display:none}}#stage .cu{cursor:pointer}#stage .cu:hover{stroke-opacity:.75}@media(max-width:1400px){#tools .lbl,#tools kbd{display:none}#tools{left:14px;transform:none}}
 #zoom{right:14px;bottom:14px;display:flex;padding:3px;gap:2px}#zoom button{border:0;background:transparent}
 #placing{left:14px;top:14px;display:flex;gap:12px;align-items:center;padding:8px 14px 8px 8px;max-width:420px}#placing .art{width:96px;height:64px;display:grid;place-items:center;background:var(--s2);border-radius:8px}#placing b{display:block}#placing small{color:var(--m)}
 kbd{font:500 11px 'Plex Mono',monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--s2)}
@@ -82,13 +82,13 @@ button.net{width:100%;justify-content:flex-start;text-align:left;background:none
 <div class="grp"><button class="sq" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><s data-ic="undo-2"></s></button><button class="sq" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><s data-ic="redo-2"></s></button></div>
 <div class="size" title="Board size in holes"><s data-ic="grid-3x3"></s><input id="cols" type="number" min="6" max="120" value="40" aria-label="Board columns">×<input id="rows" type="number" min="6" max="80" value="24" aria-label="Board rows"><button class="sq" id="resize" title="Apply board size" aria-label="Apply board size"><s data-ic="check"></s></button></div>
 <div class="seg"><button id="vtop" class="on" title="Component side"><s data-ic="cpu"></s><span class="lbl">Top</span></button><button id="vbot" title="Solder side"><s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button><button id="vsch" title="Schematic"><s data-ic="workflow"></s><span class="lbl">Schematic</span></button></div>
-<div class="grp"><select id="profile" aria-label="Routing style"><option value="balanced">Balanced</option><option value="traces">Fewest wires</option><option value="fewbends">Fewest bends</option><option value="wires">Fewest bridges</option></select><button id="route" class="primary"><s data-ic="route"></s>Route</button><button class="sq" id="clearroute" title="Clear routes" aria-label="Clear routes"><s data-ic="eraser"></s></button></div>
+<div class="grp"><select id="profile" aria-label="Routing style"><option value="balanced">Balanced</option><option value="traces">Fewest wires</option><option value="fewbends">Fewest bends</option><option value="wires">Fewest bridges</option></select><button id="auto" title="Auto: a placed part gets power, support parts and routing added" aria-pressed="true"><s data-ic="wand-sparkles"></s>Auto</button><button id="route" class="primary"><s data-ic="route"></s>Route</button><button class="sq" id="clearroute" title="Clear routes" aria-label="Clear routes"><s data-ic="eraser"></s></button></div>
 <button id="demos" title="Demo circuits"><s data-ic="layout-grid"></s><span class="lbl">Demos</span></button>
 <div class="genbox"><s data-ic="wand-sparkles"></s><input id="gen" placeholder='Describe it: "555 blinker 3 Hz"' aria-label="Describe a circuit"><button id="genbtn" class="primary">Build</button></div>
 <div class="grp"><select id="exp" aria-label="Export"><option value="">Export…</option><option value="net">Netlist</option><option value="spice">SPICE</option><option value="bom">BOM (csv)</option><option value="svg">Board SVG</option><option value="json">Project JSON</option><option value="guide">Build guide</option><option value="schem">Schematic SVG</option><option value="print">Print sheet 1:1 (SVG)</option></select><button class="sq" id="imp" title="Import project JSON" aria-label="Import project"><s data-ic="upload"></s></button><button class="sq" id="clear" title="New empty board" aria-label="New board"><s data-ic="file-plus-2"></s></button><input id="file" type="file" accept=".json" hidden></div>
 </header>
 <main><aside id="left"><label class="search"><s data-ic="search"></s><input id="q" placeholder="Search parts, pins, types" aria-label="Search parts"></label><div class="cats" id="chips"></div><div id="plist"></div></aside>
-<div id="stagewrap"><div id="stage"></div><div id="tools" class="float" role="toolbar" aria-label="Wiring tools"></div><div id="placing" class="float" hidden></div><div id="gallery" class="float" hidden></div>
+<div id="stagewrap"><div id="stage"></div><div id="tools" class="float" role="toolbar" aria-label="Wiring tools"></div><div id="placing" class="float" hidden></div><div id="toast" class="float" role="status" hidden></div><div id="gallery" class="float" hidden></div>
 <div id="zoom" class="float"><button class="sq" data-z="-" title="Zoom out" aria-label="Zoom out"><s data-ic="zoom-out"></s></button><button class="sq" data-z="0" title="Fit board" aria-label="Fit board"><s data-ic="maximize"></s></button><button class="sq" data-z="+" title="Zoom in" aria-label="Zoom in"><s data-ic="zoom-in"></s></button></div></div>
 <aside id="right"><div class="tabs" id="tabs"></div><div id="panel"></div></aside></main>
 <footer id="foot"></footer><div id="peek" class="float" hidden></div>
@@ -174,7 +174,7 @@ function drawBoard() {
   for (const r of hl) { const h = s.querySelector(`[data-ref="${r}"] .hit`); h?.setAttribute('stroke', '#ff6b5e'); h?.setAttribute('stroke-width', '4'); }
   decorate(s); stage.scrollLeft = sc; stage.scrollTop = st;
 }
-const fit = () => { const el = $('stage'); CELL = Math.max(8, Math.min(30, Math.floor(Math.min((el.clientWidth - 40) / doc.board.cols, (el.clientHeight - 40) / doc.board.rows)))); };
+const fit = () => { const el = $('stage'); CELL = Math.max(8, Math.min(40, Math.floor(Math.min((el.clientWidth - 40) / doc.board.cols, (el.clientHeight - 40) / doc.board.rows)))); };
 $('zoom').onclick = e => { const z = e.target.closest('button')?.dataset.z; if (!z) return; zoomed = z !== '0'; if (z === '+') CELL = Math.min(48, CELL + 4); else if (z === '-') CELL = Math.max(8, CELL - 4); else fit(); render(); };
 addEventListener('resize', () => { if (!zoomed) render(); });
 
@@ -194,25 +194,25 @@ $('stage').onclick = ev => {
   if (view === 'bottom') return; const pin = ev.target.closest('[data-pin]');
   if (pin && !armed) { const id = pin.dataset.pin; if (!pinA) pinA = id; else if (pinA !== id) { commit(connect(doc, pinA, id), true); pinA = null; } else pinA = null; render(); return; }
   const [x, y] = holeAt(s, ev);
-  if (armed) { commit(addPart(doc, cat, armed, x, y, armedRot)); return; }
+  if (armed) { place(armed, x, y); return; }
   const g = ev.target.closest('[data-ref]'); selected = g ? g.dataset.ref : null; if (g) { tab = 'part'; panelFor = doc.parts.find(p => p.ref === selected).id; } hl = []; render();
 };
 $('stage').onmousedown = ev => { const s = S(); if (!s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom' || ev.target.closest('[data-pin]')) return; const g = ev.target.closest('[data-ref]'); if (!g) return; const p = doc.parts.find(q => q.ref === g.dataset.ref), [x, y] = holeAt(s, ev); drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null }; selected = p.ref; };
-$('stage').onmouseup = () => { if (drag && drag.d && (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x || drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)) { const d = drag.d; d.routes = handOnly(d); drag = null; commit(d); } else drag = null; };
+$('stage').onmouseup = () => { if (drag && drag.d && (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x || drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)) { const d = drag.d; const m = d.parts.find(q => q.ref === drag.ref), to = snap({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref); if (to) Object.assign(m, { x: to.x, y: to.y }); let n = d; for (const l of links(n, cat, m)) n = connect(n, l.a, l.b); n.routes = handOnly(n); drag = null; commit(auto ? rewire(n, cat, $('profile').value).doc : n); } else drag = null; };
 $('stage').oncontextmenu = ev => { ev.preventDefault(); armed = null; pinA = null; from = null; renderList(); render(); };
 function ghost(s) {
-  s.querySelector('.ghost')?.remove(); if (!mouse) return; const def = cat.get(armed); const part = { ref: '?', id: armed, x: mouse[0], y: mouse[1], rot: armedRot };
+  s.querySelector('.ghost')?.remove(); if (!mouse) return; const def = cat.get(armed); const part = snap(doc, cat, armed, mouse[0], mouse[1], armedRot); if (!part) return;
   const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, Y = y => y * CELL + CELL / 2;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'ghost');
-  g.innerHTML = `<g transform="translate(${X(part.x)} ${Y(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` + pinHoles(part, cat).map(h => `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${CELL * .2}" fill="${h.x < 0 || h.y < 0 || h.x >= doc.board.cols || h.y >= doc.board.rows ? '#ff6b5e' : '#fff'}"/>`).join(''); s.appendChild(g);
+  g.innerHTML = `<g transform="translate(${X(part.x)} ${Y(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` + pinHoles(part, cat).map(h => `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${CELL * .2}" fill="#fff"/>`).join('') + links(doc, cat, part).map(l => `<line x1="${X(l.from[0])}" y1="${Y(l.from[1])}" x2="${X(l.to[0])}" y2="${Y(l.to[1])}" stroke="#4cc38a" stroke-width="${CELL * .3}" stroke-linecap="round"/>`).join(''); s.appendChild(g);
 }
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName)) return;
   if (modeOn()) { if (modeKey(e)) return; if (e.key === 'Escape') { setTab('checks'); return; } if (/^(r|R|Delete|Backspace)$/.test(e.key)) return; }
   if (e.key === 'Escape') { if (from) { from = null; render(); } else { armed = null; pinA = null; selected = null; setTool('select'); } }
   const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase()); if (hot) setTool(hot[0]);
-  if (e.key === 'r' || e.key === 'R') { if (armed) armedRot = (armedRot + 1) % 4; else if (selected) { const d = clone(doc); const p = d.parts.find(q => q.ref === selected); p.rot = ((p.rot || 0) + 1) % 4; d.routes = handOnly(d); commit(d); } }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { commit(removePart(doc, selected)); selected = null; }
+  if (e.key === 'r' || e.key === 'R') { if (armed) armedRot = (armedRot + 1) % 4; else if (selected) { const d = clone(doc); const p = d.parts.find(q => q.ref === selected); p.rot = ((p.rot || 0) + 1) % 4; d.routes = handOnly(d); commit(auto ? rewire(d, cat, $('profile').value).doc : d); } }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { const d = removeWithHelpers(doc, selected); commit(auto ? rewire(d, cat, $('profile').value).doc : d); selected = null; }
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
   if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); }
 });
@@ -233,6 +233,33 @@ $('clearroute').onclick = () => {
 };
 $('tools').innerHTML = TOOLBAR.map(([k, t, i, key]) => `<button data-tool="${k}" title="${t} (${key})" aria-label="${t}">${ic(i)}<span class="lbl">${t}</span><kbd>${key}</kbd></button>`).join('');
 $('tools').onclick = e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); };
+
+let auto = true; try { auto = localStorage.getItem('perfwright-auto') !== '0'; } catch {}
+const showAuto = () => { $('auto').classList.toggle('on', auto); $('auto').setAttribute('aria-pressed', auto); };
+$('auto').onclick = () => { auto = !auto; try { localStorage.setItem('perfwright-auto', auto ? '1' : '0'); } catch {} showAuto(); };
+showAuto();
+function place(id, x, y) {
+  const r = drop(doc, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
+  if (r.error) return toast(r.error, true);
+  commit(r.doc); selected = r.ref; $('gallery').hidden = true; renderList(); render();
+  toast(`${r.ref} placed${r.added.length ? ': ' + r.added.join(', ') : ''}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}`, r.failed.length);
+}
+let toastT;
+function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 6000); }
+// drag a card onto the board (pointer events: HTML5 drag and drop is unreliable in WebKit)
+let press = null, swallow = false;
+$('plist').onpointerdown = e => { const el = e.target.closest('.part'); if (el && e.button === 0) press = { id: el.dataset.id, x: e.clientX, y: e.clientY, on: false }; };
+addEventListener('pointermove', e => {
+  if (!press) return; if (!press.on && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+  if (!press.on) { press.on = true; leaveModes(); if (view !== 'top') setView('top'); armed = press.id; armedRot = 0; tool = 'select'; from = null; $('gallery').hidden = true; $('peek').hidden = true; render(); }
+  const s = S(), r = $('stage').getBoundingClientRect(); if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { mouse = holeAt(s, e); ghost(s); }
+});
+addEventListener('pointerup', e => {
+  if (!press) return; const p = press; press = null; if (!p.on) return; swallow = true; setTimeout(() => { swallow = false; }, 50);
+  const s = S(), r = $('stage').getBoundingClientRect();
+  if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { armed = null; place(p.id, ...holeAt(s, e)); } else { armed = null; render(); }
+});
+addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
 
 // ---- demos and generator ----
 function genText(t) { const g = generate(t, cat); if (!g.ok) { out(note('error', esc(g.error))); tab = 'smart'; render(); return; } const d = g.doc; d.board = { ...doc.board }; $('gallery').hidden = true; const rt = route(d, cat); commit(withRoutes(d, rt.routes), true); tab = 'smart'; out(`<h4>${ic('wand-sparkles')}${esc(g.kind)}</h4>` + g.notes.map(n => note('info', esc(n))).join('') + note('ok', `Placed and routed: ${rt.stats.bridges} bridges, ${rt.stats.wires} jumpers.`)); }
@@ -256,7 +283,7 @@ function buildDemo(v) {
 const preview = d => { const r = d.parts.map(p => bodyRect(p, cat)); const x0 = Math.min(...r.map(q => q.x0)) - .6, y0 = Math.min(...r.map(q => q.y0)) - .6, x1 = Math.max(...r.map(q => q.x1)) + 1.6, y1 = Math.max(...r.map(q => q.y1)) + 1.6; return svg(d, cat, { cell: 18, labels: false }).replace(/viewBox="[^"]*" width="\d+" height="\d+"/, `viewBox="${x0 * 18} ${y0 * 18} ${(x1 - x0) * 18} ${(y1 - y0) * 18}"`).replace('id="pad"', 'id="pad-pv"').replace('url(#pad)', 'url(#pad-pv)'); };
 function showGallery() {
   previews ||= DEMOS.map(([v]) => preview(buildDemo(v)));
-  $('gallery').innerHTML = `<button class="sq x" data-x aria-label="Close">${ic('x')}</button><h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or pick a part on the left and click the board.</p><div class="demos">${DEMOS.map(([v, t, i], n) => `<button data-demo="${v}"><span class="pv">${previews[n]}</span><span class="cap">${ic(i)}${t}</span></button>`).join('')}</div>`;
+  $('gallery').innerHTML = `<button class="sq x" data-x aria-label="Close">${ic('x')}</button><h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p><div class="demos">${DEMOS.map(([v, t, i], n) => `<button data-demo="${v}"><span class="pv">${previews[n]}</span><span class="cap">${ic(i)}${t}</span></button>`).join('')}</div>`;
   $('gallery').hidden = false;
 }
 $('demos').onclick = () => { if ($('gallery').hidden) { armed = null; showGallery(); render(); } else $('gallery').hidden = true; };
@@ -321,7 +348,7 @@ function render() {
   [...$('tools').children].forEach(b => { b.classList.toggle('on', b.dataset.tool === tool); b.setAttribute('aria-pressed', b.dataset.tool === tool); });
   [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === tab)); if (!zoomed) fit();
   $('tools').hidden = modeOn() || view === 'schematic'; $('zoom').hidden = view === 'schematic'; const scroll = $('panel').scrollTop; $('panel').innerHTML = panelHTML(); $('panel').scrollTop = scroll; drawBoard();
-  const pl = $('placing'); pl.hidden = !armed; if (armed) { const p = cat.get(armed); pl.innerHTML = `<span class="art">${thumb(p, 88, 56)}</span><div><b>Placing ${esc(p.name)}</b><small>Click the board. <kbd>R</kbd> rotate, <kbd>Esc</kbd> stop.</small></div>`; $('gallery').hidden = true; }
+  const pl = $('placing'); pl.hidden = !armed; if (armed) { const p = cat.get(armed); pl.innerHTML = `<span class="art">${thumb(p, 88, 56)}</span><div><b>Placing ${esc(p.name)}</b><small>Drop or click on the board. <kbd>R</kbd> rotate, <kbd>Esc</kbd> stop.</small></div>`; $('gallery').hidden = true; }
   const st = routeStats(doc.routes), d = drc(doc, cat), l = lvs(doc, cat), de = d.filter(x => x.sev === 'error').length;
   $('foot').innerHTML = `<span>${ic('microchip')}${doc.parts.length} parts</span><span>${ic('cable')}${doc.nets.length} nets</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${(doc.board.cols * 2.54).toFixed(0)} × ${(doc.board.rows * 2.54).toFixed(0)} mm</span><span>${ic('spline')}${st.bridges} bridges, ${st.wires} jumpers</span><span class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${de} errors</span><span class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint">v__VERSION__ · ${tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'erase' ? 'Click a trace or jumper to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
   $('cols').value = doc.board.cols; $('rows').value = doc.board.rows;

@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { makeCatalog, newDoc, drc, lvs, netMap, parseProject } from '../src/engine.mjs';
+import { drop, snap, removeWithHelpers } from '../src/smart.mjs';
+const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
+const clean = d => { assert.deepEqual(drc(d, cat).filter(x => x.sev === 'error'), []); if (d.nets.length) assert.ok(lvs(d, cat).ok, JSON.stringify(lvs(d, cat))); };
+
+test('snap moves a part off an occupied spot', () => {
+  const a = drop(newDoc(30, 20), cat, 'ne555', 10, 8, 0, { auto: false }).doc;
+  const s = snap(a, cat, 'ne555', 10, 8);
+  assert.ok(s.x !== 10 || s.y !== 8);
+});
+test('a dropped LED arrives with resistor, supply and routing', () => {
+  const r = drop(newDoc(30, 20), cat, 'led-5mm', 14, 8);
+  assert.equal(r.doc.parts.length, 3); assert.deepEqual(r.failed, []);
+  clean(r.doc);
+  assert.equal(removeWithHelpers(r.doc, r.ref).parts.length, 1);
+  assert.equal(parseProject(JSON.stringify(r.doc), cat).parts.filter(p => p.for).length, 1);
+});
+test('a 555 gets supply, reset tie and decoupling', () => {
+  const r = drop(newDoc(30, 20), cat, 'ne555', 12, 8), nm = netMap(r.doc);
+  assert.equal(nm.get('U1.8'), 'VCC'); assert.equal(nm.get('U1.1'), 'GND'); assert.equal(nm.get('U1.4'), 'VCC');
+  assert.ok(r.doc.parts.some(p => p.value === '100n')); clean(r.doc);
+});
+test('with a Nano on the board an LED goes to a free pin', () => {
+  let d = drop(newDoc(44, 30), cat, 'arduino-nano', 2, 2).doc;
+  const r = drop(d, cat, 'led-5mm', 20, 8);
+  assert.ok(r.added.some(a => / to D\d+$/.test(a)), r.added.join()); clean(r.doc);
+});
+test('a 3.3 V module is never put on the 5 V rail', () => {
+  const r = drop(newDoc(40, 24), cat, 'gy-bme280-3v3', 15, 8);
+  assert.ok(!r.doc.nets.some(n => n.name === 'VCC')); assert.ok(r.doc.nets.some(n => n.name === '3V3')); clean(r.doc);
+});
