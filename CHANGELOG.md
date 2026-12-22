@@ -4,6 +4,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.53.0] - 2026-12-22
+
+### Added
+
+- Python starter programs for colour displays (ST7735, ST7789, ILI9341), stepper drivers, the ULN2003 board and the TB6612FNG.
+
+### Changed
+
+- On a phone the code editor uses the whole width, with the output below the code.
+
 ## [1.52.0] - 2026-12-22
 
 ### Added

@@ -81,7 +81,9 @@ function drawCode() {
     wrap = $('stagewrap');
   const was = $('code').hidden;
   $('code').hidden = !on;
-  wrap.style.setProperty('--code', on ? codeHeight + 'px' : '0px');
+  // on a phone the output is below the code, so both need more height
+  const height = matchMedia('(max-width: 600px)').matches ? Math.max(codeHeight, innerHeight * 0.5) : codeHeight;
+  wrap.style.setProperty('--code', on ? height + 'px' : '0px');
   if (was === on && !zoomed) fit();
   if (!on) return;
   const { title, memory } = language();
