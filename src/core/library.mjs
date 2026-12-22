@@ -1,7 +1,23 @@
 // The Arduino functions and libraries a sketch can use in the simulator. compile.mjs reads the descriptions, arduino.mjs runs them.
 // run(vm, a): a holds the values in order; for a method, a[0] is the object. cost is in clock cycles, close to what the real function takes.
+import { ColourCanvas, DotCanvas, ILI9341, ST7735, ST7789 } from './gfx.mjs';
 const f32 = Math.fround,
   F = (params, ret, run, cost) => ({ params, ret, run, cost });
+// the colours these libraries name, five bits red, six green, five blue
+const tftColours = (prefix, orange) =>
+  Object.fromEntries(
+    Object.entries({
+      BLACK: 0,
+      WHITE: 0xffff,
+      RED: 0xf800,
+      GREEN: 0x07e0,
+      BLUE: 0x001f,
+      CYAN: 0x07ff,
+      MAGENTA: 0xf81f,
+      YELLOW: 0xffe0,
+      ORANGE: orange,
+    }).map(([name, colour]) => [prefix + name, [colour, 'u16']]),
+  );
 export const CONSTANTS = {
   HIGH: [1, 'i16'],
   LOW: [0, 'i16'],
@@ -47,6 +63,9 @@ export const CONSTANTS = {
   RAND_MAX: [32767, 'i16'],
   SERIAL_8N1: [6, 'i16'],
   SPI_MODE0: [0, 'i16'],
+  SPI_MODE1: [4, 'i16'],
+  SPI_MODE2: [8, 'i16'],
+  SPI_MODE3: [12, 'i16'],
   SPI_CLOCK_DIV4: [0, 'i16'],
   CONTINUOUS_HIGH_RES_MODE: [0x10, 'i16'],
   CONTINUOUS_HIGH_RES_MODE_2: [0x11, 'i16'],
@@ -61,6 +80,24 @@ export const CONSTANTS = {
   SSD1306_WHITE: [1, 'i16'],
   SSD1306_BLACK: [0, 'i16'],
   SSD1306_INVERSE: [2, 'i16'],
+  ...tftColours('ST77XX_', 0xfc00),
+  ...tftColours('ST7735_', 0xfc00),
+  ...tftColours('ILI9341_', 0xfd20),
+  ILI9341_NAVY: [0x000f, 'u16'],
+  ILI9341_DARKGREEN: [0x03e0, 'u16'],
+  ILI9341_DARKCYAN: [0x03ef, 'u16'],
+  ILI9341_MAROON: [0x7800, 'u16'],
+  ILI9341_PURPLE: [0x780f, 'u16'],
+  ILI9341_OLIVE: [0x7be0, 'u16'],
+  ILI9341_LIGHTGREY: [0xc618, 'u16'],
+  ILI9341_DARKGREY: [0x7bef, 'u16'],
+  ILI9341_GREENYELLOW: [0xafe5, 'u16'],
+  ILI9341_PINK: [0xfc18, 'u16'],
+  ILI9341_TFTWIDTH: [240, 'i16'],
+  ILI9341_TFTHEIGHT: [320, 'i16'],
+  INITR_GREENTAB: [0, 'i16'],
+  INITR_REDTAB: [1, 'i16'],
+  INITR_BLACKTAB: [2, 'i16'],
   WHITE: [1, 'i16'],
   BLACK: [0, 'i16'],
   INVERSE: [2, 'i16'],
@@ -406,7 +443,6 @@ for (const [name, [more, body]] of Object.entries(BITS))
   PRELUDE[name] = ['byte', 'int8_t', 'char', 'int', 'unsigned int', 'long', 'unsigned long']
     .map(t => `void ${name}(${t} &x, uint8_t n${more}) { ${body} }`)
     .join('\n');
-PRELUDE.SPI = `uint8_t spiByte(uint8_t v) { uint8_t r = 0; ${each} digitalWrite(11, (v >> (7 - i)) & 1); digitalWrite(13, HIGH); r = (r << 1) | digitalRead(12); digitalWrite(13, LOW); } return r; }`;
 
 // ---- libraries ----
 const printer = write => ({
@@ -422,29 +458,7 @@ const ago = (y, m, d, h, i, s) => Date.UTC(y, m - 1, d, h, i, s),
   months = 'JanFebMarAprMayJunJulAugSepOctNovDec';
 const scale = (colour, bright) =>
   [16, 8, 0].reduce((sum, shift) => sum | (Math.round((((colour >> shift) & 255) * bright) / 255) << shift), 0);
-// one I2C transfer: sends bytes and reads some back; null when nothing answers
-function i2c(vm, address, out = [], count = 0) {
-  vm.cycles += (out.length + count + 2) * 9 * 160;
-  const found = vm.devices.filter(d => d.address === address && d.ready());
-  if (!found.length) {
-    vm.silent(address);
-    return null;
-  }
-  const back = [];
-  for (const { device } of found) {
-    if (out.length || !count) {
-      device.start?.(true);
-      for (const b of out) device.write(b);
-      device.stop?.();
-    }
-    if (count) {
-      device.start?.(false);
-      for (let i = 0; i < count; i++) back[i] = device.read();
-      device.stop?.();
-    }
-  }
-  return back;
-}
+const i2c = (vm, ...transfer) => vm.talk(...transfer);
 // the display behind a backpack, one half byte at a time
 const lcd = (vm, o, b, rs) => {
   const p = n => (n << 4) | (o.light ? 8 : 0) | rs,
@@ -454,98 +468,203 @@ const lcd = (vm, o, b, rs) => {
   else vm.hint('The display needs lcd.init() in setup().');
 };
 const LCD_ROW = [0, 64, 20, 84];
-// Adafruit_GFX, as far as sketches usually go
-class Canvas {
-  constructor(w, h) {
-    this.w = w;
-    this.h = h;
-    this.x = 0;
-    this.y = 0;
-    this.size = 1;
-    this.ink = 1;
-    this.back = null;
-    this.wrap = true;
-    this.bits = new Uint8Array(w * h);
-    this.address = 0;
-  }
-  dot(x, y, c) {
-    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
-    const k = y * this.w + x;
-    this.bits[k] = c === 2 ? this.bits[k] ^ 1 : c ? 1 : 0;
-  }
-  box(x, y, w, h, c) {
-    for (let j = Math.max(0, y); j < Math.min(this.h, y + h); j++)
-      for (let i = Math.max(0, x); i < Math.min(this.w, x + w); i++) this.dot(i, j, c);
-  }
-  line(x0, y0, x1, y1, c) {
-    const dx = Math.abs(x1 - x0),
-      dy = -Math.abs(y1 - y0),
-      sx = x0 < x1 ? 1 : -1,
-      sy = y0 < y1 ? 1 : -1;
-    let e = dx + dy;
-    for (let n = 0; n < 4000; n++) {
-      this.dot(x0, y0, c);
-      if (x0 === x1 && y0 === y1) return;
-      const e2 = 2 * e;
-      if (e2 >= dy) {
-        e += dy;
-        x0 += sx;
-      }
-      if (e2 <= dx) {
-        e += dx;
-        y0 += sy;
-      }
-    }
-  }
-  round(x, y, w, h, r, c, fill) {
-    r = Math.max(0, Math.min(r, Math.floor(w / 2), Math.floor(h / 2)));
-    const inside = (i, j) => {
-      if (i < 0 || j < 0 || i >= w || j >= h) return false;
-      const dx = i < r ? r - i : i >= w - r ? i - (w - 1 - r) : 0,
-        dy = j < r ? r - j : j >= h - r ? j - (h - 1 - r) : 0;
-      return !(dx && dy) || dx * dx + dy * dy <= r * r + r;
+const XY = ['i16', 'i16'],
+  NOT_BEGUN = 'The display needs display.begin(SSD1306_SWITCHCAPVCC, 0x3C) in setup().';
+// what the displays have in common. ready(vm, canvas): whether it was started; done(vm, canvas, value) comes after drawing
+const drawing = (ready, done = (_, __, value) => value) => {
+  const draw = (params, run, cost = 2000) =>
+      F(params, 'v', (vm, [o, ...a]) => ready(vm, o) && (run(o, ...a, vm), done(vm, o)), cost),
+    write = (vm, o, s) => {
+      if (!ready(vm, o)) return 0;
+      vm.cycles += s.length * 5000;
+      o.text(s);
+      return done(vm, o, s.length);
     };
-    for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++)
-        if (inside(i, j) && (fill || !inside(i - 1, j) || !inside(i + 1, j) || !inside(i, j - 1) || !inside(i, j + 1)))
-          this.dot(x + i, y + j, c);
-  }
-  text(s) {
-    for (const ch of s) {
-      const c = ch.charCodeAt(0),
-        z = this.size;
-      if (c === 10) {
-        this.x = 0;
-        this.y += 8 * z;
-        continue;
-      }
-      if (c === 13) continue;
-      if (this.wrap && this.x + 6 * z > this.w) {
-        this.x = 0;
-        this.y += 8 * z;
-      }
-      const at = (c - 32) * 10;
-      for (let i = 0; i < 6; i++) {
-        const col = i < 5 && c >= 32 && c < 126 ? parseInt(FONT.slice(at + i * 2, at + i * 2 + 2), 16) || 0 : 0;
-        for (let j = 0; j < 8; j++)
-          if ((col >> j) & 1) this.box(this.x + i * z, this.y + j * z, z, z, this.ink);
-          else if (this.back !== null) this.box(this.x + i * z, this.y + j * z, z, z, this.back);
-      }
-      this.x += 6 * z;
-    }
-  }
-}
-const draw = (params, run, cost = 2000) =>
-    F(
-      params,
-      'v',
-      (vm, [o, ...a]) => {
-        if (!o.address) return vm.hint('The display needs display.begin(SSD1306_SWITCHCAPVCC, 0x3C) in setup().');
-        run(o, ...a, vm);
-      },
-      cost,
+  return {
+    setTextSize: F(['u8', 'u8?'], 'v', (_, [o, n]) => {
+      o.size = Math.max(1, n);
+    }),
+    setTextColor: F(['u16', 'u16?'], 'v', (_, [o, c, b]) => {
+      o.ink = c;
+      o.back = b === undefined ? null : b;
+    }),
+    setCursor: F(XY, 'v', (_, [o, x, y]) => {
+      o.x = x;
+      o.y = y;
+    }),
+    setTextWrap: F(['b'], 'v', (_, [o, w]) => {
+      o.wrap = !!w;
+    }),
+    getCursorX: F([], 'i16', (_, [o]) => o.x),
+    getCursorY: F([], 'i16', (_, [o]) => o.y),
+    width: F([], 'i16', (_, [o]) => o.w),
+    height: F([], 'i16', (_, [o]) => o.h),
+    cp437: F(['b?'], 'v', noop),
+    drawPixel: draw([...XY, 'u16'], (o, x, y, c) => o.dot(x, y, c), 200),
+    drawLine: draw([...XY, ...XY, 'u16'], (o, ...a) => o.line(...a.slice(0, 5))),
+    drawFastHLine: draw([...XY, 'i16', 'u16'], (o, x, y, w, c) => o.box(x, y, w, 1, c)),
+    drawFastVLine: draw([...XY, 'i16', 'u16'], (o, x, y, h, c) => o.box(x, y, 1, h, c)),
+    fillScreen: draw(['u16'], (o, c) => o.box(0, 0, o.w, o.h, c), 4000),
+    fillRect: draw([...XY, ...XY, 'u16'], (o, x, y, w, h, c) => o.box(x, y, w, h, c), 6000),
+    drawRect: draw([...XY, ...XY, 'u16'], (o, x, y, w, h, c) => o.round(x, y, w, h, 0, c, false)),
+    drawRoundRect: draw([...XY, ...XY, 'i16', 'u16'], (o, x, y, w, h, r, c) => o.round(x, y, w, h, r, c, false)),
+    fillRoundRect: draw([...XY, ...XY, 'i16', 'u16'], (o, x, y, w, h, r, c) => o.round(x, y, w, h, r, c, true), 6000),
+    drawCircle: draw([...XY, 'i16', 'u16'], (o, x, y, r, c) =>
+      o.round(x - r, y - r, 2 * r + 1, 2 * r + 1, r, c, false),
     ),
-  XY = ['i16', 'i16'];
+    fillCircle: draw(
+      [...XY, 'i16', 'u16'],
+      (o, x, y, r, c) => o.round(x - r, y - r, 2 * r + 1, 2 * r + 1, r, c, true),
+      6000,
+    ),
+    drawTriangle: draw(
+      [...XY, ...XY, ...XY, 'u16'],
+      (o, a, b, c, d, e, f, k) => {
+        o.line(a, b, c, d, k);
+        o.line(c, d, e, f, k);
+        o.line(e, f, a, b, k);
+      },
+      6000,
+    ),
+    drawBitmap: draw(
+      [...XY, 'p', ...XY, 'u16', 'u16?'],
+      (o, x, y, p, w, h, c, bg, vm) => {
+        const row = Math.floor((w + 7) / 8);
+        for (let j = 0; j < h; j++)
+          for (let i = 0; i < w; i++)
+            if ((vm.mem[p + j * row + (i >> 3)] >> (7 - (i & 7))) & 1) o.dot(x + i, y + j, c);
+            else if (bg !== undefined) o.dot(x + i, y + j, bg);
+      },
+      20000,
+    ),
+    ...printer(write),
+    write: F(['w'], 'u16', (vm, [o, s]) => write(vm, o, s)),
+  };
+};
+// ---- SPI ----
+// Works through steps one at a time, so that the parts on the pins see each: [pin, level], milliseconds to wait, or a function
+const play = (vm, steps, done) => {
+  let i = 0,
+    until = 0;
+  const wait = {
+    poll() {
+      wait.step = 0; // nothing changes: the circuit may take a long step
+      if (vm.cycles < until) return;
+      while (typeof steps[i] === 'function') steps[i++]();
+      if (i === steps.length) return done() ?? 0;
+      const next = steps[i++];
+      if (!Array.isArray(next)) until = vm.cycles + next * 16000;
+      else {
+        vm.digitalWrite(...next);
+        wait.step = 8;
+      }
+    },
+  };
+  vm.hold(wait);
+};
+const bits = (byte, mosi, sck, read) =>
+  [7, 6, 5, 4, 3, 2, 1, 0].flatMap(bit => [
+    [mosi, (byte >> bit) & 1],
+    [sck, 1],
+    ...(read ? [() => read(bit)] : []),
+    [sck, 0],
+  ]);
+// bytes at the SPI pins of a Nano; gives back the number that came in
+const shift = (vm, bytes) => {
+  if (vm.lane) {
+    for (const device of vm.lane) device.feed(bytes);
+    vm.cycles += 24 * bytes.length;
+    return 0;
+  }
+  const before = vm.heard();
+  let back = 0;
+  play(
+    vm,
+    bytes.flatMap(byte => bits(byte, 11, 13, () => (back = back * 2 + vm.level[12]))),
+    () => {
+      if (bytes.length === 1) vm.follow(before);
+      return back;
+    },
+  );
+};
+// ---- colour displays ----
+// Sends the commands that start a display over the pins. The displays that heard all of them get the drawing directly:
+// a full screen is more than a million changes of a pin, and the circuit would have to be solved for each.
+const starts = (params, values) =>
+  F(params, 'v', (vm, [o, ...a]) => {
+    const { cs, dc, rst, sck = 13, mosi = 11 } = o.pins,
+      screens = vm.listeners.filter(({ kind }) => kind === 'tft'),
+      before = screens.map(({ device }) => device.taken),
+      steps = [];
+    const put = (byte, data) => {
+      steps.push([dc, data]);
+      steps.push(...bits(byte, mosi, sck));
+    };
+    for (const pin of [cs, dc, rst, sck, mosi]) if (pin >= 0) vm.pinMode(pin, 1);
+    if (cs >= 0) steps.push([cs, 1]);
+    if (rst >= 0) steps.push([rst, 1], 100, [rst, 0], 100, [rst, 1], 200);
+    if (cs >= 0) steps.push([cs, 0]);
+    let count = 0;
+    for (const [command, data, ms] of o.chip.start) {
+      put(command, 0);
+      for (const byte of data) put(byte, 1);
+      count += 1 + data.length;
+      if (ms) steps.push(ms);
+    }
+    if (cs >= 0) steps.push([cs, 1]);
+    play(vm, steps, () => {
+      o.screens = screens.filter(({ device }, i) => device.started && device.taken - before[i] === count);
+      if (!o.screens.length) vm.hint(vm.explainScreen({ cs, dc, rst, sck, mosi }));
+      o.setUp(...values(...a));
+      o.spent = 0;
+    });
+  });
+const colourDisplay = (chip, methods) => {
+  const ready = (vm, o) => !!o.screens || vm.hint(`The display needs ${chip.begin} in setup().`),
+    done = (vm, o, value) => {
+      vm.hold({ at: vm.cycles + o.spent, value });
+      o.spent = 0;
+    },
+    command = (params, code) =>
+      F(params, 'v', (vm, [o, ...a]) => {
+        if (!ready(vm, o)) return;
+        code(o, ...a);
+        done(vm, o);
+      });
+  return {
+    copy: true,
+    make: {
+      params: ['i16', 'i16', 'i16?', 'i16?', 'i16?', 'i16?'],
+      // with four pins or more the third and fourth are data and clock
+      run: (_, [cs, dc, a = -1, sck, rst = -1]) =>
+        new ColourCanvas(chip, sck === undefined ? { cs, dc, rst: a } : { cs, dc, rst, mosi: a, sck }),
+    },
+    methods: {
+      ...drawing(ready, done),
+      ...methods,
+      setRotation: command(['u8'], (o, turn) => o.rotate(turn)),
+      invertDisplay: command(['b'], (o, on) => o.send(on ? 0x21 : 0x20)),
+      enableDisplay: command(['b'], (o, on) => o.send(on ? 0x29 : 0x28)),
+      enableSleep: command(['b'], (o, on) => o.send(on ? 0x10 : 0x11)),
+      setSPISpeed: F(['u32'], 'v', noop),
+      startWrite: F([], 'v', noop),
+      endWrite: F([], 'v', noop),
+      getRotation: F([], 'u8', (_, [o]) => o.turn),
+      color565: F(['u8', 'u8', 'u8'], 'u16', (_, [, r, g, b]) => ((r & 248) << 8) | ((g & 252) << 3) | (b >> 3)),
+      drawRGBBitmap: F([...XY, 'p', ...XY], 'v', (vm, [o, x, y, p, w, h]) => {
+        if (!ready(vm, o)) return;
+        o.box(
+          x,
+          y,
+          w,
+          h,
+          Array.from({ length: w * h }, (_, i) => vm.view.getUint16(p + 2 * i, true)),
+        );
+        done(vm, o);
+      }),
+    },
+  };
+};
 const clock = {
   begin: F(['_?'], 'b', vm => +!!i2c(vm, 0x68)),
   now: F([], 'DateTime', vm => {
@@ -696,7 +815,10 @@ export const CLASSES = {
         vm.pinMode(11, 1);
       }),
       end: F([], 'v', noop),
-      transfer: { params: ['u8'], ret: 'u8', prelude: 'spiByte' },
+      transfer: F(['u8'], 'u8', (vm, [, byte]) => shift(vm, [byte])),
+      transfer16: F(['u16'], 'u16', (vm, [, word]) => shift(vm, [word >> 8, word & 255])),
+      beginTransaction: F(['_'], 'v', noop),
+      endTransaction: F([], 'v', noop),
       setBitOrder: F(['u8'], 'v', noop),
       setDataMode: F(['u8'], 'v', noop),
       setClockDivider: F(['u8'], 'v', noop),
@@ -799,7 +921,7 @@ export const CLASSES = {
   Adafruit_SSD1306: {
     make: {
       params: ['i16', 'i16', '_?', 'i16?'],
-      run: (_, [w, h]) => new Canvas(Math.max(1, Math.min(128, w)), Math.max(1, Math.min(64, h))),
+      run: (_, [w, h]) => new DotCanvas(Math.max(1, Math.min(128, w)), Math.max(1, Math.min(64, h))),
     },
     methods: {
       begin: F(['i16?', 'u8?'], 'b', (vm, [o, , a = 0x3c]) => {
@@ -830,7 +952,7 @@ export const CLASSES = {
         return 1;
       }),
       display: F([], 'v', (vm, [o]) => {
-        if (!o.address) return vm.hint('The display needs display.begin(SSD1306_SWITCHCAPVCC, 0x3C) in setup().');
+        if (!o.address) return vm.hint(NOT_BEGUN);
         const out = [0x40];
         for (let p = 0; p < o.h / 8; p++)
           for (let x = 0; x < o.w; x++) {
@@ -851,25 +973,6 @@ export const CLASSES = {
         },
         4000,
       ),
-      setTextSize: F(['u8', 'u8?'], 'v', (_, [o, n]) => {
-        o.size = Math.max(1, n);
-      }),
-      setTextColor: F(['u16', 'u16?'], 'v', (_, [o, c, b]) => {
-        o.ink = c;
-        o.back = b === undefined ? null : b;
-      }),
-      setCursor: F(XY, 'v', (_, [o, x, y]) => {
-        o.x = x;
-        o.y = y;
-      }),
-      setTextWrap: F(['b'], 'v', (_, [o, w]) => {
-        o.wrap = !!w;
-      }),
-      getCursorX: F([], 'i16', (_, [o]) => o.x),
-      getCursorY: F([], 'i16', (_, [o]) => o.y),
-      width: F([], 'i16', (_, [o]) => o.w),
-      height: F([], 'i16', (_, [o]) => o.h),
-      cp437: F(['b?'], 'v', noop),
       setRotation: F(['u8'], 'v', (vm, [, r]) => {
         if (r) vm.hint('setRotation() has no effect in the simulator.');
       }),
@@ -877,54 +980,18 @@ export const CLASSES = {
         i2c(vm, o.address, [0, v ? 0xa7 : 0xa6]);
       }),
       dim: F(['b'], 'v', noop),
-      drawPixel: draw([...XY, 'u16'], (o, x, y, c) => o.dot(x, y, c), 200),
-      drawLine: draw([...XY, ...XY, 'u16'], (o, ...a) => o.line(...a.slice(0, 5))),
-      drawFastHLine: draw([...XY, 'i16', 'u16'], (o, x, y, w, c) => o.box(x, y, w, 1, c)),
-      drawFastVLine: draw([...XY, 'i16', 'u16'], (o, x, y, h, c) => o.box(x, y, 1, h, c)),
-      fillScreen: draw(['u16'], (o, c) => o.box(0, 0, o.w, o.h, c), 4000),
-      fillRect: draw([...XY, ...XY, 'u16'], (o, x, y, w, h, c) => o.box(x, y, w, h, c), 6000),
-      drawRect: draw([...XY, ...XY, 'u16'], (o, x, y, w, h, c) => o.round(x, y, w, h, 0, c, false)),
-      drawRoundRect: draw([...XY, ...XY, 'i16', 'u16'], (o, x, y, w, h, r, c) => o.round(x, y, w, h, r, c, false)),
-      fillRoundRect: draw([...XY, ...XY, 'i16', 'u16'], (o, x, y, w, h, r, c) => o.round(x, y, w, h, r, c, true), 6000),
-      drawCircle: draw([...XY, 'i16', 'u16'], (o, x, y, r, c) =>
-        o.round(x - r, y - r, 2 * r + 1, 2 * r + 1, r, c, false),
-      ),
-      fillCircle: draw(
-        [...XY, 'i16', 'u16'],
-        (o, x, y, r, c) => o.round(x - r, y - r, 2 * r + 1, 2 * r + 1, r, c, true),
-        6000,
-      ),
-      drawTriangle: draw(
-        [...XY, ...XY, ...XY, 'u16'],
-        (o, a, b, c, d, e, f, k) => {
-          o.line(a, b, c, d, k);
-          o.line(c, d, e, f, k);
-          o.line(e, f, a, b, k);
-        },
-        6000,
-      ),
-      drawBitmap: draw(
-        [...XY, 'p', ...XY, 'u16', 'u16?'],
-        (o, x, y, p, w, h, c, bg, vm) => {
-          const row = Math.floor((w + 7) / 8);
-          for (let j = 0; j < h; j++)
-            for (let i = 0; i < w; i++)
-              if ((vm.mem[p + j * row + (i >> 3)] >> (7 - (i & 7))) & 1) o.dot(x + i, y + j, c);
-              else if (bg !== undefined) o.dot(x + i, y + j, bg);
-        },
-        20000,
-      ),
-      ...printer((vm, o, s) => {
-        vm.cycles += s.length * 5000;
-        o.text(s);
-        return s.length;
-      }),
-      write: F(['w'], 'u16', (_, [o, s]) => {
-        o.text(s);
-        return 1;
-      }),
+      ...drawing((vm, o) => o.address || vm.hint(NOT_BEGUN)),
     },
   },
+  Adafruit_ST7735: colourDisplay(ST7735, {
+    initR: starts(['u8?'], tab => [tab ?? 0]),
+  }),
+  Adafruit_ST7789: colourDisplay(ST7789, {
+    init: starts(['u16', 'u16', 'u8?'], (w, h) => [w, h]),
+  }),
+  Adafruit_ILI9341: colourDisplay(ILI9341, {
+    begin: starts(['u32?'], () => []),
+  }),
   DateTime: {
     copy: true,
     make: {
@@ -1026,7 +1093,3 @@ export const INSTANCES = {
   SPI: { cls: 'Spi', need: 'SPI.h' },
   EEPROM: { cls: 'Eeprom', need: 'EEPROM.h' },
 };
-
-// 5 x 7 letters from space to }, five columns each, lowest bit on top. From oled-font-5x7 by Suz Hinton (MIT).
-const FONT =
-  '000000000000005f00000007000700147f147f14242a7f2a12231308646236495522500005030000001c2241000041221c00082a1c2a0808083e080800503000000808080808006060000020100804023e5149453e00427f400042615149462141454b311814127f1027454545393c4a49493001710905033649494936064949291e003636000000563600000008142241141414141441221408000201510906324979413e7e1111117e7f494949363e414141227f4141221c7f494949417f090901013e414151327f0808087f00417f41002040413f017f081422417f404040407f0204027f7f0408107f3e4141413e7f090909063e4151215e7f09192946464949493101017f01013f4040403f1f2040201f7f2018207f6314081463030478040361514945437d12127d003d4242423d3d4040403d00007f4141020408102041417f000004020102044040404040000102040020545454787f484444383844444420384444487f3854545418087e090102081454543c7f0804047800447d40002040443d00007f10284400417f40007c041804787c0804047838444444387c14141408081414187c7c080404084854545420043f4440203c4040207c1c2040201c3c4030403c44281028440c5050503c';

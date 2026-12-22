@@ -1,6 +1,7 @@
 // The router: joins every net with solder bridges and jumpers. compareRouters and minimizeJumpers try several routes.
 import { stripRoute } from './strip.mjs';
 import { netMap, allPins, keepManual, withRoutes } from './doc.mjs';
+import { holesUnderScrews } from './mounts.mjs';
 import { key } from './util.mjs';
 import { copperGroups, routeStats } from './copper.mjs';
 import { score } from './review.mjs';
@@ -56,7 +57,9 @@ export function route(doc, cat, opts = {}) {
   const { cols, rows } = doc.board;
   const nm = netMap(doc);
   const owner = new Map(); // cell -> net name | '#' for unconnected pin holes
-  const pinCells = new Map();
+  const pinCells = new Map(),
+    screws = holesUnderScrews(doc.board);
+  for (const k of screws) owner.set(k, '#');
   for (const p of allPins(doc, cat)) {
     const k = key(p.x, p.y);
     owner.set(k, nm.get(p.id) || '#');
@@ -140,7 +143,10 @@ export function route(doc, cat, opts = {}) {
         D4.forEach(([dx, dy], i) => tryTo(x + dx, y + dy, 1 + (dir >= 0 && dir !== i ? prof.bend : 0), i, 't'));
         if (!opts.noWire)
           D4.forEach(([dx, dy], i) => {
-            for (let L = 2; L <= prof.maxJump; L++) tryTo(x + dx * L, y + dy * L, prof.wire + L * 0.4, i, 'w');
+            for (let L = 2; L <= prof.maxJump; L++) {
+              if (screws.has(key(x + dx * (L - 1), y + dy * (L - 1)))) break; // a jumper must not lie under a screw
+              tryTo(x + dx * L, y + dy * L, prof.wire + L * 0.4, i, 'w');
+            }
           });
       }
       if (!hit) {

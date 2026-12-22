@@ -13,6 +13,7 @@ export {
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
 export { cutList, cutSheet, BARE_ENDS } from './cutlist.mjs';
+export { boardOf, brainOf, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
@@ -42,6 +43,7 @@ export { hpwl } from './layout.mjs';
 export { isKicad, importKicad } from './kicad.mjs';
 export { isWokwi, importWokwi } from './wokwi.mjs';
 export { isZip, readZip } from './zip.mjs';
+export { cornerMounts, resized, toggleMount } from './mounts.mjs';
 export { MOVES, measure } from './measure.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';
 export {
@@ -62,10 +64,14 @@ export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';
 export { generate } from './recipes.mjs';
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
+export { regulatorOf, regulatorState } from './regulators.mjs';
 export { route, compareRouters, minimizeJumpers } from './route.mjs';
 export { schematic, printSheet } from './schematic.mjs';
+export { Signals, bytesOf, nameTalk, sayTalk, spiWires } from './signals.mjs';
 export { isSimulated, simNetlist } from './sim.mjs';
 export { exportSketch } from './sketch.mjs';
+export { boardPins } from './roles.mjs';
+export { exportPython } from './pystarter.mjs';
 export {
   fits,
   links,
@@ -82,5 +88,5 @@ export { compareStock, readStock, setStock, stockOf, useUp } from './stock.mjs';
 export { toStrip, toggleCut } from './strip.mjs';
 export { TOLERANCE, tolerances } from './tolerance.mjs';
 export { clone, cleanText, esc } from './util.mjs';
-// running code on the Arduino Nano
+// running code on a board
 export * as MCU from './mcu.mjs';

@@ -1,8 +1,11 @@
 // Copper on the board: which holes it joins, and laying or removing it by hand.
 import { key, clone } from './util.mjs';
 import { netMap, allPins, unusedNet } from './doc.mjs';
+import { mountsOf } from './mounts.mjs';
 
-export const cutSet = doc => new Set((doc.routes.cuts || []).map(c => key(c.x, c.y)));
+// where strips are broken: at the track cuts, and where a mounting hole is drilled
+const cutSet = doc =>
+  new Set([...(doc.routes.cuts || []).map(c => key(c.x, c.y)), ...mountsOf(doc.board).map(at => key(...at))]);
 // unbroken pieces of copper: [{ y, x0, x1 }]
 export function segments(doc, cuts = cutSet(doc)) {
   const out = [];

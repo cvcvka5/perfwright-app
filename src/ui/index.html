@@ -48,7 +48,7 @@
             id="file"
             type="file"
             multiple
-            accept=".json,.net,.zip,.ino"
+            accept=".json,.net,.zip,.ino,.py"
             hidden
           /><button class="sq" id="keysbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
             <s data-ic="keyboard"></s>
@@ -127,10 +127,10 @@
       <div id="stagewrap">
         <nav id="flow" aria-label="Progress"></nav>
         <div id="stage"></div>
-        <section id="code" aria-label="Arduino code" hidden>
+        <section id="code" aria-label="Code" hidden>
           <div id="cgrip"></div>
           <header>
-            <h3><s data-ic="square-code"></s>Arduino code</h3>
+            <h3><s data-ic="square-code"></s><span id="codetitle">Arduino code</span></h3>
             <button id="crun" data-c="run" title="Compile and run (Ctrl+Enter)">Run</button
             ><button id="cpause" data-c="pause">Pause</button
             ><button id="cstep" data-c="step" title="Run one line"><s data-ic="redo-dot"></s>Step</button
@@ -138,13 +138,13 @@
             ><button
               class="sq"
               data-c="starter"
-              title="Write a starter sketch for this board"
-              aria-label="Write a starter sketch for this board"
+              title="Write a starter program for this board"
+              aria-label="Write a starter program for this board"
             >
               <s data-ic="wand-sparkles"></s></button
-            ><button class="sq" data-c="open" title="Open an .ino file" aria-label="Open an .ino file">
+            ><button class="sq" data-c="open" title="Open a file with code" aria-label="Open a file with code">
               <s data-ic="folder-open"></s></button
-            ><button class="sq" data-c="save" title="Save as .ino" aria-label="Save as .ino">
+            ><button class="sq" data-c="save" title="Save the code as a file" aria-label="Save the code as a file">
               <s data-ic="download"></s></button
             ><button class="sq" data-c="close" title="Close the editor" aria-label="Close the editor">
               <s data-ic="x"></s>
@@ -162,7 +162,13 @@
                 autocomplete="off"
                 wrap="off"
                 aria-label="Arduino sketch"
+                aria-autocomplete="list"
+                aria-controls="cofferlist"
               ></textarea>
+              <div id="coffer" hidden>
+                <div id="cofferlist" role="listbox" aria-label="Names that fit"></div>
+                <p id="cofferhelp" aria-live="polite"></p>
+              </div>
             </div>
             <div class="cside">
               <div class="ctabs">
@@ -181,7 +187,7 @@
             </div>
           </div>
           <div id="cmsg" hidden></div>
-          <input type="file" id="inofile" accept=".ino,.cpp,.txt" hidden /><input
+          <input type="file" id="inofile" accept=".ino,.cpp,.py,.txt" hidden /><input
             type="file"
             id="photofile"
             accept="image/*"

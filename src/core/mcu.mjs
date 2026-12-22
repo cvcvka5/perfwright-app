@@ -25,10 +25,13 @@ import {
 } from 'avr8js';
 
 import { Bus } from './i2c.mjs';
-import { Board, HZ, DRIVE, OPEN, PULL, UP, DOWN } from './board.mjs';
+import { Board, HZ, DRIVE } from './board.mjs';
 export { Sketch } from './arduino.mjs';
 export { compile } from './compile.mjs';
 export { scan } from './cparse.mjs';
+export { Python, readPython } from './python.mjs';
+export { suggest } from './complete.mjs';
+export { PY_KEYWORDS, scanPython } from './pyparse.mjs';
 
 const FLASH = 32768;
 export const NANO_PINS = Object.fromEntries([
@@ -113,7 +116,8 @@ export class Nano extends Board {
   output(name) {
     const at = NANO_PINS[name];
     if (!at?.port) return null;
-    const s = this.ports[at.port].pinState(at.bit);
+    const { UP, DOWN, PULL, OPEN } = this.levels,
+      s = this.ports[at.port].pinState(at.bit);
     return s === PinState.InputPullUp ? PULL : s === PinState.Input ? OPEN : s === PinState.High ? UP : DOWN;
   }
   input(name, x) {
@@ -126,7 +130,13 @@ export class Nano extends Board {
   shiftByte() {
     const out = this.byteOut;
     this.byteOut = undefined;
-    const el = n => this.wiring.pins.find(p => p.name === n),
+    const done = input => this.cpu.addClockEvent(() => this.spi.completeTransfer(input), this.spi.transferCycles);
+    if (this.lane) {
+      for (const device of this.lane) device.feed([out]);
+      return done(0);
+    }
+    const before = this.heard(),
+      el = n => this.wiring.pins.find(p => p.name === n),
       mosi = el('D11'),
       miso = el('D12'),
       sck = el('D13');
@@ -137,14 +147,18 @@ export class Nano extends Board {
       const bit = this.spi.dataOrder === 'msbFirst' ? 7 - k : k;
       if (mosi) this.set(mosi.index, (out >> bit) & 1 ? 5 : 0, DRIVE);
       this.sim.step(half);
+      this.watch(this.sim.volts());
+      this.sim.step(1 / HZ); // what a chip answers to the edge before
       if (miso && this.sim.volts()[miso.node] > 2.5) input |= 1 << bit;
       if (sck) this.set(sck.index, 5 - idle, DRIVE);
       this.sim.step(half);
+      this.watch(this.sim.volts());
       if (sck) this.set(sck.index, idle, DRIVE);
     }
     this.sim.step(half);
-    this.cpu.addClockEvent(() => this.spi.completeTransfer(input), this.spi.transferCycles);
+    done(input);
     if (sck) this.last.delete(sck.index);
     if (mosi) this.last.delete(mosi.index);
+    this.follow(before);
   }
 }

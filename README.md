@@ -14,7 +14,7 @@
 
 **Type what you want to build. Get a wired board, watch it run, then solder it one joint at a time.**
 
-`521 parts` &nbsp;·&nbsp; `perfboard and stripboard` &nbsp;·&nbsp; `Arduino in the simulator` &nbsp;·&nbsp; `works offline` &nbsp;·&nbsp; `no account`
+`539 parts` &nbsp;·&nbsp; `perfboard and stripboard` &nbsp;·&nbsp; `Arduino and Python in the simulator` &nbsp;·&nbsp; `works offline` &nbsp;·&nbsp; `no account`
 
 </div>
 
@@ -32,7 +32,13 @@ LEDs light, buttons press, the copper takes the colour of its voltage, and a sco
 
 ## Write the code next to the board
 
+Arduino sketches on a Nano, MicroPython on a Pico, Python with gpiozero on a Raspberry Pi.
+
 ![An Arduino sketch running against the board it drives](docs/images/arduino.png)
+
+| MicroPython on a Pico | Every pin over time |
+|---|---|
+| ![The wired pins offered while typing MicroPython](docs/images/python.png) | ![A timeline of the pins with the I2C bytes on them](docs/images/signals.png) |
 
 Stop at a line, watch variables, probe pins. The editor says when code and wiring disagree. Compiled `.hex` files run too.
 

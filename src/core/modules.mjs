@@ -42,6 +42,39 @@ const MODULES = [
   // two H-bridges; the motor supply is a pin of its own
   [/^l293d$/, { bridge: { logic: 'VSS', motor: 'VS' } }],
   [/^sn754410$/, { bridge: { logic: 'VCC1', motor: 'VCC2' } }],
+  // H-bridges made of MOSFETs, two for each motor. With both inputs low the motor is loose, with both high it brakes.
+  // Truth table of the TB6612FNG from its SparkFun guide: a low PWM brakes too. DRV8833: Pololu product 2130; its logic runs
+  // from the motor supply, and SLP is held high on the board. ohms: of one transistor
+  [
+    /^sparkfun-tb6612fng$/,
+    {
+      hbridge: {
+        motor: 'VM',
+        logic: 'VCC',
+        enable: 'STBY',
+        ohms: 0.25, // of one transistor, estimated
+        channels: [
+          ['AIN1', 'AIN2', 'PWMA', 'A01', 'A02'],
+          ['BIN1', 'BIN2', 'PWMB', 'B01', 'B02'],
+        ],
+      },
+    },
+  ],
+  [
+    /^pololu-drv8833$/,
+    {
+      hbridge: {
+        motor: 'VIN',
+        enable: 'SLP',
+        held: true,
+        ohms: 0.18, // of one transistor, estimated
+        channels: [
+          ['AIN1', 'AIN2', null, 'AOUT1', 'AOUT2'],
+          ['BIN1', 'BIN2', null, 'BOUT1', 'BOUT2'],
+        ],
+      },
+    },
+  ],
   // three LEDs in one case, or two; each is [colour, anode, cathode]
   [
     /^rgb-led(-5mm)?-cc/,

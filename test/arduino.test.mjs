@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { newDoc, addPart } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
+import { boardOf } from '../src/core/boards.mjs';
 import { withBoard } from '../src/core/smart.mjs';
 import { simNetlist } from '../src/core/sim.mjs';
 import { exportSketch } from '../src/core/sketch.mjs';
@@ -14,9 +15,14 @@ const x = (await WebAssembly.instantiate(read('../sim/target/wasm32-unknown-unkn
 const alone = (source, seconds = 1, input = '') => {
   let out = '';
   const program = compile(source),
-    s = new Sketch(program, { step() {}, pin() {}, volts: () => new Float64Array(9) }, { pins: [], gnd: 0 }, b => {
-      out += String.fromCharCode(b);
-    });
+    s = new Sketch(
+      program,
+      { step() {}, pin() {}, volts: () => new Float64Array(9) },
+      { pins: [], gnd: 0, board: boardOf('arduino-nano') },
+      b => {
+        out += String.fromCharCode(b);
+      },
+    );
   if (input) s.send(input);
   s.run(seconds);
   return { s, out, program };

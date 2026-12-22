@@ -125,6 +125,12 @@ const DRAW_DISPLAY = {
       });
     },
   },
+  tft: {
+    size: ({ view: [, , w, h], way }) => (way & 32 ? [h, w] : [w, h]),
+    draw(g, w, h, device) {
+      g.putImageData(new ImageData(device.picture().pixels, w, h), 0, 0);
+    },
+  },
   dots: {
     size: () => [160, 160],
     draw(g, w, h, device) {
@@ -169,8 +175,12 @@ const displaysOnBoard = () =>
       img.src = url;
       document.querySelector(`[data-caption="${display.ref}"]`).textContent = caption(display);
     }
-    const turn = box.turn ? ` rotate(${box.turn} ${x + w / 2} ${y + h / 2})` : '';
-    return `<image href="${url}" transform="translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})${turn}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+    const turn = box.turn ? ` rotate(${box.turn} ${x + w / 2} ${y + h / 2})` : '',
+      frame = `transform="translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})${turn}" x="${x}" y="${y}" width="${w}" height="${h}"`;
+    // a colour display keeps its proportions, on a dark glass; the others fill it
+    return display.kind === 'tft'
+      ? `<rect ${frame} fill="#05070a"/><image href="${url}" ${frame}/>`
+      : `<image href="${url}" ${frame} preserveAspectRatio="none"/>`;
   });
 const displayPanel = () =>
   displays()

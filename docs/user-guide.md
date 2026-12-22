@@ -4,6 +4,7 @@
 - [Projects](#projects)
 - [Placing parts](#placing-parts)
 - [Wiring](#wiring)
+- [Mounting holes](#mounting-holes)
 - [Stripboard](#stripboard)
 - [Working on several parts](#working-on-several-parts)
 - [Describing a circuit](#describing-a-circuit)
@@ -21,6 +22,20 @@
 ## The progress bar
 
 Above the board are six stages: Parts, Wiring, Checks, Simulate, Solder and Test. The highlighted one is next, with a hint beside it. A red one needs attention. Click a stage to go to the right place. Changing the circuit after simulating it puts Simulate back on the list.
+
+## On a phone or tablet
+
+On a small screen the board is on top and one panel at a time opens below it. The tabs are at the bottom. Tap the open tab again to give the board all the room. Swipe the toolbar sideways for the buttons that do not fit.
+
+| To | Do |
+|---|---|
+| Zoom | Pinch |
+| Place a part | Tap it in **Library**, then tap the board |
+| Move a part | Tap it, then drag it |
+| Join two pins | Zoom in until the pins are easy to hit, then tap one and the other |
+| Rotate, duplicate or remove a part | Tap it and open **Part** |
+
+Build a board on the computer, then open the project file on the phone and follow **Build** at the bench.
 
 ## Finding things
 
@@ -54,6 +69,14 @@ Turn Auto off to do all of this by hand.
 Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
+
+## Mounting holes
+
+**Smart > Mounting holes** puts a hole for an M3 screw in each corner. With **Mounting hole** (`M`) you click where you want one, and click again to take it away.
+
+A hole is drilled at 3.2 mm. The eight holes around it stay free, because the screw head covers them. Parts, solder and jumpers keep clear, and Checks says what is in the way. If you change the board size, each hole keeps its distance to the nearest edge.
+
+Build starts with the drilling and lists how far apart the holes are, for the case. On stripboard a hole also breaks the strip. Use plastic washers or spacers on the copper side there.
 
 ## Stripboard
 
@@ -109,7 +132,7 @@ Your parts are saved in your library and travel inside project files.
 | Section | Looks for |
 |---|---|
 | Board rules | overlaps, shared holes, parts off the board |
-| Electrical | missing series resistors, decoupling and pull-ups, reversed parts, overloaded resistors, clashing outputs, open inputs, under-rated capacitors, 5 V into 3.3 V pins |
+| Electrical | missing series resistors, decoupling and pull-ups, reversed parts, overloaded resistors, clashing outputs, open inputs, under-rated capacitors, 5 V into 3.3 V pins, loads that are too much for a pin of the board |
 | Wiring | copper that does not match the nets |
 
 Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked.
@@ -120,7 +143,9 @@ The circuit runs in real time. Click switches and buttons on the board, move the
 
 The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage, click it to put it on the scope.
 
-The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment.
+The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment, or drag across it to measure between two points. It can stop the circuit when the first net rises or falls, and save the curves as CSV or as a picture.
+
+While a program runs, **Pins over time** shows every pin of the board that changes, one under the other, with the bytes sent over I2C, SPI and serial. Click a message to see it on the pins. Scroll to zoom, drag to go back in time. "Save as VCD" writes a file for PulseView or GTKWave.
 
 ### Arduino code
 
@@ -134,12 +159,15 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 | Look at values | **Variables**, beside **Serial** |
 | See printed numbers as curves | **Plot**. `Serial.print("temp:")` before a number names its curve |
 | Turn lines into comments | `Ctrl` `/` |
+| Get names and help while typing | Type two letters, a dot or `(`. `Enter` or `Tab` takes a name, `Esc` closes the list, `Ctrl` `Space` opens it |
+
+Where a function wants a pin, the list shows the pins you have wired and the part on each.
 
 While a sketch is stopped the circuit stands still, so you can point at pins and read their voltages.
 
 Problems are listed under the code with their line. Click one to go there. Some are about the wiring, such as a pin that is used in the code but not connected on the board.
 
-The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display, LedControl, Keypad, Stepper, Adafruit_NeoPixel, HX711, max6675, Adafruit_MAX31855, Adafruit_MCP3008, Adafruit_MCP23X17, Adafruit_MCP4725 and PCF8574. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
+The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_ST7735, Adafruit_ST7789, Adafruit_ILI9341, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display, LedControl, Keypad, Stepper, Adafruit_NeoPixel, HX711, max6675, Adafruit_MAX31855, Adafruit_MCP3008, Adafruit_MCP23X17, Adafruit_MCP4725 and PCF8574. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
 
 For other libraries, compile in the Arduino IDE with **Sketch > Export compiled binary** and load the `.ino.hex` file. That runs the real machine code.
 
@@ -164,9 +192,13 @@ A device answers only when it is wired to A4 and A5 and has power, so this also 
 
 Displays work on any pins as well: character LCDs with four or eight data wires, the TM1637 clock display, an 8 x 8 matrix with a MAX7219, and seven-segment digits driven directly or one after the other. If the letters of an LCD do not appear, turn the trimmer on its contrast pin, as on a real one.
 
+Colour displays on SPI (ST7735, ST7789 and ILI9341) show what the program draws, the way up it draws it, from a sketch, a `.hex` file or a Python program that sends the bytes itself. The commands that start the display go over the pins one bit at a time, so a wrong wire is found and named. After that the pixels go to the display directly, because the circuit cannot be solved a million times per picture: the clock and data pins stand still, but the time passes as on a real board. The 1.8 inch ST7735 module is the kind with a black tab. If your colours are swapped or the picture is two dots off on the real one, try `INITR_GREENTAB` or `INITR_REDTAB`. Reading from these displays, touch and SD card slots are not simulated.
+
 WS2812B strips show their colours. Give the strip a value to set the number of LEDs, 8 without one. The MCP3008 measures the board, thermocouple amplifiers (MAX6675, MAX31855) and the HX711 scale have a slider.
 
 Keypads and rotary encoders have buttons in the panel, joysticks have two sliders and are pressed with a click on the board. A 28BYJ-48 stepper motor shows its angle, and says when the steps come faster than it can follow. The ULN2003 driver board has that motor plugged in. ULN2003, ULN2803, L293D and SN754410 work as single chips too.
+
+The TB6612FNG and DRV8833 boards drive DC motors both ways, brake them and let them run loose. The A4988 and DRV8825 stepper drivers count the pulses on STEP and show the angle of a motor with 200 steps for each turn, in the step size set by their mode pins. When they do nothing, the list of parts says why: RESET left open, no motor supply, or the driver switched off. Their motor has no weight here, so it never misses a step, and the current through it is not simulated. Name the net on VMOT after its voltage, for example `12V`.
 
 DHT11, DHT22 and DS18B20 answer on any pin. A DS18B20 needs its 4.7k resistor to the supply here too.
 
@@ -174,15 +206,36 @@ These modules work with and without a sketch: soil moisture, MQ-2 and MQ-135 gas
 
 Sliders set what a sensor sees. The INA219 and the ADS1115 have none: they measure the simulated board itself. What the sketch prints appears in the panel, and you can send text back. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
 
+### Python
+
+A Raspberry Pi Pico runs MicroPython, a larger Raspberry Pi runs ordinary Python. **Write code** starts with a program that fits your wiring. Everything in the table above works here too.
+
+| On | These libraries are included |
+|---|---|
+| A Pico | `machine`, `picozero`, `neopixel`, `dht`, `onewire`, `ds18x20`, `framebuf`, `asyncio`, `_thread` for the second core, `re`, `json`, `os` and files |
+| A Pico, to copy to a real one as well | Displays: `ssd1306`, `sh1106`, `pico_i2c_lcd`, `gpio_lcd`, `tm1637`, `max7219`. Sensors: `bme280`, `ahtx0`, `sht31`, `bh1750`, `imu` (MPU6050), `ads1x15`, `ina219`, `hcsr04`, `hx711_gpio`. Others: `ds1307`, `pcf8574`, `mcp23017`, `rotary_irq_rp2`, `servo` |
+| A Raspberry Pi | `gpiozero`, `RPi.GPIO`, `smbus2`, `spidev`, `w1thermsensor`, `RPLCD`, `mpu6050`, `ina219`, and from Adafruit `board`, `busio`, `digitalio`, `neopixel`, `adafruit_dht`, `adafruit_bme280`, `adafruit_ahtx0`, `adafruit_sht31d`, `adafruit_bh1750`, `adafruit_mpu6050`, `adafruit_ads1x15`, `adafruit_ssd1306` |
+| A Raspberry Pi, from Python itself | `datetime`, `re`, `threading`, `asyncio`, `json`, `csv`, `logging`, `enum`, `dataclasses`, `itertools`, `statistics` and the usual small ones |
+
+They are short versions with the same names. A program can write and read files. They are gone when you press **Restart**.
+
+A program on a Raspberry Pi is over after its last line, and gpiozero lets go of its pins then. End it with `pause()` if buttons or lights should go on. On a Pico, timers and interrupts go on by themselves.
+
+Wi-Fi, Bluetooth, PIO programs, UART devices, the camera and `match` are not simulated.
+
 ### What to expect
 
 A sketch from the editor runs at about the speed of a real Nano, but not exactly. Use a `.hex` file when microseconds matter.
 
 Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. The Part panel says **not simulated** for those. Logic chips follow their function tables, but not their delays or output currents. Use it to check logic and rough currents.
 
+Voltage regulators need a real input here. The list of parts shows what each one gives and how much heat it makes, and warns when the input is too low or too high, when it is at its current limit, and when it needs a heat sink. The numbers are typical ones from the data sheets, for a part in free air at 25 °C. When the power comes in through a connector and the net has no voltage in its name, a supply that is high enough is assumed and a note says which. Name the net `9V`, for example, to try your own.
+
 ## Build
 
 Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
+
+The first step lists the wire you need. Each part says which leg goes in which hole and how to recognise it: the stripe on a capacitor, the ring on a diode, the notch on a chip. The printed build guide has the same notes.
 
 Tick **Read each step aloud** to keep your eyes on the board. A foot pedal or a presentation remote works too: Page Down marks a step done and goes on, Page Up goes back.
 
@@ -232,6 +285,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Build guide with pictures | a page to print or open on a phone at the bench: parts, wires, both sides of the board, and every step with a picture and a box to tick |
 | Check report | text you can print or send |
 | Arduino sketch | a program with your pin numbers that tests each connection |
+| Python program | the same for a Raspberry Pi Pico in MicroPython, or for a Raspberry Pi in Python |
 | BOM, shopping list, jumper list | CSV |
 | Wire cut sheet 1:1 | cutting the jumpers to length |
 | Netlist, SPICE | other tools |
@@ -245,7 +299,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Key | |
 |---|---|
 | `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
-| `V`, `T`, `J`, `E` | select, solder trace, jumper, erase |
+| `V`, `T`, `J`, `M`, `E` | select, solder trace, jumper, mounting hole, erase |
 | `R`, arrows, `Del` | rotate, move one hole, remove |
 | `Ctrl`/`Cmd` + `D`, `C`, `X`, `V`, `A` | duplicate, copy, cut, paste, select all |
 | `Ctrl`/`Cmd` + wheel, middle drag | zoom, pan |

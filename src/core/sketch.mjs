@@ -1,7 +1,6 @@
 // Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them.
-import { netMap } from './doc.mjs';
-import { addressOn, busPin, i2cModel } from './i2c.mjs';
-import { isGround, isSupply, isResistor } from './names.mjs';
+import { addressOn, i2cModel } from './i2c.mjs';
+import { programName, reach, rolesOf } from './roles.mjs';
 
 const BOARDS = {
   'arduino-nano': 'Arduino Nano',
@@ -9,10 +8,12 @@ const BOARDS = {
   'pro-micro': 'Arduino Pro Micro',
   'rpi-pico': 'Raspberry Pi Pico',
   'rpi-pico-w': 'Raspberry Pi Pico W',
+  'rpi-pico-2': 'Raspberry Pi Pico 2',
+  'rpi-pico-2-w': 'Raspberry Pi Pico 2 W',
 };
 // catalogue pin name -> how a sketch writes it, or null for power and the like
 export function pinCode(board, name) {
-  if (/pico/.test(board)) {
+  if (/^rpi-pico/.test(board)) {
     const m = /^GP(\d+)$/.exec(name);
     return !m ? null : +m[1] >= 26 && +m[1] <= 28 ? 'A' + (m[1] - 26) : m[1];
   }
@@ -239,6 +240,33 @@ const ON_PINS = [
       loop: [`${it}.setRow(0, count % 8, 1 << (count / 8 % 8)); // one dot wanders over the matrix`],
     }),
   },
+  ...[
+    [/^st7735-tft-18$/, 'Adafruit_ST7735', ['CS', 'A0', 'SDA', 'SCK', 'RESET'], 'initR(INITR_BLACKTAB)'],
+    [/^st7789-13$/, 'Adafruit_ST7789', ['CS', 'DC', 'SDA', 'SCL', 'RES'], 'init(240, 240)'],
+    [/^adafruit-tft-1-14$/, 'Adafruit_ST7789', ['TFTCS', 'DC', 'MOSI', 'SCK', 'RST'], 'init(135, 240)'],
+    [/^adafruit-ili9341-tft$/, 'Adafruit_ILI9341', ['CS', 'D/C', 'MOSI', 'CLK', 'RST'], 'begin()'],
+  ].map(([test, type, legs, begin]) => ({
+    test,
+    needs: legs.slice(0, 4),
+    write(it, at) {
+      const [cs, dc, data, clock, reset = '-1'] = legs.map(at),
+        hardware = data === '11' && clock === '13'; // the SPI pins of a Nano
+      return {
+        headers: ['Adafruit_GFX', type],
+        declare: [
+          `${type} ${it}(${[cs, dc, ...(hardware ? [] : [data, clock]), reset].join(', ')}); // CS, DC, ${hardware ? '' : 'data, clock, '}reset`,
+        ],
+        setup: [
+          `${it}.${begin};`,
+          `${it}.setRotation(1); // 0 to 3, a quarter turn each`,
+          `${it}.fillScreen(0x0000);`,
+          `${it}.setTextColor(0xFFE0, 0x0000); // yellow on black: five bits red, six green, five blue`,
+          `${it}.setTextSize(3);`,
+        ],
+        loop: [`${it}.setCursor(10, 10);`, `${it}.print(count);`],
+      };
+    },
+  })),
   {
     test: /^keypad-4x4$/,
     name: 'keypad',
@@ -282,6 +310,25 @@ const ON_PINS = [
     },
   },
   {
+    test: /a4988$|drv8825$/,
+    name: 'motor',
+    needs: ['STEP', 'DIR'],
+    write: (it, at, { ref }) => ({
+      headers: [],
+      declare: [`const int step${ref} = ${at('STEP')}, direction${ref} = ${at('DIR')};`],
+      setup: [`pinMode(step${ref}, OUTPUT);`, `pinMode(direction${ref}, OUTPUT);`],
+      loop: [
+        `digitalWrite(direction${ref}, count % 2);`,
+        `for (int i = 0; i < 100; i++) { // half a turn when it makes full steps`,
+        `  digitalWrite(step${ref}, HIGH);`,
+        '  delayMicroseconds(10);',
+        `  digitalWrite(step${ref}, LOW);`,
+        '  delay(4);',
+        '}',
+      ],
+    }),
+  },
+  {
     test: /^uln2003-board$/,
     name: 'motor',
     needs: ['IN1', 'IN2', 'IN3', 'IN4'],
@@ -293,120 +340,25 @@ const ON_PINS = [
     }),
   },
 ];
-// the net on the other side of a resistor, for data wires that have one
-function behindResistor(doc, nm, net) {
-  for (const pin of doc.nets.find(n => n.name === net)?.pins || []) {
-    const [ref, k] = pin.split('.');
-    if (isResistor(doc.parts.find(p => p.ref === ref)?.id)) return nm.get(`${ref}.${3 - k}`);
-  }
-}
 function onPins(doc, cat, nm, used) {
-  const codeOn = new Map(used.map(({ id, code }) => [nm.get(id), code]));
+  const wired = reach(doc, cat, nm, used);
   return doc.parts.flatMap(part => {
     const known = ON_PINS.find(({ test }) => test.test(part.id)),
-      netOf = name => nm.get(`${part.ref}.${cat.get(part.id).pins.find(q => q.name === name)?.n}`),
-      at = name => codeOn.get(netOf(name)) ?? codeOn.get(behindResistor(doc, nm, netOf(name)));
+      at = name => wired(part, name);
     if (!known || !known.needs.every(at)) return [];
     return { ref: part.ref, before: [], values: [], ...known.write((known.name || 'display') + part.ref, at, part) };
   });
-}
-
-// what one board pin does: { kind, name, pin, note, low } where low means "on" is LOW
-function roleOf(doc, cat, nm, board, pinId, code) {
-  const seen = new Set([board.ref]),
-    near = [],
-    look = (net, viaResistor) => {
-      for (const id of doc.nets.find(n => n.name === net)?.pins || []) {
-        const [ref, k] = id.split('.'),
-          p = doc.parts.find(q => q.ref === ref);
-        if (!p || seen.has(ref)) continue;
-        const def = cat.get(p.id);
-        if (isResistor(p.id)) {
-          if (viaResistor) continue;
-          seen.add(ref);
-          const other = nm.get(ref + '.' + (k === '1' ? 2 : 1));
-          if (other && !isGround(other) && !isSupply(other)) look(other, ref);
-          continue;
-        }
-        near.push({ p, def, name: def.pins.find(q => q.n === +k).name, net, via: viaResistor });
-      }
-    };
-  look(nm.get(pinId), null);
-  const other = (x, leg) => nm.get(x.p.ref + '.' + x.def.pins.find(q => q.name === leg)?.n),
-    make = (kind, x, name, more = {}) => ({
-      kind,
-      name: name + x.p.ref,
-      pin: code,
-      ref: x.p.ref,
-      note: `${x.p.ref} ${x.def.name}${x.via ? ' through ' + x.via : ''}`,
-      ...more,
-    });
-  for (const x of near) {
-    const { p, def, name } = x,
-      id = p.id;
-    if (def.cat === 'led' && def.pins.length === 2) return make('led', x, 'led', { low: name === 'K' });
-    if (/^tact-/.test(id)) {
-      const far = other(x, name[0] === 'A' ? 'B1' : 'A1') || other(x, name[0] === 'A' ? 'B2' : 'A2');
-      return make('button', x, 'button', { low: !isSupply(far) });
-    }
-    if (/^(SW|SEL)$/.test(name)) return make('button', x, 'button', { low: true });
-    if (/^(slide|toggle|ss-12)/.test(id)) return make('button', x, 'switch', { low: true });
-    if (id === '74hc595' && { SER: 1, SRCLK: 1, RCLK: 1 }[name])
-      return make('shift', x, { SER: 'data', SRCLK: 'clock', RCLK: 'latch' }[name], { leg: name });
-    if (name === 'TRIG' && def.cat === 'sensor') return make('trig', x, 'trig');
-    if (name === 'ECHO') return make('echo', x, 'echo');
-    if (/^buzzer|^speaker|^piezo/.test(id)) return make(id === 'buzzer-active' ? 'out' : 'tone', x, 'buzzer');
-    if (/servo/.test(id) && name === 'SIG') return make('servo', x, 'servo');
-    const bus = busPin(def, name);
-    if (bus) return make('i2c', x, bus.toLowerCase());
-    if ((def.cat === 'transistor' && name === 'B') || (def.cat === 'mosfet' && name === 'G'))
-      return make('out', x, 'drive');
-    if (/^relay-module/.test(id) && name === 'IN') return make('out', x, 'relay');
-    if (/^(dht|ds18b20)/.test(id)) return make('wire', x, 'pin', { type: id });
-    if (
-      code[0] === 'A' &&
-      (/^(pot|rv09|bourns-3296)/.test(id) ||
-        /ldr|gl5528|thermistor|ntc/.test(id) ||
-        /^(VRx|VRy|HORZ|VERT)$/.test(name) ||
-        (def.cat === 'sensor' && /^(AO|A0|VOUT|OUT|SIG|S)$/.test(name)))
-    )
-      return make('analog', x, 'level', /^(VRx|VRy|HORZ|VERT)$/.test(name) ? { label: `${p.ref} ${name}` } : {});
-    if (def.cat === 'sensor' && /^(OUT|DO|D0|SIG|S)$/.test(name)) return make('in', x, 'sensor');
-  }
-  return {
-    kind: 'other',
-    name: 'pin' + code,
-    pin: code,
-    note: near.map(x => `${x.p.ref}.${x.name}`).join(', ') || 'nothing yet',
-    refs: near.map(x => x.p.ref),
-  };
 }
 
 // Returns { name, text } or { error }
 export function exportSketch(doc, cat, title = 'board') {
   const board = doc.parts.find(p => BOARDS[p.id]);
   if (!board) return { error: 'Add an Arduino Nano, Pro Mini, Pro Micro or Raspberry Pi Pico first.' };
-  const nm = netMap(doc),
-    used = cat
-      .get(board.id)
-      .pins.filter(q => nm.has(board.ref + '.' + q.n) && pinCode(board.id, q.name) != null)
-      .map(q => ({ code: pinCode(board.id, q.name), id: board.ref + '.' + q.n }));
+  const { nm, used, roles, all, onBus, sonar, chips } = rolesOf(doc, cat, board, name => {
+    const code = pinCode(board.id, name);
+    return code === null ? null : { code, measures: code[0] === 'A' };
+  });
   if (!used.length) return { error: `Nothing is wired to a signal pin of ${board.ref} yet.` };
-  const roles = used.map(u => roleOf(doc, cat, nm, board, u.id, u.code)),
-    all = k => roles.filter(r => r.kind === k),
-    seen = new Set();
-  for (const r of roles) {
-    let n = r.name;
-    for (let i = 2; seen.has(n); i++) n = r.name + '_' + i;
-    r.name = n;
-    seen.add(n);
-  }
-  // everything on a net with a bus pin of the board
-  const onBus = new Set(
-    used
-      .filter((_, i) => roles[i].kind === 'i2c')
-      .flatMap(({ id }) => doc.nets.find(net => net.pins.includes(id)).pins.map(pin => pin.split('.')[0])),
-  );
   const leds = all('led'),
     buttons = all('button'),
     analog = all('analog'),
@@ -416,13 +368,6 @@ export function exportSketch(doc, cat, title = 'board') {
     servos = all('servo'),
     i2c = all('i2c').length > 0,
     sensors = [...busSensors(doc, cat, nm, onBus), ...all('wire').map(wireSensor), ...onPins(doc, cat, nm, used)];
-  const pair = (kind, ref) => roles.find(r => r.kind === kind && r.ref === ref),
-    sonar = all('trig')
-      .map(t => [t, pair('echo', t.ref)])
-      .filter(x => x[1]);
-  const chips = [...new Set(all('shift').map(r => r.ref))]
-    .map(ref => ['SER', 'SRCLK', 'RCLK'].map(leg => roles.find(r => r.ref === ref && r.leg === leg)))
-    .filter(c => c.every(Boolean));
   const L = [],
     loop = [],
     setup = [],
@@ -506,12 +451,5 @@ export function exportSketch(doc, cat, title = 'board') {
   }
   for (const [t] of sonar) show(t.ref + ' cm', `distance${t.ref}()`);
   L.push('void setup() {', ...setup.map(s => '  ' + s), '}', '', 'void loop() {', ...loop.map(s => '  ' + s), '}', '');
-  return {
-    name:
-      (title
-        .replace(/[^A-Za-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '')
-        .slice(0, 40) || 'board') + '.ino',
-    text: L.join('\n'),
-  };
+  return { name: programName(title) + '.ino', text: L.join('\n') };
 }

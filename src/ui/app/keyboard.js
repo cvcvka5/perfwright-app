@@ -25,6 +25,7 @@ const KEYS = [
       ['V', 'Select'],
       ['T', 'Solder trace, or cut a strip'],
       ['J', 'Jumper'],
+      ['M', 'Mounting hole'],
       ['E', 'Erase'],
       ['Esc', 'Stop what you are doing'],
     ],

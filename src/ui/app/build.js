@@ -14,6 +14,7 @@ function goStep(i) {
   buildAt = Math.max(0, Math.min(all.length - 1, i));
   setView(all[buildAt].side === 'solder' ? 'bottom' : 'top');
   render();
+  bringMarksIntoView();
   sayStep(all[buildAt]);
 }
 function finishStep() {
@@ -38,6 +39,7 @@ function buildPanel() {
   const part = cur.ref && doc.parts.find(p => p.ref === cur.ref);
   const STEP_IC = {
     Prepare: 'grid-3x3',
+    'Mounting holes': 'circle-dot',
     'Track cuts': 'scissors',
     'Solder bridges': 'spline',
     'Jumper wires': 'cable',
@@ -49,9 +51,9 @@ function buildPanel() {
   return (
     `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${n}"><i style="width:${(n / all.length) * 100}%"></i></div>
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
-      ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' ? `<p><button class="link" data-s="photo">Compare your board with the plan</button></p>` : ''}
+      ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.tip ? `<p class="tip">${ic('info')}<span>${esc(cur.tip)}</span></p>` : ''}${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' ? `<p><button class="link" data-s="photo">Compare your board with the plan</button></p>` : ''}
       <div class="row"><button data-b="prev" aria-label="Previous step">${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" aria-label="Next step">${ic('arrow-right')}</button></div>
-      <small><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. ${n} of ${all.length} done.${n ? ' <button class="link" data-b="reset">Reset</button>' : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
+      <small><span class="keyhint"><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. </span>${n} of ${all.length} done.${n ? ' <button class="link" data-b="reset">Reset</button>' : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
     all
       .map((s, i) => {
         const h = s.phase !== phase ? `<h4>${(phase = s.phase)}</h4>` : '';
@@ -81,8 +83,13 @@ function decorateBuild(s) {
   const ring = (x, y, r = 0.42) =>
     `<circle cx="${cx(x)}" cy="${cy(y)}" r="${CELL * r}" fill="none" stroke="${amber}" stroke-width="${Math.max(2, CELL * 0.14)}"/>`;
   const tag = (x, y, text) => {
-    const w = text.length * CELL * 0.3 + 8;
-    return `<g><rect x="${cx(x) - w / 2}" y="${cy(y) - CELL * 1.45}" width="${w}" height="${CELL * 0.8}" rx="4" fill="#0e1116" stroke="${amber}"/><text x="${cx(x)}" y="${cy(y) - CELL * 0.9}" text-anchor="middle" font-size="${CELL * 0.48}" fill="#fff">${esc(text)}</text></g>`;
+    const font = Math.max(CELL * 0.48, 10), // readable on a phone too
+      w = text.length * font * 0.63 + 8,
+      width = doc.board.cols * CELL,
+      left = Math.max(1, Math.min(width - w - 1, cx(x) - w / 2)),
+      above = cy(y) - CELL * 0.65 - font * 1.67,
+      top = above < 0 ? cy(y) + CELL * 0.65 : above;
+    return `<g><rect x="${left}" y="${top}" width="${w}" height="${font * 1.67}" rx="4" fill="#0e1116" stroke="${amber}"/><text x="${left + w / 2}" y="${top + font * 1.15}" text-anchor="middle" font-size="${font}" fill="#fff">${esc(text)}</text></g>`;
   };
   const line = pts =>
     `<polyline points="${pts.map(c => cx(c[0]) + ',' + cy(c[1])).join(' ')}" fill="none" stroke="${amber}" stroke-width="${CELL * 0.34}" stroke-linecap="round" stroke-linejoin="round"/>`;

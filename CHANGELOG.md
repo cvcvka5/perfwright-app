@@ -4,6 +4,75 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.52.0] - 2026-12-22
+
+### Added
+
+- Colour displays on SPI (ST7735, ST7789, ILI9341) show their picture, from sketches with the Adafruit libraries, `.hex` files and MicroPython. A wrong wire is named.
+- Motor drivers: TB6612FNG and DRV8833 for DC motors, A4988 and DRV8825 for stepper motors, with the angle or the reason they stand still.
+
+### Changed
+
+- Voltage regulators need a real input, have a current limit and show their heat. The simulator warns when one gets too little or too much, or needs a heat sink.
+
+## [1.51.0] - 2026-12-22
+
+### Added
+
+- Mounting holes: one in each corner, or wherever you click. Parts, solder and jumpers keep clear of the screws, and the build guide says how far apart to drill.
+
+### Changed
+
+- On a phone or small tablet the board stays on top and one panel opens below it. Pinch to zoom, drag a part with a finger, and rotate or remove it in the Part panel.
+- The build guide says which leg goes in which hole and how each part is marked, and lists the wire to have ready.
+
+### Fixed
+
+- A click on a part no longer misses when a jumper crosses it.
+
+## [1.50.0] - 2026-12-22
+
+### Added
+
+- Pins over time: while code runs, every pin of the board under the other, with the bytes of I2C, SPI and serial, and a list of messages to jump to. Save as VCD for PulseView.
+- Checks for what the pins of a board stand: 5 V on a 3.3 V pin, also through a button, potentiometer or pull-up, and loads that draw too much from one pin or from all together.
+
+### Changed
+
+- The scope measures between two points, can stop at a rise or a fall, and saves its curves as CSV or as a picture.
+
+### Fixed
+
+- No more 5 V warnings for the HC-SR501, displays with RW on ground, and the pins of a Pico 2 that stand 5 V. The Pico weather example fed its bus with 5 V.
+
+## [1.49.0] - 2026-12-22
+
+### Added
+
+- The code editor offers names, the pins you have wired and short help while you type, for Python and Arduino.
+- Python has picozero, `re`, and libraries for the simulated sensors, clocks, port expanders and displays. A Raspberry Pi also has `datetime`, `csv`, `logging` and other standard modules, and the libraries of Adafruit and RPLCD.
+
+### Changed
+
+- Python programs can use files, threads and the second core of a Pico. Errors, the standard functions and gpiozero follow their documentation more closely.
+
+## [1.48.0] - 2026-12-22
+
+### Added
+
+- MicroPython runs in the simulator on a Raspberry Pi Pico, with the pins, PWM, ADC, I2C, SPI, timers and interrupts of the board. Stop at a line, step, and look at variables.
+- Python runs on the full-size Raspberry Pi models, with gpiozero, RPi.GPIO and smbus2.
+- 18 Raspberry Pi boards: Pico 2 and Pico 2 W, and the GPIO header of the models 1 to 5, Zero, 400 and 500.
+- **Write code** and a new export write a Python program that fits the wiring. Wokwi projects bring their `main.py` along.
+
+### Changed
+
+- Auto feeds sensors on a 3.3 V board from 3.3 V, pulls the I2C bus up to 3.3 V, and lowers the echo of an HC-SR04 with two resistors.
+
+### Fixed
+
+- Small letters on OLED displays came out as other letters, for example "bii" for "ell".
+
 ## [1.47.0] - 2026-12-22
 
 ### Added

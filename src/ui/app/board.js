@@ -1,5 +1,8 @@
 // The board in the middle: drawing, zoom, and what the pointer does on it.
 
+// pixels from hole to hole
+const CELL_MIN = 6,
+  CELL_MAX = 48;
 let CELL = 20,
   zoomed = false;
 let drag = null,
@@ -53,18 +56,22 @@ function drawBoard() {
   stage.scrollTop = st;
 }
 const fit = () => {
-  const el = $('stage');
+  const el = $('stage'),
+    margin = el.clientWidth < 600 ? 12 : 40;
   CELL = Math.max(
-    8,
-    Math.min(40, Math.floor(Math.min((el.clientWidth - 40) / doc.board.cols, (el.clientHeight - 40) / doc.board.rows))),
+    CELL_MIN,
+    Math.min(
+      40,
+      Math.floor(Math.min((el.clientWidth - margin) / doc.board.cols, (el.clientHeight - margin) / doc.board.rows)),
+    ),
   );
 };
 $('zoom').onclick = e => {
   const z = e.target.closest('button')?.dataset.z;
   if (!z) return;
   zoomed = z !== '0';
-  if (z === '+') CELL = Math.min(48, CELL + 4);
-  else if (z === '-') CELL = Math.max(8, CELL - 4);
+  if (z === '+') CELL = Math.min(CELL_MAX, CELL + 4);
+  else if (z === '-') CELL = Math.max(CELL_MIN, CELL - 4);
   else fit();
   render();
 };
@@ -77,7 +84,7 @@ $('stage').addEventListener(
   e => {
     if (!(e.ctrlKey || e.metaKey) || view === 'schematic') return;
     e.preventDefault();
-    const next = Math.max(8, Math.min(48, CELL + (e.deltaY < 0 ? 2 : -2)));
+    const next = Math.max(CELL_MIN, Math.min(CELL_MAX, CELL + (e.deltaY < 0 ? 2 : -2)));
     if (next === CELL) return;
     CELL = next;
     zoomed = true;
@@ -156,14 +163,16 @@ $('stage').onclick = ev => {
     const c = ev.target.closest('[data-c]');
     if (c) {
       const [kind, i] = c.dataset.c.split(':');
-      commit(removeConductor(doc, cat, kind, +i));
+      if (kind === 'mount') drill(...doc.board.mounts[i]);
+      else commit(removeConductor(doc, cat, kind, +i));
     }
     return;
   }
+  if (tool === 'mount') return drill(...holeAt(s, ev));
   if (tool === 'trace' && doc.board.strip) {
     const [x, y] = holeAt(s, ev),
       d = toggleCut(doc, cat, x, y);
-    return d ? commit(d) : toast('There is a pin in this hole. Cut beside it.', true);
+    return d ? commit(d) : toast('There is a pin or a screw here. Cut beside it.', true);
   }
   if (tool !== 'select') {
     const h = holeAt(s, ev);
@@ -178,7 +187,8 @@ $('stage').onclick = ev => {
     return;
   }
   if (view === 'bottom') return;
-  const pin = ev.target.closest('[data-pin]');
+  // zoomed out, a pin is too small to aim at with a finger, so a tap means the part
+  const pin = !(ev.pointerType === 'touch' && CELL < 16) && ev.target.closest('[data-pin]');
   if (pin && !armed && !ev.shiftKey) {
     const id = pin.dataset.pin;
     if (!pinA) pinA = id;

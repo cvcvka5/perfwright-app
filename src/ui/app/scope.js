@@ -14,11 +14,36 @@ let scopeNets = [],
   scopeTimes = [],
   scopeCurves = [], // one list of volts per net
   scopeSeen = [], // per net: lowest and highest since the last sample, and when a swing was missed
-  scopeAt = null; // where the mouse points, 0 to 1 across the chart
+  scopeAt = null, // where the mouse points, 0 to 1 across the chart
+  scopeMarks = null, // the two ends of a measurement, 0 to 1 across the chart
+  scopeEdge = '', // stop when the first net does this: 'rise', 'fall', or '' to keep running
+  scopeReady = false, // whether the net was on the other side of the edge
+  scopeCaught = null, // when it happened
+  scopeFrom = null, // where a drag began
+  scopeShown = []; // the curves on the screen
 function scopeClear() {
+  scopeArm();
   scopeTimes = [];
   scopeCurves = scopeNets.map(() => []);
   scopeSeen = scopeNets.map(() => ({ low: Infinity, high: -Infinity, missed: -Infinity }));
+}
+function scopeArm() {
+  scopeReady = false;
+  scopeCaught = null;
+}
+// Stops the circuit half a screen after the first net rises or falls through half of the highest voltage, so what it was
+// waiting for stands in the middle
+function scopeWatch(now, volts, all) {
+  if (scopeCaught !== null) {
+    if (!simOn || now < scopeCaught + scopeSpan / 2) return;
+    simOn = false;
+    setTimeout(render);
+    return;
+  }
+  const half = Math.max(...all) / 2,
+    over = scopeEdge === 'rise' ? volts - half : half - volts;
+  if (over < -0.1 * half) scopeReady = true;
+  else if (scopeReady && over > 0.1 * half) scopeCaught = now;
 }
 // after a restart, or when the circuit changed
 function scopeReset() {
@@ -37,15 +62,15 @@ function scopeToggle(net) {
 // a short screen needs finer steps than the simulator usually takes
 const scopeStep = () => Math.min(DT, scopeSpan / 2000);
 // Called after every step of the simulator. Between two samples it watches for swings the screen would miss.
-function scopeSample() {
+function scopeSample(all) {
   if (!scopeNets.length) return;
   const now = simx.sim_time(),
-    all = simVolts(),
     volts = scopeNets.map(net => all[simNet.nodes[net]]);
   scopeSeen.forEach((seen, i) => {
     seen.low = Math.min(seen.low, volts[i]);
     seen.high = Math.max(seen.high, volts[i]);
   });
+  if (scopeEdge) scopeWatch(now, volts[0], all);
   if (now - (scopeTimes.at(-1) ?? -1) < scopeSpan / SCOPE_POINTS) return;
   scopeSeen.forEach((seen, i) => {
     const last = scopeCurves[i].at(-1) ?? volts[i];
@@ -81,7 +106,7 @@ function drawScope() {
   const tooFast = i => scopeSeen[i].missed > now - scopeSpan;
   // A repeating wave ends at a rising edge, so it stands still.
   const { period, lastRise } = read[0],
-    end = period && !tooFast(0) && period < scopeSpan / 2 ? lastRise : now;
+    end = scopeCaught === null && period && !tooFast(0) && period < scopeSpan / 2 ? lastRise : now;
   const from = Math.max(
     0,
     scopeTimes.findIndex(time => time >= end - scopeSpan),
@@ -92,24 +117,107 @@ function drawScope() {
     return { colour: CURVE_COLOURS[i], points };
   });
   const cursor = scopeAt === null ? null : (scopeAt - 1) * scopeSpan;
-  drawChart(canvas, curves, { x0: -scopeSpan, x1: 0, sayX: saySpan, floor: 0, cursor });
-  const at = ({ points }) => points.find(([x]) => x >= cursor)?.[1];
+  scopeShown = curves;
+  const marks = scopeMarks?.map(share => (share - 1) * scopeSpan).sort((a, b) => a - b);
+  drawChart(canvas, curves, { x0: -scopeSpan, x1: 0, sayX: saySpan, floor: 0, cursor, marks });
+  const at = ({ points }, x = cursor) => points.find(point => point[0] >= x)?.[1];
+  $('scopemarks').textContent = marks
+    ? `Between the marks: ${sayLength(marks[1] - marks[0])} (${sayHertz(1 / (marks[1] - marks[0]))}). Click the chart to clear them.`
+    : scopeCaught !== null && !simOn
+      ? `${scopeNets[0]} ${scopeEdge === 'rise' ? 'rises' : 'falls'} in the middle. Press Run to wait for the next one.`
+      : 'Drag across the chart to measure between two points.';
+  const reading = i => {
+    if (cursor !== null && !marks) {
+      const value = at(curves[i]);
+      if (value !== undefined) return `${value.toFixed(2)} V at ${saySpan(cursor)}`;
+    }
+    const [a, b] = marks ? marks.map(x => at(curves[i], x)) : [];
+    if (b === undefined || a === undefined) return scopeReading(read[i], tooFast(i));
+    return `${a.toFixed(2)} to ${b.toFixed(2)} V, ${b < a ? '' : '+'}${(b - a).toFixed(2)} V`;
+  };
   $('scoperead').innerHTML = scopeNets
-    .map((net, i) => {
-      const value = cursor === null ? undefined : at(curves[i]);
-      return `<div class="pinrow"><span><i style="background:${CURVE_COLOURS[i]}"></i>${esc(net)}</span><small>${value === undefined ? scopeReading(read[i], tooFast(i)) : `${value.toFixed(2)} V at ${saySpan(cursor)}`}</small></div>`;
-    })
+    .map(
+      (net, i) =>
+        `<div class="pinrow"><span><i style="background:${CURVE_COLOURS[i]}"></i>${esc(net)}</span><small>${reading(i)}</small></div>`,
+    )
     .join('');
 }
 const scopeHtml = () => `<h4>${ic('activity')}Scope</h4>
-  <canvas id="scope" aria-label="Voltages over time"></canvas><div id="scoperead"></div>
-  <label class="knob">Time across<select data-scope-span>${SCOPE_SPANS.map(([s, text]) => `<option value="${s}" ${s === scopeSpan ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`;
+  <canvas id="scope" aria-label="Voltages over time"></canvas><div id="scoperead"></div><p class="fine" id="scopemarks"></p>
+  <label class="knob">Time across<select data-scope-span>${SCOPE_SPANS.map(([s, text]) => `<option value="${s}" ${s === scopeSpan ? 'selected' : ''}>${text}</option>`).join('')}</select></label>
+  <label class="knob">Stop<select data-scope-edge>${[
+    ['', 'never'],
+    ['rise', 'when the first net rises'],
+    ['fall', 'when the first net falls'],
+  ]
+    .map(([edge, text]) => `<option value="${edge}" ${edge === scopeEdge ? 'selected' : ''}>${text}</option>`)
+    .join('')}</select></label>
+  <div class="row"><button data-scope="csv">${ic('download')}Save as CSV</button><button data-scope="png">${ic('image')}Save picture</button></div>`;
+// what is on the screen as a table, from its left edge
+function scopeCsv() {
+  const cell = text => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text),
+    [{ points }] = scopeShown;
+  return [
+    ['seconds', ...scopeNets.map(net => cell(net + ' (V)'))],
+    ...points.map(([x], k) => [(x + scopeSpan).toFixed(7), ...scopeShown.map(curve => curve.points[k][1].toFixed(4))]),
+  ]
+    .map(row => row.join(','))
+    .join('\n');
+}
+// the chart with the names and readings under it, on the background of the page
+function scopePicture() {
+  const chart = $('scope'),
+    rows = [...$('scoperead').querySelectorAll('.pinrow')].map(row => [
+      row.querySelector('span').textContent,
+      row.querySelector('small').innerText.replace(/\n/g, ', '),
+    ]),
+    picture = document.createElement('canvas'),
+    scale = chart.width / chart.clientWidth,
+    h = chart.clientHeight;
+  picture.width = chart.width;
+  picture.height = (h + 10 + rows.length * 18) * scale;
+  const g = picture.getContext('2d');
+  g.fillStyle = '#0c0f13';
+  g.fillRect(0, 0, picture.width, picture.height);
+  g.drawImage(chart, 0, 0);
+  g.scale(scale, scale);
+  g.font = "11px 'Plex Mono', monospace";
+  rows.forEach(([net, text], i) => {
+    g.fillStyle = CURVE_COLOURS[i];
+    g.fillText(`${net}  ${text}`, 8, h + 16 + i * 18);
+  });
+  return new Promise(done => picture.toBlob(done, 'image/png'));
+}
+async function scopeClick(e) {
+  const as = e.target.closest('[data-scope]').dataset.scope;
+  if (!scopeShown[0]?.points.length) return toast('There is no curve yet.', true);
+  if (as === 'csv') saveNow({ name: fileName() + ' scope.csv', text: scopeCsv() });
+  else saveNow({ name: fileName() + ' scope.png', blob: await scopePicture() });
+}
 
 $('panel').addEventListener('change', e => {
+  if (e.target.hasAttribute('data-scope-edge')) {
+    scopeEdge = e.target.value;
+    scopeArm();
+  }
   if (!e.target.hasAttribute('data-scope-span')) return;
   scopeSpan = +e.target.value;
+  scopeMarks = null;
   scopeClear();
 });
+// dragging sets the two marks, a click takes them away
+$('panel').addEventListener('pointerdown', e => {
+  if (e.target.id !== 'scope') return;
+  scopeFrom = chartShare(e.target, e);
+  scopeMarks = null;
+  if (scopeFrom !== null) e.target.setPointerCapture(e.pointerId);
+});
+$('panel').addEventListener('pointermove', e => {
+  if (scopeFrom === null || e.target.id !== 'scope') return;
+  const to = chartShare(e.target, e);
+  if (to !== null && Math.abs(to - scopeFrom) > 0.01) scopeMarks = [scopeFrom, to];
+});
+for (const end of ['pointerup', 'pointercancel']) $('panel').addEventListener(end, () => (scopeFrom = null));
 $('panel').addEventListener('mousemove', e => {
   const before = scopeAt;
   scopeAt = e.target.id === 'scope' ? chartShare(e.target, e) : null;

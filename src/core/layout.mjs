@@ -1,5 +1,6 @@
 // How good a placement is: wire length, overlaps and parts off the board.
 import { allPins, bodyRect, pinHoles } from './doc.mjs';
+import { bodyMeetsScrew, underScrew } from './mounts.mjs';
 import { key } from './util.mjs';
 
 export function hpwl(doc, cat) {
@@ -33,6 +34,8 @@ export function layoutPenalty(doc, cat) {
     pen +=
       Math.max(0, -r.x0) + Math.max(0, -r.y0) + Math.max(0, r.x1 - doc.board.cols) + Math.max(0, r.y1 - doc.board.rows);
     const hs = pinHoles(doc.parts[i], cat);
+    if (bodyMeetsScrew(doc.board, r)) pen += 12;
+    for (const h of hs) if (underScrew(doc.board, h.x, h.y)) pen += 12;
     for (const h of hs) if (h.x < 0 || h.y < 0 || h.x >= doc.board.cols || h.y >= doc.board.rows) pen += 2;
     for (let j = i + 1; j < rects.length; j++) {
       const a = rects[i],

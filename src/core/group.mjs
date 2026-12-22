@@ -4,6 +4,7 @@ import { newDoc, nextRef, bodyRect, removePart } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { sharePinouts } from './pinout.mjs';
+import { resized } from './mounts.mjs';
 import { fits } from './smart.mjs';
 
 const shared = n => isGround(n) || isSupply(n); // nets a copy joins instead of duplicating
@@ -45,8 +46,7 @@ export function insertBlock(doc, cat, block, x, y) {
     const at = nearest(base, cat, block, x, y);
     if (at) return { ...build(base, cat, block, at), grown };
     if (base.board.cols >= 120 && base.board.rows >= 80) return null;
-    base.board.cols = Math.min(120, base.board.cols + 10);
-    base.board.rows = Math.min(80, base.board.rows + 6);
+    base.board = resized(base.board, Math.min(120, base.board.cols + 10), Math.min(80, base.board.rows + 6));
     grown = true;
   }
 }

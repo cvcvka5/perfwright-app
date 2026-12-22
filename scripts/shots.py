@@ -132,4 +132,26 @@ with sync_playwright() as p:
     pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('pressure') || "
                          "document.querySelector('#cserial')?.textContent.length > 60", timeout=30000)
     save(pg, "sensor")
+    # MicroPython on a Pico: the wired pins offered while typing, then the pins over time
+    pg = fresh()
+    build(pg, "LED with Pico")
+    tab(pg, "sim")
+    pg.click('[data-code="edit"]')
+    pg.wait_for_function("document.querySelector('#csrc').value.includes('from machine import')")
+    pg.fill("#csrc", "from machine import Pin\n")
+    pg.press("#csrc", "Control+End")
+    pg.keyboard.type("led = Pin(")
+    pg.wait_for_selector("#coffer:not([hidden])")
+    save(pg, "python")
+
+    pg = fresh()
+    run_sketch(pg, "BME280 with Pico")
+    pg.click('[data-signals="open"]')
+    pg.wait_for_function(
+        "document.querySelector('#talks')?.textContent.includes('I2C 0x76 (M2) writes')", timeout=30000
+    )
+    pg.locator("#talks button").last.dispatch_event("click")
+    pg.wait_for_selector("#signalsfollow:visible")
+    pg.locator("#signals").scroll_into_view_if_needed()
+    save(pg, "signals")
     b.close()
