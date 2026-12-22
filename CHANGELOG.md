@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+
+- New check: a capacitor whose value states a voltage rating, such as 100u 16V, sitting across more than that.
+
 ## 1.9.0
 
 - Ctrl+D (Cmd+D on macOS) copies the selected part to the nearest free spot.
