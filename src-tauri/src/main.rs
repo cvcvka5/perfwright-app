@@ -13,6 +13,14 @@ fn save_file(name: String, text: String) -> Result<(), String> {
     std::fs::write(&path, text).map_err(|e| format!("Could not save {}: {e}", path.display()))
 }
 
+#[tauri::command]
+fn save_bytes(name: String, data: Vec<u8>) -> Result<(), String> {
+    let Some(path) = rfd::FileDialog::new().set_file_name(&name).save_file() else {
+        return Ok(());
+    };
+    std::fs::write(&path, data).map_err(|e| format!("Could not save {}: {e}", path.display()))
+}
+
 /// Used by CI: with PERFWRIGHT_SMOKE set, the page checks itself, writes the
 /// result there and the app exits.
 #[tauri::command]
@@ -72,13 +80,14 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let export = Submenu::with_items(app, "Export", true, &[
         &item("export-net", "Netlist…", None)?, &item("export-spice", "SPICE…", None)?,
         &item("export-bom", "Bill of materials…", None)?, &item("export-wires", "Jumper list…", None)?,
-        &item("export-svg", "Board SVG…", None)?,
+        &item("export-svg", "Board SVG…", None)?, &item("export-png", "Board PNG…", None)?,
         &item("export-guide", "Build guide…", None)?, &item("export-report", "Check report…", None)?,
         &item("export-schem", "Schematic SVG…", None)?,
         &item("export-print", "Print sheet 1:1…", None)?,
     ])?;
     let file = Submenu::with_items(app, "File", true, &[
-        &item("clear", "New board", Some("CmdOrCtrl+N"))?, &item("open", "Open…", Some("CmdOrCtrl+O"))?,
+        &item("clear", "New project", Some("CmdOrCtrl+N"))?, &item("projbtn", "Projects…", Some("CmdOrCtrl+O"))?,
+        &item("open", "Import file…", Some("CmdOrCtrl+Shift+O"))?,
         &item("export-json", "Save project…", Some("CmdOrCtrl+S"))?, &export, &line()?,
         &PredefinedMenuItem::close_window(app, None)?,
     ])?;
@@ -93,7 +102,10 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &item("tab-sim", "Simulate", Some("CmdOrCtrl+3"))?, &line()?,
         &PredefinedMenuItem::fullscreen(app, None)?,
     ])?;
-    Menu::with_items(app, &[&about, &file, &edit, &view])
+    let help = Submenu::with_items(app, "Help", true, &[
+        &item("cmdkbtn", "Search commands…", Some("CmdOrCtrl+K"))?, &item("keysbtn", "Keyboard shortcuts", None)?,
+    ])?;
+    Menu::with_items(app, &[&about, &file, &edit, &view, &help])
 }
 
 fn main() {
@@ -113,7 +125,7 @@ fn main() {
                 let _ = webview.eval(SMOKE);
             }
         })
-        .invoke_handler(tauri::generate_handler![save_file, smoke_report])
+        .invoke_handler(tauri::generate_handler![save_file, save_bytes, smoke_report])
         .run(tauri::generate_context!())
         .expect("error while running Perfwright");
 }

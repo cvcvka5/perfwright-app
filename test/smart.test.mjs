@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject } from '../src/engine.mjs';
-import { drop, dropGrow, snap, removeWithHelpers } from '../src/smart.mjs';
+import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject, addPart } from '../src/engine.mjs';
+import { applyFix, drop, dropGrow, snap, removeWithHelpers, withBoard } from '../src/smart.mjs';
+import { artBox } from '../src/art.mjs';
 const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
 const clean = d => { assert.deepEqual(drc(d, cat).filter(x => x.sev === 'error'), []); if (d.nets.length) assert.ok(lvs(d, cat).ok, JSON.stringify(lvs(d, cat))); };
 
@@ -54,4 +55,33 @@ test('a part too big for the board enlarges it', () => {
 test('a dropped module keeps its body on the board', () => {
   const r = drop(newDoc(40, 24), cat, 'seeed-xiao-esp32c3', 0, 4, 1);
   assert.ok(!drc(r.doc, cat).some(x => x.code === 'body-overhang'));
+});
+
+test('each fixable warning goes away after its fix', () => {
+  const fixed = (d, code) => { const i = erc(d, cat).find(x => x.code === code); assert.ok(i, code + ' missing'); const r = applyFix(d, cat, i); assert.ok(r, code + ' not fixed'); assert.ok(!erc(r.doc, cat).some(x => x.code === code), code); assert.ok(!drc(r.doc, cat).some(x => x.sev === 'error')); };
+  let d = addPart(newDoc(30, 20), cat, 'ne555', 10, 8); d.nets = [{ name: 'VCC', pins: ['U1.8'] }, { name: 'GND', pins: ['U1.1'] }]; fixed(d, 'no-decoupling');
+  d = addPart(newDoc(30, 20), cat, 'irlz44n', 10, 8); const q = d.parts[0].ref, pin = n => q + '.' + cat.get('irlz44n').pins.find(p => p.name === n).n; d.nets = [{ name: 'IN', pins: [pin('G')] }, { name: 'GND', pins: [pin('S')] }]; fixed(d, 'floating-gate');
+  d = addPart(newDoc(30, 20), cat, 'sh1106-oled', 10, 8); const m = d.parts[0].ref, at = n => m + '.' + cat.get('sh1106-oled').pins.find(p => p.name === n).n; d = addPart(d, cat, 'hdr-1x2', 24, 8); const j = d.parts[1].ref;
+  d.nets = [{ name: 'SDA', pins: [at('SDA'), j + '.1'] }, { name: 'VCC', pins: [at('VCC'), j + '.2'] }]; fixed(d, 'i2c-no-pullup');
+});
+
+test('a shift register dropped beside a Nano gets data, clock and latch', () => {
+  const board = drop(newDoc(44, 30), cat, 'arduino-nano', 2, 2, 0, { auto: false }).doc;
+  const r = drop(board, cat, '74hc595', 14, 4); const nm = netMap(r.doc), at = (ref, name) => nm.get(ref + '.' + cat.get(r.doc.parts.find(p => p.ref === ref).id).pins.find(p => p.name === name).n);
+  const nano = r.doc.parts.find(p => p.id === 'arduino-nano').ref;
+  for (const [pin, to] of [['SER', 'D11'], ['SRCLK', 'D13'], ['RCLK', 'D10']]) { assert.ok(at(r.ref, pin), pin); assert.equal(at(r.ref, pin), at(nano, to), pin); }
+  assert.deepEqual(erc(r.doc, cat).filter(x => x.code === 'floating-input'), []);
+  clean(r.doc);
+});
+
+test('"<part> with a board" places both and says what is left to wire', () => {
+  for (const [text, id] of [['HC-SR04 with Arduino', 'hc-sr04'], ['led on arduino', 'led-5mm'], ['bme280 with pico', 'bme280'], ['ds18b20 sensor on an arduino nano', 'ds18b20']]) {
+    const g = withBoard(text, cat); assert.ok(g?.ok, text);
+    assert.ok(g.doc.parts.some(p => p.id === id), text + ' used ' + g.doc.parts.map(p => p.id));
+    assert.ok(g.doc.parts.some(p => cat.get(p.id).cat === 'board'), text);
+    const part = g.doc.parts.find(p => p.id === id), box = artBox(cat.get(id));
+    assert.ok(part.x + box.x0 > -1 && part.y + box.y0 > -1, text + ' is drawn off the board at ' + [part.x + box.x0, part.y + box.y0]);
+    assert.deepEqual(drc(g.doc, cat).filter(x => x.sev === 'error' || x.code === 'body-overhang' || /edge/.test(x.msg)), [], text);
+  }
+  for (const text of ['555 blinker 2 Hz', 'arduino', 'flux capacitor with arduino', 'traffic light arduino']) assert.equal(withBoard(text, cat), null, text);
 });

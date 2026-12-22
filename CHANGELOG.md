@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.23.0
+
+- Describe a part with a board, such as "HC-SR04 with Arduino" or "BME280 with Pico", and both are placed and wired. It says which pins are left to you.
+- A 74HC595 added beside an Arduino Nano gets data, clock and latch on D11, D13 and D10.
+- The start screen lists your recent projects.
+
+## 1.22.0
+
+- Checks opens with a verdict: errors to fix, wiring still open, or ready to solder.
+- Smart tools are grouped into Make, Improve, Check and Build.
+- Part labels on the board no longer cover each other.
+- Export the board as a PNG. In the browser every export now has a Download button.
+- Ctrl/Cmd + wheel or pinch zooms; drag with the middle button to pan.
+
+## 1.21.0
+
+- Projects: name a board, keep as many as you like, duplicate and delete them. New, demos and imports no longer write over your work.
+- Command search (Ctrl/Cmd+K) for commands, parts, projects and demos.
+- Shortcut list (?), Ctrl/Cmd+O for projects, Ctrl/Cmd+S to save the project to a file.
+- Right-click a part to rotate, duplicate, inspect or remove it.
+- The toolbar is now two rows: files and search above, board tools below.
+
+## 1.20.0
+
+- Warnings for a missing decoupling capacitor, I2C pull-up or gate resistor have an "Add the part" button.
+- Fixed: the I2C check no longer warns when the pull-up goes to VCC.
+
 ## 1.19.0
 
 - Text to circuit understands "traffic light": an Arduino Nano with three LEDs.

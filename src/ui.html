@@ -13,12 +13,13 @@ button:hover{background:var(--s3);border-color:#3d4a5b}button:active{transform:t
 button.primary{background:var(--a);border-color:var(--a);color:var(--a-ink);font-weight:600}button.primary:hover{background:#ffcc66}
 button.sq{width:34px;padding:0}
 input,select{height:34px;background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:0 10px}input::placeholder{color:#8393a8}
-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;min-height:56px;padding:8px 14px;background:var(--s1);border-bottom:1px solid var(--line);min-width:0}
-.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px;letter-spacing:-.01em;margin-right:6px}.brand svg{width:32px;height:32px}
+header{background:var(--s1);border-bottom:1px solid var(--line);min-width:0}.hrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 12px}.hrow+.hrow{border-top:1px solid var(--line)}.sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.01em;margin-right:12px}.brand svg{width:28px;height:28px}
+#cmdkbtn{margin-left:auto;width:min(340px,32vw);justify-content:flex-start;color:var(--m);background:var(--bg)}#cmdkbtn span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
 .grp{display:flex;gap:4px;align-items:center}.seg{display:flex;background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:2px}.seg button{height:28px;border:0;background:transparent}.seg button.on{background:var(--s3);color:var(--a)}
 .size{display:flex;align-items:center;gap:4px;color:var(--m)}.size input{width:54px;padding:0 6px;font-family:'Plex Mono',monospace}
-.genbox{flex:1;display:flex;align-items:center;gap:8px;max-width:420px;margin-left:auto;background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:0 3px 0 10px;color:var(--a);min-width:180px}.genbox:focus-within{border-color:var(--a)}.genbox input{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:0}.genbox button{height:28px}
-.lbl{display:inline}@media(max-width:1500px){header .lbl{display:none}}
+.genbox{flex:1;display:flex;align-items:center;gap:8px;max-width:460px;margin-left:auto;background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:0 3px 0 10px;color:var(--a);min-width:180px}.genbox:focus-within{border-color:var(--a)}.genbox input{flex:1;min-width:0;border:0;background:transparent;outline:0;padding:0}.genbox button{height:28px}
+.lbl{display:inline}@media(max-width:1280px){.hrow.tools .lbl{display:none}}@media(max-width:600px){.brand .lbl{display:none}}
 main{display:grid;grid-template-columns:318px minmax(0,1fr) 372px;min-height:0}
 aside{background:var(--s1);min-height:0;display:flex;flex-direction:column}#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
 .search{display:flex;align-items:center;gap:8px;margin:10px 10px 8px;background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:0 10px;color:var(--m)}.search:focus-within{border-color:var(--a)}.search input{border:0;background:transparent;flex:1;outline:0;padding:0;min-width:0}
@@ -38,7 +39,7 @@ aside{background:var(--s1);min-height:0;display:flex;flex-direction:column}#left
 .pin-hl{stroke:#67b0ff!important;stroke-width:4!important}.ghost{opacity:.66;pointer-events:none}
 .float{position:absolute;background:color-mix(in srgb,var(--s1) 94%,transparent);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px -10px #000a}
 #tools{left:50%;transform:translateX(-50%);bottom:14px;display:flex;padding:3px;gap:2px}#tools button{border:0;background:transparent}#tools button.on{background:var(--a);color:var(--a-ink)}#tools kbd{background:transparent;border-color:currentColor;opacity:.6}
-#toast{left:50%;transform:translateX(-50%);bottom:64px;max-width:min(560px,90%);padding:10px 14px;border-color:var(--ok)}#toast.bad{border-color:var(--a)}#auto.on{border-color:var(--a);color:var(--a)}#plist .part{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}@media(max-width:1500px){#profile{display:none}}#stage .cu{cursor:pointer}#stage .cu:hover{stroke-opacity:.75}@media(max-width:1400px){#tools .lbl,#tools kbd{display:none}#tools{left:14px;transform:none}}
+#toast{left:50%;transform:translateX(-50%);bottom:64px;max-width:min(560px,90%);padding:10px 14px;border-color:var(--ok)}#toast.bad{border-color:var(--a)}#auto.on{border-color:var(--a);color:var(--a)}#plist .part{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}@media(max-width:1280px){#profile{display:none}}#stage .cu{cursor:pointer}#stage .cu:hover{stroke-opacity:.75}@media(max-width:1400px){#tools .lbl,#tools kbd{display:none}#tools{left:14px;transform:none}}
 #zoom{right:14px;bottom:14px;display:flex;padding:3px;gap:2px}#zoom button{border:0;background:transparent}
 #placing{left:14px;top:14px;display:flex;gap:12px;align-items:center;padding:8px 14px 8px 8px;max-width:420px}#placing .art{width:96px;height:64px;display:grid;place-items:center;background:var(--s2);border-radius:8px}#placing b{display:block}#placing small{color:var(--m)}
 kbd{font:500 11px 'Plex Mono',monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--s2)}
@@ -67,9 +68,19 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,t
 textarea{width:100%;height:320px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:500 11px 'Plex Mono',monospace}
 .netpin{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 6px;font:500 11px 'Plex Mono',monospace}.netpin svg{width:12px;height:12px;color:var(--m)}
 footer{display:flex;align-items:center;gap:18px;padding:0 14px;background:var(--s1);border-top:1px solid var(--line);color:var(--m);white-space:nowrap;overflow:hidden}footer span{display:flex;align-items:center;gap:6px}footer svg.i{width:15px;height:15px}footer .ok svg{color:var(--ok)}footer .bad svg{color:var(--bad)}footer .hint{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+.projname{display:flex;align-items:center;gap:6px;margin-right:4px}.projname input{width:clamp(130px,17vw,240px);background:transparent;border-color:transparent;font-weight:600;text-overflow:ellipsis}.projname input:hover{border-color:var(--line)}.projname input:focus{background:var(--s2);border-color:var(--a);outline:0}.projname small{color:var(--m);font-size:11px;width:34px}
+dialog{padding:0;border:1px solid var(--line);border-radius:14px;background:var(--s1);color:var(--t);width:min(620px,calc(100vw - 24px));box-shadow:0 30px 70px -20px #000d;overflow:hidden}dialog::backdrop{background:#05070abf}
+.dh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.dh h3{flex:1}.db{max-height:min(560px,70vh);overflow:auto;padding:12px 14px}
+#cmdk{margin-top:12vh}#cmdk .search{margin:10px;height:40px}#cmdk .search input{font-size:14px}#cmdlist{max-height:min(380px,60vh);overflow:auto;padding:0 6px 8px}#cmdlist [role=option]{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer}#cmdlist [role=option] span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cmdlist [role=option] small{color:var(--m);font-size:11px}#cmdlist [aria-selected=true]{background:var(--s3)}#cmdlist [aria-selected=true] svg{color:var(--a)}#cmdlist svg{color:var(--m)}#cmdlist p{padding:0 10px}
+.proj{display:flex;gap:6px;align-items:center;margin-bottom:6px}.proj .open{flex:1;min-width:0;height:auto;justify-content:flex-start;gap:12px;padding:9px 12px;text-align:left}.proj .open span{min-width:0}.proj b{display:block;overflow:hidden;text-overflow:ellipsis}.proj small{color:var(--m)}.proj.on .open{border-color:var(--a)}.proj.on .open>svg{color:var(--a)}button.danger{border-color:var(--bad);color:var(--bad)}
+#keylist{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 22px}#keylist h4{margin:6px 0}#keylist .pinrow span{font:inherit}
+#ctx{position:fixed;z-index:6;padding:5px;min-width:210px;background:var(--s2)}#ctx small{display:block;color:var(--m);padding:2px 9px 4px}#ctx button{display:flex;width:100%;justify-content:flex-start;gap:10px;border:0;background:transparent;height:30px}#ctx button span{flex:1;text-align:left}#ctx button:hover,#ctx button:focus-visible{background:var(--s3)}#ctx kbd:empty{display:none}
+h4.grouph{color:var(--m);font-size:11.5px;margin:12px 0 4px}.verdict{font-size:13px!important}
+a.dl{display:inline-flex;align-items:center;gap:6px;color:var(--a);margin:4px 0;font-weight:500}.shot{display:block;max-width:100%;border-radius:8px;margin-top:6px}
+.recent{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}.recent button{height:auto;padding:8px 14px;gap:10px;text-align:left}.recent small{display:block;color:var(--m);font-size:11px}.recent svg{color:var(--a)}
 [hidden]{display:none!important}
 @media(max-width:1100px){main{grid-template-columns:260px minmax(0,1fr) 300px}.cats{grid-template-columns:repeat(4,1fr)}#peek{left:268px}}
-@media(max-width:800px){body{height:auto;overflow:auto;display:block}header{flex-wrap:wrap;padding:8px}main{display:flex;flex-direction:column}#stagewrap{height:70vh;order:-1}#left{height:60vh}#right{height:60vh}footer{flex-wrap:wrap;white-space:normal;padding:6px 14px}#peek{display:none}}
+@media(max-width:800px){body{height:auto;overflow:auto;display:block}.hrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hrow>*{flex:none}.genbox{width:250px}#cmdkbtn{width:34px;padding:0;justify-content:center}#cmdkbtn span,#cmdkbtn kbd{display:none}main{display:flex;flex-direction:column}#stagewrap{height:70vh;order:-1}#left{height:60vh}#right{height:60vh}footer{flex-wrap:wrap;white-space:normal;padding:6px 14px}#peek{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .bar{height:6px;background:var(--s3);border-radius:9px;overflow:hidden;margin-bottom:8px}.bar i{display:block;height:100%;background:var(--ok)}
 .nowcard{background:var(--s2);border:1px solid var(--a);border-radius:var(--r);padding:10px;margin-bottom:12px}.nowcard p{font-size:14px;margin:8px 0}.nowcard small,.fine{color:var(--m)}.row{display:flex;gap:6px;align-items:center;margin:6px 0}.row .primary{flex:1}
@@ -78,20 +89,27 @@ button.net{width:100%;justify-content:flex-start;text-align:left;background:none
 #scope{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin-top:6px}.knob{display:flex;gap:8px;align-items:center;margin:6px 0}.knob input{flex:1}
 </style></head><body>
 <header>
-<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17503a"/><path d="M8 24V8h9a5 5 0 0 1 0 10h-9" fill="none" stroke="#e9eef3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#f0b94b"><circle cx="8" cy="8" r="2.6"/><circle cx="8" cy="18" r="2.6"/><circle cx="8" cy="24" r="2.6"/><circle cx="24" cy="24" r="2.6"/></g></svg><span class="lbl">Perfwright</span></div>
-<div class="grp"><button class="sq" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><s data-ic="undo-2"></s></button><button class="sq" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><s data-ic="redo-2"></s></button></div>
-<div class="size" title="Board size in holes"><s data-ic="grid-3x3"></s><input id="cols" type="number" min="6" max="120" value="40" aria-label="Board columns">×<input id="rows" type="number" min="6" max="80" value="24" aria-label="Board rows"><button class="sq" id="resize" title="Apply board size" aria-label="Apply board size"><s data-ic="check"></s></button></div>
-<div class="seg"><button id="vtop" class="on" title="Component side"><s data-ic="cpu"></s><span class="lbl">Top</span></button><button id="vbot" title="Solder side"><s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button><button id="vsch" title="Schematic"><s data-ic="workflow"></s><span class="lbl">Schematic</span></button></div>
+<div class="hrow"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17503a"/><path d="M8 24V8h9a5 5 0 0 1 0 10h-9" fill="none" stroke="#e9eef3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#f0b94b"><circle cx="8" cy="8" r="2.6"/><circle cx="8" cy="18" r="2.6"/><circle cx="8" cy="24" r="2.6"/><circle cx="24" cy="24" r="2.6"/></g></svg><span class="lbl">Perfwright</span></div>
+<div class="projname"><button class="sq" id="projbtn" title="Projects (Ctrl+O)" aria-label="Projects"><s data-ic="folder-open"></s></button><input id="pname" maxlength="60" aria-label="Project name" spellcheck="false"><small id="psave"></small></div>
+<button id="cmdkbtn" title="Search commands (Ctrl+K)" aria-label="Search commands"><s data-ic="search"></s><span>Search commands, parts, projects</span><kbd>Ctrl K</kbd></button>
+<div class="grp"><select id="exp" aria-label="Export"><option value="">Export…</option><option value="net">Netlist</option><option value="spice">SPICE</option><option value="bom">BOM (csv)</option><option value="wires">Jumper list (csv)</option><option value="svg">Board SVG</option><option value="png">Board PNG</option><option value="json">Project JSON</option><option value="guide">Build guide</option><option value="report">Check report</option><option value="schem">Schematic SVG</option><option value="print">Print sheet 1:1 (SVG)</option></select><button class="sq" id="imp" title="Import project JSON" aria-label="Import project"><s data-ic="upload"></s></button><button class="sq" id="clear" title="New project" aria-label="New project"><s data-ic="file-plus-2"></s></button><input id="file" type="file" accept=".json" hidden><button class="sq" id="keysbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><s data-ic="keyboard"></s></button></div></div>
+<div class="hrow tools"><div class="grp"><button class="sq" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><s data-ic="undo-2"></s></button><button class="sq" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><s data-ic="redo-2"></s></button></div><i class="sep"></i>
+<div class="size" title="Board size in holes"><s data-ic="grid-3x3"></s><input id="cols" type="number" min="6" max="120" value="40" aria-label="Board columns">×<input id="rows" type="number" min="6" max="80" value="24" aria-label="Board rows"><button class="sq" id="resize" title="Apply board size" aria-label="Apply board size"><s data-ic="check"></s></button></div><i class="sep"></i>
+<div class="seg"><button id="vtop" class="on" title="Component side"><s data-ic="cpu"></s><span class="lbl">Top</span></button><button id="vbot" title="Solder side"><s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button><button id="vsch" title="Schematic"><s data-ic="workflow"></s><span class="lbl">Schematic</span></button></div><i class="sep"></i>
 <div class="grp"><select id="profile" aria-label="Routing style"><option value="balanced">Balanced</option><option value="traces">Fewest wires</option><option value="fewbends">Fewest bends</option><option value="wires">Fewest bridges</option></select><button id="auto" title="Auto: a placed part gets power, support parts and routing added" aria-pressed="true"><s data-ic="wand-sparkles"></s>Auto</button><button id="route" class="primary"><s data-ic="route"></s>Route</button><button class="sq" id="clearroute" title="Clear routes" aria-label="Clear routes"><s data-ic="eraser"></s></button></div>
 <button id="demos" title="Demo circuits"><s data-ic="layout-grid"></s><span class="lbl">Demos</span></button>
-<div class="genbox"><s data-ic="wand-sparkles"></s><input id="gen" placeholder='Describe it: "555 blinker 3 Hz"' aria-label="Describe a circuit"><button id="genbtn" class="primary">Build</button></div>
-<div class="grp"><select id="exp" aria-label="Export"><option value="">Export…</option><option value="net">Netlist</option><option value="spice">SPICE</option><option value="bom">BOM (csv)</option><option value="wires">Jumper list (csv)</option><option value="svg">Board SVG</option><option value="json">Project JSON</option><option value="guide">Build guide</option><option value="report">Check report</option><option value="schem">Schematic SVG</option><option value="print">Print sheet 1:1 (SVG)</option></select><button class="sq" id="imp" title="Import project JSON" aria-label="Import project"><s data-ic="upload"></s></button><button class="sq" id="clear" title="New empty board" aria-label="New board"><s data-ic="file-plus-2"></s></button><input id="file" type="file" accept=".json" hidden></div>
+<div class="genbox"><s data-ic="wand-sparkles"></s><input id="gen" placeholder='Describe it: "555 blinker 3 Hz"' aria-label="Describe a circuit"><button id="genbtn" class="primary">Build</button></div></div>
 </header>
+
 <main><aside id="left"><label class="search"><s data-ic="search"></s><input id="q" placeholder="Search parts, pins, types" aria-label="Search parts"></label><div class="cats" id="chips"></div><div id="plist"></div></aside>
 <div id="stagewrap"><div id="stage"></div><div id="tools" class="float" role="toolbar" aria-label="Wiring tools"></div><div id="placing" class="float" hidden></div><div id="toast" class="float" role="status" hidden></div><div id="gallery" class="float" hidden></div>
 <div id="zoom" class="float"><button class="sq" data-z="-" title="Zoom out" aria-label="Zoom out"><s data-ic="zoom-out"></s></button><button class="sq" data-z="0" title="Fit board" aria-label="Fit board"><s data-ic="maximize"></s></button><button class="sq" data-z="+" title="Zoom in" aria-label="Zoom in"><s data-ic="zoom-in"></s></button></div></div>
 <aside id="right"><div class="tabs" id="tabs"></div><div id="panel"></div></aside></main>
-<footer id="foot"></footer><div id="peek" class="float" hidden></div>
+<footer id="foot"></footer>
+<div id="ctx" class="float" role="menu" aria-label="Part" hidden></div>
+<dialog id="cmdk" aria-label="Command search"><label class="search"><s data-ic="search"></s><input id="cmdq" role="combobox" aria-expanded="true" aria-controls="cmdlist" aria-autocomplete="list" placeholder="Type a command, a part or a circuit" autocomplete="off" spellcheck="false"></label><div id="cmdlist" role="listbox" aria-label="Results"></div></dialog>
+<dialog id="projects" aria-labelledby="projh"><header class="dh"><h3 id="projh">Projects</h3><button id="projimport"><s data-ic="upload"></s>Import file</button><button id="projnew" class="primary"><s data-ic="file-plus-2"></s>New project</button><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button></header><div id="projlist" class="db"></div></dialog>
+<dialog id="keys" aria-labelledby="keysh"><header class="dh"><h3 id="keysh">Keyboard shortcuts</h3><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button></header><div id="keylist" class="db"></div></dialog><div id="peek" class="float" hidden></div>
 <script type="module">
 const ICONS = /*ICONS*/;
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -105,7 +123,6 @@ let doc = newDoc(40, 24), past = [], future = [], view = 'top', armed = null, ar
 const TOOLBAR = [['select', 'Select', 'mouse-pointer-2', 'V'], ['trace', 'Solder trace', 'spline', 'T'], ['wire', 'Jumper', 'cable', 'J'], ['erase', 'Erase', 'eraser', 'E']];
 let tool = 'select', from = null;
 function setTool(t) { leaveModes(); tool = t; from = null; pinA = null; armed = null; selected = null; $('gallery').hidden = true; renderList(); render(); }
-const save = () => { try { localStorage.setItem('perfwright', JSON.stringify(doc)); } catch {} };
 function commit(d, keep) { past.push(doc); if (past.length > 80) past.shift(); future = []; doc = relabel(d, cat); save(); render(); }
 const out = html => { lastOut = html; render(); };
 const note = (sev, html) => `<div class="item ${sev}">${ic({ ok: 'circle-check', warning: 'triangle-alert', error: 'octagon-alert', info: 'info' }[sev])}<div>${html}</div></div>`;
@@ -177,6 +194,13 @@ function drawBoard() {
 const fit = () => { const el = $('stage'); CELL = Math.max(8, Math.min(40, Math.floor(Math.min((el.clientWidth - 40) / doc.board.cols, (el.clientHeight - 40) / doc.board.rows)))); };
 $('zoom').onclick = e => { const z = e.target.closest('button')?.dataset.z; if (!z) return; zoomed = z !== '0'; if (z === '+') CELL = Math.min(48, CELL + 4); else if (z === '-') CELL = Math.max(8, CELL - 4); else fit(); render(); };
 addEventListener('resize', () => { if (!zoomed) render(); });
+// Ctrl/Cmd + wheel (and trackpad pinch) zooms; dragging with the middle button pans
+$('stage').addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey) || view === 'schematic') return; e.preventDefault(); const next = Math.max(8, Math.min(48, CELL + (e.deltaY < 0 ? 2 : -2))); if (next === CELL) return; CELL = next; zoomed = true; render(); }, { passive: false });
+$('stage').addEventListener('pointerdown', e => {
+  if (e.button !== 1) return; e.preventDefault(); const el = $('stage'), x = e.clientX + el.scrollLeft, y = e.clientY + el.scrollTop;
+  const move = m => { el.scrollLeft = x - m.clientX; el.scrollTop = y - m.clientY; }, up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
 
 const S = () => $('stage').querySelector('svg');
 $('stage').onmousemove = ev => { const s = S(); if (!s || view === 'schematic') return; mouse = holeAt(s, ev); if (drag) { drag.d = clone(doc); const p = drag.d.parts.find(q => q.ref === drag.ref); p.x = mouse[0] - drag.ox; p.y = mouse[1] - drag.oy; const sc = $('stage'); const l = sc.scrollLeft, t = sc.scrollTop; sc.innerHTML = svg(drag.d, cat, { view, cell: CELL }); sc.scrollLeft = l; sc.scrollTop = t; } else if (armed) ghost(s); else if (from) rubber(s); };
@@ -197,9 +221,9 @@ $('stage').onclick = ev => {
   if (armed) { place(armed, x, y); return; }
   const g = ev.target.closest('[data-ref]'); selected = g ? g.dataset.ref : null; if (g) { tab = 'part'; panelFor = doc.parts.find(p => p.ref === selected).id; } hl = []; render();
 };
-$('stage').onmousedown = ev => { const s = S(); if (!s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom' || ev.target.closest('[data-pin]')) return; const g = ev.target.closest('[data-ref]'); if (!g) return; const p = doc.parts.find(q => q.ref === g.dataset.ref), [x, y] = holeAt(s, ev); drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null }; selected = p.ref; };
+$('stage').onmousedown = ev => { const s = S(); if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom' || ev.target.closest('[data-pin]')) return; const g = ev.target.closest('[data-ref]'); if (!g) return; const p = doc.parts.find(q => q.ref === g.dataset.ref), [x, y] = holeAt(s, ev); drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null }; selected = p.ref; };
 $('stage').onmouseup = () => { if (drag && drag.d && (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x || drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)) { const d = drag.d; const m = d.parts.find(q => q.ref === drag.ref), to = snap({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref); if (to) Object.assign(m, { x: to.x, y: to.y }); let n = d; for (const l of links(n, cat, m)) n = connect(n, l.a, l.b); n.routes = handOnly(n); drag = null; commit(auto ? rewire(n, cat, $('profile').value).doc : n); } else drag = null; };
-$('stage').oncontextmenu = ev => { ev.preventDefault(); armed = null; pinA = null; from = null; renderList(); render(); };
+$('stage').oncontextmenu = ev => { ev.preventDefault(); const part = ev.target.closest('[data-ref]'); if (part && !armed && !from && view !== 'schematic' && !modeOn()) return partMenu(ev, part.dataset.ref); armed = null; pinA = null; from = null; renderList(); render(); };
 function ghost(s) {
   s.querySelector('.ghost')?.remove(); if (!mouse) return; const def = cat.get(armed); const part = snap(doc, cat, armed, mouse[0], mouse[1], armedRot); if (!part) return;
   const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, Y = y => y * CELL + CELL / 2;
@@ -207,7 +231,7 @@ function ghost(s) {
   g.innerHTML = `<g transform="translate(${X(part.x)} ${Y(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` + pinHoles(part, cat).map(h => `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${CELL * .2}" fill="#fff"/>`).join('') + links(doc, cat, part).map(l => `<line x1="${X(l.from[0])}" y1="${Y(l.from[1])}" x2="${X(l.to[0])}" y2="${Y(l.to[1])}" stroke="#4cc38a" stroke-width="${CELL * .3}" stroke-linecap="round"/>`).join(''); s.appendChild(g);
 }
 document.addEventListener('keydown', e => {
-  if (/INPUT|SELECT/.test(e.target.tagName)) return;
+  if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
   if (modeOn()) { if (modeKey(e)) return; if (e.key === 'Escape') { setTab('checks'); return; } if (/^(r|R|Delete|Backspace)$/.test(e.key)) return; }
   if (e.key === 'Escape') { if (from) { from = null; render(); } else { armed = null; pinA = null; selected = null; setTool('select'); } }
   const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase()); if (hot) setTool(hot[0]);
@@ -277,7 +301,7 @@ addEventListener('pointerup', e => {
 addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
 
 // ---- demos and generator ----
-function genText(t) { const g = generate(t, cat); if (!g.ok) { out(note('error', esc(g.error))); tab = 'smart'; render(); return; } const d = g.doc; d.board = { ...doc.board }; $('gallery').hidden = true; const rt = route(d, cat); commit(withRoutes(d, rt.routes), true); tab = 'smart'; out(`<h4>${ic('wand-sparkles')}${esc(g.kind)}</h4>` + g.notes.map(n => note('info', esc(n))).join('') + note('ok', `Placed and routed: ${rt.stats.bridges} bridges, ${rt.stats.wires} jumpers.`)); }
+function genText(t) { const g = withBoard(t, cat) || generate(t, cat); if (!g.ok) { out(note('error', esc(g.error))); tab = 'smart'; render(); return; } const d = g.doc; if (d.board.cols <= 30) d.board = { ...doc.board }; const rt = route(d, cat); startDoc(withRoutes(d, rt.routes), g.kind); tab = 'smart'; out(`<h4>${ic('wand-sparkles')}${esc(g.kind)}</h4>` + g.notes.map(n => note('info', esc(n))).join('') + note('ok', `Placed and routed: ${rt.stats.bridges} bridges, ${rt.stats.wires} jumpers.`)); }
 $('genbtn').onclick = () => genText($('gen').value); $('gen').onkeydown = e => { if (e.key === 'Enter') genText($('gen').value); };
 const DEMOS = [['555 blinker 2 Hz', '555 LED blinker', 'timer'], ['LED from 5 V 10 mA', 'LED with resistor', 'lightbulb'], ['5 V regulator', '5 V regulator', 'battery-charging'], ['divider 9 to 3.3', 'Voltage divider', 'split'], ['low pass 1 kHz', 'RC low-pass', 'audio-waveform'], ['__nano', 'Nano + shift register', 'microchip'], ['__pico', 'Pico + I2C sensor', 'radar']];
 let previews = null;
@@ -298,34 +322,66 @@ function buildDemo(v) {
 const preview = d => { const r = d.parts.map(p => bodyRect(p, cat)); const x0 = Math.min(...r.map(q => q.x0)) - .6, y0 = Math.min(...r.map(q => q.y0)) - .6, x1 = Math.max(...r.map(q => q.x1)) + 1.6, y1 = Math.max(...r.map(q => q.y1)) + 1.6; return svg(d, cat, { cell: 18, labels: false }).replace(/viewBox="[^"]*" width="\d+" height="\d+"/, `viewBox="${x0 * 18} ${y0 * 18} ${(x1 - x0) * 18} ${(y1 - y0) * 18}"`).replace('id="pad"', 'id="pad-pv"').replace('url(#pad)', 'url(#pad-pv)'); };
 function showGallery() {
   previews ||= DEMOS.map(([v]) => preview(buildDemo(v)));
-  $('gallery').innerHTML = `<button class="sq x" data-x aria-label="Close">${ic('x')}</button><h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p><div class="demos">${DEMOS.map(([v, t, i], n) => `<button data-demo="${v}"><span class="pv">${previews[n]}</span><span class="cap">${ic(i)}${t}</span></button>`).join('')}</div>`;
+  const recent = projectList(store).filter(p => p.id !== store.current && p.doc.parts.length).slice(0, 4);
+  $('gallery').innerHTML = `<button class="sq x" data-x aria-label="Close">${ic('x')}</button>${recent.length ? `<h2>Pick up where you left off</h2><div class="recent">${recent.map(p => `<button data-proj="${p.id}">${ic('circuit-board')}<span>${esc(p.name)}<small>${p.doc.parts.length} parts</small></span></button>`).join('')}</div>` : ''}<h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p><div class="demos">${DEMOS.map(([v, t, i], n) => `<button data-demo="${v}"><span class="pv">${previews[n]}</span><span class="cap">${ic(i)}${t}</span></button>`).join('')}</div>`;
   $('gallery').hidden = false;
 }
 $('demos').onclick = () => { if ($('gallery').hidden) { armed = null; showGallery(); render(); } else $('gallery').hidden = true; };
-$('gallery').onclick = e => { if (e.target.closest('[data-x]')) { $('gallery').hidden = true; return; } const b = e.target.closest('[data-demo]'); if (!b) return; $('gallery').hidden = true; const d = buildDemo(b.dataset.demo); selected = null; zoomed = false; lastOut = null; tab = 'checks'; commit(d, true); };
-$('clear').onclick = () => { selected = null; armed = null; lastOut = null; commit(newDoc(doc.board.cols, doc.board.rows), true); showGallery(); };
-$('imp').onclick = () => $('file').click(); $('file').onchange = async () => { try { const d = parseProject(await $('file').files[0].text(), cat); zoomed = false; $('gallery').hidden = true; commit(d); } catch (e) { out(note('error', esc(e.message))); tab = 'checks'; render(); } $('file').value = ''; };
+const loadDemo = v => { tab = 'checks'; startDoc(buildDemo(v), DEMOS.find(x => x[0] === v)[1], true); };
+$('gallery').onclick = e => { if (e.target.closest('[data-x]')) { $('gallery').hidden = true; return; } const b = e.target.closest('button'); if (b?.dataset.demo) loadDemo(b.dataset.demo); if (b?.dataset.proj) openProject(b.dataset.proj); };
+$('clear').onclick = () => newProject();
+$('imp').onclick = () => $('file').click(); $('file').onchange = async () => { try { const f = $('file').files[0]; openText(await f.text(), f.name.replace(/(\.perfwright)?\.json$/i, '')); } catch (e) { tab = 'checks'; out(note('error', esc(e.message))); } $('file').value = ''; };
+// the same drawing as the SVG export, at twice the size for sharing
+function pngOf(markup) {
+  return new Promise((ok, no) => {
+    const img = new Image(), fail = () => no(new Error('Could not draw the image. Export the SVG instead.'));
+    img.onload = () => { const c = document.createElement('canvas'); c.width = img.width * 2; c.height = img.height * 2; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : fail(), 'image/png'); };
+    img.onerror = fail; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+  });
+}
+let fileUrl = null;
+const download = (name, blob) => { if (fileUrl) URL.revokeObjectURL(fileUrl); fileUrl = URL.createObjectURL(blob); return `<a class="dl" download="${name}" href="${fileUrl}">${ic('download')}Download ${name}</a>`; };
+const failed = e => { tab = 'checks'; out(note('error', esc(e.message || String(e)))); };
+async function exportPng() {
+  try {
+    const blob = await pngOf(svg(doc, cat, { view, cell: 24 }));
+    if (window.__TAURI__) return await window.__TAURI__.core.invoke('save_bytes', { name: 'board.png', data: [...new Uint8Array(await blob.arrayBuffer())] });
+    tab = 'checks'; const link = download('board.png', blob); out(`<h4>board.png</h4>${link}<img class="shot" src="${fileUrl}" alt="Picture of the board">`);
+  } catch (e) { failed(e); }
+}
 function exportAs(v) {
+  if (v === 'png') return exportPng();
   const g = guide(doc, cat);
-  const files = { net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], wires: ['jumpers.csv', exportWires(doc)], report: ['checks.txt', exportReport(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', JSON.stringify(doc, null, 1)], schem: ['schematic.svg', schematic(doc, cat)], print: ['print-1to1.svg', printSheet(doc, cat)], guide: ['build-guide.txt', g.steps.map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
+  const files = { net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], wires: ['jumpers.csv', exportWires(doc)], report: ['checks.txt', exportReport(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', JSON.stringify({ name: projectName(), ...doc }, null, 1)], schem: ['schematic.svg', schematic(doc, cat)], print: ['print-1to1.svg', printSheet(doc, cat)], guide: ['build-guide.txt', g.steps.map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
   const [name, text] = files[v];
-  if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name, text }).catch(e => { tab = 'checks'; out(note('error', esc(String(e)))); });
-  tab = 'checks'; out(`<h4>${name}</h4><div class="item info">Select all and copy (the viewer blocks file downloads).</div><textarea readonly style="width:100%;height:320px;background:#0c0f13;color:#e3eaf3;font:11px monospace">${esc(text)}</textarea>`);
+  if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name, text }).catch(failed);
+  tab = 'checks'; out(`<h4>${name}</h4>${download(name, new Blob([text]))}<div class="item info">If the download does not start, select all below and copy.</div><textarea readonly style="width:100%;height:320px;background:#0c0f13;color:#e3eaf3;font:11px monospace">${esc(text)}</textarea>`);
 }
 $('exp').onchange = () => { const v = $('exp').value; $('exp').value = ''; if (v) exportAs(v); };
 // Desktop app only: the native menu calls these.
 if (window.__TAURI__) {
-  window.perfOpen = text => { try { const d = parseProject(text, cat); zoomed = false; $('gallery').hidden = true; commit(d); } catch (e) { tab = 'checks'; out(note('error', esc(e.message))); } };
+  window.perfOpen = text => openText(text);
   window.perfMenu = id => { if (id.startsWith('export-')) exportAs(id.slice(7)); else if (id.startsWith('tab-')) document.querySelector(`#tabs button[data-t="${id.slice(4)}"]`)?.click(); else $(id)?.click(); };
 }
 
 // ---- panels ----
 const TABS = [['checks', 'Checks', 'shield-check'], ['smart', 'Smart', 'sparkles'], ['guide', 'Build', 'list-checks'], ['sim', 'Simulate', 'play'], ['part', 'Part', 'microchip'], ['nets', 'Nets', 'cable']];
-const sev = list => list.length ? list.map(x => `<div class="item ${x.sev}" data-refs="${(x.refs || []).join(',')}">${ic({ error: 'octagon-alert', warning: 'triangle-alert', info: 'info' }[x.sev] || 'info')}<div><b>${x.code.replace(/-/g, ' ')}</b>${esc(x.msg)}</div></div>`).join('') : note('ok', 'Nothing to report.');
-const TOOLS = [['gen', 'Text to circuit', 'Describe it, get it built', 'wand-sparkles', '#f0b94b'], ['place', 'Auto-place', 'Shorter wires, no overlaps', 'move', '#67b0ff'], ['cmp', 'Compare routers', 'Four real routes, ranked', 'git-compare-arrows', '#c79bff'], ['erc', 'Electrical check', 'LED resistor, clashes, decoupling, levels', 'shield-check', '#4cc38a'], ['pwr', 'Power budget', 'Load per supply rail', 'zap', '#ff8a65'], ['mcu', 'MCU pin check', 'Boot and serial pin traps', 'microchip', '#5ad1a8'], ['fit', 'Smallest board', 'Which stock size still routes', 'minimize-2', '#67d3d9'], ['guide', 'Build order', 'Solder step by step', 'list-checks', '#b6c65a'], ['jum', 'Fewer jumpers', 'Trade wires for bridges', 'spline', '#f29ad0'], ['score', 'Design score', '0 to 100 with reasons', 'gauge', '#ffa94d']];
+const sev = list => list.length ? list.map(x => `<div class="item ${x.sev}" data-refs="${(x.refs || []).join(',')}">${ic({ error: 'octagon-alert', warning: 'triangle-alert', info: 'info' }[x.sev] || 'info')}<div><b>${x.code.replace(/-/g, ' ')}</b>${esc(x.msg)}${FIXABLE.includes(x.code) ? `<br><button data-fix="${list.indexOf(x)}">Add the part</button>` : ''}</div></div>`).join('') : note('ok', 'Nothing to report.');
+const GROUPED = { gen: 'Make', cmp: 'Improve', erc: 'Check', guide: 'Build' }; // headings start at these tools
+const TOOLS = [['gen', 'Text to circuit', 'Describe it, get it built', 'wand-sparkles', '#f0b94b'], ['place', 'Auto-place', 'Shorter wires, no overlaps', 'move', '#67b0ff'], ['cmp', 'Compare routers', 'Four real routes, ranked', 'git-compare-arrows', '#c79bff'], ['jum', 'Fewer jumpers', 'Trade wires for bridges', 'spline', '#f29ad0'], ['fit', 'Smallest board', 'Which stock size still routes', 'minimize-2', '#67d3d9'], ['erc', 'Electrical check', 'LED resistor, clashes, decoupling, levels', 'shield-check', '#4cc38a'], ['pwr', 'Power budget', 'Load per supply rail', 'zap', '#ff8a65'], ['mcu', 'MCU pin check', 'Boot and serial pin traps', 'microchip', '#5ad1a8'], ['score', 'Design score', '0 to 100 with reasons', 'gauge', '#ffa94d'], ['guide', 'Build order', 'Solder step by step', 'list-checks', '#b6c65a']];
+// one line that answers "can I solder this?"
+function verdict(d, e, l) {
+  if (!doc.parts.length) return '';
+  const count = s => [...d, ...e].filter(x => x.sev === s).length, errors = count('error'), warnings = count('warning');
+  const say = (sev, head, text) => note(sev, `<b class="verdict">${head}</b>${text}`);
+  if (errors) return say('error', errors === 1 ? '1 error to fix' : errors + ' errors to fix', 'Fix these before you solder.');
+  if (doc.nets.length && !l.ok) return say('warning', 'Not fully wired', 'Press Route to lay the copper.');
+  if (warnings) return say('warning', warnings === 1 ? '1 thing to look at' : warnings + ' things to look at', 'It can be built. Read these first.');
+  return say('ok', 'Ready to solder', 'No errors or warnings.<br><button data-s="guide">Start the build</button>');
+}
 function panelHTML() {
-  if (tab === 'checks') { const d = drc(doc, cat), e = erc(doc, cat), l = lvs(doc, cat); return `${lastOut || ''}<h4>${ic('ruler')}Board rules (${d.length})</h4>${sev(d)}<h4>${ic('zap')}Electrical (${e.length})</h4>${sev(e)}<h4>${ic('cable')}Wiring matches the nets</h4>${note(!doc.nets.length ? 'info' : l.ok ? 'ok' : 'error', doc.nets.length ? `${l.matched}/${doc.nets.length} nets match, ${l.opens.length} open, ${l.shorts.length} short` : 'No nets yet. Click one pin, then another.')}`; }
-  if (tab === 'smart') return (lastOut || '') + TOOLS.map(([k, t, d, i, c]) => `<button class="tool" data-s="${k}" style="--c:${c}"><span class="ib">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
+  if (tab === 'checks') { const d = drc(doc, cat), e = erc(doc, cat), l = lvs(doc, cat); return `${lastOut || ''}${verdict(d, e, l)}<h4>${ic('ruler')}Board rules (${d.length})</h4>${sev(d)}<h4>${ic('zap')}Electrical (${e.length})</h4>${sev(e)}<h4>${ic('cable')}Wiring matches the nets</h4>${note(!doc.nets.length ? 'info' : l.ok ? 'ok' : 'error', doc.nets.length ? `${l.matched}/${doc.nets.length} nets match, ${l.opens.length} open, ${l.shorts.length} short` : 'No nets yet. Click one pin, then another.')}`; }
+  if (tab === 'smart') return (lastOut || '') + TOOLS.map(([k, t, d, i, c]) => (GROUPED[k] ? `<h4 class="grouph">${GROUPED[k]}</h4>` : '') + `<button class="tool" data-s="${k}" style="--c:${c}"><span class="ib">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
   if (tab === 'guide') return buildPanel();
   if (tab === 'sim') return simPanel();
   if (tab === 'part') {
@@ -342,6 +398,10 @@ function panelHTML() {
 $('tabs').innerHTML = TABS.map(([k, t, i]) => `<button data-t="${k}">${ic(i)}<span>${t}</span></button>`).join(''); $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { $('panel').scrollTop = 0; setTab(b.dataset.t); } };
 $('panel').onclick = e => {
   if (modeOn() && modePanelClick(e)) return;
+  const fix = e.target.closest('[data-fix]'); if (fix) {
+    const r = applyFix(doc, cat, erc(doc, cat)[+fix.dataset.fix]); if (!r) return toast('No room or no matching supply net next to the pin. Add the part by hand.', true);
+    r.doc.routes = handOnly(r.doc); commit(auto ? rewire(r.doc, cat, $('profile').value).doc : r.doc); return toast(r.note);
+  }
   const btn = e.target.closest('button'), s = btn?.dataset.s, it = e.target.closest('[data-refs]'); if (it && it.dataset.refs) { hl = it.dataset.refs.split(',').filter(Boolean); drawBoard(); return; }
   if (btn?.dataset.del) { const [n, p] = btn.dataset.del.split('|'); e.preventDefault(); const d = clone(doc); const net = d.nets.find(q => q.name === n); net.pins = net.pins.filter(q => q !== p); d.nets = d.nets.filter(q => q.pins.length > 1); d.routes = { traces: [], wires: [] }; commit(d, true); return; }
   if (!s) return; const rows = (h) => (lastOut = h, render());
@@ -369,6 +429,7 @@ function render() {
   $('cols').value = doc.board.cols; $('rows').value = doc.board.rows;
 }
 /*MODES*/
+/*SHELL*/
 try { const s = localStorage.getItem('perfwright'); if (s) doc = parseProject(s, cat); } catch {}
 window.__pw = { get doc() { return doc; }, set doc(d) { doc = d; render(); }, cat, thumb, kindOf, E: { generate, route, drc, erc, lvs, score, autoPlace, compareRouters, minimizeJumpers, fitBoard, powerBudget, mcuPinCheck, guide } };
 renderList(); render(); document.fonts?.ready.then(render); if (!doc.parts.length) showGallery();

@@ -1,6 +1,6 @@
 {
   "name": "perfwright",
-  "version": "1.19.0",
+  "version": "1.23.0",
   "description": "Perfboard layout studio that runs in the browser: place parts, wire them, route, check and build.",
   "type": "module",
   "private": true,
@@ -13,7 +13,7 @@
     "catalog": "node src/gen.mjs",
     "sim": "cargo build --release --target wasm32-unknown-unknown --manifest-path sim/Cargo.toml",
     "build": "npm run sim && node build.mjs",
-    "test": "node test/engine.test.mjs && node test/smart.test.mjs && npm run sim && node test/sim.test.mjs",
+    "test": "node test/engine.test.mjs && node test/smart.test.mjs && node test/appstate.test.mjs && npm run sim && node test/sim.test.mjs",
     "test:sim": "cargo test --release --manifest-path sim/Cargo.toml",
     "test:ui": "npm run build && python3 test/ui.test.py",
     "build:app": "npm run build && mkdir -p dist/app && cp dist/index.html dist/app/",

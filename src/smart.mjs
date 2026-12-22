@@ -1,5 +1,6 @@
 // Snapping and auto-completion: drop a part and it arrives placed, powered and supported.
-import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart } from './engine.mjs';
+import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart, newDoc, partMatches } from './engine.mjs';
+import { artBox } from './art.mjs';
 
 const hit = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
@@ -48,6 +49,8 @@ const is33 = (def, pin) => /3V3|3\.3/i.test(pin.name) || /3v3/i.test(def.id);
 const DIGITAL = ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adc', 'analog', 'driver', 'display-driver'];
 const TIE = { ne555: { RESET: 'VCC' }, '74hc595': { nOE: 'GND', nSRCLR: 'VCC' } };
 const SIGNAL = /^(OUT|TRIG|ECHO|DATA|DOUT|DQ|SIG|S)$/i;
+// shift register control lines on the Nano's SPI pins. Not the Pico: 3.3 V signals are marginal for a 74HC chip on 5 V.
+const WIRED = { '74hc595': { SER: 'D11', SRCLK: 'D13', RCLK: 'D10' } };
 const I2C = { 'arduino-nano': { SDA: 'A4', SCL: 'A5' }, 'rpi-pico': { SDA: 'GP4', SCL: 'GP5' } };
 
 // Adds what the part needs to work. Returns { doc, added: [plain-language notes] }.
@@ -102,6 +105,10 @@ export function complete(doc, cat, ref) {
     });
     if (rail) {
       if (DIGITAL.includes(def.cat)) { const i = pins.findIndex(p => p.role === 'power'); const c = helper('cap-disc', '100n', i); if (c) { join(rail, c + '.1'); join('GND', c + '.2'); added.push(`${c} 100 nF across the supply`); } }
+      if (board?.id === 'arduino-nano') for (const [name, to] of Object.entries(WIRED[part.id] || {})) {
+        const p = pins.find(x => x.name === name), q = bpin(x => x.name === to);
+        if (p && q && !netMap(d).has(p.id)) { d = connect(d, q.id, p.id); added.push(`${name} to ${to}`); }
+      }
       for (const p of pins) {
         const bus = /SDA/i.test(p.name) ? 'SDA' : /SCL/i.test(p.name) ? 'SCL' : null;
         if (bus && !netMap(d).has(p.id)) {
@@ -117,6 +124,26 @@ export function complete(doc, cat, ref) {
   }
   d.nets = d.nets.filter(n => n.pins.length > 1);
   return { doc: d, added };
+}
+
+export const FIXABLE = ['no-decoupling', 'decoupling-far', 'i2c-no-pullup', 'floating-gate'];
+// Adds the part a warning asks for, beside the pin. Returns { doc, note } or null when it cannot.
+export function applyFix(doc, cat, issue) {
+  const d = structuredClone(doc), nm = netMap(d), ref = issue.refs[0], part = d.parts.find(p => p.ref === ref); if (!part) return null;
+  const pins = pinHoles(part, cat), pin = name => pins.find(p => p.name === name);
+  const gnd = d.nets.find(n => /^(GND|0V|VSS)$/i.test(n.name))?.name || 'GND';
+  const add = (id, value, at, a, b) => {
+    let spot = null; for (const rot of [0, 1]) spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot);
+    if (!spot || Math.hypot(spot.x - at.x, spot.y - at.y) > 7) return null;
+    const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value), h = next.parts.at(-1); h.for = ref;
+    for (const [net, leg] of [[a, '.1'], [b, '.2']]) { const n = next.nets.find(q => q.name === net); n ? n.pins.push(h.ref + leg) : next.nets.push({ name: net, pins: [h.ref + leg] }); }
+    return { doc: next, note: `added ${h.ref} ${value}` };
+  };
+  if (/decoupling/.test(issue.code)) { const p = pins.find(x => x.role === 'power'); return p && nm.get(p.id) ? add('cap-disc', '100n', p, nm.get(p.id), gnd) : null; }
+  if (issue.code === 'floating-gate') { const g = pin('G'), s = pin('S'); return g && s && nm.get(g.id) && nm.get(s.id) ? add('res-quarter', '100k', g, nm.get(g.id), nm.get(s.id)) : null; }
+  const rail = d.nets.find(n => /^(3V3|3\.3V)$/i.test(n.name)) || d.nets.find(n => /^(VCC|VDD|5V|\+5V)$/i.test(n.name));
+  const at = allPins(d, cat).find(p => nm.get(p.id) === issue.net);
+  return issue.code === 'i2c-no-pullup' && rail && at ? add('res-quarter', '4.7k', at, issue.net, rail.name) : null;
 }
 
 // remove a part together with the parts that were added for it
@@ -145,4 +172,25 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile 
   if (!auto) return { doc: d, ref, added, failed: [] };
   const c = complete(d, cat, ref), w = rewire(c.doc, cat, profile);
   return { doc: w.doc, ref, added: [...added, ...c.added], failed: w.failed };
+}
+
+// "<part> with an Arduino (or Pico)": place the board, then drop the part beside it so it is wired like any drop.
+const FILLER = /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|sensor|module|board|circuit)$/;
+export function withBoard(text, cat) {
+  const t = text.toLowerCase(), boardId = /\bpico\b/.test(t) ? 'rpi-pico' : /\b(arduino|nano)\b/.test(t) ? 'arduino-nano' : null;
+  const words = t.split(/[^a-z0-9.+-]+/).filter(w => w && !FILLER.test(w));
+  if (!boardId || !words.length || /traffic/.test(t)) return null;
+  const query = words.join(' '), starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);
+  const def = cat.parts.filter(p => p.cat !== 'board' && partMatches(p, query)).sort((a, b) => starts(b) - starts(a) || (b.id === 'led-5mm') - (a.id === 'led-5mm') || a.id.length - b.id.length)[0]; // 5 mm is the everyday LED
+  if (!def) return null;
+  // room for the whole drawing: some modules reach far above or left of their pins
+  const art = artBox(def), base = addPart(newDoc(44, 30), cat, boardId, 2, 2), r = dropGrow(base, cat, def.id, 16 - Math.min(0, Math.floor(art.x0)), 1 - Math.min(0, Math.floor(art.y0)));
+  if (r.error) return null;
+  const nm = netMap(r.doc), open = def.pins.filter(p => p.role !== 'nc' && !nm.has(r.ref + '.' + p.n)).map(p => p.name);
+  const board = cat.get(boardId).name;
+  return { ok: true, kind: `${def.name} with ${board}`, doc: r.doc, notes: [
+    `Used ${def.name}. If yours is different, pick it from the library instead.`,
+    r.added.length ? `Added: ${r.added.join(', ')}.` : 'Nothing could be wired automatically.',
+    ...(open.length ? [`Left for you to wire: ${open.join(', ')}.`] : []),
+  ] };
 }

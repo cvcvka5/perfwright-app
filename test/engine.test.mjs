@@ -234,4 +234,11 @@ t('text to circuit: traffic light on an Arduino Nano', () => {
   const d = E.withRoutes(g.doc, E.route(g.doc, cat, {}).routes); assert.ok(E.lvs(d, cat).ok); assert.deepEqual(E.drc(d, cat), []);
 });
 
+t('designator labels do not cover each other', () => {
+  const g = E.generate('555 blinker 2 Hz', cat); const out = E.svg(g.doc, cat, { cell: 20 });
+  const b = [...out.matchAll(/class="lbl-ref"[^>]*><rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => m.slice(1).map(Number));
+  assert.equal(b.length, g.doc.parts.length);
+  b.forEach((a, i) => b.slice(i + 1).forEach(c => assert.ok(!(a[0] < c[0] + c[2] && c[0] < a[0] + a[2] && a[1] < c[1] + c[3] && c[1] < a[1] + a[3]), 'labels overlap: ' + a + ' / ' + c)));
+});
+
 console.log(`${n} tests passed`);
