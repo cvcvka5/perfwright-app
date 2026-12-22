@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0
+
+- With Auto on, the board grows when a part does not fit instead of refusing it.
+
 ## 1.15.0
 
 - Fixed: the 555 circuit built from text now includes the 100 nF supply capacitor its own check asked for.
