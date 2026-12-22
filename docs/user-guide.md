@@ -109,7 +109,7 @@ Your parts are saved in your library and travel inside project files.
 | Section | Looks for |
 |---|---|
 | Board rules | overlaps, shared holes, parts off the board |
-| Electrical | missing series resistors, decoupling and pull-ups, reversed parts, overloaded resistors, clashing outputs, open inputs, under-rated capacitors, 5 V into 3.3 V pins |
+| Electrical | missing series resistors, decoupling and pull-ups, reversed parts, overloaded resistors, clashing outputs, open inputs, under-rated capacitors, 5 V into 3.3 V pins, loads that are too much for a pin of the board |
 | Wiring | copper that does not match the nets |
 
 Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked.
@@ -120,7 +120,9 @@ The circuit runs in real time. Click switches and buttons on the board, move the
 
 The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage, click it to put it on the scope.
 
-The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment.
+The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment, or drag across it to measure between two points. It can stop the circuit when the first net rises or falls, and save the curves as CSV or as a picture.
+
+While a program runs, **Pins over time** shows every pin of the board that changes, one under the other, with the bytes sent over I2C, SPI and serial. Click a message to see it on the pins. Scroll to zoom, drag to go back in time. "Save as VCD" writes a file for PulseView or GTKWave.
 
 ### Arduino code
 
