@@ -56,7 +56,7 @@ fn run_js<R: Runtime>(app: &AppHandle<R>, js: &str) {
 }
 
 fn open_project<R: Runtime>(app: &AppHandle<R>) {
-    let Some(path) = rfd::FileDialog::new().add_filter("Perfwright project", &["json"]).pick_file() else {
+    let Some(path) = rfd::FileDialog::new().add_filter("Perfwright project or KiCad netlist", &["json", "net"]).pick_file() else {
         return;
     };
     // A project is a few hundred KB at most; refuse anything far larger.

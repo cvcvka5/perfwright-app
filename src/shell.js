@@ -41,8 +41,14 @@ function startDoc(d, name, scratch) {
   persist(); renderList(); render();
 }
 const projectText = () => { const own = ownUsed(doc, cat); return JSON.stringify({ name: projectName(), ...doc, ...(own.length ? { own } : {}) }, null, 1); };
+function openKicad(text, name) {
+  const r = importKicad(text, cat); startDoc(r.doc, name || 'KiCad import'); tab = 'checks';
+  out(`<h4>${ic('file-down')}From KiCad</h4>` + note(r.failed.length ? 'warning' : 'ok', `<b>${r.doc.parts.length} parts, ${r.doc.nets.length} nets</b>${r.failed.length ? 'Could not route: ' + esc(r.failed.join(', ')) : 'Placed and routed.'}`)
+    + (r.skipped.length ? note('warning', `<b>Left out, so this board is incomplete</b>${r.skipped.map(k => esc(`${k.what}: ${k.why}`)).join('<br>')}<br>Describe a part under Yours with the same name as its KiCad value, then import again.`) : '') + r.notes.map(t => note('info', esc(t))).join(''));
+}
 function openText(text, fallbackName) {
   try {
+    if (isKicad(text)) return openKicad(text, fallbackName);
     const { doc: d, added } = parseWithOwn(text, cat), { name, ...board } = d; startDoc(board, name || fallbackName);
     if (added.length) { saveOwn(); renderList(); toast(`Added to your parts: ${added.map(p => p.name).join(', ')}. Check them before you solder.`); }
   }
@@ -99,7 +105,7 @@ function commands(q) {
     { group: 'View', title: 'Fit board to window', icon: 'maximize', run: () => $('zoom').querySelector('[data-z="0"]').click() },
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
-    { group: 'Project', title: 'Import a project file', icon: 'upload', run: () => $('file').click() },
+    { group: 'Project', title: 'Import a project file or KiCad netlist', icon: 'upload', run: () => $('file').click() },
     { group: 'Project', title: 'Demo circuits', icon: 'layout-grid', run: () => { if ($('gallery').hidden) $('demos').click(); } },
     { group: 'Project', title: 'Describe your own part', icon: 'puzzle', run: () => editOwn(null) },
     { group: 'Help', title: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', run: showKeys },

@@ -127,6 +127,10 @@ with sync_playwright() as p:
     pg.screenshot(path=str(root / 'dist' / 'own.png')); pg.click('[data-own-save]'); check('it joins the library', pg.locator('#plist .part[data-id="own-1"]').count() == 1)
     pg.click('#plist .part[data-id="own-1"]'); s = pg.locator('#stage svg').bounding_box(); pg.mouse.click(s['x'] + s['width'] / 2, s['y'] + s['height'] / 2); pg.keyboard.press('Escape'); check('and lands on the board', pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")'))
     pg.select_option('#exp', 'json'); text = pg.input_value('#panel textarea'); check('the project file carries it', json.loads(text)['own'][0]['name'] == 'yf-s201 flow'); pg.reload(); pg.wait_for_selector('#stage svg'); check('own parts survive a reload', pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")') and pg.evaluate('window.__pw.cat.get("own-1").name') == 'yf-s201 flow')
+    # KiCad import
+    net = '(export (version "E") (components (comp (ref "R7") (value "470") (libsource (lib "Device") (part "R"))) (comp (ref "D3") (value "LED") (libsource (lib "Device") (part "LED"))) (comp (ref "U8") (value "ZZ99") (libsource (lib "x") (part "ZZ99")))) (nets (net (code "1") (name "/SIG") (node (ref "R7") (pin "2")) (node (ref "D3") (pin "2") (pinfunction "A")) (node (ref "U8") (pin "1")))))'
+    f = root / 'dist' / 'lamp.net'; f.write_text(net); pg.set_input_files('#file', str(f)); pg.wait_for_selector('#panel:has-text("From KiCad")')
+    check('a KiCad netlist opens as a board', pg.evaluate('window.__pw.doc.parts.map(p => p.ref).sort().join()') == 'D3,R7' and pg.input_value('#pname') == 'lamp'); check('parts it cannot place are listed', 'ZZ99' in pg.inner_text('#panel'))
     bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
     b.close()
 print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)
