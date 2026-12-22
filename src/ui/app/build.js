@@ -86,21 +86,9 @@ function decorateBuild(s) {
   };
   const line = pts =>
     `<polyline points="${pts.map(c => cx(c[0]) + ',' + cy(c[1])).join(' ')}" fill="none" stroke="${amber}" stroke-width="${CELL * 0.34}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (cur.ref) {
-    const hs = pinHoles(
-      doc.parts.find(p => p.ref === cur.ref),
-      cat,
-    );
-    hs.forEach(h => o.push(ring(h.x, h.y)));
-    o.push(tag(hs[0].x, hs[0].y, `pin 1 (${hs[0].x},${hs[0].y})`));
-  }
-  if (cur.cells) {
-    o.push(line(cur.cells));
-    for (const c of [cur.cells[0], cur.cells.at(-1)]) o.push(ring(c[0], c[1]), tag(c[0], c[1], `${c[0]},${c[1]}`));
-  }
-  if (cur.holes) for (const c of cur.holes) o.push(ring(c[0], c[1], 0.55), tag(c[0], c[1], `${c[0]},${c[1]}`));
-  if (cur.pins)
-    for (const h of allPins(doc, cat).filter(p => cur.pins.includes(p.id))) o.push(ring(h.x, h.y), tag(h.x, h.y, h.id));
+  const marks = marksOf(cur, doc, cat);
+  if (marks.line) o.push(line(marks.line));
+  for (const { x, y, text, big } of marks.points) o.push(ring(x, y, big ? 0.55 : 0.42), text ? tag(x, y, text) : '');
   overlay(s).innerHTML = o.join('');
 }
 

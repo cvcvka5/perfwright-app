@@ -92,7 +92,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
 | `draw` | Draws the board as SVG |
 | `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
+| `bom` | The parts a board needs, with equal ones on one line |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
+| `guidebook` | The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
 
 **Simulate**

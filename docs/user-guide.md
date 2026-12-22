@@ -190,7 +190,8 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Export | For |
 |---|---|
 | Project JSON | backup, sharing |
-| Build guide, check report | text you can print or send |
+| Build guide with pictures | a page to print or open on a phone at the bench: parts, wires, both sides of the board, and every step with a picture and a box to tick |
+| Check report | text you can print or send |
 | Arduino sketch | a program with your pin numbers that tests each connection |
 | BOM, jumper list | CSV |
 | Wire cut sheet 1:1 | cutting the jumpers to length |

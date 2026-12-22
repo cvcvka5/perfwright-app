@@ -1,4 +1,5 @@
 // Text exports: netlist, SPICE, parts list, jumper list and check report.
+import { partList } from './bom.mjs';
 import { netMap, refPrefix } from './doc.mjs';
 import { cutOf, span } from './cutlist.mjs';
 import { lvs, drc, erc } from './checks.mjs';
@@ -33,21 +34,12 @@ export function exportSpice(doc, cat) {
   return L.join('\n') + '\n.end';
 }
 export function exportBom(doc, cat) {
-  const g = new Map();
-  for (const p of doc.parts) {
-    const k = p.id + '|' + (p.value || '');
-    (g.get(k) || g.set(k, []).get(k)).push(p.ref);
-  }
-  return (
-    'qty,refs,part,value,package\n' +
-    [...g]
-      .map(([k, refs]) => {
-        const [id, v] = k.split('|');
-        const def = cat.get(id);
-        return [refs.length, csv(refs.join(' ')), csv(def.name), csv(v), csv(def.fp)].join(',');
-      })
-      .join('\n')
-  );
+  return [
+    'qty,refs,part,value,package',
+    ...partList(doc, cat).map(({ def, value, refs }) =>
+      [refs.length, csv(refs.join(' ')), csv(def.name), csv(value), csv(def.fp)].join(','),
+    ),
+  ].join('\n');
 }
 // one row per jumper: the straight distance between its holes, and how to cut it
 export function exportWires(doc) {

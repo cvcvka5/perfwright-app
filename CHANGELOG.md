@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.39.1] - 2026-12-22
+
+### Changed
+
+- The build guide export is now a page with pictures. It lists the parts and wires, shows both sides of the board, and gives every step a cut-out of the board with the holes marked and a box to tick. It prints on A4 and opens on a phone.
+
 ## [1.39.0] - 2026-12-22
 
 ### Added

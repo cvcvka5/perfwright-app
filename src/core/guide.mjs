@@ -1,7 +1,7 @@
 // The soldering order: low parts first, then bridges and wires.
 import { bandNames } from './art.mjs';
 import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
-import { PITCH, pinHoles } from './doc.mjs';
+import { PITCH, allPins, pinHoles } from './doc.mjs';
 import { isResistor } from './names.mjs';
 
 const PHASE = def =>
@@ -88,6 +88,26 @@ export function guide(doc, cat) {
     });
   const phases = [...new Set(steps.map(s => s.phase))];
   return { steps, phases, count: steps.length };
+}
+// What to point at on the board for a step: a line along holes, and single holes with a label. big: a hole to drill.
+export function marksOf(step, doc, cat) {
+  const hole = ([x, y]) => ({ x, y, text: `${x},${y}` });
+  if (step.ref) {
+    const [first, ...others] = pinHoles(
+      doc.parts.find(p => p.ref === step.ref),
+      cat,
+    );
+    return {
+      points: [
+        { x: first.x, y: first.y, text: `pin 1 (${first.x},${first.y})` },
+        ...others.map(({ x, y }) => ({ x, y, text: '' })),
+      ],
+    };
+  }
+  if (step.cells) return { line: step.cells, points: [step.cells[0], step.cells.at(-1)].map(hole) };
+  if (step.holes) return { points: step.holes.map(at => ({ ...hole(at), big: true })) };
+  const pins = step.pins ? allPins(doc, cat).filter(pin => step.pins.includes(pin.id)) : [];
+  return { points: pins.map(({ x, y, id }) => ({ x, y, text: id })) };
 }
 // A step as it should sound: holes as "5, 11", units and part names in words.
 export const spoken = step =>

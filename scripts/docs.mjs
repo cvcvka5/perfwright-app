@@ -9,7 +9,7 @@ const LAYERS = {
   Design: ['smart', 'recipes', 'place', 'route', 'strip', 'parts', 'group', 'arrange', 'kicad', 'wokwi', 'zip'],
   Judge: ['checks', 'review', 'explain', 'flow'],
   'Build and test': ['guide', 'cutlist', 'bench', 'photo'],
-  'Show and export': ['art', 'draw', 'schematic', 'exports', 'sketch'],
+  'Show and export': ['art', 'draw', 'schematic', 'bom', 'exports', 'guidebook', 'sketch'],
   Simulate: ['sim', 'board', 'mcu', 'arduino', 'compile', 'cparse', 'library', 'i2c', 'plot'],
 };
 const job = file => {
