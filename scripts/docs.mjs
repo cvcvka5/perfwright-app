@@ -74,6 +74,8 @@ const LAYERS = {
     'pysensors',
     'pystandard',
     'python',
+    'complete',
+    'codehelp',
   ],
 };
 const job = file => {

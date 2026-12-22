@@ -149,6 +149,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `pysensors` | Libraries for sensors, clocks and port expanders, written in Python: the ones people copy to a Pico, and those for a Raspberry Pi |
 | `pystandard` | Standard modules of Python, written in Python for the simulator: asyncio and threading, datetime, itertools, logging and so on |
 | `python` | Runs a Python program on the simulated board: MicroPython on a Pico, ordinary Python on the larger Raspberry Pi models |
+| `complete` | What the code editor offers while typing: names, pins of this board and short help, taken from the simulator itself |
+| `codehelp` | Short help for the functions and classes that beginners' programs use most, for the code editor |
 <!-- end -->
 
 ## The page, `src/ui/`
@@ -190,6 +192,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
 | `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
 | `languages` | What the code editor needs to know about each language a board can run |
+| `code-complete` | Offers names, pins and short help while you type in the code editor |
 | `code-editor` | The code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |

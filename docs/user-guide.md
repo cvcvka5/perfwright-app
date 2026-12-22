@@ -134,6 +134,9 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 | Look at values | **Variables**, beside **Serial** |
 | See printed numbers as curves | **Plot**. `Serial.print("temp:")` before a number names its curve |
 | Turn lines into comments | `Ctrl` `/` |
+| Get names and help while typing | Type two letters, a dot or `(`. `Enter` or `Tab` takes a name, `Esc` closes the list, `Ctrl` `Space` opens it |
+
+Where a function wants a pin, the list shows the pins you have wired and the part on each.
 
 While a sketch is stopped the circuit stands still, so you can point at pins and read their voltages.
 
