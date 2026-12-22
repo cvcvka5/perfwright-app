@@ -98,8 +98,12 @@ function* inside(vm, v, depth) {
   }
   if (v instanceof Dict) {
     const out = [];
-    for (const pair of v.map.values()) out.push((yield* each(pair)).join(': '));
-    return v.cls ? `${v.cls.name}({${out.join(', ')}})` : `{${out.join(', ')}}`;
+    const pairs = [...v.map.values()];
+    if (v.missing !== undefined) pairs.sort(([, a], [, b]) => b - a);
+    for (const pair of pairs) out.push((yield* each(pair)).join(': '));
+    return v.cls
+      ? `${v.cls.name}(${v.usual ? reprOf(vm, v.usual) + ', ' : ''}{${out.join(', ')}})`
+      : `{${out.join(', ')}}`;
   }
   if (v instanceof Group) {
     const list = `{${(yield* each(v.map.values())).join(', ')}}`;
@@ -117,11 +121,13 @@ function* inside(vm, v, depth) {
       const list = (yield* each(v.args)).join(', ');
       return `${v.cls.name}(${list}${vm.micro && v.args.length === 1 ? ',' : ''})`;
     }
+    if (vm.micro && v.cls.builtIn) return `<${v.cls.name}>`;
     return vm.micro
       ? `<${v.cls.name} object at ${placeOf(v).toString(16)}>`
       : `<__main__.${v.cls.name} object at 0x${placeOf(v).toString(16)}>`;
   }
   const { name } = v;
+  if (v.each && name) return `${name}(${yield* inside(vm, v.each(), depth + 1)})`;
   return v.type
     ? `<${nameOfType(v)} object${name ? ` '${name}'` : ''} at ${placeOf(v).toString(16)}>`
     : `<function ${name} at 0x${placeOf(v).toString(16)}>`;

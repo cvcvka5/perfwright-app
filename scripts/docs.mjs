@@ -66,8 +66,10 @@ const LAYERS = {
     'pyrun',
     'pybuiltins',
     'pymodules',
+    'pyfiles',
     'machine',
     'pylibraries',
+    'pyzero',
     'python',
   ],
 };

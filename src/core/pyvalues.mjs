@@ -109,8 +109,8 @@ export class Module {
 }
 // @property, @staticmethod and @classmethod
 export class Wrapped {
-  constructor(kind, fn, set = null) {
-    Object.assign(this, { kind, fn, set });
+  constructor(kind, fn, set = null, gone = null) {
+    Object.assign(this, { kind, fn, set, gone });
   }
 }
 
@@ -126,8 +126,10 @@ const ERRORS = `BaseException: Exception SystemExit KeyboardInterrupt GeneratorE
     StopIteration SyntaxError TypeError ValueError ViperTypeError
   ArithmeticError: OverflowError ZeroDivisionError
   LookupError: IndexError KeyError
-  OSError: FileNotFoundError TimeoutError
-  RuntimeError: NotImplementedError
+  OSError: FileNotFoundError FileExistsError IsADirectoryError PermissionError ConnectionError TimeoutError
+  RuntimeError: NotImplementedError RecursionError
+  ImportError: ModuleNotFoundError
+  NameError: UnboundLocalError
   ValueError: UnicodeError`;
 const newError = (vm, args, named, cls) => {
   const e = new Instance(cls);
@@ -145,7 +147,11 @@ for (const line of ERRORS.replace(/\n {4}/g, ' ').split('\n')) {
 }
 export const makeError = (name, ...args) => newError(null, args, null, errors[name]);
 export const raise = (name, ...args) => {
-  throw new Raise(makeError(name, ...args));
+  throw Object.assign(new Raise(makeError(name, ...args)), { own: true });
+};
+// the same error in the words of MicroPython and of a full-size Python
+export const raiseIn = (name, micro, full) => {
+  throw Object.assign(new Raise(makeError(name, micro)), { full });
 };
 
 // ---- types ----
@@ -431,7 +437,7 @@ function real(op, a, b) {
     case '/':
       return b ? a / b : raise('ZeroDivisionError', 'divide by zero');
     case '//':
-      return b ? Math.floor(a / b) : raise('ZeroDivisionError', 'divide by zero');
+      return b ? Math.round((a - real('%', a, b)) / b) : raise('ZeroDivisionError', 'divide by zero');
     case '%': {
       if (!b) raise('ZeroDivisionError', 'divide by zero');
       const r = a % b;

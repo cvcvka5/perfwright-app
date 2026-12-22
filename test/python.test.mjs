@@ -61,7 +61,7 @@ const made = text => {
 };
 
 // The .txt files are what the same programs print in Python 3.13.
-for (const name of ['numbers', 'text', 'data', 'classes'])
+for (const name of ['numbers', 'text', 'data', 'classes', 'errors', 'standard'])
   test(`prints what a real Python prints: ${name}`, () => {
     const { out, error } = alone(String(read(`test/python/${name}.py`)), { board: 'rpi-5', seconds: 20 });
     assert.equal(error, null);
@@ -111,12 +111,16 @@ test('mistakes are found with their line, before or while the program runs', () 
   const { error, out } = alone('def f(a):\n    return a / 0\n\nprint("start")\nf(1)\n');
   assert.equal(error.line, 2);
   assert.match(error.message, /ZeroDivisionError/);
-  assert.match(out, /^start\nTraceback .*\n {2}File "<stdin>", line 2\nZeroDivisionError: divide by zero\n$/s);
+  assert.equal(
+    out,
+    'start\nTraceback (most recent call last):\n  File "<stdin>", line 5, in <module>\n  File "<stdin>", line 2, in f\nZeroDivisionError: divide by zero\n',
+  );
   assert.match(alone('def f(n): return f(n + 1)\nf(0)').error.message, /recursion/);
   assert.match(alone('a = [0] * 100000').error.message, /MemoryError/);
-  const missing = alone('import network');
-  assert.match(missing.error.message, /no module named 'network'/);
+  const missing = alone('import nowhere');
+  assert.match(missing.error.message, /no module named 'nowhere'/);
   assert.match([...missing.vm.hints.keys()].join(), /ssd1306/);
+  assert.match([...alone('import network').vm.hints.keys()].join(), /no Wi-Fi/);
 });
 
 test('stopping at a line, going on step by step, and the variables', () => {
@@ -152,6 +156,64 @@ test('stopping at a line, going on step by step, and the variables', () => {
 test('text comes in with input(), and out as UTF-8', () => {
   const { out } = alone("n = input('Name? ')\nprint('Hi', n, '21 °C')", { input: 'Ulus\n' });
   assert.equal(out, 'Name? Ulus\nHi Ulus 21 °C\n');
+});
+
+test('files stay over a reset, and a full-size Python has a home for them', () => {
+  const { out } = alone(`
+import os, machine
+if 'n.txt' in os.listdir():
+    print(open('n.txt').read(), os.stat('n.txt')[6])
+    os.remove('n.txt')
+    try:
+        open('n.txt')
+    except OSError as e:
+        print(e)
+else:
+    with open('n.txt', 'w') as f:
+        f.write('21.5')
+    machine.reset()
+`);
+  assert.equal(out, '21.5 4\n[Errno 2] ENOENT\n');
+  assert.equal(alone('import os\nprint(os.getcwd(), os.listdir())', { board: 'rpi-5' }).out, "/home/pi ['main.py']\n");
+});
+
+test('the second core of a Pico runs beside the first', () => {
+  const { out, vm } = alone(`
+import _thread, time
+lock = _thread.allocate_lock()
+def second(n):
+    for i in range(n):
+        with lock:
+            print('b', time.ticks_ms() // 10)
+        time.sleep_ms(100)
+    nope
+_thread.start_new_thread(second, (3,))
+try:
+    _thread.start_new_thread(second, (3,))
+except OSError as e:
+    print(e)
+for i in range(3):
+    with lock:
+        print('a', time.ticks_ms() // 10)
+    time.sleep_ms(150)
+`);
+  assert.match(
+    out,
+    /^core1 in use\na 0\nb 0\nb 10\na 15\nb 20\na 30\nUnhandled exception in thread\nTraceback .*NameError: name 'nope' isn't defined\n$/s,
+  );
+  assert.equal(vm.finished, true);
+});
+
+test('a program can look whether something was typed, without waiting for it', () => {
+  const source = `
+import sys, select
+keys = select.poll()
+keys.register(sys.stdin, select.POLLIN)
+while keys.poll(0):
+    print(sys.stdin.read(1), end='.')
+print(len(keys.poll(20)))
+`;
+  assert.equal(alone(source, { input: 'ab' }).out, 'a.b.0\n');
 });
 
 test('a Pico: outputs, PWM, timers, interrupts and the LED on the board', () => {
@@ -302,7 +364,7 @@ print(GPIO.input(7))
 import machine
 `,
   );
-  assert.throws(() => b.vm.run(2), /ImportError: no module named 'machine'/);
+  assert.throws(() => b.vm.run(2), /ModuleNotFoundError: No module named 'machine'/);
   assert.match(b.out(), /^True\nFalse\n1\n/);
   const bus = boot(
     made('MPU6050 with Raspberry Pi 4'),
@@ -323,12 +385,19 @@ test('buttons of a Raspberry Pi call their functions', () => {
   ];
   const b = boot(
     doc,
-    `from gpiozero import Button
+    `from gpiozero import Button, LED
 from signal import pause
 b = Button(17, hold_time=0.2)
-b.when_pressed = lambda: print('down')
+def down():
+    print('down')
+    led.on()
+led = LED(4)
+b.when_pressed = down
 b.when_held = lambda: print('held')
-b.when_released = lambda device: print('up', device is b)
+def up(device):
+    print('up', device is b, led.value)
+    b.when_released = led.off
+b.when_released = up
 pause()`,
   );
   const { index } = b.net.items.find(item => item.ref === button);
@@ -337,7 +406,54 @@ pause()`,
   b.vm.run(0.3);
   x.sim_switch(index, 0);
   b.vm.run(0.05);
-  assert.equal(b.out(), 'down\nheld\nup True\n');
+  assert.equal(b.out(), 'down\nheld\nup True 1\n');
+  x.sim_switch(index, 1);
+  b.vm.run(0.05);
+  x.sim_switch(index, 0);
+  b.vm.run(0.05);
+  assert.equal(b.vm.out[4], 0, 'a method of a device can be the callback');
+});
+
+test('gpiozero: devices that follow others, pins that are taken, and the end of a program', () => {
+  const run = (source, seconds = 1) => alone(source, { board: 'rpi-5', seconds });
+  assert.equal(
+    run(`
+from gpiozero import LED, PWMLED, LEDBoard, Button, GPIOPinInUse
+from gpiozero.tools import negated, zip_values
+from time import sleep
+a, b, dim = LED(4), LED(17), PWMLED(18)
+b.source = negated(a)
+def steps():
+    for v in (0.25, 0.5):
+        yield v
+        sleep(0.1)
+dim.source = steps()
+sleep(0.05)
+print(a.value, b.value, dim.value)
+a.on()
+sleep(0.15)
+print(a.value, b.value, dim.value)
+board = LEDBoard(red=5, inner=LEDBoard(6, 13))
+board.inner.on()
+print(board.value, board.red, len(board.leds))
+try:
+    Button(4)
+except GPIOPinInUse as e:
+    print(e)
+a.close()
+print(Button(4).pin.number)
+`).out,
+    `0 1 0.25
+1 0 0.5
+(0, (1, 1)) <gpiozero.LED object on pin GPIO5, active_high=True, is_active=False> 3
+pin GPIO4 is already in use by <gpiozero.LED object on pin GPIO4, active_high=True, is_active=True>
+4
+`,
+  );
+  const { vm } = run("from gpiozero import LED\nLED(4).on()\nprint('done')");
+  assert.equal(vm.output('GP4'), vm.levels.OPEN, 'a pin is let go when the program ends');
+  assert.match([...vm.hints.keys()].join(), /write pause\(\) at the end/);
+  assert.equal(run('import RPi.GPIO as G\nG.setmode(G.BCM)\nG.setup(4, G.OUT, initial=1)').vm.out[4], 1);
 });
 
 test('the program written from the wiring runs, for every part Auto connects', () => {

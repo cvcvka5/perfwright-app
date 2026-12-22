@@ -33,7 +33,18 @@ import {
 } from './pyvalues.mjs';
 import { percent } from './pytext.mjs';
 
+const missing = names => {
+  const said = names.map(name => `'${name}'`);
+  return `missing ${said.length} required positional argument${said.length === 1 ? '' : 's'}: ${said.length < 3 ? said.join(' and ') : said.slice(0, -1).join(', ') + ', and ' + said.at(-1)}`;
+};
 const REVERSE = { '<': '>', '>': '<', '<=': '>=', '>=': '<=' };
+// how a full-size Python says what MicroPython says in its own words
+const FULL_WORDS = [
+  [/^divide by zero$/, 'division by zero'],
+  [/ isn't (callable|iterable|subscriptable)$/, ' is not $1'],
+  [/ doesn't support item /, ' does not support item '],
+  [/^no module named/, 'No module named'],
+];
 const DEEPEST = 90; // calls inside calls before the memory of a Pico is full, about
 
 // a generator of the program
@@ -94,17 +105,18 @@ export class Interpreter extends Runner {
   }
   // an error of JavaScript itself, such as too many calls inside calls, as one of Python
   caught(e) {
-    if (e instanceof Raise) {
-      e.line ??= this.line;
-      return e;
-    }
     if (e instanceof RangeError)
-      return new Raise(
-        /stack/i.test(e.message)
-          ? makeError('RuntimeError', 'maximum recursion depth exceeded')
-          : makeError('MemoryError', 'memory allocation failed'),
-      );
-    throw e;
+      e = /stack/i.test(e.message)
+        ? new Raise(makeError(this.micro ? 'RuntimeError' : 'RecursionError', 'maximum recursion depth exceeded'))
+        : new Raise(makeError('MemoryError', 'memory allocation failed'));
+    if (!(e instanceof Raise)) throw e;
+    e.line ??= this.line;
+    e.value.at ??= { line: e.line, trail: [] };
+    const { args } = e.value;
+    if (!this.micro && e.full) args[0] = e.full;
+    else if (!this.micro && e.own && typeof args?.[0] === 'string')
+      args[0] = FULL_WORDS.reduce((text, [micro, full]) => text.replace(micro, full), args[0]);
+    return e;
   }
   float(x) {
     return new Float(this.round(x));
@@ -135,10 +147,15 @@ export class Interpreter extends Runner {
     return r instanceof Return ? r.value : null;
   }
   *enter(f) {
-    if (this.frames.length > DEEPEST) raise('RuntimeError', 'maximum recursion depth exceeded');
+    if (this.frames.length > (this.micro ? DEEPEST : 990))
+      raise(this.micro ? 'RuntimeError' : 'RecursionError', 'maximum recursion depth exceeded');
     this.frames.push(f);
     try {
       return yield* this.body(f);
+    } catch (thrown) {
+      const e = this.caught(thrown);
+      if (f.fn.code.own) e.value.at.trail.unshift(f);
+      throw e;
     } finally {
       this.frames.pop();
     }
@@ -148,18 +165,22 @@ export class Interpreter extends Runner {
     const { code, usual, keys } = fn,
       vars = new Map(),
       { names } = code,
-      wrong = text => raise('TypeError', this.micro ? text : `${code.name}() ${text}`);
+      wrong = (text, full = text) => raise('TypeError', this.micro ? text : `${code.name}() ${full}`);
     if (args.length > names.length && !code.rest)
-      wrong(`function takes ${names.length} positional arguments but ${args.length} were given`);
+      wrong(
+        `function takes ${names.length} positional arguments but ${args.length} were given`,
+        `takes ${code.needed < names.length ? `from ${code.needed} to ` : ''}${names.length} positional argument${names.length === 1 ? '' : 's'} but ${args.length} ${args.length === 1 ? 'was' : 'were'} given`,
+      );
     for (let i = 0; i < names.length && i < args.length; i++) vars.set(names[i], args[i]);
     if (code.rest) vars.set(code.rest, new Tuple(args.slice(names.length)));
     const more = code.more ? new Dict() : null;
     for (const [key, v] of named || []) {
       if (names.includes(key) || code.keys.includes(key)) {
-        if (vars.has(key)) wrong(`function got multiple values for argument '${key}'`);
+        if (vars.has(key))
+          wrong(`function got multiple values for argument '${key}'`, `got multiple values for argument '${key}'`);
         vars.set(key, v);
       } else if (more) more.set(key, v);
-      else wrong(`unexpected keyword argument '${key}'`);
+      else wrong(`unexpected keyword argument '${key}'`, `got an unexpected keyword argument '${key}'`);
     }
     for (let i = args.length; i < names.length; i++)
       if (!vars.has(names[i])) {
@@ -168,12 +189,17 @@ export class Interpreter extends Runner {
             named?.size
               ? `function missing required positional argument #${i + 1}`
               : `function missing ${code.needed - args.length} required positional arguments`,
+            missing(names.slice(0, code.needed).filter(name => !vars.has(name))),
           );
         vars.set(names[i], usual[i - code.needed]);
       }
     code.keys.forEach((key, i) => {
       if (vars.has(key)) return;
-      if (keys[i] === undefined) wrong(`function missing required keyword argument '${key}'`);
+      if (keys[i] === undefined)
+        wrong(
+          `function missing required keyword argument '${key}'`,
+          `missing 1 required keyword-only argument: '${key}'`,
+        );
       vars.set(key, keys[i]);
     });
     if (more) vars.set(code.more, more);
@@ -242,6 +268,7 @@ export class Interpreter extends Runner {
     }
     if (o instanceof Class) {
       if (name === '__name__') return o.name;
+      if (name === '__bases__') return new Tuple(o.bases);
       const found = o.find(name);
       return found === undefined ? undefined : this.fromClass(found, null, o);
     }
@@ -256,8 +283,12 @@ export class Interpreter extends Runner {
     if (o instanceof Instance && name === 'args' && o.args) return new Tuple(o.args);
     if (o instanceof Instance && name === 'errno' && o.args) return o.args[0] ?? null;
     if (o instanceof Instance && name === 'value' && o.cls.is(errors.StopIteration)) return o.args[0] ?? null;
-    if (o instanceof Wrapped && o.kind === 'property' && name === 'setter')
-      return (_, [fn]) => new Wrapped('property', o.fn, fn);
+    if (o instanceof Wrapped && o.kind === 'property') {
+      const { fn, set, gone } = o;
+      if (name === 'getter') return (_, [f]) => new Wrapped('property', f, set, gone);
+      if (name === 'setter') return (_, [f]) => new Wrapped('property', fn, f, gone);
+      if (name === 'deleter') return (_, [f]) => new Wrapped('property', fn, set, f);
+    }
     if (o instanceof Instance && cls.find('__getattr__')) return this.method(o, '__getattr__', name);
     return undefined;
   }
@@ -273,7 +304,9 @@ export class Interpreter extends Runner {
     return void o.attrs.set(name, v);
   }
   deleteAttribute(o, name) {
-    if (!(o.attrs || o.dict)?.delete(name)) raise('AttributeError', this.lacks(o, name));
+    const there = o instanceof Instance && o.cls.find(name);
+    if (there instanceof Wrapped && there.gone) return this.call(there.gone, [o]);
+    return void ((o.attrs || o.dict)?.delete(name) || raise('AttributeError', this.lacks(o, name)));
   }
   superOf({ cls }, self) {
     const line = self instanceof Class ? self.line : self.cls.line;
@@ -288,6 +321,8 @@ export class Interpreter extends Runner {
     const name = DUNDER[op];
     if (this.has(a, `__${name}__`)) return this.method(a, `__${name}__`, b);
     if (this.has(b, `__r${name}__`)) return this.method(b, `__r${name}__`, a);
+    if (!this.micro && op === '+' && typeof a === 'string')
+      raise('TypeError', `can only concatenate str (not "${nameOfType(b)}") to str`);
     return raise(
       'TypeError',
       this.micro
@@ -357,7 +392,9 @@ export class Interpreter extends Runner {
       case 'not in': {
         const r = this.has(b, '__contains__')
           ? this.method(b, '__contains__', a)
-          : (contains(b, a) ?? this.search(b, a));
+          : this.compares(items(b), a)
+            ? this.search(b, a)
+            : (contains(b, a) ?? this.search(b, a));
         return isRunning(r) ? this.later(r, v => truthy(v) === (op === 'in')) : truthy(r) === (op === 'in');
       }
     }
@@ -376,15 +413,25 @@ export class Interpreter extends Runner {
     const v = work(yield* running);
     return isRunning(v) ? yield* v : v;
   }
+  // whether finding v in a list takes an __eq__ of the program
+  compares(list, v) {
+    return Array.isArray(list) && (this.has(v, '__eq__') || list.some(x => this.has(x, '__eq__')));
+  }
   *search(o, wanted) {
-    for (const x of yield* this.listOf(o)) if (same(x, wanted)) return true;
-    return false;
+    return (yield* this.placeOf(yield* this.listOf(o), wanted)) >= 0;
+  }
+  // where something equal to `wanted` stands in a list, or -1
+  *placeOf(list, wanted, from = 0) {
+    for (let i = from; i < list.length; i++)
+      if (list[i] === wanted || truthy(yield* this.settled(this.compare('==', list[i], wanted)))) return i;
+    return -1;
   }
   item(o, i) {
     if (o instanceof Instance) {
       if (!o.cls.find('__getitem__')) raise('TypeError', `'${o.cls.name}' object isn't subscriptable`);
       return this.method(o, '__getitem__', i);
     }
+    if (o instanceof Dict && o.missing !== undefined && !o.has(i)) return o.missing;
     if (o instanceof Dict && o.usual && !o.has(i))
       return this.later(this.settled(this.call(o.usual, [])), v => (o.set(i, v), v));
     return o?.item ? o.item(i) : getItem(o, i);

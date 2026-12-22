@@ -1,5 +1,6 @@
 // The functions and types every Python program has: print, len, range, the methods of str, list, dict and the like.
 import { STOP } from './pycompile.mjs';
+import { openFile } from './pyfiles.mjs';
 import { Iterator } from './pyrun.mjs';
 import {
   Bound,
@@ -28,6 +29,7 @@ import {
   operate,
   order,
   raise,
+  raiseIn,
   roomFor,
   same,
   small,
@@ -48,7 +50,12 @@ const settle = function* (v) {
 function wholeFrom(text, base) {
   const m = /^\s*([-+]?)(0[xX]|0[oO]|0[bB])?([0-9a-zA-Z_]+)\s*$/.exec(text),
     bases = { '0x': 16, '0o': 8, '0b': 2 };
-  const wrong = () => raise('ValueError', `invalid syntax for integer with base ${base || 10}`);
+  const wrong = () =>
+    raiseIn(
+      'ValueError',
+      `invalid syntax for integer with base ${base || 10}`,
+      `invalid literal for int() with base ${base ?? 10}: ${reprOf({}, text)}`,
+    );
   if (!m) return wrong();
   let [, sign, mark, digits] = m,
     of = base;
@@ -91,7 +98,8 @@ const makers = {
       const s = v.trim().replaceAll('_', '');
       if (/^[-+]?(inf|infinity)$/i.test(s)) return new Float(s[0] === '-' ? -Infinity : Infinity);
       if (/^[-+]?nan$/i.test(s)) return new Float(NaN);
-      if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) raise('ValueError', 'invalid syntax for number');
+      if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s))
+        raiseIn('ValueError', 'invalid syntax for number', `could not convert string to float: ${reprOf({}, v)}`);
       return vm.float(Number(s));
     }
     return vm.has(v, '__float__') ? vm.method(v, '__float__') : vm.float(numberOf(v));
@@ -228,7 +236,7 @@ const text = {
   isspace: every(/^\s+$/),
   isupper: s => s !== s.toLowerCase() && s === s.toUpperCase(),
   islower: s => s !== s.toUpperCase() && s === s.toLowerCase(),
-  center: (s, [width]) => pad(s, width),
+  center: (s, [width, sign]) => pad(s, width, sign),
   partition(s, [by]) {
     const at = s.indexOf(textOf(by));
     return new Tuple(at < 0 ? [s, '', ''] : [s.slice(0, at), by, s.slice(at + by.length)]);
@@ -248,6 +256,15 @@ const MORE_TEXT = {
     /^[-+]/.test(s) ? s[0] + pad(s.slice(1), intOf(width) - 1, '0', 'right') : pad(s, width, '0', 'right'),
   isalnum: every(/^[\p{L}\d]+$/u),
   isnumeric: every(/^\d+$/),
+  isdecimal: every(/^\d+$/),
+  isidentifier: every(/^[\p{L}_][\p{L}\d_]*$/u),
+  isprintable: s => !/[\x00-\x1f\x7f]/.test(s),
+  casefold: s => s.toLowerCase(),
+  swapcase: s => [...s].map(c => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase())).join(''),
+  removeprefix: (s, [part]) => (s.startsWith(part) ? s.slice(part.length) : s),
+  removesuffix: (s, [part]) => (part && s.endsWith(part) ? s.slice(0, -part.length) : s),
+  expandtabs: (s, [size = 8]) =>
+    s.replace(/([^\t\n]*)\t/g, (_, before) => before + ' '.repeat(size - (before.length % size))),
 };
 const asBytes = f => (v, args) => {
   const plain = b => (b instanceof Bytes ? String.fromCharCode(...b.b) : b),
@@ -282,6 +299,10 @@ function* sorted(vm, list, more) {
       return down ? -n : n;
     });
   return rows.map(([, v]) => v);
+}
+// where v stands in a list, or -1
+function* placed(vm, list, v, from = 0) {
+  return vm.compares(list, v) ? yield* vm.placeOf(list, v, from) : list.findIndex((x, i) => i >= from && same(x, v));
 }
 const METHODS = {
   str: {
@@ -326,9 +347,9 @@ const METHODS = {
       return v;
     },
     insert: (_, [list, i, v]) => (list.splice(place(list, i), 0, v), null),
-    remove(_, [list, v]) {
-      const at = list.findIndex(x => same(x, v));
-      if (at < 0) raise('ValueError', 'object not in sequence');
+    *remove(vm, [list, v]) {
+      const at = yield* placed(vm, list, v);
+      if (at < 0) raiseIn('ValueError', 'object not in sequence', 'list.remove(x): x not in list');
       list.splice(at, 1);
       return null;
     },
@@ -431,10 +452,20 @@ METHODS.frozenset = METHODS.set;
 METHODS.tuple = {};
 for (const kind of ['list', 'tuple']) {
   const list = v => (Array.isArray(v) ? v : v.a);
-  METHODS[kind].count = (_, [l, v]) => list(l).filter(x => same(x, v)).length;
-  METHODS[kind].index = (_, [l, v, from = 0]) => {
-    const at = list(l).findIndex((x, i) => i >= from && same(x, v));
-    return at < 0 ? raise('ValueError', 'object not in sequence') : at;
+  METHODS[kind].count = function* (vm, [l, v]) {
+    let n = 0;
+    for (let at = -1; (at = yield* placed(vm, list(l), v, at + 1)) >= 0;) n++;
+    return n;
+  };
+  METHODS[kind].index = function* (vm, [l, v, from = 0]) {
+    const at = yield* placed(vm, list(l), v, from);
+    if (at < 0)
+      raiseIn(
+        'ValueError',
+        'object not in sequence',
+        kind === 'list' ? `${yield* settle(reprOf(vm, v))} is not in list` : 'tuple.index(x): x not in tuple',
+      );
+    return at;
   };
 }
 const forBytes = Object.fromEntries(
@@ -455,7 +486,7 @@ METHODS.bytearray = {
   append: (_, [v, n]) => ((v.b = Uint8Array.from([...v.b, intOf(n)])), null),
   extend: (_, [v, more]) => ((v.b = Uint8Array.from([...v.b, ...bytesOf(more)])), null),
 };
-METHODS.memoryview = { hex: METHODS.bytes.hex };
+METHODS.memoryview = { hex: METHODS.bytes.hex, tobytes: (_, [v]) => bytes(v.b), tolist: (_, [v]) => [...v.b] };
 function* thrown(vm, g, e) {
   const value = e instanceof Class ? yield* settle(vm.call(e, [])) : e;
   try {
@@ -501,7 +532,10 @@ const FUNCTIONS = {
   *print(vm, args, more) {
     const out = [];
     for (const v of args) out.push(yield* settle(strOf(vm, v)));
-    vm.print(out.join(named(more, 'sep', ' ') ?? ' ') + (named(more, 'end', '\n') ?? '\n'));
+    const text = out.join(named(more, 'sep', ' ') ?? ' ') + (named(more, 'end', '\n') ?? '\n'),
+      file = named(more, 'file', null);
+    if (file === null) vm.print(text);
+    else yield* settle(vm.method(file, 'write', text));
     return null;
   },
   len(vm, [v]) {
@@ -607,7 +641,15 @@ const FUNCTIONS = {
   bin: (vm, [n]) => format(vm, n, '#b'),
   oct: (vm, [n]) => format(vm, n, '#o'),
   round(vm, [v, digits]) {
-    if (isInt(v)) return v;
+    if (vm.has(v, '__round__')) return vm.method(v, '__round__', ...(digits === undefined ? [] : [digits]));
+    if (isInt(v)) {
+      if (vm.micro || digits === undefined || digits === null || digits >= 0) return v;
+      const unit = 10n ** BigInt(-digits),
+        n = BigInt(v),
+        rest = ((n % unit) + unit) % unit,
+        low = n - rest;
+      return small(rest * 2n > unit || (rest * 2n === unit && (low / unit) % 2n) ? low + unit : low);
+    }
     const x = numberOf(v),
       even = y => (Math.abs(y % 1) === 0.5 ? 2 * Math.round(y / 2) : Math.round(y));
     if (digits === undefined || digits === null) return small(BigInt(even(x)));
@@ -675,7 +717,7 @@ const FUNCTIONS = {
   },
   globals: vm => new Dict([...vm.globals]),
   locals: vm => new Dict([...(vm.frames.at(-1)?.vars || vm.globals)]),
-  property: (_, [get, set]) => new Wrapped('property', get, set),
+  property: (_, [get, set, gone]) => new Wrapped('property', get, set, gone),
   staticmethod: (_, [fn]) => new Wrapped('static', fn),
   classmethod: (_, [fn]) => new Wrapped('class', fn),
   *input(vm, [ask = '']) {
@@ -684,7 +726,8 @@ const FUNCTIONS = {
   },
   exec: () => raise('NotImplementedError', 'exec() is not available in the simulator'),
   eval: () => raise('NotImplementedError', 'eval() is not available in the simulator'),
-  open: () => raise('OSError', 2),
+  open: (vm, args, more) => openFile(vm, args, more),
+  vars: (vm, [v]) => (v === undefined ? FUNCTIONS.locals(vm) : vm.attribute(v, '__dict__')),
 };
 for (const [name, methods] of Object.entries(METHODS))
   for (const [key, fn] of Object.entries(methods)) types[name].dict.set(key, fn);
@@ -699,6 +742,7 @@ types.bytes.dict.set(
   'fromhex',
   new Wrapped('static', (_, [s]) => bytes((s.replace(/\s/g, '').match(/../g) || []).map(x => parseInt(x, 16)))),
 );
+types.float.dict.set('is_integer', (_, [v]) => Number.isInteger(v.v));
 types.int.dict.set(
   'from_bytes',
   new Wrapped('static', (_, [v, order = 'big'], more) => {
@@ -733,10 +777,21 @@ export function builtinsFor(vm) {
   if (!vm.micro)
     for (const [name, f] of Object.entries(MORE_TEXT)) types.str.dict.set(name, (_, [s, ...args]) => f(s, args));
   else for (const name of Object.keys(MORE_TEXT)) types.str.dict.delete(name);
+  const leave = () => {
+    throw vm.raised('SystemExit');
+  };
   return new Map([
+    ...(vm.micro
+      ? []
+      : [
+          ['exit', leave],
+          ['quit', leave],
+        ]),
     ...shown.map(name => [name, types[name]]),
     ...Object.entries(errors),
-    ...Object.entries(FUNCTIONS).map(([name, fn]) => [name, Object.assign(fn, { title: name })]),
+    ...Object.entries(FUNCTIONS)
+      .filter(([name]) => !vm.micro || name !== 'vars')
+      .map(([name, fn]) => [name, Object.assign(fn, { title: name })]),
     ['NotImplemented', null],
     ['Ellipsis', null],
     ['__name__', '__main__'],

@@ -1,5 +1,18 @@
 // The modules of MicroPython that reach the pins: machine, framebuf, and the inner parts of neopixel, dht and onewire.
-import { Bytes, Float, Instance, Tuple, bytesOf, intOf, isInt, numberOf, raise, textOf, truthy } from './pyvalues.mjs';
+import {
+  Bound,
+  Bytes,
+  Float,
+  Instance,
+  Tuple,
+  bytesOf,
+  intOf,
+  isInt,
+  numberOf,
+  raise,
+  textOf,
+  truthy,
+} from './pyvalues.mjs';
 import { native, take } from './pymodules.mjs';
 import { letterColumn } from './font.mjs';
 import { IN, OUT } from './runner.mjs';
@@ -214,6 +227,7 @@ export const machine = vm => {
       }
       return null;
     },
+    __repr__: (_, [self]) => `<ADC channel=${self.channel}>`,
     read_u16(_, [self]) {
       vm.cycles += 5 * 16;
       // the sensor in the chip: 0.706 V at 27 °C, 1.721 mV less for each degree more
@@ -586,6 +600,17 @@ export const machine = vm => {
       on: (_, [self]) => (write(self.pin, !self.turned), null),
       off: (_, [self]) => (write(self.pin, self.turned), null),
     }),
+    *_until(_, [pin, want, limit]) {
+      const from = vm.cycles,
+        end = from + intOf(limit) * 16,
+        n = pinNumber(pin);
+      vm.hold({
+        step: 160,
+        poll: () =>
+          vm.level[n] === (truthy(want) ? 1 : 0) ? (vm.cycles - from) / 16 : vm.cycles >= end ? -1 : undefined,
+      });
+      return Math.round(yield);
+    },
     *time_pulse_us(_, [pin, want, limit = 1000000]) {
       const n = pinNumber(pin);
       vm.known(n);
@@ -612,7 +637,7 @@ export const machine = vm => {
     enable_irq: () => ((vm.masked = false), (vm.asks = vm.pending.length > 0), null),
     _dht: (_, [pin, into]) => readDht(pin, into),
     ...Object.fromEntries(Object.entries(wire).map(([name, fn]) => ['_wire_' + name, fn])),
-    _parameters: (_, [fn]) => (fn?.fn ?? fn)?.code?.needed ?? 0,
+    _parameters: (_, [fn]) => Math.max(0, ((fn?.fn ?? fn)?.code?.needed ?? 0) - (fn instanceof Bound ? 1 : 0)),
     // the GPIO at a place of the header
     _header(_, [place]) {
       const pin = vm.wiring.def?.pins.find(q => q.n === intOf(place)),

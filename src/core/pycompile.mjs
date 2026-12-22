@@ -12,6 +12,7 @@ import {
   isRunning,
   nameOfType,
   raise,
+  raiseIn,
   Raise,
   roomFor,
   setItem,
@@ -168,7 +169,12 @@ class Compiler {
     return f => {
       for (let n = up; n; n--) f = f.up;
       const v = f.vars.get(name);
-      if (v === undefined) raise('NameError', 'local variable referenced before assignment');
+      if (v === undefined)
+        raiseIn(
+          vm.micro ? 'NameError' : 'UnboundLocalError',
+          'local variable referenced before assignment',
+          `cannot access local variable '${name}' where it is not associated with a value`,
+        );
       return v;
     };
   }
@@ -578,7 +584,12 @@ class Compiler {
     return function* (f, v) {
       const list = [...(yield* vm.listOf(v))],
         need = puts.length - (star >= 0 ? 1 : 0);
-      if (list.length < need) raise('ValueError', `need more than ${list.length} values to unpack`);
+      if (list.length < need)
+        raiseIn(
+          'ValueError',
+          `need more than ${list.length} values to unpack`,
+          `not enough values to unpack (expected ${star < 0 ? '' : 'at least '}${need}, got ${list.length})`,
+        );
       if (star < 0 && list.length > need) raise('ValueError', `too many values to unpack (expected ${need})`);
       if (star >= 0) list.splice(star, list.length - need, list.slice(star, star + list.length - need));
       for (let i = 0; i < puts.length; i++) {
@@ -753,7 +764,8 @@ class Compiler {
     return function* (f) {
       const { dict } = yield* vm.import(module, !own);
       for (const [name, put] of puts) {
-        if (!dict.has(name)) raise('ImportError', `can't import name ${name}`);
+        if (!dict.has(name))
+          raiseIn('ImportError', `can't import name ${name}`, `cannot import name '${name}' from '${module}'`);
         put(f, dict.get(name));
       }
     };
@@ -920,6 +932,7 @@ class Compiler {
       more: params.more,
       needed: params.names.filter(p => !p.usual).length,
       run: this.block(body, inner),
+      own: this.own,
       hands: inner.hands || isAsync,
       isAsync,
     };
