@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+
+- Ctrl+D (Cmd+D on macOS) copies the selected part to the nearest free spot.
+- Arrow keys move the selected part one hole at a time.
+
 ## 1.8.0
 
 - Resistor colour bands are written out in the Part tab and in the build guide.
