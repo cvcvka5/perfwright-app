@@ -196,4 +196,12 @@ t('ERC: a capacitor rated below the voltage across it is flagged', () => {
   assert.ok(!hit('100u 16V', '12V', 'GND')); assert.ok(!hit('100u', '12V', 'GND')); assert.ok(!hit('100u 10V', '12V', 'N1'));
 });
 
+t('ERC: a two-lead part with both leads on one net is flagged', () => {
+  for (const id of ['res-quarter', 'cap-disc', 'led-5mm', '1n4007']) {
+    let d = E.addPart(E.newDoc(20, 12), cat, id, 4, 4); const r = d.parts[0].ref; const has = () => E.erc(d, cat).some(x => x.code === 'part-shorted');
+    d.nets = [{ name: 'N1', pins: [r + '.1', r + '.2'] }]; assert.ok(has(), id);
+    d.nets = [{ name: 'N1', pins: [r + '.1'] }, { name: 'N2', pins: [r + '.2'] }]; assert.ok(!has(), id);
+  }
+});
+
 console.log(`${n} tests passed`);

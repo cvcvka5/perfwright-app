@@ -313,6 +313,11 @@ export function erc(doc, cat) {
     const a = rail(nm.get(part.ref + '.1')), b = rail(nm.get(part.ref + '.2')); if (a == null || b == null) continue;
     if (Math.abs(a - b) > max) E('cap-overvoltage', `${part.ref} is rated ${max} V but sits across ${+Math.abs(a - b).toFixed(1)} V; use a higher voltage rating`, [part.ref]);
   }
+  // both leads on one net: the part does nothing
+  for (const part of doc.parts) {
+    const def = cat.get(part.id); if (!def || def.pins.length !== 2 || !(/^(res-|cap-|ind-)/.test(part.id) || def.cat === 'led' || def.cat === 'diode')) continue;
+    const n = nm.get(part.ref + '.1'); if (n && n === nm.get(part.ref + '.2')) W('part-shorted', `both leads of ${part.ref} are on ${n}, so it does nothing; move one lead to another net`, [part.ref]);
+  }
   // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
   for (const part of doc.parts) {
     const def = cat.get(part.id); if (!def || !['logic', 'analog', 'timer', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver'].includes(def.cat)) continue;
