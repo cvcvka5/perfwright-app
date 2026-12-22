@@ -234,6 +234,11 @@ function paintSim() {
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
   for (const { ref, angle, skips } of nano?.steppers || [])
     states.push([ref, `at ${angle.toFixed(1)}°${skips ? ', the steps come too fast' : ''}`, skips]);
+  for (const { ref, device, ready } of nano?.listeners || []) {
+    if (!device.state) continue;
+    const { text, bad } = ready() ? device.state() : { text: 'has no supply', bad: true };
+    states.push([ref, text, bad]);
+  }
   for (const t of nano?.tones || []) {
     const hz = nano.pitch(t);
     hum ||= hz;

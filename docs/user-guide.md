@@ -170,6 +170,8 @@ WS2812B strips show their colours. Give the strip a value to set the number of L
 
 Keypads and rotary encoders have buttons in the panel, joysticks have two sliders and are pressed with a click on the board. A 28BYJ-48 stepper motor shows its angle, and says when the steps come faster than it can follow. The ULN2003 driver board has that motor plugged in. ULN2003, ULN2803, L293D and SN754410 work as single chips too.
 
+The TB6612FNG and DRV8833 boards drive DC motors both ways, brake them and let them run loose. The A4988 and DRV8825 stepper drivers count the pulses on STEP and show the angle of a motor with 200 steps for each turn, in the step size set by their mode pins. When they do nothing, the list of parts says why: RESET left open, no motor supply, or the driver switched off. Their motor has no weight here, so it never misses a step, and the current through it is not simulated. Name the net on VMOT after its voltage, for example `12V`.
+
 DHT11, DHT22 and DS18B20 answer on any pin. A DS18B20 needs its 4.7k resistor to the supply here too.
 
 These modules work with and without a sketch: soil moisture, MQ-2 and MQ-135 gas, LM35, TMP36, light and magnet sensors have a slider. Click a motion sensor (HC-SR501), obstacle sensor (FC-51), touch pad (TTP223), Hall switch (A3144) or reed switch on the board to trigger it. SRD relays switch their contacts when the coil gets enough voltage.

@@ -310,6 +310,25 @@ const ON_PINS = [
     },
   },
   {
+    test: /a4988$|drv8825$/,
+    name: 'motor',
+    needs: ['STEP', 'DIR'],
+    write: (it, at, { ref }) => ({
+      headers: [],
+      declare: [`const int step${ref} = ${at('STEP')}, direction${ref} = ${at('DIR')};`],
+      setup: [`pinMode(step${ref}, OUTPUT);`, `pinMode(direction${ref}, OUTPUT);`],
+      loop: [
+        `digitalWrite(direction${ref}, count % 2);`,
+        `for (int i = 0; i < 100; i++) { // half a turn when it makes full steps`,
+        `  digitalWrite(step${ref}, HIGH);`,
+        '  delayMicroseconds(10);',
+        `  digitalWrite(step${ref}, LOW);`,
+        '  delay(4);',
+        '}',
+      ],
+    }),
+  },
+  {
     test: /^uln2003-board$/,
     name: 'motor',
     needs: ['IN1', 'IN2', 'IN3', 'IN4'],

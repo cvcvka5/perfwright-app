@@ -34,14 +34,14 @@ export function load(doc, state = {}) {
   const sim = { step: s => assert.equal(engine.sim_step(1, s), 0), pin: (e, v, o) => engine.sim_pin(e, v, o), volts };
   return { net, sim, v: name => volts()[net.nodes[name]] };
 }
-// A board and one part. wires: pin of the part to pin of the board.
+// A board and one part. wires: pin of the part to pin of the board, or to a net with another name.
 export function wire(id, wires, { board = 'arduino-nano', value } = {}) {
   const doc = addPart(addPart(newDoc(90, 60), cat, board, 2, 2), cat, id, 30, 20, 0, value),
     [brain, part] = doc.parts,
     pin = (p, name) => `${p.ref}.${cat.get(p.id).pins.find(q => q.name === name).n}`,
     nets = new Map();
-  for (const [name, to] of Object.entries(wires))
-    nets.set(to, [...(nets.get(to) || [pin(brain, to)]), pin(part, name)]);
+  const onBoard = to => (cat.get(board).pins.some(q => q.name === to) ? [pin(brain, to)] : []);
+  for (const [name, to] of Object.entries(wires)) nets.set(to, [...(nets.get(to) || onBoard(to)), pin(part, name)]);
   doc.nets = [...nets].map(([name, pins]) => ({ name, pins }));
   return doc;
 }

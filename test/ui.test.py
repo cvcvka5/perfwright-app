@@ -957,6 +957,19 @@ with sync_playwright() as p:
     size = pg.evaluate("(({ naturalWidth: w, naturalHeight: h }) => [w, h])(document.querySelector('#panel img[data-screen]'))")
     check("a colour display shows the picture of the sketch", size == [320, 240], size)
     pg.screenshot(path=str(root / "dist" / "tft.png"))
+    simulate("Pololu A4988 with Arduino")
+    pg.wait_for_selector('#simlive .bad:has-text("VMOT has 0.0 V")', timeout=15000)
+    supply = """(() => {
+      const d = structuredClone(window.__pw.doc), driver = d.parts.find(p => p.id === 'pololu-a4988');
+      const vmot = window.__pw.cat.get(driver.id).pins.find(p => p.name === 'VMOT').n;
+      d.nets.push({ name: '12V', pins: [`${driver.ref}.${vmot}`] });
+      window.__pw.doc = d;
+    })()"""
+    pg.evaluate(supply)
+    pg.wait_for_function("window.__pw.doc.nets.some(n => n.name === '12V')")
+    pg.wait_for_selector('#simlive:has-text("full steps")', timeout=30000)
+    check("a stepper driver shows its angle once the motor has a supply", True)
+    pg.screenshot(path=str(root / "dist" / "stepper.png"))
     pg.fill("#gen", "5 V regulator")
     pg.click("#genbtn")
     pg.click('#tabs button[data-t="sim"]')

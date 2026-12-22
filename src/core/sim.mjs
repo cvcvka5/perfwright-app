@@ -159,6 +159,36 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         const [a, b] = cat.get(id).pins.map(q => pinNode(`${ref}.${q.n}`));
         add(ref, 'fuse', `R ${a} ${b} ${ohms}`);
       },
+      hbridge({ motor, logic, enable, held, ohms, channels }) {
+        const [plus, ground, on] = [at(motor), at('GND'), at(enable)],
+          first = lines.length;
+        // without a logic supply it makes one of 3 V itself
+        const rail = logic ? at(logic) : fresh();
+        if (!logic) lines.push(`U ${plus} ${rail} 3 ${ground} 0 0.1`);
+        if (held) lines.push(`R ${on} ${rail} 47000`);
+        const gate = (op, ...inputs) => {
+          const out = fresh();
+          lines.push(`G ${op} ${rail} ${ground} ${out} ${inputs.join(' ')}`);
+          return out;
+        };
+        for (const [in1, in2, pwm, out1, out2] of channels) {
+          const slow = pwm && gate('not', at(pwm));
+          for (const [mine, other, out] of [
+            [at(in1), at(in2), at(out1)],
+            [at(in2), at(in1), at(out2)],
+          ]) {
+            const up = gate('and', on, mine, gate('not', other), ...(pwm ? [at(pwm)] : [])),
+              down = gate('and', on, pwm ? gate('or', other, gate('and', mine, slow)) : other);
+            lines.push(
+              `W ${plus} ${out} ${up} ${ground} ${rail} ${ohms}`,
+              `W ${out} ${ground} ${down} ${ground} ${rail} ${ohms}`,
+            );
+            // the diodes in the transistors carry on the current of the motor
+            lines.push(`D ${out} ${plus} 0.7`, `D ${ground} ${out} 0.7`);
+          }
+        }
+        items.push({ ref, kind: 'ic', index: first });
+      },
       bridge({ logic, motor }) {
         const half = fresh();
         add(ref, 'ic', `R ${at(logic)} ${half} 10000`);

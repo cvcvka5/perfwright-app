@@ -56,6 +56,7 @@ const LAYERS = {
     'onewire',
     'lcd',
     'screens',
+    'stepdrivers',
     'tft',
     'modules',
     'regulators',

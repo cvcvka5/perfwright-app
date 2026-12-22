@@ -128,6 +128,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `onewire` | Sensors that share one signal wire with the Arduino: DHT11, DHT22 and DS18B20 |
 | `lcd` | The HD44780 controller of character displays: takes bytes, keeps the letters |
 | `screens` | Displays that listen to plain signal pins of the Arduino |
+| `stepdrivers` | Stepper motor drivers with a STEP and a DIR pin: A4988 and DRV8825 |
 | `tft` | The controllers of colour displays on SPI: ST7735, ST7789 and ILI9341 |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
 | `regulators` | Voltage regulators: how much input they need, how much current they give and how warm they get |

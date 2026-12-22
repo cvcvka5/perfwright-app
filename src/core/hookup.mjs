@@ -31,6 +31,12 @@ const HOOKUP = {
   'ky-040-encoder': { ties: { '+': 'VCC' }, pins: { CLK: 'D2', DT: 'D3', SW: 'D4' } },
   'ec11-encoder': { ties: { C: 'GND' }, pins: { A: 'D2', B: 'D3' } },
   'uln2003-board': { ties: { '+': 'VCC', '-': 'GND' }, pins: { IN1: 'D8', IN2: 'D9', IN3: 'D10', IN4: 'D11' } },
+  'pololu-a4988': { ties: { RESET: 'VCC', SLEEP: 'VCC' }, pins: { STEP: 'D3', DIR: 'D2' } },
+  a4988: { ties: { RESET: 'VCC', SLEEP: 'VCC' }, pins: { STEP: 'D3', DIR: 'D2' } },
+  'sparkfun-tb6612fng': {
+    ties: { STBY: 'VCC' },
+    pins: { PWMA: 'D5', AIN1: 'D4', AIN2: 'D7', PWMB: 'D6', BIN1: 'D8', BIN2: 'D9' },
+  },
   pcf8574: { ties: { A0: 'GND', A1: 'GND', A2: 'GND' } },
   mcp23017: { ties: { A0: 'GND', A1: 'GND', A2: 'GND', nRESET: 'VCC' } },
   '24lc256': { ties: { A0: 'GND', A1: 'GND', A2: 'GND', WP: 'GND' } },
