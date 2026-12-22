@@ -1,5 +1,6 @@
 // Estimates about a finished design: supply load, risky controller pins, and a score.
 import { allPins, netMap, pinHoles, bodyRect } from './doc.mjs';
+import { boardOf } from './boards.mjs';
 import { railVolts } from './names.mjs';
 import { drc, erc } from './checks.mjs';
 import { i2cModel } from './i2c.mjs';
@@ -70,6 +71,7 @@ export function powerBudget(doc, cat) {
     r.source = p.ref + ' (' + def.name + ')';
     const m = /(\d+(?:\.\d+)?)\s*(m?)A\b/.exec(def.desc || '');
     if (m) r.limitMa = parseFloat(m[1]) * (m[2] ? 1 : 1000);
+    r.limitMa = boardOf(part.id)?.gives?.[p.name] ?? r.limitMa;
     const v = /([+-]?\d+(?:\.\d+)?)\s*V/.exec(def.desc || '');
     if (v && !r.volts) r.volts = Math.abs(parseFloat(v[1]));
   }

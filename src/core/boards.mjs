@@ -3,6 +3,9 @@
 // io: pins the code can use. rails: supply pins it feeds from USB. high, above, below: the level of an output, and what an
 // input takes for high and low. ohms, pull: strength of an output and of the built-in pull resistor. top: full scale of the converter.
 // bus, spi, analog: the usual pins for I2C and SPI, and those that measure. keep: pins to leave free as long as others are. ties: resistors the board has itself, as [pin, supply pin, ohms]. feeds: supply pins behind a diode.
+// What the pins stand. stands: volts on a pin, and `tough` the volts for the pins in its pattern while the board has power. each, all: mA of one
+// output, and of all outputs together. gives: mA a supply pin has for other parts. Sources: Arduino Nano pinout and ATmega328P datasheet 28.1;
+// RP2040 datasheet 5.5.3 and Pico datasheet 2.1; RP2350 datasheet 14.8.2 and 14.9 and Pico 2 datasheet 3.1; Raspberry Pi hardware documentation, "Outputs".
 const NANO = {
   name: 'Arduino Nano',
   language: 'arduino',
@@ -19,8 +22,12 @@ const NANO = {
   analog: ['A0', 'A1', 'A2', 'A3'],
   keep: /^(D0|D1|D13|A4|A5)$/,
   led: 'D13',
+  stands: 5.5,
+  each: 20,
+  all: 200,
+  gives: { '3V3': 50 },
 };
-const RASPBERRY = { io: /^GP\d+$/, high: 3.3, above: 2, below: 0.8, top: 3.3, ohms: 40, pull: 55e3 };
+const RASPBERRY = { io: /^GP\d+$/, high: 3.3, above: 2, below: 0.8, top: 3.3, ohms: 40, pull: 55e3, stands: 3.6 };
 // The LED of the W models hangs on the radio chip, so it has no GPIO number.
 const pico = (name, led) => ({
   ...RASPBERRY,
@@ -33,13 +40,20 @@ const pico = (name, led) => ({
   analog: ['GP26', 'GP27', 'GP28'],
   keep: /^GP([0145]|1[6-9]|2[678])$/,
   led,
+  each: 12, // the strongest setting; not a hard limit, but nothing is promised above it
+  all: 50,
+  gives: { '3V3': 300 },
 });
+// GP0 to GP22 of the RP2350 stand 5 V, the pins that measure do not
+const pico2 = (name, led) => ({ ...pico(name, led), all: 100, tough: [/^GP(\d|1\d|2[0-2])$/, 5.5] });
 const PI = {
   ...RASPBERRY,
   language: 'python',
   rails: { '5V': 5, '3V3': 3.3 },
   bus: { SDA: 'GP2', SCL: 'GP3' },
   spi: { SCK: 'GP11', MOSI: 'GP10', MISO: 'GP9', CS: 'GP8' },
+  each: 16,
+  all: 50,
   analog: [], // it cannot measure voltages
   keep: /^GP([0-3789]|1[0145])$/,
   ties: [
@@ -51,13 +65,15 @@ const BOARDS = {
   'arduino-nano': NANO,
   'rpi-pico': pico('Raspberry Pi Pico', 'GP25'),
   'rpi-pico-w': pico('Raspberry Pi Pico W', 'LED'),
-  'rpi-pico-2': pico('Raspberry Pi Pico 2', 'GP25'),
-  'rpi-pico-2-w': pico('Raspberry Pi Pico 2 W', 'LED'),
+  'rpi-pico-2': pico2('Raspberry Pi Pico 2', 'GP25'),
+  'rpi-pico-2-w': pico2('Raspberry Pi Pico 2 W', 'LED'),
 };
 const isPi = id => /^rpi-(?!pico)/.test(id);
 
 // what is known about a board, or undefined
 export const boardOf = id => BOARDS[id] || (isPi(id) ? PI : undefined);
+// the most volts a pin stands while the board has power
+export const standsVolts = ({ stands, tough }, pin) => (tough?.[0].test(pin) ? tough[1] : stands);
 const CPP = /^\s*(#include|void\s+(setup|loop)\s*\()/m,
   PYTHON = /^(from\s+[\w.]+\s+import\s|import\s+\w|def\s+\w+\(.*:|while\s.*:|for\s.*\sin\s.*:|print\()/m;
 // whether a program can be in the language of a board; a text without any sign of a language can

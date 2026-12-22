@@ -3,6 +3,9 @@ import { allPins, netMap, pinHoles, bodyRect, overlap } from './doc.mjs';
 import { key } from './util.mjs';
 import { segments } from './copper.mjs';
 import { addressOn, i2cModel } from './i2c.mjs';
+import { boardOf, standsVolts } from './boards.mjs';
+import { pinLimits } from './limits.mjs';
+import { moduleOf } from './modules.mjs';
 import { stripShorts } from './strip.mjs';
 import { railVolts, parseValue, isGround, isSupply } from './names.mjs';
 
@@ -416,14 +419,20 @@ export function erc(doc, cat) {
   }
   // 5 V logic driving 3.3 V-only boards
   for (const ps of netPins.values()) {
+    const idOf = p => doc.parts.find(q => q.ref === p.ref).id;
     const low = ps.filter(
       p =>
-        LOW_V.test(doc.parts.find(q => q.ref === p.ref).id) &&
+        LOW_V.test(idOf(p)) &&
+        !(boardOf(idOf(p)) && standsVolts(boardOf(idOf(p)), p.name) > 5) &&
         (p.role === 'io' || p.role === 'in' || /^GP|^D\d|^IO|^P/.test(p.name)),
     );
     if (!low.length) continue;
     for (const o of ps.filter(p => p.role === 'out' || p.role === 'io')) {
       if (low.includes(o)) continue;
+      // a module may give a lower voltage than its supply, and a character display whose RW is on ground only listens
+      if (moduleOf(idOf(o))?.some(({ click }) => click?.on.volts <= 3.6)) continue;
+      const rw = cat.get(idOf(o)).pins.find(q => q.name === 'RW');
+      if (rw && isGround(nm.get(`${o.ref}.${rw.n}`))) continue;
       const pw = pinHoles(
         doc.parts.find(q => q.ref === o.ref),
         cat,
@@ -438,5 +447,5 @@ export function erc(doc, cat) {
         );
     }
   }
-  return out;
+  return [...out, ...pinLimits(doc, cat, nm)];
 }

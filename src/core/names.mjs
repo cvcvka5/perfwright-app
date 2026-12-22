@@ -36,3 +36,7 @@ export const fmtOhm = v =>
   v >= 1e6 ? +(v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? +(v / 1e3).toFixed(2) + 'k' : +v.toFixed(1) + '';
 export const fmtF = v =>
   v >= 1e-6 ? +(v * 1e6).toFixed(2) + 'u' : v >= 1e-9 ? +(v * 1e9).toFixed(1) + 'n' : +(v * 1e12).toFixed(0) + 'p';
+// the voltage an LED keeps for itself, from a text that names its colour
+const LED_VOLTS = { red: 2, yellow: 2.1, green: 2.2, blue: 3, white: 3 };
+export const ledVolts = text =>
+  LED_VOLTS[Object.keys(LED_VOLTS).find(colour => new RegExp(colour, 'i').test(text))] ?? LED_VOLTS.red;
