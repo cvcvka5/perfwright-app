@@ -78,6 +78,7 @@ dialog{padding:0;border:1px solid var(--line);border-radius:14px;background:var(
 h4.grouph{color:var(--m);font-size:11.5px;margin:12px 0 4px}.verdict{font-size:13px!important}
 a.dl{display:inline-flex;align-items:center;gap:6px;color:var(--a);margin:4px 0;font-weight:500}.shot{display:block;max-width:100%;border-radius:8px;margin-top:6px}
 .recent{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}.recent button{height:auto;padding:8px 14px;gap:10px;text-align:left}.recent small{display:block;color:var(--m);font-size:11px}.recent svg{color:var(--a)}
+.labhead h3{display:flex;align-items:center;gap:8px}.labhead h3 svg{color:var(--a)}.meter td{vertical-align:middle}.meter input[data-read]{width:58px;height:28px;padding:0 6px}.meter label{display:inline-flex;align-items:center;gap:3px;margin-left:6px;color:var(--m);font-size:11px}.meter input[type=checkbox],.labform input[type=checkbox]{height:auto;accent-color:var(--a)}button:disabled{opacity:.6;cursor:default}
 [hidden]{display:none!important}
 @media(max-width:1100px){main{grid-template-columns:260px minmax(0,1fr) 300px}.cats{grid-template-columns:repeat(4,1fr)}#peek{left:268px}}
 @media(max-width:800px){body{height:auto;overflow:auto;display:block}.hrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hrow>*{flex:none}.genbox{width:250px}#cmdkbtn{width:34px;padding:0;justify-content:center}#cmdkbtn span,#cmdkbtn kbd{display:none}main{display:flex;flex-direction:column}#stagewrap{height:70vh;order:-1}#left{height:60vh}#right{height:60vh}footer{flex-wrap:wrap;white-space:normal;padding:6px 14px}#peek{display:none}}
@@ -351,8 +352,7 @@ async function exportPng() {
 }
 function exportAs(v) {
   if (v === 'png') return exportPng();
-  const g = guide(doc, cat);
-  const files = { net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], wires: ['jumpers.csv', exportWires(doc)], report: ['checks.txt', exportReport(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', JSON.stringify({ name: projectName(), ...doc }, null, 1)], schem: ['schematic.svg', schematic(doc, cat)], print: ['print-1to1.svg', printSheet(doc, cat)], guide: ['build-guide.txt', g.steps.map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
+  const files = { net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], wires: ['jumpers.csv', exportWires(doc)], report: ['checks.txt', exportReport(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', JSON.stringify({ name: projectName(), ...doc }, null, 1)], schem: ['schematic.svg', schematic(doc, cat)], print: ['print-1to1.svg', printSheet(doc, cat)], guide: ['build-guide.txt', steps().map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
   const [name, text] = files[v];
   if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name, text }).catch(failed);
   tab = 'checks'; out(`<h4>${name}</h4>${download(name, new Blob([text]))}<div class="item info">If the download does not start, select all below and copy.</div><textarea readonly style="width:100%;height:320px;background:#0c0f13;color:#e3eaf3;font:11px monospace">${esc(text)}</textarea>`);
@@ -367,8 +367,8 @@ if (window.__TAURI__) {
 // ---- panels ----
 const TABS = [['checks', 'Checks', 'shield-check'], ['smart', 'Smart', 'sparkles'], ['guide', 'Build', 'list-checks'], ['sim', 'Simulate', 'play'], ['part', 'Part', 'microchip'], ['nets', 'Nets', 'cable']];
 const sev = list => list.length ? list.map(x => `<div class="item ${x.sev}" data-refs="${(x.refs || []).join(',')}">${ic({ error: 'octagon-alert', warning: 'triangle-alert', info: 'info' }[x.sev] || 'info')}<div><b>${x.code.replace(/-/g, ' ')}</b>${esc(x.msg)}${FIXABLE.includes(x.code) ? `<br><button data-fix="${list.indexOf(x)}">Add the part</button>` : ''}</div></div>`).join('') : note('ok', 'Nothing to report.');
-const GROUPED = { gen: 'Make', cmp: 'Improve', erc: 'Check', guide: 'Build' }; // headings start at these tools
-const TOOLS = [['gen', 'Text to circuit', 'Describe it, get it built', 'wand-sparkles', '#f0b94b'], ['place', 'Auto-place', 'Shorter wires, no overlaps', 'move', '#67b0ff'], ['cmp', 'Compare routers', 'Four real routes, ranked', 'git-compare-arrows', '#c79bff'], ['jum', 'Fewer jumpers', 'Trade wires for bridges', 'spline', '#f29ad0'], ['fit', 'Smallest board', 'Which stock size still routes', 'minimize-2', '#67d3d9'], ['erc', 'Electrical check', 'LED resistor, clashes, decoupling, levels', 'shield-check', '#4cc38a'], ['pwr', 'Power budget', 'Load per supply rail', 'zap', '#ff8a65'], ['mcu', 'MCU pin check', 'Boot and serial pin traps', 'microchip', '#5ad1a8'], ['score', 'Design score', '0 to 100 with reasons', 'gauge', '#ffa94d'], ['guide', 'Build order', 'Solder step by step', 'list-checks', '#b6c65a']];
+const GROUPED = { gen: 'Make', cmp: 'Improve', erc: 'Check', guide: 'Bench' }; // headings start at these tools
+const TOOLS = [['gen', 'Text to circuit', 'Describe it, get it built', 'wand-sparkles', '#f0b94b'], ['place', 'Auto-place', 'Shorter wires, no overlaps', 'move', '#67b0ff'], ['cmp', 'Compare routers', 'Four real routes, ranked', 'git-compare-arrows', '#c79bff'], ['jum', 'Fewer jumpers', 'Trade wires for bridges', 'spline', '#f29ad0'], ['fit', 'Smallest board', 'Which stock size still routes', 'minimize-2', '#67d3d9'], ['erc', 'Electrical check', 'LED resistor, clashes, decoupling, levels', 'shield-check', '#4cc38a'], ['pwr', 'Power budget', 'Load per supply rail', 'zap', '#ff8a65'], ['mcu', 'MCU pin check', 'Boot and serial pin traps', 'microchip', '#5ad1a8'], ['score', 'Design score', '0 to 100 with reasons', 'gauge', '#ffa94d'], ['guide', 'Build order', 'Solder and test step by step', 'list-checks', '#b6c65a'], ['fault', 'Fault finder', 'Compare meter readings with a good board', 'stethoscope', '#ff8a65']];
 // one line that answers "can I solder this?"
 function verdict(d, e, l) {
   if (!doc.parts.length) return '';
@@ -381,6 +381,7 @@ function verdict(d, e, l) {
 }
 function panelHTML() {
   if (tab === 'checks') { const d = drc(doc, cat), e = erc(doc, cat), l = lvs(doc, cat); return `${lastOut || ''}${verdict(d, e, l)}<h4>${ic('ruler')}Board rules (${d.length})</h4>${sev(d)}<h4>${ic('zap')}Electrical (${e.length})</h4>${sev(e)}<h4>${ic('cable')}Wiring matches the nets</h4>${note(!doc.nets.length ? 'info' : l.ok ? 'ok' : 'error', doc.nets.length ? `${l.matched}/${doc.nets.length} nets match, ${l.opens.length} open, ${l.shorts.length} short` : 'No nets yet. Click one pin, then another.')}`; }
+  if (tab === 'smart' && lab) return labHead(...LABS[lab].head) + LABS[lab].html();
   if (tab === 'smart') return (lastOut || '') + TOOLS.map(([k, t, d, i, c]) => (GROUPED[k] ? `<h4 class="grouph">${GROUPED[k]}</h4>` : '') + `<button class="tool" data-s="${k}" style="--c:${c}"><span class="ib">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('');
   if (tab === 'guide') return buildPanel();
   if (tab === 'sim') return simPanel();
@@ -404,7 +405,8 @@ $('panel').onclick = e => {
   }
   const btn = e.target.closest('button'), s = btn?.dataset.s, it = e.target.closest('[data-refs]'); if (it && it.dataset.refs) { hl = it.dataset.refs.split(',').filter(Boolean); drawBoard(); return; }
   if (btn?.dataset.del) { const [n, p] = btn.dataset.del.split('|'); e.preventDefault(); const d = clone(doc); const net = d.nets.find(q => q.name === n); net.pins = net.pins.filter(q => q !== p); d.nets = d.nets.filter(q => q.pins.length > 1); d.routes = { traces: [], wires: [] }; commit(d, true); return; }
-  if (!s) return; const rows = (h) => (lastOut = h, render());
+  if (e.target.closest('[data-lab-back]')) { lab = null; return render(); } if (lab && tab === 'smart' && !s) return LABS[lab].click?.(e);
+  if (!s) return; if (LABS[s]) return openLab(s); const rows = (h) => (lastOut = h, render());
   if (s === 'gen') { $('gen').focus(); return; } if (s === 'erc') { tab = 'checks'; render(); return; } if (s === 'guide') { setTab('guide'); return; }
   if (s === 'place') { const d = autoPlace(doc, cat); const b = [hpwl0(doc), hpwl0(d)]; commit(d); out(note('ok', `Auto-placed ${d.parts.length} parts. Wirelength ${b[0]} to ${b[1]} holes. Now press Route.`)); }
   if (s === 'cmp') { const c = compareRouters(doc, cat); rows(`<h4>${ic('git-compare-arrows')}Router comparison</h4><div class="tw"><table><tr><th>profile</th><th>bridges</th><th>jumpers</th><th>wire holes</th><th>failed</th><th>score</th><th></th></tr>${c.map((r, i) => `<tr><td>${r.profile}</td><td>${r.bridges}</td><td>${r.wires}</td><td>${r.wireLen}</td><td>${r.failed}</td><td>${r.score}</td><td><button data-use="${r.profile}">use</button></td></tr>`).join('')}</table></div>`); window.__cmp = c; }
@@ -416,7 +418,7 @@ $('panel').onclick = e => {
   if (btn?.dataset.use) { const r = window.__cmp.find(x => x.profile === btn.dataset.use); commit(withRoutes(doc, r.routes), true); }
   if (btn?.dataset.fit) { const l = window.__fit.at(-1); commit(l.doc, true); $('cols').value = l.cols; $('rows').value = l.rows; }
 };
-$('panel').onchange = e => { const el = e.target; if (el.dataset.n) commit(renameNet(doc, el.dataset.n, el.value)); if (el.dataset.v) { const d = clone(doc); d.parts.find(p => p.ref === el.dataset.v).value = cleanText(el.value); commit(d); } };
+$('panel').onchange = e => { const el = e.target; if (lab && tab === 'smart') return LABS[lab].change?.(e); if (el.dataset.n) commit(renameNet(doc, el.dataset.n, el.value)); if (el.dataset.v) { const d = clone(doc); d.parts.find(p => p.ref === el.dataset.v).value = cleanText(el.value); commit(d); } };
 const hpwl0 = d => { const pins = new Map(allPins(d, cat).map(p => [p.id, p])); let s = 0; for (const n of d.nets) { const ps = n.pins.map(i => pins.get(i)).filter(Boolean); if (ps.length > 1) { const xs = ps.map(p => p.x), ys = ps.map(p => p.y); s += Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys); } } return s; };
 
 function render() {

@@ -34,6 +34,12 @@ Zoom with `Ctrl`/`Cmd` + wheel or a pinch, and pan by dragging with the middle b
 
 Wiring two loose pins by hand also creates their net. A wire that joins two different nets is kept and reported as a short.
 
+## At the bench
+
+Build mode ends with a test plan. Before power: which rails must not beep to ground, and where a solder blob could join two nets. After power: what each net should read, worked out by the simulator.
+
+If a reading is off, open Smart > Fault finder and type what your meter shows. It tries every bad joint, reversed diode, wrong resistor and solder bridge in the simulator, lists the ones that explain your readings, and says which net to measure next. It assumes one fault at a time.
+
 ## Checks
 
 The Checks tab looks at the board rules (overlaps, parts off the board, unrouted nets) and at the circuit: missing resistors and capacitors, backwards parts, overloaded resistors, under-rated capacitors and more. Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked. The tab starts with a one-line verdict, and Export > Check report saves the findings as text.
@@ -90,6 +96,8 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 | `src/engine.mjs` | Board model, router, DRC, ERC, LVS, placement, guide, project file validation |
 | `src/art.mjs` | Top-view drawing of every part |
 | `src/smart.mjs` | Snapping and auto-completion |
+| `src/bench.mjs` | Expected voltages, test plan and fault finder |
+| `src/lab.js` | Panels that open inside the Smart tab |
 | `src/schematic.mjs` | Schematic and 1:1 print sheet |
 | `src/ui.html` | Interface |
 | `src/modes.js` | Build and Simulate modes |
