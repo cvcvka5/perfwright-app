@@ -23,6 +23,15 @@ addTool('place', {
   },
 });
 
+addTool('mounts', {
+  group: 'Make',
+  title: 'Mounting holes',
+  text: 'An M3 screw in each corner',
+  icon: 'circle-dot',
+  colour: '#a9b7c9',
+  run: drillCorners,
+});
+
 // stripboard has a router of its own, so there is nothing to compare
 const onlyPerfboard = run => () => {
   if (!doc.board.strip) return run();

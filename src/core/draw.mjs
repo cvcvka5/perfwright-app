@@ -1,6 +1,7 @@
 // Draws the board as SVG.
 import { segments } from './copper.mjs';
-import { bodyRect, pinHoles } from './doc.mjs';
+import { PITCH, bodyRect, pinHoles } from './doc.mjs';
+import { MOUNT, mountsOf } from './mounts.mjs';
 import { artBody } from './art.mjs';
 
 // keep printed markings readable: flip any text that would end up upside down or reading top-to-bottom
@@ -69,6 +70,11 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
         `<g ${erase ? `class="cu" data-c="cut:${i}"` : ''}><circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${r}" fill="${bottom ? '#6b4a2a' : '#7d5a35'}" stroke="#2a1a0c" stroke-width="${cell * 0.05}"/><path d="M${X(c.x) - k} ${Y(c.y) - k}l${2 * k} ${2 * k}m0 ${-2 * k}l${-2 * k} ${2 * k}" stroke="#ffd9a8" stroke-width="${cell * 0.09}" stroke-linecap="round"/></g>`,
       );
     });
+  mountsOf(doc.board).forEach(([x, y], i) =>
+    o.push(
+      `<g class="mount${erase ? ' cu' : ''}" data-c="mount:${i}"><rect x="${X(x) - cell * 1.45}" y="${Y(y) - cell * 1.45}" width="${cell * 2.9}" height="${cell * 2.9}" rx="${cell * 1.45}" fill="#000" fill-opacity=".32"/><circle cx="${X(x)}" cy="${Y(y)}" r="${((MOUNT.drill / 2 / PITCH) * cell).toFixed(2)}" fill="#0a0d11" stroke="#e8eef6" stroke-opacity=".75" stroke-width="${cell * 0.07}"/><title>${MOUNT.screw} mounting hole (${x},${y})</title></g>`,
+    ),
+  );
   if (bottom || view === 'both')
     for (const t of doc.routes.traces) {
       const pts = t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' ');

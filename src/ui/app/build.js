@@ -38,6 +38,7 @@ function buildPanel() {
   const part = cur.ref && doc.parts.find(p => p.ref === cur.ref);
   const STEP_IC = {
     Prepare: 'grid-3x3',
+    'Mounting holes': 'circle-dot',
     'Track cuts': 'scissors',
     'Solder bridges': 'spline',
     'Jumper wires': 'cable',

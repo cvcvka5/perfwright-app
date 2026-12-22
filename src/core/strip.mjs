@@ -4,6 +4,7 @@ import { allPins, netMap, pinHoles, bodyRect } from './doc.mjs';
 import { routeStats } from './copper.mjs';
 import { clone, mulberry32 } from './util.mjs';
 import { layoutPenalty } from './layout.mjs';
+import { holesUnderScrews, mountsOf, resized, underScrew, wireMeetsScrew } from './mounts.mjs';
 
 import { segments } from './copper.mjs';
 import { key as at } from './util.mjs';
@@ -29,9 +30,13 @@ export function stripRoute(doc, cat) {
     hand = (doc.routes.cuts || []).filter(c => c.manual),
     wires = doc.routes.wires.filter(w => w.manual),
     traces = doc.routes.traces.filter(t => t.manual);
-  const taken = new Set([...pins.map(p => at(p.x, p.y)), ...wires.flatMap(w => [at(...w.a), at(...w.b)])]),
+  const taken = new Set([
+      ...holesUnderScrews(doc.board),
+      ...pins.map(p => at(p.x, p.y)),
+      ...wires.flatMap(w => [at(...w.a), at(...w.b)]),
+    ]),
     cuts = [...hand],
-    isCut = new Set(hand.map(c => at(c.x, c.y))),
+    isCut = new Set([...hand.map(c => at(c.x, c.y)), ...mountsOf(doc.board).map(c => at(...c))]),
     failed = new Set(),
     rows = new Map();
   for (const p of pins) (rows.get(p.y) || rows.set(p.y, []).get(p.y)).push(p);
@@ -127,7 +132,8 @@ export function stripRoute(doc, cat) {
               if (!hb.length) break;
               const dx = Math.abs(hb[j] - xa),
                 cost = Math.abs(a.y - b.y) + dx * 1.5 + (dx ? 1 : 0);
-              if (!best || cost < best.cost) best = { cost, a: [xa, a.y], b: [hb[j], b.y], from: a, to: b };
+              if ((!best || cost < best.cost) && !wireMeetsScrew(doc.board, [xa, a.y], [hb[j], b.y]))
+                best = { cost, a: [xa, a.y], b: [hb[j], b.y], from: a, to: b };
             }
           }
       if (!best) {
@@ -293,8 +299,7 @@ export function toStrip(doc, on, cat, { autoPlace, route }) {
   let best = null;
   for (let grow = 0; grow < 4; grow++) {
     if (grow) {
-      d.board.cols = Math.min(120, d.board.cols + 8);
-      d.board.rows = Math.min(80, d.board.rows + 5);
+      d.board = resized(d.board, Math.min(120, d.board.cols + 8), Math.min(80, d.board.rows + 5));
     }
     const placed = on ? autoPlace(d, cat) : clone(d),
       r = route(placed, cat);
@@ -306,7 +311,7 @@ export function toStrip(doc, on, cat, { autoPlace, route }) {
 }
 // a hand cut: adds one, or removes the one that is there
 export function toggleCut(doc, cat, x, y) {
-  if (allPins(doc, cat).some(p => p.x === x && p.y === y)) return null;
+  if (allPins(doc, cat).some(p => p.x === x && p.y === y) || underScrew(doc.board, x, y)) return null;
   const d = clone(doc),
     cuts = d.routes.cuts || [];
   const i = cuts.findIndex(c => c.x === x && c.y === y);

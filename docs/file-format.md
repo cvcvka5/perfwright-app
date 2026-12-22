@@ -31,6 +31,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `routes.traces[].cells` | Neighbouring holes joined with solder |
 | `routes.wires[]` | A jumper between two holes |
 | `board.strip` | `true` for stripboard. Rows are strips |
+| `board.mounts[]` | Mounting holes for M3 screws, as `[x, y]`. The eight holes around each one stay free. Up to 40 |
 | `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut |
 | `manual` | Laid by hand, so the router leaves it alone |
 | `pinouts` | Parts whose pins sit in another order than in the catalogue: by part id, the usual number of the pin in each place, such as `[2, 1, 3, 4]` |

@@ -156,14 +156,16 @@ $('stage').onclick = ev => {
     const c = ev.target.closest('[data-c]');
     if (c) {
       const [kind, i] = c.dataset.c.split(':');
-      commit(removeConductor(doc, cat, kind, +i));
+      if (kind === 'mount') drill(...doc.board.mounts[i]);
+      else commit(removeConductor(doc, cat, kind, +i));
     }
     return;
   }
+  if (tool === 'mount') return drill(...holeAt(s, ev));
   if (tool === 'trace' && doc.board.strip) {
     const [x, y] = holeAt(s, ev),
       d = toggleCut(doc, cat, x, y);
-    return d ? commit(d) : toast('There is a pin in this hole. Cut beside it.', true);
+    return d ? commit(d) : toast('There is a pin or a screw here. Cut beside it.', true);
   }
   if (tool !== 'select') {
     const h = holeAt(s, ev);

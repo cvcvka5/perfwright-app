@@ -2,6 +2,7 @@
 import { bandNames } from './art.mjs';
 import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
 import { PITCH, allPins, pinHoles } from './doc.mjs';
+import { MOUNT, mountPlan } from './mounts.mjs';
 import { isResistor } from './names.mjs';
 
 const PHASE = def =>
@@ -24,6 +25,18 @@ export function guide(doc, cat) {
     side: 'parts',
     text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side.`,
   });
+  const { mounts, distances } = mountPlan(doc.board);
+  if (mounts.length)
+    steps.push({
+      phase: 'Mounting holes',
+      key: 'mounts:' + mounts.join(';'),
+      side: 'parts',
+      holes: mounts,
+      text: `Drill ${mounts.length} hole${mounts.length > 1 ? 's' : ''} of ${MOUNT.drill} mm for ${MOUNT.screw} screws at ${mounts.map(at => `(${at})`).join(', ')}, before anything is soldered. ${distances} ${doc.board.strip ? 'Put a plastic washer or spacer on the copper side, because a metal one joins the strips.' : 'Keep metal spacers off the solder joints beside them.'}`.replace(
+        '  ',
+        ' ',
+      ),
+    });
   const items = doc.parts
     .map(p => ({ p, def: cat.get(p.id) }))
     .filter(x => x.def)
@@ -47,7 +60,7 @@ export function guide(doc, cat) {
     const rows = new Map();
     for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c.x);
     steps.splice(
-      1,
+      mounts.length ? 2 : 1,
       0,
       ...[...rows]
         .sort((a, b) => a[0] - b[0])

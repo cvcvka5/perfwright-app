@@ -975,6 +975,27 @@ with sync_playwright() as p:
     check("an RGB LED mixes its colours", True)
     pg.screenshot(path=str(root / "dist" / "seg.png"))
     pg.click('#tabs button[data-t="checks"]')
+    # mounting holes
+    pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('#panel [data-s="mounts"]')
+    clean = "window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.E.drc(window.__pw.doc, window.__pw.cat).some(x => x.sev === 'error')"
+    check(
+        "mounting holes in the corners, and the board stays wired",
+        pg.locator("#stage .mount").count() == 4 and pg.evaluate(clean),
+    )
+    pg.keyboard.press("m")
+    box = pg.locator("#stage svg").bounding_box()
+    hole = box["width"] / pg.evaluate("window.__pw.doc.board.cols")
+    pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
+    check("a click with the mounting hole tool removes one", pg.locator("#stage .mount").count() == 3)
+    pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
+    check("and drills it again", pg.locator("#stage .mount").count() == 4)
+    pg.click('#tabs button[data-t="guide"]')
+    check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())
+    pg.screenshot(path=str(root / "dist" / "mounts.png"))
+    pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

@@ -45,6 +45,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `util` | Small helpers without any knowledge of boards or parts |
 | `names` | What names and values mean: supply and ground nets, resistor and capacitor values |
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
+| `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |

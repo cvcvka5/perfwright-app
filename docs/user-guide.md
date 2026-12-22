@@ -4,6 +4,7 @@
 - [Projects](#projects)
 - [Placing parts](#placing-parts)
 - [Wiring](#wiring)
+- [Mounting holes](#mounting-holes)
 - [Stripboard](#stripboard)
 - [Working on several parts](#working-on-several-parts)
 - [Describing a circuit](#describing-a-circuit)
@@ -54,6 +55,14 @@ Turn Auto off to do all of this by hand.
 Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
+
+## Mounting holes
+
+**Smart > Mounting holes** puts a hole for an M3 screw in each corner. With **Mounting hole** (`M`) you click where you want one, and click again to take it away.
+
+A hole is drilled at 3.2 mm. The eight holes around it stay free, because the screw head covers them. Parts, solder and jumpers keep clear, and Checks says what is in the way. If you change the board size, each hole keeps its distance to the nearest edge.
+
+Build starts with the drilling and lists how far apart the holes are, for the case. On stripboard a hole also breaks the strip. Use plastic washers or spacers on the copper side there.
 
 ## Stripboard
 
@@ -245,7 +254,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Key | |
 |---|---|
 | `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
-| `V`, `T`, `J`, `E` | select, solder trace, jumper, erase |
+| `V`, `T`, `J`, `M`, `E` | select, solder trace, jumper, mounting hole, erase |
 | `R`, arrows, `Del` | rotate, move one hole, remove |
 | `Ctrl`/`Cmd` + `D`, `C`, `X`, `V`, `A` | duplicate, copy, cut, paste, select all |
 | `Ctrl`/`Cmd` + wheel, middle drag | zoom, pan |
