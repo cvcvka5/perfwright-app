@@ -52,7 +52,7 @@ const MODULES = [
         motor: 'VM',
         logic: 'VCC',
         enable: 'STBY',
-        ohms: 0.25,
+        ohms: 0.25, // of one transistor, estimated
         channels: [
           ['AIN1', 'AIN2', 'PWMA', 'A01', 'A02'],
           ['BIN1', 'BIN2', 'PWMB', 'B01', 'B02'],
@@ -67,7 +67,7 @@ const MODULES = [
         motor: 'VIN',
         enable: 'SLP',
         held: true,
-        ohms: 0.18,
+        ohms: 0.18, // of one transistor, estimated
         channels: [
           ['AIN1', 'AIN2', null, 'AOUT1', 'AOUT2'],
           ['BIN1', 'BIN2', null, 'BOUT1', 'BOUT2'],

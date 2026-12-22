@@ -148,6 +148,7 @@ export const ILI9341 = {
 
 // Clock cycles for a byte. The graphicstest of the library fills a screen at 3.8 us a pixel on a 12 MHz board. Without the
 // SPI hardware every bit is three calls that change a pin, about 60 cycles.
+// The slow figure, for pins switched by the program, is an estimate.
 const FAST = 22,
   SLOW = 500;
 export class ColourCanvas extends Canvas {
