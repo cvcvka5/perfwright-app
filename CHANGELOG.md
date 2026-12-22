@@ -4,6 +4,17 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-22
+
+### Added
+
+- Write Arduino code in Simulate and run it on the Nano on your board, without the Arduino IDE. The editor starts with a sketch that fits your wiring.
+- Stop at a line, run one line at a time, and see the variables. The circuit stands still meanwhile, so you can probe it.
+- Mistakes are explained with their line, such as a missing semicolon, a misspelled name, `=` instead of `==`, `60 * 1000` not fitting in an int, or an index outside an array.
+- It says when code and wiring disagree: a pin that is not connected, a missing `pinMode`, PWM on a pin that has none.
+- Included libraries: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib and BH1750.
+- The sketch is saved with the project. `.ino` files can be opened and saved.
+
 ## [1.33.0] - 2026-12-22
 
 ### Added

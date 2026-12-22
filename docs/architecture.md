@@ -35,7 +35,11 @@ Inside `src/core/`:
 | `strip` | Stripboard: copper strips, track cuts, its own router and placement |
 | `smart` | Snapping, Auto wiring, one-click fixes |
 | `sim` | Turns a document into the simulator's netlist |
-| `mcu` | Emulated Arduino Nano, coupled to the simulator pin by pin |
+| `board` | A Nano's pins, coupled to the simulator, with the servos, buzzers and sensors on them |
+| `mcu` | Runs compiled `.hex` files on an emulated ATmega328P |
+| `cparse`, `compile` | Read a sketch, find mistakes, and turn it into code for a small stack machine |
+| `arduino` | That machine: pins, time, interrupts, stepping |
+| `library` | The Arduino functions and libraries a sketch can call |
 | `i2c` | Displays, clocks and sensors for the emulated Arduino |
 | `bench` | Expected voltages, test plan, fault finder |
 | `flow` | Which stage a project has reached |
@@ -47,7 +51,7 @@ Inside `src/core/`:
 | `art`, `schematic` | Drawings |
 | `appstate` | Saved projects, command search |
 
-Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, `connect.js` the progress bar, live voltages and meter readings, and `shell.js` projects, search and menus.
+Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, `connect.js` the progress bar, live voltages and meter readings, `code.js` the Arduino editor, and `shell.js` projects, search and menus.
 
 ## How it is built
 

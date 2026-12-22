@@ -110,9 +110,25 @@ The copper is coloured by voltage: grey is ground, red the highest supply. Point
 
 ### Arduino code
 
-With an Arduino Nano on the board, **Load .hex** runs your compiled sketch on it. In the Arduino IDE choose **Sketch > Export compiled binary** and pick the `.ino.hex` file. **Run pin demo** needs no sketch: it switches every pin on in turn.
+With an Arduino Nano on the board, choose **Write code**. An editor opens under the board with a sketch that fits your wiring, and the Nano runs it.
 
-Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial and SPI work, and so do a distance sensor, a servo, a passive buzzer and these I2C devices:
+| To | Do this |
+|---|---|
+| Run what you typed | **Run**, or `Ctrl` `Enter` |
+| Stop at a line | Click its line number. Click again to remove the mark |
+| Go on, or run one line | **Continue**, **Step** |
+| Look at values | **Variables**, beside **Serial** |
+| Turn lines into comments | `Ctrl` `/` |
+
+While a sketch is stopped the circuit stands still, so you can point at pins and read their voltages.
+
+Problems are listed under the code with their line. Click one to go there. Some are about the wiring, such as a pin that is used in the code but not connected on the board.
+
+The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib and BH1750. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
+
+For other libraries, compile in the Arduino IDE with **Sketch > Export compiled binary** and load the `.ino.hex` file. That runs the real machine code.
+
+Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial and SPI work either way, and so do a distance sensor, a servo, a passive buzzer and these I2C devices:
 
 | Device | Address |
 |---|---|
@@ -124,6 +140,8 @@ Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial a
 A device answers only when it is wired to A4 and A5 and has power, so this also tests your wiring. Other I2C devices do not answer. What the sketch prints appears in the panel, and you can send text back. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
 
 ### What to expect
+
+A sketch from the editor runs at about the speed of a real Nano, but not exactly. Use a `.hex` file when microseconds matter.
 
 Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. Use it to check logic and rough currents.
 

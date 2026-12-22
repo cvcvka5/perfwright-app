@@ -14,7 +14,7 @@ const modes = mod('i2c.mjs') + strip(read(here + 'src/core/sim.mjs')) + mod('ben
 const slim = JSON.stringify(JSON.parse(read(here + 'src/catalog/catalog.json')).parts.map(p => ({ id: p.id, name: p.name, cat: p.cat, desc: p.desc, fp: p.fp, flag: p.flag, pins: p.pins.map(q => ({ n: q.n, name: q.name, role: q.role })), g: p.g, verified: p.verified })));
 const font = (fam, file, w) => `@font-face{font-family:'${fam}';font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(deps + '@fontsource/' + file + '-latin-' + w + '-normal.woff2').toString('base64')}) format('woff2')}`;
 const fonts = [font('Plex Sans', 'ibm-plex-sans/files/ibm-plex-sans', 400), font('Plex Sans', 'ibm-plex-sans/files/ibm-plex-sans', 500), font('Plex Sans', 'ibm-plex-sans/files/ibm-plex-sans', 600), font('Plex Mono', 'ibm-plex-mono/files/ibm-plex-mono', 500)].join('\n');
-const shell = strip(read(here + 'src/core/appstate.mjs')) + read(here + 'src/ui/lab.js') + read(here + 'src/ui/connect.js') + read(here + 'src/ui/shell.js');
+const shell = strip(read(here + 'src/core/appstate.mjs')) + read(here + 'src/ui/lab.js') + read(here + 'src/ui/connect.js') + read(here + 'src/ui/code.js') + read(here + 'src/ui/shell.js');
 // the Arduino emulator is the one module with a dependency (avr8js), so it goes through a bundler
 const mcu = buildSync({ entryPoints: [here + 'src/core/mcu.mjs'], bundle: true, minify: true, format: 'iife', globalName: 'MCU', mainFields: ['module', 'main'], write: false }).outputFiles[0].text;
 let html = read(here + 'src/ui/index.html').replace('/*MODES*/', () => modes).replace('/*SHELL*/', () => shell).replace('/*MCU*/', () => mcu).replace('/*PINWALK*/', () => JSON.stringify(read(here + 'firmware/pinwalk.hex')));

@@ -134,6 +134,7 @@ export function parseProject(text, cat) {
   if (j.board.strip === true) { d.board.strip = true; d.routes.cuts = list(j.routes?.cuts ?? [], 5000, 'track cuts').map(c => ({ x: int(c?.x, 0, 199, 'track cut'), y: int(c?.y, 0, 199, 'track cut'), ...(c.manual ? { manual: true } : {}) })); }
   if (typeof j.ran === 'string' && /^[a-z0-9]{1,10}$/.test(j.ran)) d.ran = j.ran;
   if (j.readings && typeof j.readings === 'object') { d.readings = {}; for (const [n, v] of Object.entries(j.readings).slice(0, 2000)) if (v === 'moving' || (Number.isFinite(v) && Math.abs(v) < 1000)) d.readings[cleanText(n)] = v; }
+  if (typeof j.sketch === 'string' && j.sketch.length <= 100000) d.sketch = j.sketch;
   if (j.done != null) d.done = list(j.done, 4000, 'build progress').map(k => typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'));
   if (j.name != null) d.name = cleanText(j.name).slice(0, 60);
   return { ...d, format: 1 };
