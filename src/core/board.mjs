@@ -19,6 +19,7 @@ export class Board {
     this.inbox = [];
     this.changed = true;
     this.last = new Map();
+    this.lane = null;
     const { high, ohms, pull, bus } = (this.board = wiring.board);
     this.levels = { UP: [high, ohms], DOWN: [0, ohms], PULL: [high, pull], SINK: [0, pull], OPEN };
     this.useBus(bus);
@@ -148,9 +149,19 @@ export class Board {
   pitch(t) {
     return t.period > 5e-5 && t.period < 0.05 && this.cycles - t.since < 2.5 * t.period * HZ ? 1 / t.period : 0;
   }
+  // A screen of pixels is more than a million changes of a pin. So the displays that took in a whole byte from the pins
+  // get the bytes after it directly, until another pin changes. heard() before the byte, follow() after it.
+  heard() {
+    return this.listeners.map(({ device }) => device.taken);
+  }
+  follow(before) {
+    const lane = this.listeners.filter(({ device }, i) => device.taken === before[i] + 1).map(({ device }) => device);
+    return (this.lane = lane.length ? lane : null);
+  }
   set(index, volts, ohms) {
     const key = volts + '/' + ohms;
     if (this.last.get(index) !== key) {
+      if (this.last.has(index)) this.lane = null;
       this.last.set(index, key);
       this.moved = true;
       this.sim.pin(index, volts, ohms);
@@ -199,7 +210,7 @@ export class Board {
   }
   // everything with a picture of its own
   get displays() {
-    return [...this.devices, ...this.listeners].filter(({ kind }) => /oled|lcd|digits|dots|strip/.test(kind));
+    return [...this.devices, ...this.listeners].filter(({ kind }) => /oled|lcd|digits|dots|strip|tft/.test(kind));
   }
   watch(v) {
     for (const { device, watched, ground, ready } of this.listeners) {

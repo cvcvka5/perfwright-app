@@ -2,7 +2,7 @@
 import { allPins, netMap, pinHoles, bodyRect, overlap } from './doc.mjs';
 import { key } from './util.mjs';
 import { segments } from './copper.mjs';
-import { addressOn, i2cModel } from './i2c.mjs';
+import { addressOn, busPin, i2cModel } from './i2c.mjs';
 import { stripShorts } from './strip.mjs';
 import { railVolts, parseValue, isGround, isSupply } from './names.mjs';
 
@@ -399,7 +399,7 @@ export function erc(doc, cat) {
   }
   // I2C lines want pull-ups
   for (const [name, ps] of netPins) {
-    if (!ps.some(p => /^(SDA|SCL)$/i.test(p.name)) || ps.length < 2) continue;
+    if (!ps.some(p => /^(SDA|SCL)$/i.test(p.name) && busPin(defOf(p.ref), p.name)) || ps.length < 2) continue;
     const hasPull = ps.some(p => {
       const q = doc.parts.find(z => z.ref === p.ref);
       if (!/^res-/.test(q.id)) return false;

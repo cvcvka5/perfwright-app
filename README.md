@@ -29,7 +29,7 @@ Perfwright is a layout tool for perfboard, the green board with a copper ring ar
 - **Helps when it does not work.** It lists what each net should read. Type what your meter shows while testing and it names the bad joints, reversed parts or solder bridges that would explain it. Or lay a photo of your board over the plan.
 - **Fits in with other tools.** Imports KiCad netlists and Wokwi projects, with their Arduino code. Exports SPICE, BOM, shopping list, SVG, PNG, a 1:1 print sheet and an Arduino sketch with your pin numbers.
 
-539 parts are included, and you can describe your own. 425 of them work in the simulator, connectors included.
+539 parts are included, and you can describe your own. 429 of them work in the simulator, connectors included.
 
 | Build step by step | Simulate |
 |---|---|

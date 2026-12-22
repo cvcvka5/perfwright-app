@@ -53,9 +53,25 @@ export class Runner extends Board {
   lights(pin, colours) {
     this.cycles += colours.length * 30 * 16 + 300 * 16;
     const name = this.names[pin],
-      strips = this.listeners.filter(({ kind, fedBy }) => kind === 'strip' && fedBy.includes(name));
+      strips = this.listeners.filter(({ kind, fedBy }) => kind === 'strip' && fedBy.DIN.includes(name));
     if (!strips.length) return this.hint(`No light strip is wired to ${name || 'pin ' + pin} with its DIN pin.`);
     for (const { device, ready, ref } of strips) ready() ? device.show(colours) : this.hint(`${ref} has no power.`);
+  }
+  // Why no colour display heard the code. pins: the numbers it uses, by what they are for
+  explainScreen(pins) {
+    const screens = this.listeners.filter(({ kind }) => kind === 'tft');
+    for (const { ref, device, fedBy, ready } of screens) {
+      if (!ready()) return `${ref} has no power, so it shows nothing.`;
+      for (const [use, number] of Object.entries(pins)) {
+        const pin = device.pins[use],
+          name = this.names[number];
+        if (name && !fedBy[pin].includes(name))
+          return `${ref} does not hear the program: its ${pin} pin is ${fedBy[pin].length ? `on ${fedBy[pin].join(' and ')}` : 'not on a pin of the board'}, but the program uses ${name}.`;
+      }
+    }
+    return screens.length
+      ? 'No colour display hears the program. Check its wires.'
+      : 'There is no colour display on this board that works in the simulator.';
   }
   // Code that tries one or two addresses means a certain part. Code that tries many is looking around.
   silent(address) {

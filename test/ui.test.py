@@ -944,6 +944,19 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__pw.displays[0]?.device.colours.every(Boolean)", timeout=30000)
     check("a light strip shows the colours of the sketch", True)
     pg.screenshot(path=str(root / "dist" / "strip.png"))
+    simulate("ILI9341 with Arduino")
+    pg.wait_for_function(
+        """(() => {
+          const screen = window.__pw.displays[0];
+          if (screen?.kind !== 'tft') return false;
+          const { pixels } = screen.device.picture();
+          for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] < 50) return true;
+        })()""",
+        timeout=30000,
+    )
+    size = pg.evaluate("(({ naturalWidth: w, naturalHeight: h }) => [w, h])(document.querySelector('#panel img[data-screen]'))")
+    check("a colour display shows the picture of the sketch", size == [320, 240], size)
+    pg.screenshot(path=str(root / "dist" / "tft.png"))
     # one digit made of LEDs, without a sketch
     pg.click("#clear")
     pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None

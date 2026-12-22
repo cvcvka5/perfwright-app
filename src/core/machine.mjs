@@ -330,7 +330,15 @@ export const machine = vm => {
     const clock = v => {
       vm.out[sck] = v;
     };
-    for (const [k, byte] of bytes.entries())
+    const before = bytes.length > 8 ? vm.heard() : null;
+    for (const [k, byte] of bytes.entries()) {
+      // a screen full of pixels goes to the display at once, only the time passes
+      const lane = k === 1 && before && vm.follow(before);
+      if (lane) {
+        for (const device of lane) device.feed(bytes.slice(1));
+        yield* pause((bytes.length - 1) * 16 * half);
+        return back;
+      }
       for (let bit = 7; bit >= 0; bit--) {
         const sample = () => {
           if (miso !== null) back[k] |= vm.level[miso] << bit;
@@ -344,6 +352,7 @@ export const machine = vm => {
         if (phase) sample();
         else clock(polarity);
       }
+    }
     if (!phase) yield* pause(half);
     return back;
   }

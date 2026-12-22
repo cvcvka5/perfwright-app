@@ -385,22 +385,19 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     }
     return { ref, id, knobs, pins: wired, drives, select: (picks && wired[picks.name]) ?? null, ...nodesOfBus };
   };
-  // the board pins on the data input of a light strip, straight or through a resistor
-  const feeders = ref => {
-    const net = doc.nets.find(n =>
-        n.pins.some(
-          pin =>
-            pin.split('.')[0] === ref &&
-            /^DIN$/.test(cat.get(doc.parts.find(p => p.ref === ref).id).pins[pin.split('.')[1] - 1].name),
-        ),
-      ),
-      nets = new Set([net?.name]);
-    for (const pin of net?.pins || []) {
-      const [r, k] = pin.split('.');
-      if (isResistor(doc.parts.find(p => p.ref === r)?.id)) nets.add(nm.get(`${r}.${3 - k}`));
-    }
-    nets.delete(undefined);
-    return mcu.def.pins.filter(q => nets.has(nm.get(`${mcu.ref}.${q.n}`))).map(q => q.name);
+  // the board pins on each pin of a part, straight or through a resistor
+  const feeders = ({ ref, def }) => {
+    const reaches = pin => {
+      const net = doc.nets.find(n => n.pins.includes(pin)),
+        nets = new Set([net?.name]);
+      for (const other of net?.pins || []) {
+        const [r, k] = other.split('.');
+        if (r !== ref && isResistor(doc.parts.find(p => p.ref === r)?.id)) nets.add(nm.get(`${r}.${3 - k}`));
+      }
+      nets.delete(undefined);
+      return mcu.def.pins.filter(q => mcu.board.io.test(q.name) && nets.has(nm.get(`${mcu.ref}.${q.n}`)));
+    };
+    return Object.fromEntries(def.pins.map(q => [q.name, reaches(`${ref}.${q.n}`).map(pin => pin.name)]));
   };
   if (mcu) {
     const nodesOf = test => mcu.def.pins.filter(test).map(q => pinNode(mcu.ref + '.' + q.n)),
@@ -462,7 +459,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
             lines.push(`R ${pins[supply]} ${pins[name]} 10000`);
         // the light behind the letters: two LEDs in a row
         if (pins.A !== undefined && pins.K !== undefined) lines.push(`D ${pins.A} ${pins.K} 3`);
-        mcu.listeners.push({ ref: x.ref, id: x.id, value: x.value, knobs, pins, drives, fedBy: feeders(x.ref) });
+        mcu.listeners.push({ ref: x.ref, id: x.id, value: x.value, knobs, pins, drives, fedBy: feeders(x) });
       } else mcu.i2c.push(i2cPart(x, { sda: named(/^SD[AI]/), scl: named(/^SC[LK]/), ...power }));
     }
   } else skipped.push(...[...sonars, ...extras].map(s => s.ref));

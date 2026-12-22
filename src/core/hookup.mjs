@@ -16,6 +16,15 @@ const HOOKUP = {
   'lcd-2004': character('V0'),
   'tm1637-display': { pins: { CLK: 'D2', DIO: 'D3' }, strict: true },
   'max7219-matrix': { pins: { DIN: 'MOSI', CLK: 'SCK', CS: 'CS' }, strict: true },
+  // CS, DC and RST as in the examples of the Adafruit libraries
+  'st7735-tft-18': {
+    ties: { LED: '3V3' },
+    pins: { CS: 'CS', A0: 'D8', RESET: 'D9', SDA: 'MOSI', SCK: 'SCK' },
+    strict: true,
+  },
+  'st7789-13': { pins: { CS: 'CS', DC: 'D8', RES: 'D9', SDA: 'MOSI', SCL: 'SCK' }, strict: true },
+  'adafruit-tft-1-14': { pins: { TFTCS: 'CS', DC: 'D8', RST: 'D9', MOSI: 'MOSI', SCK: 'SCK' }, strict: true },
+  'adafruit-ili9341-tft': { pins: { CS: 'CS', 'D/C': 'D9', RST: 'D8', MOSI: 'MOSI', CLK: 'SCK' }, strict: true },
   'keypad-4x4': { pins: { R1: 'D9', R2: 'D8', R3: 'D7', R4: 'D6', C1: 'D5', C2: 'D4', C3: 'D3', C4: 'D2' } },
   'ky-023-joystick': { ties: { '+5V': 'VCC' }, pins: { VRx: 'A0', VRy: 'A1', SW: 'D2' }, strict: true },
   'sparkfun-thumb-joystick': { pins: { HORZ: 'A0', VERT: 'A1', SEL: 'D2' }, strict: true },

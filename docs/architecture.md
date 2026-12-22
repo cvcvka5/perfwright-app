@@ -119,6 +119,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `library` | The Arduino functions and libraries a sketch can use in the simulator |
 | `drivers` | The sensor libraries sketches use, written in the sketch language |
 | `font` | The letters small displays write with |
+| `gfx` | Drawing the way Adafruit_GFX does it: into a memory of dots, or straight onto a colour display |
 | `i2c` | I2C for the emulated Arduino: the bus, displays and clocks |
 | `sensors` | I2C sensors for the emulated Arduino, down to their registers, so code for the real chip reads them |
 | `expanders` | I2C chips with pins of their own on the board: port expanders, EEPROMs and converters, down to their registers |
@@ -127,6 +128,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `onewire` | Sensors that share one signal wire with the Arduino: DHT11, DHT22 and DS18B20 |
 | `lcd` | The HD44780 controller of character displays: takes bytes, keeps the letters |
 | `screens` | Displays that listen to plain signal pins of the Arduino |
+| `tft` | The controllers of colour displays on SPI: ST7735, ST7789 and ILI9341 |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
 

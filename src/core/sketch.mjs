@@ -240,6 +240,33 @@ const ON_PINS = [
       loop: [`${it}.setRow(0, count % 8, 1 << (count / 8 % 8)); // one dot wanders over the matrix`],
     }),
   },
+  ...[
+    [/^st7735-tft-18$/, 'Adafruit_ST7735', ['CS', 'A0', 'SDA', 'SCK', 'RESET'], 'initR(INITR_BLACKTAB)'],
+    [/^st7789-13$/, 'Adafruit_ST7789', ['CS', 'DC', 'SDA', 'SCL', 'RES'], 'init(240, 240)'],
+    [/^adafruit-tft-1-14$/, 'Adafruit_ST7789', ['TFTCS', 'DC', 'MOSI', 'SCK', 'RST'], 'init(135, 240)'],
+    [/^adafruit-ili9341-tft$/, 'Adafruit_ILI9341', ['CS', 'D/C', 'MOSI', 'CLK', 'RST'], 'begin()'],
+  ].map(([test, type, legs, begin]) => ({
+    test,
+    needs: legs.slice(0, 4),
+    write(it, at) {
+      const [cs, dc, data, clock, reset = '-1'] = legs.map(at),
+        hardware = data === '11' && clock === '13'; // the SPI pins of a Nano
+      return {
+        headers: ['Adafruit_GFX', type],
+        declare: [
+          `${type} ${it}(${[cs, dc, ...(hardware ? [] : [data, clock]), reset].join(', ')}); // CS, DC, ${hardware ? '' : 'data, clock, '}reset`,
+        ],
+        setup: [
+          `${it}.${begin};`,
+          `${it}.setRotation(1); // 0 to 3, a quarter turn each`,
+          `${it}.fillScreen(0x0000);`,
+          `${it}.setTextColor(0xFFE0, 0x0000); // yellow on black: five bits red, six green, five blue`,
+          `${it}.setTextSize(3);`,
+        ],
+        loop: [`${it}.setCursor(10, 10);`, `${it}.print(count);`],
+      };
+    },
+  })),
   {
     test: /^keypad-4x4$/,
     name: 'keypad',
