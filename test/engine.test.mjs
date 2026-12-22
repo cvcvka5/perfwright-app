@@ -218,4 +218,10 @@ t('BOM: every row has five columns, even when a part name has commas', () => {
   assert.ok(rows.some(r => r.includes(`"'=1,5k"`)));
 });
 
+t('text-built circuits pass their own checks without warnings', () => {
+  for (const p of ['555 blinker 2 Hz', 'LED from 5 V 10 mA', '5 V regulator']) {
+    const d = E.generate(p, cat).doc; assert.deepEqual(E.erc(d, cat), [], p); assert.deepEqual(E.drc(E.withRoutes(d, E.route(d, cat, {}).routes), cat), [], p);
+  }
+});
+
 console.log(`${n} tests passed`);
