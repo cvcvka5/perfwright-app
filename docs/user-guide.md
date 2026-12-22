@@ -177,12 +177,15 @@ The app does not judge the solder, it shows you where to look. The photo stays o
 
 **Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
 
+It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip` or as `diagram.json` together with `sketch.ino`. Breadboards disappear: whatever they connect becomes a net. An Arduino Uno becomes a Nano, which has the same chip and fits on a perfboard. The sketch comes along and runs in Simulate. Files can also be dropped onto the window.
+
 | Export | For |
 |---|---|
 | Project JSON | backup, sharing |
 | Build guide, check report | text you can print or send |
 | Arduino sketch | a program with your pin numbers that tests each connection |
 | BOM, jumper list | CSV |
+| Wire cut sheet 1:1 | cutting the jumpers to length |
 | Netlist, SPICE | other tools |
 | Board SVG or PNG, schematic SVG | pictures |
 | Print sheet 1:1 | both sides at true size. Print at 100 % and lay it on the board |

@@ -29,6 +29,7 @@ export const APP = [
   'photo',
   'wires',
   'projects',
+  'imports',
   'commands',
   'keyboard',
   'part-menu',

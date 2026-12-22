@@ -67,7 +67,7 @@ fn run_js<R: Runtime>(app: &AppHandle<R>, js: &str) {
 /// Called from the menu, so on the main thread.
 fn open_project<R: Runtime>(app: &AppHandle<R>) {
     let dialog = rfd::AsyncFileDialog::new()
-        .add_filter("Perfwright project or KiCad netlist", &["json", "net"])
+        .add_filter("Perfwright project, KiCad netlist or Wokwi diagram", &["json", "net"])
         .pick_file();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {

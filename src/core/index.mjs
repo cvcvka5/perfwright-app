@@ -38,6 +38,8 @@ export { extract, insertBlock, moveGroup, removeGroup, partsInside } from './gro
 export { guide, spoken } from './guide.mjs';
 export { hpwl } from './layout.mjs';
 export { isKicad, importKicad } from './kicad.mjs';
+export { isWokwi, importWokwi } from './wokwi.mjs';
+export { isZip, readZip } from './zip.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';
 export {
   PIN_ROLES,

@@ -4,6 +4,13 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-22
+
+### Added
+
+- Import a Wokwi project, as a zip or as its `diagram.json` and sketch. Breadboard connections become nets, the parts are placed and routed on perfboard, and the sketch runs in Simulate.
+- Files can be dropped onto the window to open them.
+
 ## [1.37.1] - 2026-12-22
 
 ### Changed

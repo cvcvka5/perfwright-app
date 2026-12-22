@@ -709,6 +709,36 @@ with sync_playwright() as p:
     check("a foot pedal marks a step done", pg.locator(".step.done").count() == done + 1)
     pg.uncheck("[data-aloud]")
     pg.click('#tabs button[data-t="checks"]')
+    # a Wokwi project as a zip, with its sketch
+    import zipfile
+
+    diagram = {
+        "version": 1,
+        "parts": [
+            {"type": "wokwi-arduino-nano", "id": "nano"},
+            {"type": "wokwi-led", "id": "led1", "attrs": {"color": "blue"}},
+            {"type": "wokwi-resistor", "id": "r1", "attrs": {"value": "220"}},
+            {"type": "wokwi-tv", "id": "tv"},
+        ],
+        "connections": [
+            ["nano:13", "r1:1", "green", []],
+            ["r1:2", "led1:A", "green", []],
+            ["led1:C", "nano:GND.1", "black", []],
+        ],
+    }
+    blink = 'void setup() { pinMode(13, OUTPUT); Serial.begin(9600); }\nvoid loop() { digitalWrite(13, HIGH); Serial.println("on"); delay(50); }\n'
+    f = root / "dist" / "blink.zip"
+    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("diagram.json", json.dumps(diagram))
+        z.writestr("sketch.ino", blink)
+    pg.set_input_files("#file", str(f))
+    pg.wait_for_selector('#panel h4:has-text("From Wokwi")')
+    check("a Wokwi project is placed and routed", "3 parts, 3 nets" in pg.inner_text("#panel"))
+    check("what is left out is said", "wokwi-tv" in pg.inner_text("#panel"))
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_function("document.querySelector('#simlive')?.textContent.includes('lit')", timeout=15000)
+    check("its sketch runs on the board", True)
+    pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

@@ -1,8 +1,6 @@
 // Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard.
-import { newDoc, nextRef, bodyRect, withRoutes } from './doc.mjs';
-import { autoPlace } from './place.mjs';
-import { route } from './route.mjs';
-import { drc } from './checks.mjs';
+import { arrange, MOST_PARTS } from './arrange.mjs';
+import { newDoc, nextRef } from './doc.mjs';
 import { cleanText } from './util.mjs';
 
 export const isKicad = text => /^\s*\(export\b/.test(text);
@@ -183,7 +181,8 @@ export function importKicad(text, cat) {
     refs = new Map(),
     pinMap = new Map();
   for (const n of nets) for (const x of n.nodes) (pinsOf.get(x.ref) || pinsOf.set(x.ref, []).get(x.ref)).push(x);
-  if (comps.length > 150) throw new Error(`This netlist has ${comps.length} parts. Perfwright can take up to 150.`);
+  if (comps.length > MOST_PARTS)
+    throw new Error(`This netlist has ${comps.length} parts. Perfwright can take up to ${MOST_PARTS}.`);
   let d = newDoc(40, 24);
   for (const c of comps) {
     if (
@@ -229,22 +228,6 @@ export function importKicad(text, cat) {
     for (let k = 2; d.nets.some(q => q.name === name); k++) name = netName(n.name).slice(0, 36) + '_' + k;
     d.nets.push({ name, pins });
   }
-  // start with about three times the area of the parts, and enlarge until it places and routes
-  const area = d.parts.reduce((s, p) => {
-    const r = bodyRect(p, cat);
-    return s + (r.x1 - r.x0 + 2) * (r.y1 - r.y0 + 2);
-  }, 0);
-  let best = null;
-  for (let grow = 2.2; grow < 12; grow *= 1.5) {
-    const cols = Math.min(120, Math.max(20, Math.ceil(Math.sqrt(area * grow * 1.6)))),
-      rows = Math.min(80, Math.max(14, Math.ceil(cols / 1.6)));
-    const placed = autoPlace({ ...d, board: { cols, rows, maxH: 0 } }, cat, {
-        iters: Math.min(20000, 400 * d.parts.length + 1500),
-      }),
-      r = route(placed, cat),
-      bad = drc(placed, cat).filter(x => x.sev === 'error').length + r.failed.length;
-    if (!best || bad < best.bad) best = { bad, doc: withRoutes(placed, r.routes), failed: r.failed };
-    if (!bad || cols === 120) break;
-  }
-  return { doc: best.doc, notes, skipped, failed: best.failed };
+  const { doc, failed } = arrange(d, cat);
+  return { doc, notes, skipped, failed };
 }

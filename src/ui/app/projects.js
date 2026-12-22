@@ -103,41 +103,6 @@ const projectText = () => {
   const own = ownUsed(doc, cat);
   return JSON.stringify({ name: projectName(), ...doc, ...(own.length ? { own } : {}) }, null, 1);
 };
-function openKicad(text, name) {
-  const r = importKicad(text, cat);
-  startDoc(r.doc, name || 'KiCad import');
-  tab = 'checks';
-  out(
-    `<h4>${ic('file-down')}From KiCad</h4>` +
-      note(
-        r.failed.length ? 'warning' : 'ok',
-        `<b>${r.doc.parts.length} parts, ${r.doc.nets.length} nets</b>${r.failed.length ? 'Could not route: ' + esc(r.failed.join(', ')) : 'Placed and routed.'}`,
-      ) +
-      (r.skipped.length
-        ? note(
-            'warning',
-            `<b>Left out, so this board is incomplete</b>${r.skipped.map(k => esc(`${k.what}: ${k.why}`)).join('<br>')}<br>Describe a part under Yours with the same name as its KiCad value, then import again.`,
-          )
-        : '') +
-      r.notes.map(t => note('info', esc(t))).join(''),
-  );
-}
-function openText(text, fallbackName) {
-  try {
-    if (isKicad(text)) return openKicad(text, fallbackName);
-    const { doc: d, added } = parseWithOwn(text, cat),
-      { name, ...board } = d;
-    startDoc(board, name || fallbackName);
-    if (added.length) {
-      saveOwn();
-      renderList();
-      toast(`Added to your parts: ${added.map(p => p.name).join(', ')}. Check them before you solder.`);
-    }
-  } catch (e) {
-    tab = 'checks';
-    out(note('error', esc(e.message)));
-  }
-}
 function openProject(id) {
   const p = store.items[id];
   if (!p) return;
@@ -185,10 +150,6 @@ $('projbtn').onclick = showProjects;
 $('projnew').onclick = () => {
   $('projects').close();
   newProject();
-};
-$('projimport').onclick = () => {
-  $('projects').close();
-  $('file').click();
 };
 $('projlist').onclick = e => {
   const b = e.target.closest('button');

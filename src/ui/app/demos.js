@@ -138,15 +138,4 @@ $('gallery').onclick = e => {
   if (b?.dataset.proj) openProject(b.dataset.proj);
 };
 $('clear').onclick = () => newProject();
-$('imp').onclick = () => $('file').click();
-$('file').onchange = async () => {
-  try {
-    const f = $('file').files[0];
-    openText(await f.text(), f.name.replace(/(\.perfwright)?\.(json|net)$/i, ''));
-  } catch (e) {
-    tab = 'checks';
-    out(note('error', esc(e.message)));
-  }
-  $('file').value = '';
-};
 // the same drawing as the SVG export, at twice the size for sharing
