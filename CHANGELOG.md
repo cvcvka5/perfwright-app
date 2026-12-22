@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.0
+
+- Describe a part that is not in the catalogue: name, pins, rows and body size, with a live drawing. It works with Auto, routing and the checks.
+- Project files carry the parts you described, so they open on another computer.
+
 ## 1.24.0
 
 - Build mode ends with a test plan: shorts to rule out before power, then the voltage each net should read.
