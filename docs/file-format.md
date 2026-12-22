@@ -30,6 +30,8 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `nets[].pins` | `ref.pin`. Pins count from 1 by position on the package |
 | `routes.traces[].cells` | Neighbouring holes joined with solder |
 | `routes.wires[]` | A jumper between two holes |
+| `board.strip` | `true` for stripboard. Rows are strips |
+| `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut |
 | `manual` | Laid by hand, so the router leaves it alone |
 | `done` | Build steps ticked off |
 | `own` | Parts described by the user, in the form `makeOwn` in `src/core/parts.mjs` takes |

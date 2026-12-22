@@ -4,6 +4,7 @@
 - [Projects](#projects)
 - [Placing parts](#placing-parts)
 - [Wiring](#wiring)
+- [Stripboard](#stripboard)
 - [Working on several parts](#working-on-several-parts)
 - [Describing a circuit](#describing-a-circuit)
 - [Your own parts](#your-own-parts)
@@ -46,6 +47,20 @@ Turn Auto off to do all of this by hand.
 Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
+
+## Stripboard
+
+Choose **Stripboard** in the toolbar, next to the board size. The parts are arranged again, because every row of holes is now one strip of copper. Strips run from left to right.
+
+- Two pins in the same row are connected, unless the strip is cut between them. Rows of pins, such as headers, are turned across the strips.
+- **Route** adds the track cuts and the jumpers. Cuts are shown as crosses.
+- **Cut track** (`T`) cuts the strip at the hole you click. Click again to undo. Your own cuts are kept.
+- Checks reports pins that share a strip and should not.
+- Build starts with the cuts, seen from the copper side.
+
+![The 555 blinker on stripboard](images/stripboard.png)
+
+Double-row headers cannot sit on stripboard, because their two rows would be joined.
 
 ## Working on several parts
 

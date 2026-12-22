@@ -32,6 +32,7 @@ Inside `src/core/`:
 | Module | What |
 |---|---|
 | `engine` | Document, geometry, router, DRC, ERC, LVS, placement, text recipes, exports, project validation |
+| `strip` | Stripboard: copper strips, track cuts, its own router and placement |
 | `smart` | Snapping, Auto wiring, one-click fixes |
 | `sim` | Turns a document into the simulator's netlist |
 | `mcu` | Emulated Arduino Nano, coupled to the simulator pin by pin |

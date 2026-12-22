@@ -10,6 +10,9 @@ export function makeCatalog(json) {
   const byId = new Map(json.parts.map(p => [p.id, p]));
   return { parts: json.parts, byId, get: id => byId.get(id) };
 }
+
+// With board.strip every row is a copper strip, and routes.cuts lists the holes where a strip is broken; see strip.mjs.
+import { stripRoute, stripPlace, stripShorts, segments } from './strip.mjs';
 export const newDoc = (cols = 40, rows = 24) => ({ board: { cols, rows, maxH: 0 }, parts: [], nets: [], routes: { traces: [], wires: [] } });
 export const clone = d => JSON.parse(JSON.stringify(d));
 
@@ -51,7 +54,7 @@ export function refPrefix(def) {
 export function addPart(doc, cat, id, x, y, rot = 0, value) {
   const d = clone(doc); d.parts.push({ ref: nextRef(d, cat, id), id, x, y, rot, ...(value ? { value } : {}) }); return d;
 }
-const keepManual = r => ({ traces: r.traces.filter(t => t.manual), wires: r.wires.filter(w => w.manual) });
+export const keepManual = r => ({ traces: r.traces.filter(t => t.manual), wires: r.wires.filter(w => w.manual), ...(r.cuts ? { cuts: r.cuts.filter(c => c.manual) } : {}) });
 const unusedNet = nets => { let i = 1; while (nets.some(n => n.name === 'N' + i)) i++; return 'N' + i; };
 export function connect(doc, a, b) {
   const d = clone(doc); const na = d.nets.find(n => n.pins.includes(a)), nb = d.nets.find(n => n.pins.includes(b));
@@ -77,17 +80,18 @@ export function removePart(doc, ref) {
 
 // ---- hand wiring ----
 // Which holes are electrically joined by copper. Returns find(holeKey) -> group id.
-function copperGroups(routes) {
+function copperGroups(routes, strips = []) {
   const par = new Map(); const find = k => { if (!par.has(k)) par.set(k, k); while (par.get(k) !== k) { par.set(k, par.get(par.get(k))); k = par.get(k); } return k; };
   const uni = (a, b) => par.set(find(a), find(b));
   for (const t of routes.traces) for (let i = 1; i < t.cells.length; i++) uni(key(...t.cells[i - 1]), key(...t.cells[i]));
   for (const w of routes.wires) uni(key(...w.a), key(...w.b));
+  for (const s of strips) for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
   return find;
 }
 const headKey = c => key(...(c.cells ? c.cells[0] : c.a));
 // Each conductor takes the name of the one net its copper reaches; '' when it reaches none or several.
 export function relabel(doc, cat) {
-  const d = clone(doc), find = copperGroups(d.routes), nm = netMap(d), nets = new Map();
+  const d = clone(doc), find = copperGroups(d.routes, d.board.strip ? segments(d) : []), nm = netMap(d), nets = new Map();
   for (const p of allPins(d, cat)) { const n = nm.get(p.id); if (!n) continue; const g = find(key(p.x, p.y)); (nets.get(g) || nets.set(g, new Set()).get(g)).add(n); }
   for (const c of [...d.routes.traces, ...d.routes.wires]) { const s = nets.get(find(headKey(c))); if (c.manual) c.net = s?.size === 1 ? [...s][0] : ''; }
   return d;
@@ -100,14 +104,14 @@ export function addConductor(doc, cat, kind, [a, b]) {
   const d = clone(doc); const c = kind === 'wire' ? { net: '', a: [...a], b: [...b], manual: true } : { net: '', cells: lPath(a, b), manual: true };
   d.routes[kind === 'wire' ? 'wires' : 'traces'].push(c);
   // Wiring pins together by hand also declares them as one net, unless that would merge two existing nets.
-  const find = copperGroups(d.routes), g = find(headKey(c)), nm = netMap(d);
+  const find = copperGroups(d.routes, d.board.strip ? segments(d) : []), g = find(headKey(c)), nm = netMap(d);
   const pins = allPins(d, cat).filter(p => find(key(p.x, p.y)) === g); const names = [...new Set(pins.map(p => nm.get(p.id)).filter(Boolean))];
   const loose = pins.filter(p => !nm.get(p.id)).map(p => p.id);
   if (names.length === 1) d.nets.find(n => n.name === names[0]).pins.push(...loose);
   else if (!names.length && loose.length > 1) d.nets.push({ name: unusedNet(d.nets), pins: loose });
   return relabel(d, cat);
 }
-export function removeConductor(doc, cat, kind, index) { const d = clone(doc); d.routes[kind === 'wire' ? 'wires' : 'traces'].splice(index, 1); return relabel(d, cat); }
+export function removeConductor(doc, cat, kind, index) { const d = clone(doc); d.routes[{ wire: 'wires', trace: 'traces', cut: 'cuts' }[kind]].splice(index, 1); return relabel(d, cat); }
 
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
@@ -127,6 +131,7 @@ export function parseProject(text, cat) {
   const meta = c => ({ net: cleanText(c.net), ...(c.manual ? { manual: true } : {}) });
   for (const t of list(j.routes?.traces ?? [], 5000, 'traces')) d.routes.traces.push({ ...meta(t), cells: list(t.cells, 2000, 'trace').map(hole) });
   for (const w of list(j.routes?.wires ?? [], 5000, 'wires')) d.routes.wires.push({ ...meta(w), a: hole(w.a), b: hole(w.b) });
+  if (j.board.strip === true) { d.board.strip = true; d.routes.cuts = list(j.routes?.cuts ?? [], 5000, 'track cuts').map(c => ({ x: int(c?.x, 0, 199, 'track cut'), y: int(c?.y, 0, 199, 'track cut'), ...(c.manual ? { manual: true } : {}) })); }
   if (j.done != null) d.done = list(j.done, 4000, 'build progress').map(k => typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'));
   if (j.name != null) d.name = cleanText(j.name).slice(0, 60);
   return { ...d, format: 1 };
@@ -141,6 +146,7 @@ export const ROUTE_PROFILES = {
 class Heap { constructor() { this.a = []; } push(v, p) { const a = this.a; a.push([p, v]); let i = a.length - 1; while (i) { const j = (i - 1) >> 1; if (a[j][0] <= a[i][0]) break; [a[i], a[j]] = [a[j], a[i]]; i = j; } } pop() { const a = this.a, t = a[0], l = a.pop(); if (a.length) { a[0] = l; let i = 0; for (;;) { let m = i; const L = 2 * i + 1, R = L + 1; if (L < a.length && a[L][0] < a[m][0]) m = L; if (R < a.length && a[R][0] < a[m][0]) m = R; if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; i = m; } } return t[1]; } get size() { return this.a.length; } }
 
 export function route(doc, cat, opts = {}) {
+  if (doc.board.strip) return stripRoute(doc, cat);
   const prof = { ...ROUTE_PROFILES[opts.profile || 'balanced'], ...opts };
   const { cols, rows } = doc.board; const nm = netMap(doc);
   const owner = new Map(); // cell -> net name | '#' for unconnected pin holes
@@ -197,7 +203,7 @@ export function route(doc, cat, opts = {}) {
 export function routeStats(r, failed = []) {
   const bridges = r.traces.reduce((s, t) => s + t.cells.length - 1, 0);
   const wireLen = r.wires.reduce((s, w) => s + Math.abs(w.a[0] - w.b[0]) + Math.abs(w.a[1] - w.b[1]), 0);
-  return { traces: r.traces.length, bridges, wires: r.wires.length, wireLen, failed: failed.length };
+  return { cuts: r.cuts?.length || 0, traces: r.traces.length, bridges, wires: r.wires.length, wireLen, failed: failed.length };
 }
 export const withRoutes = (doc, routes) => ({ ...clone(doc), routes });
 
@@ -210,6 +216,7 @@ export function lvs(doc, cat) {
   for (const p of pins) add(key(p.x, p.y));
   for (const t of doc.routes.traces) for (let i = 1; i < t.cells.length; i++) uni(key(...t.cells[i - 1]), key(...t.cells[i]));
   for (const w of doc.routes.wires) uni(key(...w.a), key(...w.b));
+  if (doc.board.strip) for (const s of segments(doc)) for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
   const opens = [], shorts = []; const groupNets = new Map();
   for (const p of pins) { const n = nm.get(p.id); if (!n) continue; const g = find(key(p.x, p.y)); (groupNets.get(g) || groupNets.set(g, new Set()).get(g)).add(n); }
   for (const [, s] of groupNets) if (s.size > 1) shorts.push([...s].sort());
@@ -240,6 +247,7 @@ export function drc(doc, cat) {
   const cellNet = new Map();
   for (const c of [...doc.routes.traces.flatMap(t => t.cells), ...doc.routes.wires.flatMap(w => [w.a, w.b])]) if (c[0] < 0 || c[1] < 0 || c[0] >= cols || c[1] >= rows) E('copper-off-board', `wiring at (${c}) is outside the board`);
   for (const t of doc.routes.traces) if (t.net) for (const c of t.cells) { const k = key(...c), o = cellNet.get(k); if (o && o !== t.net) E('trace-short', `traces of ${o} and ${t.net} meet at (${c})`); cellNet.set(k, t.net); }
+  if (doc.board.strip) for (const s of stripShorts(doc, cat)) if (!(nm.get(s.a.id) && nm.get(s.b.id))) E('strip-short', `${s.a.id} and ${s.b.id} share a strip on row ${s.y}; cut it between them or move one part`, [s.a.ref, s.b.ref]);
   const l = lvs(doc, cat); for (const o of l.opens) W('unrouted', `net ${o.net} is in ${o.pieces} separate pieces`); for (const s of l.shorts) E('net-short', `nets ${s.join(' and ')} are joined by copper`);
   return out;
 }
@@ -433,7 +441,7 @@ function hpwl(doc, cat) {
   for (const n of doc.nets) { const ps = n.pins.map(i => pins.get(i)).filter(Boolean); if (ps.length < 2) continue; const xs = ps.map(p => p.x), ys = ps.map(p => p.y); s += Math.max(...xs) - Math.min(...xs) + Math.max(...ys) - Math.min(...ys); }
   return s;
 }
-function layoutPenalty(doc, cat) {
+export function layoutPenalty(doc, cat) {
   let pen = 0; const rects = doc.parts.map(p => bodyRect(p, cat)); const seen = new Set();
   doc.parts.forEach((p, i) => { for (const h of pinHoles(p, cat)) { const k = key(h.x, h.y); if (seen.has(k)) pen += 12; seen.add(k); rects.forEach((r, j) => { if (j !== i && h.x > r.x0 + 0.05 && h.x < r.x1 - 0.05 && h.y > r.y0 + 0.05 && h.y < r.y1 - 0.05) pen += 6; }); } });
   for (let i = 0; i < rects.length; i++) {
@@ -444,6 +452,7 @@ function layoutPenalty(doc, cat) {
   return pen;
 }
 export function autoPlace(doc, cat, opts = {}) {
+  if (doc.board.strip) return stripPlace(doc, cat, { seed: opts.seed });
   let best = null, bestE = 1e9; const seed0 = opts.seed ?? 7;
   for (let k = 0; k < 6; k++) { const d = autoPlace1(doc, cat, { ...opts, seed: seed0 + k * 101 }); const e = drc(d, cat).filter(x => x.sev === 'error').length; if (e < bestE) { best = d; bestE = e; } if (!e) break; }
   return best;
@@ -501,12 +510,16 @@ const PHASE = def => def.g.h <= 3.5 ? [1, 'Low parts'] : /^dip|sip/.test(def.fp)
 const bandText = (def, value) => { const b = /^res-(eighth|quarter|half|1w|2w)$/.test(def.id) && bandNames(value); return b ? ', bands ' + b : ''; };
 export function guide(doc, cat) {
   const steps = [];
-  steps.push({ phase: 'Prepare', key: 'prepare', side: 'parts', text: `Take a ${doc.board.cols} x ${doc.board.rows} hole perfboard (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side.` });
+  steps.push({ phase: 'Prepare', key: 'prepare', side: 'parts', text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side.` });
   const items = doc.parts.map(p => ({ p, def: cat.get(p.id) })).filter(x => x.def).sort((a, b) => PHASE(a.def)[0] - PHASE(b.def)[0] || a.p.ref.localeCompare(b.p.ref, undefined, { numeric: true }));
   for (const { p, def } of items) {
     const holes = pinHoles(p, cat); const ph = PHASE(def)[1];
     const polar = def.pins.some(q => ['+', 'A', 'K', 'C', 'E', 'B', 'D', 'S', 'G'].includes(q.name) || /VCC|GND/.test(q.name));
     steps.push({ phase: ph, ref: p.ref, key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`, side: 'parts', text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}.${polar ? ' Check the orientation before soldering.' : ''} Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.` });
+  }
+  if (doc.board.strip) { // cut before anything is in the way; one step per row
+    const rows = new Map(); for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c.x);
+    steps.splice(1, 0, ...[...rows].sort((a, b) => a[0] - b[0]).map(([y, xs]) => ({ phase: 'Track cuts', key: `cut:${y}:${xs.sort((a, b) => a - b)}`, side: 'solder', holes: xs.map(x => [x, y]), text: `Row ${y}: cut the strip at hole${xs.length > 1 ? 's' : ''} ${xs.map(x => `(${x},${y})`).join(', ')}. Turn a 4 mm drill bit in the hole by hand until no copper joins the two sides.` })));
   }
   for (const t of doc.routes.traces) steps.push({ phase: 'Solder bridges', key: 'trace:' + t.cells.join(';'), side: 'solder', cells: t.cells, text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${t.cells.length > 3 ? ' or a bare wire' : ''}.` });
   for (const w of doc.routes.wires) steps.push({ phase: 'Jumper wires', key: `wire:${w.a};${w.b}`, side: 'solder', cells: [w.a, w.b], text: `${w.net ? 'Net ' + w.net : 'Unconnected'}: solder a jumper wire from (${w.a}) to (${w.b}), ${Math.abs(w.a[0] - w.b[0]) + Math.abs(w.a[1] - w.b[1])} holes long, on the solder side.` });
@@ -601,7 +614,10 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
   const colour = n => { if (!n) return '#9aa9bc'; let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 72% 58%)`; };
   const o = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,
     `<defs><pattern id="pad" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.25}" fill="${bottom ? '#cfd5db' : '#c99c3f'}"/><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.11}" fill="#0d1f16"/></pattern></defs>`,
-    `<rect width="${W}" height="${H}" rx="${cell * 0.5}" fill="#17503a"/><rect width="${W}" height="${H}" fill="url(#pad)"/>`];
+    `<rect width="${W}" height="${H}" rx="${cell * 0.5}" fill="${doc.board.strip ? bottom ? '#a8794a' : '#c39a68' : '#17503a'}"/>`];
+  if (doc.board.strip) for (const s of segments(doc)) { const a = X(bottom ? s.x1 : s.x0), b = X(bottom ? s.x0 : s.x1); o.push(`<rect x="${a - cell * .45}" y="${Y(s.y) - cell * .38}" width="${b - a + cell * .9}" height="${cell * .76}" rx="${cell * .08}" fill="${bottom ? '#d98b52' : '#a87d4c'}" fill-opacity="${bottom ? 1 : .45}"/>`); }
+  o.push(doc.board.strip ? `<defs><pattern id="hole" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.13}" fill="#2a1a0c"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#hole)"/>` : `<rect width="${W}" height="${H}" fill="url(#pad)"/>`);
+  if (doc.board.strip) (doc.routes.cuts || []).forEach((c, i) => { const r = cell * .4, k = r * .55; o.push(`<g ${erase ? `class="cu" data-c="cut:${i}"` : ''}><circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${r}" fill="${bottom ? '#6b4a2a' : '#7d5a35'}" stroke="#2a1a0c" stroke-width="${cell * .05}"/><path d="M${X(c.x) - k} ${Y(c.y) - k}l${2 * k} ${2 * k}m0 ${-2 * k}l${-2 * k} ${2 * k}" stroke="#ffd9a8" stroke-width="${cell * .09}" stroke-linecap="round"/></g>`); });
   if (bottom || view === 'both') for (const t of doc.routes.traces) { const pts = t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' '); o.push(`<polyline points="${pts}" fill="none" stroke="#7d8791" stroke-width="${cell * 0.46}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#e9eef3" stroke-width="${cell * 0.26}" stroke-linecap="round" stroke-linejoin="round"/>`); }
   const wires = () => { for (const w of doc.routes.wires) { const l = `x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke-linecap="round"`; o.push(`<line ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><line ${l} stroke="${colour(w.net)}" stroke-width="${cell * 0.19}"/>`); } };
   if (bottom) wires();

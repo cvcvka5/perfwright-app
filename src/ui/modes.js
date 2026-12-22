@@ -18,7 +18,7 @@ function buildPanel() {
   if (!doc.parts.length) return note('info', 'Place some parts and the soldering order appears here, one step at a time.');
   const all = steps(); buildAt = Math.min(buildAt, all.length - 1); const cur = all[buildAt], n = all.filter(isDone).length;
   const part = cur.ref && doc.parts.find(p => p.ref === cur.ref);
-  const STEP_IC = { Prepare: 'grid-3x3', 'Solder bridges': 'spline', 'Jumper wires': 'cable', Test: 'activity', 'Before power': 'shield-check', 'Power on': 'zap' };
+  const STEP_IC = { Prepare: 'grid-3x3', 'Track cuts': 'scissors', 'Solder bridges': 'spline', 'Jumper wires': 'cable', Test: 'activity', 'Before power': 'shield-check', 'Power on': 'zap' };
   let phase = '';
   return `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${n}"><i style="width:${n / all.length * 100}%"></i></div>
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
@@ -38,6 +38,7 @@ function decorateBuild(s) {
   const line = pts => `<polyline points="${pts.map(c => cx(c[0]) + ',' + cy(c[1])).join(' ')}" fill="none" stroke="${amber}" stroke-width="${CELL * .34}" stroke-linecap="round" stroke-linejoin="round"/>`;
   if (cur.ref) { const hs = pinHoles(doc.parts.find(p => p.ref === cur.ref), cat); hs.forEach(h => o.push(ring(h.x, h.y))); o.push(tag(hs[0].x, hs[0].y, `pin 1 (${hs[0].x},${hs[0].y})`)); }
   if (cur.cells) { o.push(line(cur.cells)); for (const c of [cur.cells[0], cur.cells.at(-1)]) o.push(ring(c[0], c[1]), tag(c[0], c[1], `${c[0]},${c[1]}`)); }
+  if (cur.holes) for (const c of cur.holes) o.push(ring(c[0], c[1], .55), tag(c[0], c[1], `${c[0]},${c[1]}`));
   if (cur.pins) for (const h of allPins(doc, cat).filter(p => cur.pins.includes(p.id))) o.push(ring(h.x, h.y), tag(h.x, h.y, h.id));
   overlay(s).innerHTML = o.join('');
 }

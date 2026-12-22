@@ -96,6 +96,7 @@ const clickOn = id => () => $(id).click();
 function commands(q) {
   const list = [
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
+    { group: 'Board', title: doc.board.strip ? 'Change to perfboard' : 'Change to stripboard', icon: 'rows-3', run: () => { $('kind').value = doc.board.strip ? 'perf' : 'strip'; $('kind').onchange(); } },
     { group: 'Board', title: 'Clear routes', icon: 'eraser', run: clickOn('clearroute') },
     { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },
     { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },
@@ -147,7 +148,7 @@ $('cmdlist').onclick = e => { const o = e.target.closest('[data-i]'); if (o) run
 const KEYS = [
   ['Anywhere', [['Ctrl K', 'Search commands, parts and projects'], ['Ctrl O', 'Projects'], ['Ctrl S', 'Save the project to a file'], ['Ctrl Z', 'Undo'], ['Ctrl Y', 'Redo'], ['?', 'This list']]],
   ['View', [['Ctrl wheel', 'Zoom (or pinch)'], ['Middle drag', 'Pan']]],
-  ['Tools', [['V', 'Select'], ['T', 'Solder trace'], ['J', 'Jumper'], ['E', 'Erase'], ['Esc', 'Stop what you are doing']]],
+  ['Tools', [['V', 'Select'], ['T', 'Solder trace, or cut a strip'], ['J', 'Jumper'], ['E', 'Erase'], ['Esc', 'Stop what you are doing']]],
   ['Selected part', [['R', 'Rotate'], ['← ↑ → ↓', 'Move one hole'], ['Ctrl D', 'Duplicate'], ['Del', 'Remove'], ['Right click', 'Part menu']]],
   ['Several parts', [['Drag a box', 'Select'], ['Shift click', 'Add or drop one'], ['Ctrl A', 'Select all'], ['Ctrl C', 'Copy'], ['Ctrl X', 'Cut'], ['Ctrl V', 'Paste']]],
   ['Build mode', [['← →', 'Previous or next step'], ['Enter', 'Mark the step done']]],

@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-22
+
+### Added
+
+- Stripboard. Switch the kind of board in the toolbar and the parts are arranged and wired again for strips, with track cuts and as few jumpers as it can find. Cut tracks by hand, follow the cuts in Build, and everything else works as on perfboard. Undo brings the perfboard back.
+
 ## [1.30.0] - 2026-12-22
 
 ### Added

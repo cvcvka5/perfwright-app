@@ -122,7 +122,7 @@ const commitGroup = d => { d.routes = handOnly(d); commit(auto ? rewire(d, cat, 
 function placeBlock(b, x = 1, y = 1) {
   leaveModes(); if (view !== 'top') setView('top'); $('gallery').hidden = true;
   const r = insertBlock(doc, cat, b, x, y); if (!r) return toast('There is no room for these parts, even on the largest board.', true);
-  if (r.grown) zoomed = false; commitGroup(r.doc); pick(r.refs); toast(`Added ${r.refs.join(', ')}${r.grown ? ' and enlarged the board' : ''}.`);
+  if (r.grown) zoomed = false; commitGroup(r.doc); pick(r.refs); if (doc.board.strip && !lvs(doc, cat).ok) return toast('Added. These parts sit along the strips, so use Smart > Auto-place to arrange them.', true); toast(`Added ${r.refs.join(', ')}${r.grown ? ' and enlarged the board' : ''}.`);
 }
 const copyPicked = () => { const refs = picked().length ? picked() : selected ? [selected] : []; if (refs.length) { clip = extract(doc, cat, refs); toast(`Copied ${refs.length === 1 ? refs[0] : refs.length + ' parts'}. Paste with Ctrl+V.`); } return refs; };
 function removePicked() { const d = removeGroup(doc, picked()); multi = []; selected = null; commitGroup(d); }

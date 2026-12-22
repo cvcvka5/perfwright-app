@@ -4,7 +4,7 @@
 
 # Perfwright
 
-**Plan a perfboard circuit, check it, simulate it, then solder it step by step.**
+**Plan a perfboard or stripboard circuit, check it, simulate it, then solder it step by step.**
 
 [![CI](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml)
 [![Desktop](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml)
@@ -16,7 +16,7 @@
 
 ![A 555 blinker laid out in Perfwright](docs/images/screenshot.png)
 
-Perfwright is a layout tool for perfboard, the green board with a copper ring around every hole. You place parts or describe a circuit, and it works out the solder bridges and jumper wires. It runs offline, on Linux, Windows, macOS or in a browser, with no account.
+Perfwright is a layout tool for perfboard, the green board with a copper ring around every hole, and for stripboard. You place parts or describe a circuit, and it works out the solder bridges and jumper wires. It runs offline, on Linux, Windows, macOS or in a browser, with no account.
 
 ## What it does
 
@@ -32,6 +32,10 @@ Perfwright is a layout tool for perfboard, the green board with a copper ring ar
 | Build step by step | Simulate |
 |---|---|
 | ![Build mode on the mirrored solder side](docs/images/build-mode.png) | ![Simulate mode running the 555 blinker](docs/images/simulate-mode.png) |
+
+| Run Arduino code | Stripboard |
+|---|---|
+| ![An Arduino Nano running a program that lights LEDs](docs/images/arduino.png) | ![The 555 blinker on stripboard](docs/images/stripboard.png) |
 
 ## Install
 
