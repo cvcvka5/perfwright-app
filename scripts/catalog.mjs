@@ -381,7 +381,8 @@ const IMPORTED = [];
     const pinsOut = names.map((nm, i) => ({
       n: i + 1,
       name: nm,
-      role: /^(NC|N\/C)$/.test(nm) ? 'nc' : roleOf(nm, cat),
+      role:
+        /^(NC|N\/C)$/.test(nm) && cat !== 'relay' ? 'nc' /* on a relay it means normally closed */ : roleOf(nm, cat),
     }));
     parts.push({
       id: r.id,

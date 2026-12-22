@@ -864,6 +864,82 @@ with sync_playwright() as p:
     check("any value can go in the drawer", pg.input_value('[data-stock-value="4.7k"]') == "25")
     check("the drawer survives a reload", pg.input_value('[data-stock-value="1k"]') == "10")
     pg.click('#tabs button[data-t="checks"]')
+    # a sensor on the bus, read by the sketch that is written for it
+    pg.fill("#gen", "BME280 with Arduino")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.click('[data-code="edit"]')
+    check("the sketch uses the library of the sensor", "Adafruit_BME280 sensorM2" in pg.input_value("#csrc"))
+    pg.press("#csrc", "Control+Enter")
+    pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('humidity 45')", timeout=30000)
+    slide = "() => { const s = document.querySelector('[data-sense=\"M2:humidity\"]'); s.value = 80; s.dispatchEvent(new Event('input', { bubbles: true })); return s.nextElementSibling.textContent; }"
+    check("a sensor has sliders", pg.evaluate(slide) == "80 % humidity")
+    pg.wait_for_function("/humidity (79.9|80)/.test(document.querySelector('#cserial')?.textContent)", timeout=30000)
+    check("and the sketch reads the new value", True)
+    pg.screenshot(path=str(root / "dist" / "sensor.png"))
+    # a sensor on one wire, and a module that is clicked
+    pg.fill("#gen", "DHT22 with Arduino")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    if pg.locator('[data-code="edit"]').count():
+        pg.click('[data-code="edit"]')
+    pg.press("#csrc", "Control+Enter")
+    pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('temperature 21.00')", timeout=30000)
+    check("a DHT22 is read through its library", True)
+    pg.fill("#gen", "HC-SR501 with Arduino")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    out = pg.evaluate(
+        "(() => { const d = window.__pw.doc, m = d.parts.find(p => p.id === 'hc-sr501'); return d.nets.find(n => n.pins.includes(m.ref + '.2')).name; })()"
+    )
+    volts = f"parseFloat(document.querySelector('[data-watch=\"{out}\"] small')?.textContent)"
+    pg.wait_for_function(volts + " < 0.5", timeout=15000)
+    pg.locator('#stage [data-ref="M2"] .hit').click(force=True)
+    pg.wait_for_function(volts + " > 3", timeout=15000)
+    check("a motion sensor is triggered with a click", True)
+
+    # displays on plain pins: wired by Auto, driven by the sketch that comes with them
+    def simulate(what):
+        pg.fill("#gen", what)
+        pg.click("#genbtn")
+        pg.click('#tabs button[data-t="sim"]')
+        if pg.locator('[data-code="edit"]').count():
+            pg.click('[data-code="edit"]')
+        pg.press("#csrc", "Control+Enter")
+
+    simulate("LCD 1602 with Arduino")
+    pg.wait_for_selector('[data-caption="M2"]:has-text("too pale")', timeout=15000)
+    turn = "(() => { const s = document.querySelector('[data-pot]'); s.value = 0.95; s.dispatchEvent(new Event('input', { bubbles: true })); })()"
+    pg.evaluate(turn)
+    pg.wait_for_function("window.__pw.displays[0].device.lines()[0].startsWith('Hello')", timeout=30000)
+    check("the contrast trimmer brings out the letters", "pale" not in pg.inner_text('[data-caption="M2"]'))
+    pg.screenshot(path=str(root / "dist" / "lcd.png"))
+    simulate("TM1637 with Arduino")
+    pg.wait_for_function("window.__pw.displays[0]?.device.segments().some(Boolean)", timeout=30000)
+    check("a TM1637 shows numbers", True)
+    pg.screenshot(path=str(root / "dist" / "tm.png"))
+    # one digit made of LEDs, without a sketch
+    pg.click("#clear")
+    pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
+    digit = """(() => {
+      const d = window.__pw.doc, pins = window.__pw.cat.get('sevenseg-1d-cc').pins;
+      d.board.cols = 40; d.board.rows = 24;
+      d.parts = [{ ref: 'U1', id: 'sevenseg-1d-cc', x: 20, y: 5, rot: 0 }];
+      const on = ['B', 'C'], pin = name => 'U1.' + pins.find(p => p.name === name).n;
+      d.nets = [{ name: '5V', pins: [] }, { name: 'GND', pins: [pin('CC')] }];
+      on.forEach((name, i) => {
+        d.parts.push({ ref: 'R' + (i + 1), id: 'res-quarter', x: 3, y: 4 + 4 * i, rot: 0, value: '330' });
+        d.nets[0].pins.push(`R${i + 1}.1`);
+        d.nets.push({ name: name, pins: [`R${i + 1}.2`, pin(name)] });
+      });
+      window.__pw.doc = d;
+    })()"""
+    pg.evaluate(digit)
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_function("window.__pw.displays[0]?.device.segments()[0] === 6", timeout=15000)
+    check("a seven-segment digit shows a 1", True)
+    pg.screenshot(path=str(root / "dist" / "seg.png"))
+    pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

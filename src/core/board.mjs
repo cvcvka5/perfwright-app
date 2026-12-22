@@ -1,5 +1,7 @@
 // An Arduino Nano wired into the circuit simulator. What runs on it is up to the subclass: compiled code (mcu.mjs) or a sketch (arduino.mjs).
 import { i2cModel } from './i2c.mjs';
+import { panelModel } from './screens.mjs';
+import { wireModel } from './onewire.mjs';
 
 export const HZ = 16e6;
 // Output drivers behave like about 25 ohm, the internal pull-ups like about 35 kohm (ATmega328P data: 20 to 50).
@@ -21,17 +23,48 @@ export class Board {
     const bus = n => wiring.pins.find(p => p.name === n)?.node,
       sda = bus('A4'),
       scl = bus('A5');
+    const reader = d => name => d.see?.(name) ?? d.knobs.find(knob => knob.name === name).usual;
+    this.lines = (wiring.lines || []).map((d, k) => ({
+      ...d,
+      device: wireModel(d.id).make(reader(d), 1 + k),
+      high: true, // how the Arduino leaves the wire
+      low: false, // whether the device pulls it down
+    }));
     this.devices = (wiring.i2c || []).map(d => {
-      const model = i2cModel(d.id);
+      const { kind, address, make } = i2cModel(d.id),
+        level = node => sim.volts()[node] - sim.volts()[d.gnd];
+      const see = reader(d);
+      see.volts = pin => (d.pins[pin] === undefined ? 0 : level(d.pins[pin]));
+      // some modules have a pin that picks the address
+      const pick = () => {
+        const { open, low, high, sda: onSda, scl: onScl } = address;
+        if (d.select === null) return open;
+        if (d.select === d.sda) return onSda;
+        if (d.select === d.scl) return onScl;
+        return level(d.select) > level(d.vcc) / 2 ? high : low;
+      };
       return {
         ref: d.ref,
-        kind: model.kind,
-        address: model.address,
-        device: model.make({ now: d.now, lux: d.lux || (() => 300) }),
-        ready: () => {
-          const v = sim.volts();
-          return d.sda === sda && d.scl === scl && v[d.vcc] - v[d.gnd] > 2.4;
+        kind,
+        get address() {
+          return typeof address === 'number' ? address : pick();
         },
+        device: make(see, d.now),
+        ready: () => d.sda === sda && d.scl === scl && level(d.vcc) > 2.4,
+      };
+    });
+    this.panels = (wiring.panels || []).map(({ ref, id, pins, drives }) => {
+      const { kind, Make, supply, ground } = panelModel(id);
+      const level = pin => (pins[pin] === undefined ? 0 : sim.volts()[pins[pin]] - sim.volts()[pins[ground]]);
+      const pull = (pin, low) => this.set(drives[pin], ...(low ? DOWN : OPEN));
+      const watched = Object.keys(pins).filter(pin => pin !== supply && pin !== ground);
+      return {
+        ref,
+        kind,
+        device: new Make(id, { level, pull, wired: new Set(Object.keys(pins)) }),
+        ready: () => level(supply) > 2.8,
+        watched: watched.map(pin => ({ pin, node: pins[pin], high: false })),
+        ground: pins[ground],
       };
     });
     this.servos = (wiring.servos || []).map(s => ({ ...s, high: false, since: 0, angle: null }));
@@ -51,6 +84,8 @@ export class Board {
       const from = this.cycles;
       let stop = Math.min(end, from + 1600); // the circuit is never more than 0.1 ms behind
       for (const s of this.sonars) for (const t of [s.from, s.to]) if (t > from && t < stop) stop = t;
+      for (const { device } of this.lines)
+        if (device.plan.length) stop = Math.min(stop, Math.max(from + 1, device.plan[0][0] * 16));
       this.changed = false;
       this.exec(stop);
       if (this.paused && this.cycles === from) break;
@@ -58,6 +93,11 @@ export class Board {
       this.drive();
       if (this.changed) this.sim.step(1 / HZ); // let the new level show at once, so pulse lengths come out right
       this.sense();
+      while (this.wires()) {
+        // the Arduino sees the new level at once, and so does the device itself
+        this.sim.step(1 / HZ);
+        this.inputs(this.sim.volts());
+      }
       this.after();
       if (!(++loops & 15) && performance.now() > deadline) break;
     }
@@ -80,11 +120,56 @@ export class Board {
       if (o) this.set(p.index, o[0], o[1]);
     }
   }
+  inputs(v) {
+    const ground = v[this.wiring.gnd] || 0;
+    for (const p of this.wiring.pins) this.input(p.name, v[p.node] - ground);
+  }
+  // Sensors on one wire: tells them what the Arduino does with it, and lets them pull it down. True when one did.
+  wires() {
+    if (!this.lines.length) return false;
+    const v = this.sim.volts(),
+      now = this.cycles / 16;
+    let moved = false;
+    for (const line of this.lines) {
+      if (v[line.vcc] - v[line.gnd] < 2.8) continue;
+      const pulled = this.lines.some(other => other.node === line.node && other.low),
+        high = v[line.node] - v[line.gnd] > 2;
+      if (high !== line.high && (high || !pulled)) {
+        line.high = high;
+        line.device.edge(high, now);
+      }
+      const { plan } = line.device;
+      while (plan.length && plan[0][0] <= now) {
+        [, line.low] = plan.shift();
+        this.set(line.index, ...(line.low ? DOWN : OPEN));
+        moved = true;
+      }
+    }
+    return moved;
+  }
+  // everything with a picture of its own
+  get displays() {
+    return [...this.devices, ...this.panels].filter(({ kind }) => /oled|lcd|digits|dots/.test(kind));
+  }
+  watch(v) {
+    for (const { device, watched, ground, ready } of this.panels) {
+      const on = ready();
+      for (const line of watched) {
+        const volts = v[line.node] - v[ground],
+          high = line.high ? volts > 1.5 : volts > 2.5;
+        if (high === line.high) continue;
+        line.high = high;
+        if (on) device.edge(line.pin, high);
+      }
+      if (on) device.look?.();
+    }
+  }
   sense() {
     const v = this.sim.volts(),
       ground = v[this.wiring.gnd] || 0,
       now = this.cycles;
-    for (const p of this.wiring.pins) this.input(p.name, v[p.node] - ground);
+    this.inputs(v);
+    this.watch(v);
     // servo: the length of the pulse sets the angle, 544 to 2400 us as in the Arduino Servo library
     for (const s of this.servos) {
       const high = v[s.signal] - ground > 2.5;

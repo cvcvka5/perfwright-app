@@ -14,6 +14,7 @@ import {
   VOID,
   LIBRARY,
 } from './cparse.mjs';
+import { driverText } from './drivers.mjs';
 import { FUNCTIONS, CLASSES, INSTANCES, CONSTANTS, PRELUDE } from './library.mjs';
 
 export const OP = Object.fromEntries(
@@ -192,15 +193,24 @@ class Compiler {
       });
     this.types = new Map([['String', STR], ...pre.includes.flatMap(i => LIBRARY[i.file]).map(c => [c, obj(c)])]);
     this.includes = pre.includes.map(i => i.file);
-    this.words = new Set(pre.toks.filter(t => t.t === 'id').map(t => t.v));
+    const drivers = driverText(this.includes);
+    if (drivers) this.includes.push('Wire.h');
+    const driverToks = preprocess(drivers).toks;
+    this.words = new Set([...driverToks, ...pre.toks].filter(t => t.t === 'id').map(t => t.v));
+    const driverParser = new Parser(driverToks, this.types),
+      driverCode = driverParser.program().map(item => ({ ...item, quiet: true }));
+    for (const type of this.types.values())
+      if (type.k === 'struct') for (const method of type.methods) method.quiet = true;
     this.parser = new Parser(pre.toks, this.types);
     this.ast = this.parser.program();
+    this.parser.enums = [...(driverParser.enums || []), ...(this.parser.enums || [])];
     this.user = this.ast.filter(x => x.k === 'func').length;
     for (const [name, text] of Object.entries(PRELUDE))
       if (this.words.has(name) && !this.ast.some(x => x.k === 'func' && x.name === name)) {
         const p = new Parser(preprocess(text).toks, this.types);
         this.ast.push(...p.program().map(f => ({ ...f, quiet: true })));
       }
+    this.ast.unshift(...driverCode);
     this.ops = [];
     this.a = [];
     this.b = [];

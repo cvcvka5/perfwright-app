@@ -48,6 +48,10 @@ export const CONSTANTS = {
   SERIAL_8N1: [6, 'i16'],
   SPI_MODE0: [0, 'i16'],
   SPI_CLOCK_DIV4: [0, 'i16'],
+  CONTINUOUS_HIGH_RES_MODE: [0x10, 'i16'],
+  CONTINUOUS_HIGH_RES_MODE_2: [0x11, 'i16'],
+  CONTINUOUS_LOW_RES_MODE: [0x13, 'i16'],
+  ONE_TIME_HIGH_RES_MODE: [0x20, 'i16'],
   SSD1306_SWITCHCAPVCC: [2, 'i16'],
   SSD1306_EXTERNALVCC: [1, 'i16'],
   SSD1306_WHITE: [1, 'i16'],
@@ -440,7 +444,7 @@ const lcd = (vm, o, b, rs) => {
   if (o.begun) i2c(vm, o.address, out);
   else vm.hint('The display needs lcd.init() in setup().');
 };
-const LCD_ROW = [0, 64, 16, 80];
+const LCD_ROW = [0, 64, 20, 84];
 // Adafruit_GFX, as far as sketches usually go
 class Canvas {
   constructor(w, h) {
@@ -952,7 +956,10 @@ export const CLASSES = {
   BH1750: {
     make: { params: ['u8?'], run: (_, [address = 0x23]) => ({ address }) },
     methods: {
-      begin: F(['_?', '_?', '_?'], 'b', (vm, [o]) => +!!i2c(vm, o.address, [0x10])),
+      begin: F(['u8?', 'u8?', '_?'], 'b', (vm, [o, mode = 0x10, address]) => {
+        if (address !== undefined) o.address = address;
+        return +!!i2c(vm, o.address, [mode]);
+      }),
       readLightLevel: F([], 'f', (vm, [o]) => {
         const r = i2c(vm, o.address, [], 2);
         return r ? f32(((r[0] << 8) | r[1]) / 1.2) : -1;

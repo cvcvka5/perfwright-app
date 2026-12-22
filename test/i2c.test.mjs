@@ -65,7 +65,7 @@ function boot(d) {
   let out = '';
   for (const i of net.mcu.i2c) {
     i.now = () => new Date(2026, 11, 22, 14, 35, 9).getTime();
-    i.lux = () => 500;
+    i.see = () => 500;
   }
   const nano = new Nano(
     readHex(String(read('../firmware/i2ctest.hex'))).program,

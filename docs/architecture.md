@@ -56,6 +56,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `smart` | Snapping and auto-completion: drop a part and it arrives placed, powered and supported |
+| `hookup` | How parts are usually connected to an Arduino Nano |
 | `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
 | `place` | Automatic placement, and the smallest stock board a circuit fits on |
 | `route` | The router: joins every net with solder bridges and jumpers |
@@ -111,7 +112,13 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `compile` | Turns an Arduino sketch into code for the machine in arduino.mjs |
 | `cparse` | Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs |
 | `library` | The Arduino functions and libraries a sketch can use in the simulator |
-| `i2c` | I2C devices for the emulated Arduino: displays, clocks and a light sensor |
+| `drivers` | The sensor libraries sketches use, written in the sketch language |
+| `i2c` | I2C for the emulated Arduino: the bus, displays and clocks |
+| `sensors` | I2C sensors for the emulated Arduino, down to their registers, so code for the real chip reads them |
+| `onewire` | Sensors that share one signal wire with the Arduino: DHT11, DHT22 and DS18B20 |
+| `lcd` | The HD44780 controller of character displays: takes bytes, keeps the letters |
+| `screens` | Displays that listen to plain signal pins of the Arduino |
+| `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
 <!-- end -->
 
@@ -151,6 +158,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
 | `scope` | The scope of the simulator: up to four nets over time, with their readings |
+| `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
 | `code-editor` | The Arduino code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |

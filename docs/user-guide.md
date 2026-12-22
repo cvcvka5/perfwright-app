@@ -139,7 +139,7 @@ While a sketch is stopped the circuit stands still, so you can point at pins and
 
 Problems are listed under the code with their line. Click one to go there. Some are about the wiring, such as a pin that is used in the code but not connected on the board.
 
-The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib and BH1750. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
+The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display and LedControl. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
 
 For other libraries, compile in the Arduino IDE with **Sketch > Export compiled binary** and load the `.ino.hex` file. That runs the real machine code.
 
@@ -151,8 +151,21 @@ Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial a
 | 1602 LCD with I2C backpack | `0x27` |
 | DS1307 and DS3231 clocks | `0x68` |
 | BH1750 light sensor | `0x23` |
+| BME280 and BMP280: temperature, air pressure, humidity | `0x76`, Adafruit boards `0x77` |
+| AHT20 and SHT31: temperature and humidity | `0x38`, `0x44` |
+| MPU6050: tilt and turning | `0x68` |
+| INA219: current and voltage | `0x40` |
+| ADS1115: four analog inputs | `0x48` |
 
-A device answers only when it is wired to A4 and A5 and has power, so this also tests your wiring. Other I2C devices do not answer. What the sketch prints appears in the panel, and you can send text back. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
+A device answers only when it is wired to A4 and A5 and has power, so this also tests your wiring. Many modules have a pin that changes the address, such as ADDR, SDO or AD0. That works here too, and the checks warn when two devices share one address. Other I2C devices do not answer.
+
+Displays work on any pins as well: character LCDs with four or eight data wires, the TM1637 clock display, an 8 x 8 matrix with a MAX7219, and seven-segment digits driven directly or one after the other. If the letters of an LCD do not appear, turn the trimmer on its contrast pin, as on a real one.
+
+DHT11, DHT22 and DS18B20 answer on any pin. A DS18B20 needs its 4.7k resistor to the supply here too.
+
+These modules work with and without a sketch: soil moisture, MQ-2 and MQ-135 gas, LM35, TMP36, light and magnet sensors have a slider. Click a motion sensor (HC-SR501), obstacle sensor (FC-51), touch pad (TTP223), Hall switch (A3144) or reed switch on the board to trigger it. SRD relays switch their contacts when the coil gets enough voltage.
+
+Sliders set what a sensor sees. The INA219 and the ADS1115 have none: they measure the simulated board itself. What the sketch prints appears in the panel, and you can send text back. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
 
 ### What to expect
 

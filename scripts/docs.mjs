@@ -6,11 +6,40 @@ import { APP } from '../src/ui/app/order.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LAYERS = {
   Basics: ['util', 'names', 'doc', 'pinout', 'copper', 'layout', 'project', 'appstate'],
-  Design: ['smart', 'recipes', 'place', 'route', 'strip', 'parts', 'group', 'arrange', 'kicad', 'wokwi', 'zip'],
+  Design: [
+    'smart',
+    'hookup',
+    'recipes',
+    'place',
+    'route',
+    'strip',
+    'parts',
+    'group',
+    'arrange',
+    'kicad',
+    'wokwi',
+    'zip',
+  ],
   Judge: ['checks', 'review', 'explain', 'flow'],
   'Build and test': ['guide', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
   'Show and export': ['art', 'draw', 'schematic', 'bom', 'stock', 'exports', 'guidebook', 'sketch'],
-  Simulate: ['sim', 'board', 'mcu', 'arduino', 'compile', 'cparse', 'library', 'i2c', 'plot'],
+  Simulate: [
+    'sim',
+    'board',
+    'mcu',
+    'arduino',
+    'compile',
+    'cparse',
+    'library',
+    'drivers',
+    'i2c',
+    'sensors',
+    'onewire',
+    'lcd',
+    'screens',
+    'modules',
+    'plot',
+  ],
 };
 const job = file => {
   const line = fs.readFileSync(root + file, 'utf8').split('\n')[0];

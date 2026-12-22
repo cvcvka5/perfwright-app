@@ -2,6 +2,7 @@
 import { allPins, netMap, pinHoles, bodyRect } from './doc.mjs';
 import { railVolts } from './names.mjs';
 import { drc, erc } from './checks.mjs';
+import { i2cModel } from './i2c.mjs';
 import { routeStats } from './copper.mjs';
 
 const TYPICAL_MA = {
@@ -125,7 +126,7 @@ export function mcuPinCheck(doc, cat) {
       /bmp280|bme280|ssd1306|ads1115|mpu|adxl|vl53|hmc|qmc|bno055|pca9685|mcp4725|mcp23017|pcf8574/.test(p.id),
     )
     .map(p => p.ref);
-  if (addrNote.length > 1)
+  if (addrNote.length > 1 && doc.parts.some(p => addrNote.includes(p.ref) && !i2cModel(p.id)))
     out.push({
       sev: 'info',
       code: 'i2c-addresses',

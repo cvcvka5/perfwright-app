@@ -15,6 +15,8 @@ import {
 import { route } from './route.mjs';
 import { artBox } from './art.mjs';
 import { stripRot } from './strip.mjs';
+import { hookupOf } from './hookup.mjs';
+import { busPin } from './i2c.mjs';
 import { isGround } from './names.mjs';
 
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
@@ -94,10 +96,7 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?') {
 
 const is33 = (def, pin) => /3V3|3\.3/i.test(pin.name) || /3v3/i.test(def.id);
 const DIGITAL = ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adc', 'analog', 'driver', 'display-driver'];
-const TIE = { ne555: { RESET: 'VCC' }, '74hc595': { nOE: 'GND', nSRCLR: 'VCC' } };
 const SIGNAL = /^(OUT|TRIG|ECHO|DATA|DOUT|DQ|SIG|S)$/i;
-// shift register control lines on the Nano's SPI pins. Not the Pico: 3.3 V signals are marginal for a 74HC chip on 5 V.
-const WIRED = { '74hc595': { SER: 'D11', SRCLK: 'D13', RCLK: 'D10' } };
 const I2C = { 'arduino-nano': { SDA: 'A4', SCL: 'A5' }, 'rpi-pico': { SDA: 'GP4', SCL: 'GP5' } };
 
 // Adds what the part needs to work. Returns { doc, added: [plain-language notes] }.
@@ -179,10 +178,11 @@ export function complete(doc, cat, ref) {
     def.cat !== 'board' &&
     !['passive', 'connector', 'regulator', 'power', 'transistor', 'mosfet', 'diode', 'switch'].includes(def.cat)
   ) {
-    const pins = pinHoles(part, cat);
+    const pins = pinHoles(part, cat),
+      { ties, pins: signals = {}, strict, through = {}, trim } = hookupOf(part.id);
     let rail = null;
     pins.forEach(p => {
-      const tie = TIE[part.id]?.[p.name];
+      const tie = ties?.[p.name];
       if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|3\.3V|5V|\+5V|V\+)$/i.test(p.name)) {
         rail = is33(def, p) ? '3V3' : 'VCC';
         supply(rail);
@@ -201,17 +201,33 @@ export function complete(doc, cat, ref) {
           added.push(`${c} 100 nF across the supply`);
         }
       }
-      if (board?.id === 'arduino-nano')
-        for (const [name, to] of Object.entries(WIRED[part.id] || {})) {
-          const p = pins.find(x => x.name === name),
-            q = bpin(x => x.name === to);
-          if (p && q && !netMap(d).has(p.id)) {
-            d = connect(d, q.id, p.id);
-            added.push(`${name} to ${to}`);
-          }
+      for (const [name, [id, value, net]] of Object.entries(through)) {
+        const p = pins.find(x => x.name === name),
+          r = p && helper(id, value, p.pin - 1);
+        if (!r) continue;
+        join(net === 'VCC' ? rail : net, r + '.1');
+        d = connect(d, r + '.2', p.id);
+        added.push(`${r} ${value} between ${name} and ${net}`);
+      }
+      const trimmed = pins.find(x => x.name === trim),
+        trimmer = trimmed && helper('pot-trimmer-3296', '10k', trimmed.pin - 1);
+      if (trimmer) {
+        join(rail, trimmer + '.1');
+        join('GND', trimmer + '.3');
+        d = connect(d, trimmer + '.2', trimmed.id);
+        added.push(`${trimmer} 10 kΩ trimmer for ${trim}`);
+      }
+      const spare = q => q.role === 'io' && !/^(D0|D1|D13|A4|A5|GP0|GP1|GP4|GP5)$/.test(q.name);
+      for (const [name, to] of Object.entries(board && (!strict || board.id === 'arduino-nano') ? signals : {})) {
+        const p = pins.find(x => x.name === name),
+          q = bpin(x => x.name === to) || (strict ? null : bpin(spare));
+        if (p && q && !netMap(d).has(p.id)) {
+          d = connect(d, q.id, p.id);
+          added.push(`${name} to ${q.name}`);
         }
+      }
       for (const p of pins) {
-        const bus = /SDA/i.test(p.name) ? 'SDA' : /SCL/i.test(p.name) ? 'SCL' : null;
+        const bus = busPin(def, p.name);
         if (bus && !netMap(d).has(p.id)) {
           if (!d.nets.some(n => n.name === bus)) {
             const r = helper('res-quarter', '4.7k', p.pin - 1);

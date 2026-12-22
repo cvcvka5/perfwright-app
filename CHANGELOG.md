@@ -4,6 +4,42 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-12-22
+
+### Added
+
+- Displays on plain pins work in the simulator: character LCDs (16 x 2 and 20 x 4), the TM1637 clock display, the 8 x 8 matrix with a MAX7219, and seven-segment digits made of LEDs, also when they are lit one after the other.
+- The LiquidCrystal, TM1637Display and LedControl libraries in the code editor.
+- Auto wires these displays to the Arduino pins their examples use, adds the resistor for the light and the trimmer for the contrast, and the sketch written for the board drives them.
+
+### Fixed
+
+- Seven-segment digits were drawn upside down or sideways on the board.
+
+## [1.43.0] - 2026-12-22
+
+### Added
+
+- DHT11, DHT22 and DS18B20 in the simulator, with the DHT, OneWire and DallasTemperature libraries. Compiled programs can read them too.
+- Sensor modules without a chip to program: soil moisture, gas, light, magnet, LM35 and TMP36 have a slider. Motion, obstacle, touch, Hall and reed sensors are triggered with a click.
+- SRD relays switch their contacts. Coil resistance and voltages are from the data sheet.
+
+### Fixed
+
+- The normally closed contact of a relay was marked as a pin that must stay unconnected.
+
+## [1.42.0] - 2026-12-22
+
+### Added
+
+- Eight kinds of I2C sensors answer Arduino code in the simulator: BME280, BMP280, AHT20, SHT31, MPU6050, INA219, ADS1115 and the BH1750 as before. Sliders set what they see. The INA219 and the ADS1115 measure the simulated board.
+- Their Adafruit libraries work in the code editor, and the sketch written for a board reads its sensors.
+- Address pins such as ADDR, SDO and AD0 change the address, and the checks warn when two devices share one.
+
+### Fixed
+
+- Auto and the exported sketch no longer take the SDA pin of SPI card readers and displays for I2C.
+
 ## [1.41.1] - 2026-12-22
 
 ### Added

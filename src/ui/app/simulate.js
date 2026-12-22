@@ -46,11 +46,12 @@ function resetSim() {
   if (n) simError = simText(n);
   if (code && simNet.mcu && !simError) {
     for (const s of simNet.mcu.sonars) s.cm = () => simState[s.ref + ':cm'] ?? 20;
-    for (const d of simNet.mcu.i2c) d.lux = () => simState[d.ref + ':lux'] ?? 300;
+    for (const d of [...simNet.mcu.i2c, ...simNet.mcu.lines]) d.see = name => simState[`${d.ref}:${name}`];
     const step = s => {
       const bad = simx.sim_step(1, s);
       if (bad) throw new Error(simText(bad));
       scopeSample();
+      watchSegments(s);
     };
     const Run = code.sketch ? MCU.Sketch : MCU.Nano;
     nano = new Run(
@@ -64,6 +65,7 @@ function resetSim() {
     if (code.sketch) nano.breaks = breaks;
   }
   scopeReset();
+  resetSegments();
 }
 const simVolts = () =>
   new Float64Array(
@@ -104,6 +106,7 @@ function simRun() {
             break;
           }
           scopeSample();
+          watchSegments(step);
         }
       if (!nano?.paused) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
     }
@@ -131,36 +134,12 @@ async function openSim() {
   }
   simRun();
 }
-const amps = a => (Math.abs(a) >= 1 ? a.toFixed(2) + ' A' : (a * 1000).toFixed(Math.abs(a) < 0.01 ? 2 : 1) + ' mA');
-// displays: drawn once per change, shown on the board and larger in the panel
-const pictures = new Map();
-function screenshot(d) {
-  const dev = d.device,
-    old = pictures.get(d.ref);
-  if (old?.dev === dev && old.version === dev.version) return old.url;
-  const c = document.createElement('canvas'),
-    g = c.getContext('2d');
-  if (d.kind === 'oled') {
-    c.width = 256;
-    c.height = 128;
-    g.fillStyle = '#04080c';
-    g.fillRect(0, 0, 256, 128);
-    g.fillStyle = '#7fe0ff';
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) if (dev.lit(x, y)) g.fillRect(x * 2, y * 2, 2, 2);
-  } else {
-    c.width = 336;
-    c.height = 76;
-    g.fillStyle = dev.light ? '#2f7de1' : '#16345f';
-    g.fillRect(0, 0, 336, 76);
-    g.font = "500 28px 'Plex Mono', monospace";
-    g.textBaseline = 'middle';
-    g.fillStyle = dev.light ? '#eef6ff' : '#4d6f9d';
-    dev.lines().forEach((line, r) => [...line].forEach((ch, k) => g.fillText(ch, 10 + k * 20, 21 + r * 35)));
-  }
-  const url = c.toDataURL();
-  pictures.set(d.ref, { dev, version: dev.version, url });
-  return url;
-}
+const amps = a =>
+  Math.abs(a) < 5e-6
+    ? '0 mA'
+    : Math.abs(a) >= 1
+      ? a.toFixed(2) + ' A'
+      : (a * 1000).toFixed(Math.abs(a) < 0.01 ? 2 : 1) + ' mA';
 let sound = false,
   audio = null;
 function playTone(hz) {
@@ -218,7 +197,8 @@ function paintSim() {
           `<circle cx="${mx}" cy="${my}" r="${CELL * 2}" fill="none" stroke="#67b0ff" stroke-width="3" stroke-dasharray="6 6"/>`,
         );
       states.push([it.ref, on ? (it.kind === 'motor' ? 'turning, ' : 'sounding, ') + amps(cur) : 'off']);
-    } else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
+    } else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
+    else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
     if (isSwitch(it)) {
       const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref];
       o.push(
@@ -227,17 +207,7 @@ function paintSim() {
     }
   }
   let hum = 0;
-  for (const d of nano?.devices || [])
-    if (d.kind === 'oled' || d.kind === 'lcd') {
-      const p = doc.parts.find(q => q.ref === d.ref),
-        b = screenBox(cat.get(p.id)),
-        url = screenshot(d),
-        img = document.querySelector(`#panel img[data-screen="${d.ref}"]`);
-      if (img && img.src !== url) img.src = url;
-      o.push(
-        `<image href="${url}" transform="translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})" x="${b.x * CELL}" y="${b.y * CELL}" width="${b.w * CELL}" height="${b.h * CELL}" preserveAspectRatio="none"/>`,
-      );
-    }
+  o.push(...displaysOnBoard());
   for (const t of nano?.servos || [])
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
   for (const t of nano?.tones || []) {
@@ -281,14 +251,18 @@ function simPanel() {
   ]
     .map(([k, t]) => `<option value="${k}" ${k === simSpeed ? 'selected' : ''}>${t}</option>`)
     .join('')}</select><small id="simt"></small></div>`;
-  const knobs = (simNet?.items || [])
-    .filter(i => i.kind === 'pot' || i.kind === 'sensor')
-    .map(i =>
-      i.kind === 'pot'
-        ? `<label class="knob">${i.ref}<input type="range" min="0" max="1" step="0.01" value="${simState[i.ref] ?? 0.5}" data-pot="${i.ref}"></label>`
-        : `<label class="knob">${i.ref} Ω<input type="range" min="2" max="6" step="0.05" value="${Math.log10(simState[i.ref] ?? 10000)}" data-sensor="${i.ref}"></label>`,
-    )
-    .join('');
+  const slider = (item, attribute, min, max, step, value, label) =>
+    `<label class="knob">${item.ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" ${attribute}="${item.ref}">${label ? `<small>${label}</small>` : ''}</label>`;
+  const SLIDERS = {
+    pot: item => {
+      const share = simState[item.ref] ?? item.usual ?? 0.5;
+      return slider(item, 'data-pot', 0, 1, 0.01, share, item.label && `${Math.round(share * 100)} ${item.label}`);
+    },
+    sensor: item => slider(item, 'data-sensor', 2, 6, 0.05, Math.log10(simState[item.ref] ?? 10000), 'Ω'),
+    thermometer: item =>
+      slider(item, 'data-celsius', -20, 100, 0.5, simState[item.ref] ?? 21, `${simState[item.ref] ?? 21} °C`),
+  };
+  const knobs = (simNet?.items || []).map(item => SLIDERS[item.kind]?.(item) || '').join('');
   const hex = code?.program,
     board = hasNano()
       ? `<h4>${ic('microchip')}Arduino code</h4>` +
@@ -303,18 +277,12 @@ function simPanel() {
         `<label class="knob">${s.ref} cm<input type="range" min="2" max="300" value="${simState[s.ref + ':cm'] ?? 20}" data-sonar="${s.ref}"></label>`,
     )
     .join('');
-  const lux = (simNet?.mcu?.i2c || [])
-    .filter(d => /bh1750/.test(d.id))
-    .map(
-      d =>
-        `<label class="knob">${d.ref} lux<input type="range" min="0" max="5000" step="10" value="${simState[d.ref + ':lux'] ?? 300}" data-lux="${d.ref}"></label>`,
-    )
-    .join('');
-  const screens = (nano?.devices || [])
-    .filter(d => d.kind === 'oled' || d.kind === 'lcd')
-    .map(
-      d =>
-        `<figure class="screen"><img data-screen="${d.ref}" src="${screenshot(d)}" alt="What display ${d.ref} shows"><figcaption>${d.ref} at 0x${d.address.toString(16)}</figcaption></figure>`,
+  const senses = [...(simNet?.mcu?.i2c || []), ...(simNet?.mcu?.lines || [])]
+    .flatMap(({ ref, knobs }) =>
+      knobs.map(({ name, label, min, max, step, usual }) => {
+        const value = simState[`${ref}:${name}`] ?? usual;
+        return `<label class="knob">${ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-sense="${ref}:${name}"><small>${value} ${label}</small></label>`;
+      }),
     )
     .join('');
   const beep = nano?.tones.length
@@ -323,9 +291,9 @@ function simPanel() {
   return (
     controls +
     board +
-    screens +
+    displayPanel() +
     sonar +
-    lux +
+    senses +
     beep +
     `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
     (codeError ? '' : (simNet?.notes || []).map(t => note('info', esc(t))).join('')) +
@@ -365,6 +333,11 @@ function simToggle(ref) {
   }
 }
 
+// the number in front of the unit beside a slider
+const sayValue = (slider, value) => {
+  const said = slider.nextElementSibling;
+  said.textContent = said.textContent.replace(/^\S+/, value);
+};
 $('panel').addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.pot) {
@@ -374,13 +347,23 @@ $('panel').addEventListener('input', e => {
       total = parseValue(doc.parts.find(p => p.ref === ref).value, 10000);
     simx.sim_set(it.index, total * simState[ref]);
     simx.sim_set(it.index + 1, total * (1 - simState[ref]));
+    if (it.label) sayValue(el, Math.round(simState[ref] * 100));
+  }
+  if (el.dataset.celsius) {
+    const item = simNet.items.find(i => i.ref === el.dataset.celsius);
+    simState[item.ref] = +el.value;
+    simx.sim_pin(item.index, item.of(+el.value), 100);
+    sayValue(el, el.value);
   }
   if (el.dataset.sonar) simState[el.dataset.sonar + ':cm'] = +el.value;
   if (el.dataset.volts !== undefined) {
     showVolts = el.checked;
     render();
   }
-  if (el.dataset.lux) simState[el.dataset.lux + ':lux'] = +el.value;
+  if (el.dataset.sense) {
+    simState[el.dataset.sense] = +el.value;
+    sayValue(el, el.value);
+  }
   if (el.dataset.sound !== undefined) sound = el.checked;
   if (el.dataset.sensor) {
     const ref = el.dataset.sensor;

@@ -23,6 +23,8 @@ pub enum Kind {
     Timer { q: bool },
     Counter { count: usize, clk: bool },
     Shift { reg: u8, latch: u8, srclk: bool, rclk: bool },
+    /// Nodes: coil, coil, common, normally open, normally closed.
+    Relay { ohms: f64, pull: f64, hold: f64, on: bool },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -48,7 +50,8 @@ impl Sim {
     /// D anode cathode forward_volts_at_10mA | Q c b e polarity | M d g s polarity vth
     /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain
     /// T gnd trig out reset ctrl thr dis vcc | J vdd gnd clk inh rst co q0..q9
-    /// P pin gnd (starts floating, see `set_pin`)
+    /// P pin gnd [volts ohms] (starts floating without them, see `set_pin`)
+    /// Y coil coil common no nc coil_ohms pull_in_volts drop_out_volts
     /// H vcc gnd ser srclk rclk noe nclr qa..qh qs
     pub fn load(text: &str) -> Result<Sim, String> {
         let mut sim = Sim::default();
@@ -74,7 +77,9 @@ impl Sim {
                 }
                 "Q" => (Kind::Bjt { s: num(3)?.signum(), vbe: 0.0, vbc: 0.0 }, nodes(0, 3)?),
                 "M" => (Kind::Mos { s: num(3)?.signum(), vth: num(4)?.abs() }, nodes(0, 3)?),
+                "P" if rest.len() > 2 => (Kind::Pin { volts: num(2)?, ohms: positive(3)? }, nodes(0, 2)?),
                 "P" => (Kind::Pin { volts: 0.0, ohms: 1e9 }, nodes(0, 2)?),
+                "Y" => (Kind::Relay { ohms: positive(5)?, pull: positive(6)?, hold: positive(7)?, on: false }, nodes(0, 5)?),
                 "S" => (Kind::Switch { closed: num(2)? != 0.0 }, nodes(0, 2)?),
                 "G" => {
                     let op = match rest.first().copied() {
@@ -179,6 +184,10 @@ impl Sim {
                     if rc && !*rclk { *latch = old; }
                     *srclk = sc;
                     *rclk = rc;
+                }
+                Kind::Relay { pull, hold, on, .. } => {
+                    let coil = (v[n[0]] - v[n[1]]).abs();
+                    *on = coil > if *on { *hold } else { *pull };
                 }
                 _ => {}
             }
@@ -357,6 +366,11 @@ impl Sim {
                         m.drive(n[5], if *count < 5 { n[0] } else { n[1] }, 0.0, 500.0);
                         for k in 0..10 { m.drive(n[6 + k], if *count == k { n[0] } else { n[1] }, 0.0, 500.0); }
                     }
+                    Kind::Relay { ohms, on, .. } => {
+                        m.conductance(n[0], n[1], 1.0 / *ohms);
+                        m.conductance(n[2], n[3], if *on { 20.0 } else { GMIN });
+                        m.conductance(n[2], n[4], if *on { GMIN } else { 20.0 });
+                    }
                     Kind::Shift { reg, latch, .. } => {
                         if at(&x, n[5]) - at(&x, n[1]) < (at(&x, n[0]) - at(&x, n[1])) / 2.0 {
                             for k in 0..8 { m.drive(n[7 + k], if *latch >> k & 1 == 1 { n[0] } else { n[1] }, 0.0, R_OUT); }
@@ -393,6 +407,7 @@ impl Sim {
             let across = v[e.nodes[0]] - v[e.nodes[1]];
             match &mut e.kind {
                 Kind::Res { r } => self.i[k] = across / *r,
+                Kind::Relay { ohms, on, .. } => self.i[k] = if *on { across.abs() / *ohms } else { 0.0 },
                 Kind::Switch { closed } => self.i[k] = if *closed { across * 20.0 } else { 0.0 },
                 Kind::Cap { c, v } => { self.i[k] = *c / dt * (across - *v); *v = across; }
                 Kind::Ind { l, i } => { *i += dt / *l * across; self.i[k] = *i; }
