@@ -519,7 +519,13 @@ export function generate(text, cat) {
   const t = text.toLowerCase(); const d = newDoc(30, 20); const P = (id, x, y, rot = 0, value) => { const ref = nextRef(d, cat, id); d.parts.push({ ref, id, x, y, rot, ...(value ? { value } : {}) }); return ref; };
   const N = (name, ...pins) => d.nets.push({ name, pins }); const num = (re, dflt) => { const m = re.exec(t); return m ? parseFloat(m[1]) : dflt; };
   const notes = []; let kind = null;
-  if (/555|blink|astable|flasher/.test(t)) {
+  if (/traffic/.test(t)) {
+    kind = 'traffic light';
+    const u = P('arduino-nano', 2, 2), gnd = [u + '.4'];
+    ['red', 'yellow', 'green'].forEach((c, i) => { const r = P('res-quarter', 14, 3 + i * 4, 0, '330'), l = P('led-5mm', 22, 3 + i * 4, 0, c); N('D' + (i + 2), u + '.' + (i + 5), r + '.1'); N(c.toUpperCase(), r + '.2', l + '.1'); gnd.push(l + '.2'); });
+    N('GND', ...gnd);
+    notes.push('Red on D2, yellow on D3, green on D4, each through 330 ohm. Power the Nano over USB and switch the pins in your sketch.');
+  } else if (/555|blink|astable|flasher/.test(t)) {
     kind = '555 astable'; const f = num(/(\d+(?:\.\d+)?)\s*hz/, 2); const C = f >= 50 ? 100e-9 : f >= 5 ? 1e-6 : 10e-6; const R1 = 1000; const R2 = nearestE12(Math.max(1000, (1.44 / (f * C) - R1) / 2)); const real = 1.44 / ((R1 + 2 * R2) * C); const duty = (R1 + R2) / (R1 + 2 * R2);
     const u = P('ne555', 10, 6), r1 = P('res-quarter', 4, 4, 0, fmtOhm(R1)), r2 = P('res-quarter', 4, 8, 0, fmtOhm(R2)), c1 = P(C >= 1e-6 ? 'cap-elec-16' : 'cap-disc', 4, 12, 0, fmtF(C)), c2 = P('cap-disc', 16, 6, 0, '10n'), r3 = P('res-quarter', 20, 4, 0, '470'), l = P('led-5mm', 22, 8), j = P('hdr-1x2', 4, 15), c3 = P('cap-disc', 14, 3, 0, '100n');
     N('VCC', u + '.8', u + '.4', r1 + '.1', j + '.1', c3 + '.1'); N('GND', u + '.1', c1 + '.2', c2 + '.2', l + '.2', j + '.2', c3 + '.2'); N('DIS', u + '.7', r1 + '.2', r2 + '.1'); N('THR', u + '.6', u + '.2', r2 + '.2', c1 + '.1'); N('CTRL', u + '.5', c2 + '.1'); N('OUT', u + '.3', r3 + '.1'); N('LEDA', r3 + '.2', l + '.1');
@@ -544,7 +550,7 @@ export function generate(text, cat) {
     kind = 'RC low-pass'; const fc = num(/(\d+(?:\.\d+)?)\s*(?:k?hz)/, 1000) * (/khz/.test(t) ? 1000 : 1); const C = 100e-9; const R = nearestE12(1 / (2 * Math.PI * fc * C)); const real = 1 / (2 * Math.PI * R * C);
     const r = P('res-quarter', 6, 5, 0, fmtOhm(R)), c = P('cap-disc', 12, 5, 0, '100n'), j = P('hdr-1x3', 3, 10);
     N('IN', j + '.1', r + '.1'); N('OUT', r + '.2', c + '.1', j + '.2'); N('GND', c + '.2', j + '.3'); notes.push(`fc = 1 / (2 pi R C) = ${real.toFixed(0)} Hz with R ${fmtOhm(R)}, C 100n (target ${fc} Hz).`);
-  } else return { ok: false, error: 'Try: "555 blinker 2 Hz", "LED from 5 V 10 mA", "5 V regulator", "divider 5 to 3.3", "low pass 1 kHz".' };
+  } else return { ok: false, error: 'Try: "555 blinker 2 Hz", "LED from 5 V 10 mA", "5 V regulator", "divider 5 to 3.3", "low pass 1 kHz", "traffic light".' };
   const placed = autoPlace(d, cat, { iters: 2500 }); return { ok: true, kind, notes, doc: placed };
 }
 

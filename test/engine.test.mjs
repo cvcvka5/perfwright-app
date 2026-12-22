@@ -229,4 +229,9 @@ t('DRC: a body past the board edge is reported', () => {
   assert.ok(codes(6).includes('body-overhang')); assert.ok(!codes(12).includes('body-overhang'));
 });
 
+t('text to circuit: traffic light on an Arduino Nano', () => {
+  const g = E.generate('traffic light', cat); assert.ok(g.ok); assert.equal(g.doc.parts.length, 7); assert.deepEqual(E.erc(g.doc, cat), []);
+  const d = E.withRoutes(g.doc, E.route(g.doc, cat, {}).routes); assert.ok(E.lvs(d, cat).ok); assert.deepEqual(E.drc(d, cat), []);
+});
+
 console.log(`${n} tests passed`);
