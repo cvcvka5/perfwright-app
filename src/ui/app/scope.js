@@ -72,7 +72,12 @@ function drawScope() {
   const canvas = $('scope'),
     now = scopeTimes.at(-1);
   if (!canvas || now === undefined || !scopeNets.length) return;
-  const read = scopeCurves.map(curve => measure(curve, scopeTimes));
+  // read only the last screen, so the start of the circuit is soon forgotten
+  const recent = Math.max(
+    0,
+    scopeTimes.findIndex(time => time >= now - scopeSpan),
+  );
+  const read = scopeCurves.map(curve => measure(curve.slice(recent), scopeTimes.slice(recent)));
   const tooFast = i => scopeSeen[i].missed > now - scopeSpan;
   // A repeating wave ends at a rising edge, so it stands still.
   const { period, lastRise } = read[0],
