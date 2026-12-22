@@ -10,9 +10,19 @@ const METAL = '#c9d0d8', EPOXY = '#23272e', EDGE = 'stroke="#000" stroke-opacity
 // text that always fits along the long side of a box
 const label = (cx, cy, w, h, s, fill = '#e8edf3') => { const vert = h > w * 1.25, long = Math.max(w, h), short = Math.min(w, h); const size = Math.min(short * 0.5, long / (String(s).length * 0.66), 13); return size < 3.2 ? '' : T(cx, cy, s, size, fill, vert ? `transform="rotate(90 ${n2(cx)} ${n2(cy)})"` : ''); };
 
-export function ohms(v) { const m = /^\s*(\d+(?:\.\d+)?)\s*([kKM]?)/.exec(v || ''); return m ? +m[1] * ({ k: 1e3, K: 1e3, M: 1e6 }[m[2]] || 1) : null; }
+// reads "4.7k" and the "4k7" form
+export function ohms(v) { const m = /^\s*(\d+(?:[.,]\d+)?)\s*([kKMR]?)(\d*)/.exec(v || ''); return m ? parseFloat(m[1].replace(',', '.') + (m[3] && !/[.,]/.test(m[1]) ? '.' + m[3] : '')) * ({ k: 1e3, K: 1e3, M: 1e6 }[m[2]] || 1) : null; }
 const BAND = ['#111', '#7a4a1e', '#d8342c', '#f08a1d', '#f2d22e', '#2e9e4f', '#2b62c9', '#8a4cc2', '#8b8f96', '#f4f4f4'];
 export function bands(value) { const o = ohms(value) ?? 1000; if (o < 1) return ['#111', '#111', '#111']; let e = Math.floor(Math.log10(o)) - 1, m = Math.round(o / 10 ** e); if (m >= 100) { m = Math.round(m / 10); e++; } return [BAND[Math.floor(m / 10)], BAND[m % 10], e < 0 ? '#c9a23c' : BAND[e]]; }
+
+const NAMES = ['black', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'violet', 'grey', 'white'];
+// digit, digit, multiplier; empty when four bands cannot show the value exactly
+export function bandNames(value) {
+  const o = ohms(value); if (!o || o < 1) return '';
+  let e = Math.floor(Math.log10(o)) - 1, m = Math.round(o / 10 ** e); if (m >= 100) { m /= 10; e++; }
+  if (Math.abs(m * 10 ** e - o) > o * 1e-6 || e > 9) return '';
+  return [NAMES[Math.floor(m / 10)], NAMES[m % 10], e < 0 ? 'gold' : NAMES[e]].join(' ');
+}
 
 export function kindOf(d) {
   const id = d.id, fp = d.fp;

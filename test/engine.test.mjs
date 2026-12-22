@@ -184,4 +184,10 @@ t('jumper list: one row per wire, span in millimetres, net names quoted', () => 
   assert.deepEqual(E.exportWires(d).split('\n'), ['net,from_x,from_y,to_x,to_y,span_mm', '"+5V",0,0,3,4,12.7', '"\'=a,""b""",1,1,1,5,10.2']);
 });
 
+t('resistor colour bands: in the guide, exact values only', () => {
+  const step = v => E.guide(E.addPart(E.newDoc(20, 12), cat, 'res-quarter', 4, 4, 0, v), cat).steps.find(s => s.ref).text;
+  for (const [v, b] of [['330', 'orange orange brown'], ['4k7', 'yellow violet red'], ['4.7k', 'yellow violet red'], ['1M', 'brown black green'], ['4.7', 'yellow violet gold']]) assert.ok(step(v).includes('bands ' + b), v + ' ' + step(v));
+  for (const v of ['4.75k', '', undefined]) assert.ok(!step(v).includes('bands'), String(v));
+});
+
 console.log(`${n} tests passed`);
