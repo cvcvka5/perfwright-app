@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, generate, newDoc, drc, lvs, route, withRoutes, parseProject, erc } from '../src/engine.mjs';
-import { extract, insertBlock, moveGroup, partsInside, removeGroup } from '../src/group.mjs';
-const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
+import { makeCatalog, generate, newDoc, drc, lvs, route, withRoutes, parseProject, erc } from '../src/core/engine.mjs';
+import { extract, insertBlock, moveGroup, partsInside, removeGroup } from '../src/core/group.mjs';
+const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))));
 const blink = generate('555 blinker 2 Hz', cat).doc, all = blink.parts.map(p => p.ref);
 const sound = d => { const r = route(d, cat), w = withRoutes(d, r.routes); assert.deepEqual(r.failed, []); assert.deepEqual(drc(w, cat).filter(x => x.sev === 'error'), []); assert.ok(lvs(w, cat).ok); return w; };
 

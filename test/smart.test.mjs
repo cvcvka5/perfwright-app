@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject, addPart } from '../src/engine.mjs';
-import { applyFix, drop, dropGrow, snap, removeWithHelpers, withBoard } from '../src/smart.mjs';
-import { artBox } from '../src/art.mjs';
-const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
+import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject, addPart } from '../src/core/engine.mjs';
+import { applyFix, drop, dropGrow, snap, removeWithHelpers, withBoard } from '../src/core/smart.mjs';
+import { artBox } from '../src/core/art.mjs';
+const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))));
 const clean = d => { assert.deepEqual(drc(d, cat).filter(x => x.sev === 'error'), []); if (d.nets.length) assert.ok(lvs(d, cat).ok, JSON.stringify(lvs(d, cat))); };
 
 test('snap moves a part off an occupied spot', () => {

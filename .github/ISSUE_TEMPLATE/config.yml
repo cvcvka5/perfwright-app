@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: If something goes wrong
+    url: https://github.com/cvcvka5/perfwright/blob/main/docs/troubleshooting.md
+    about: Common problems and what to do about them
+  - name: Security problem
+    url: https://github.com/cvcvka5/perfwright/security/policy
+    about: Please report these privately

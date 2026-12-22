@@ -1,6 +1,6 @@
 [package]
 name = "perfwright"
-version = "1.28.0"
+version = "0.0.0" # the real version is in package.json
 edition = "2021"
 description = "Perfboard layout studio"
 authors = ["Ulus Vatansever"]

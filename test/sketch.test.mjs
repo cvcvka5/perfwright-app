@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, generate, newDoc, addPart } from '../src/engine.mjs';
-import { drop, dropGrow, withBoard } from '../src/smart.mjs';
-import { exportSketch, pinCode } from '../src/sketch.mjs';
-const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
+import { makeCatalog, generate, newDoc, addPart } from '../src/core/engine.mjs';
+import { drop, dropGrow, withBoard } from '../src/core/smart.mjs';
+import { exportSketch, pinCode } from '../src/core/sketch.mjs';
+const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))));
 const has = (text, ...lines) => { for (const l of lines) assert.ok(text.includes(l), `missing: ${l}\n${text}`); };
 
 test('traffic light: three outputs on the right pins, one lit at a time', () => {

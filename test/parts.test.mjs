@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, newDoc, addPart, drc, erc, lvs, svg } from '../src/engine.mjs';
-import { drop } from '../src/smart.mjs';
-import { thumb } from '../src/art.mjs';
-import { makeOwn, addOwn, freeOwnId, ownUsed, parseWithOwn, guessRole } from '../src/parts.mjs';
-const fresh = () => makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
+import { makeCatalog, newDoc, addPart, drc, erc, lvs, svg } from '../src/core/engine.mjs';
+import { drop } from '../src/core/smart.mjs';
+import { thumb } from '../src/core/art.mjs';
+import { makeOwn, addOwn, freeOwnId, ownUsed, parseWithOwn, guessRole } from '../src/core/parts.mjs';
+const fresh = () => makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))));
 const row = { name: 'Flow sensor', rows: 1, count: 4, look: 'module', edge: 'above', width: 20, length: 15, height: 8, pins: ['VCC', 'GND', 'OUT', 'EN'].map(name => ({ name })) };
 const chip = { name: 'Odd chip', rows: 2, count: 4, spacing: 3, look: 'chip', width: 9, length: 10, height: 4, pins: Array.from({ length: 8 }, (_, i) => ({ name: 'P' + i })) };
 

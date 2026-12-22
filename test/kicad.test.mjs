@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, drc, lvs, netMap, parseProject } from '../src/engine.mjs';
-import { importKicad, isKicad, readSexpr, mapPins } from '../src/kicad.mjs';
-const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
+import { makeCatalog, drc, lvs, netMap, parseProject } from '../src/core/engine.mjs';
+import { importKicad, isKicad, readSexpr, mapPins } from '../src/core/kicad.mjs';
+const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))));
 // pin numbers and names below are those of the KiCad 7 symbol libraries
 const comps = [['U1', 'NE555P', 'Timer', 'NE555P'], ['R1', '1k', 'Device', 'R'], ['C1', '10u 16V', 'Device', 'C_Polarized'], ['D1', 'LED', 'Device', 'LED'], ['D2', '1N4007', 'Diode', '1N4007'], ['Q1', '2N3904', 'Transistor_BJT', '2N3904'], ['U2', 'LM7805_TO220', 'Regulator_Linear', 'LM7805_TO220'],
   ['A1', 'Arduino_Nano_v3.x', 'MCU_Module', 'Arduino_Nano_v3.x'], ['SW1', 'Start', 'Switch', 'SW_Push'], ['J1', 'Power', 'Connector_Generic', 'Conn_01x02'], ['U9', 'XC9572', 'CPLD', 'XC9572'], ['H1', 'MountingHole', 'Mechanical', 'MountingHole']];

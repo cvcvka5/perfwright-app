@@ -1,4 +1,4 @@
-// Panels that open inside the Smart tab. Inlined into ui.html by build.mjs, so it shares that script's scope.
+// Panels that open inside the Smart tab. Inlined into index.html by scripts/build.mjs, so it shares that script's scope.
 let lab = null; // name of the open panel
 const LABS = {}; // name -> { html(), click(e), change(e) }
 function openLab(name) { setTab('smart'); lab = name; $('panel').scrollTop = 0; LABS[name].open?.(); render(); }

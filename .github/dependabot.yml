@@ -1,0 +1,15 @@
+# Once a month, grouped, so updates cost one pull request per kind and not one per package.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups: { npm: { patterns: ['*'] } }
+  - package-ecosystem: cargo
+    directories: [/sim, /src-tauri]
+    schedule: { interval: monthly }
+    groups: { cargo: { patterns: ['*'] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ['*'] } }

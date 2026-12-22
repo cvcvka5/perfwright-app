@@ -1,5 +1,5 @@
 // The application frame: saved projects, command search, shortcut help and the part menu.
-// Inlined into ui.html by build.mjs, so it shares that script's scope.
+// Inlined into index.html by scripts/build.mjs, so it shares that script's scope.
 const STORE_KEY = 'perfwright-projects';
 let store = emptyStore(); try { store = readStore(localStorage.getItem(STORE_KEY)); } catch {}
 const project = () => store.items[store.current];

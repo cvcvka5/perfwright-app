@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, generate, route, withRoutes, guide } from '../src/engine.mjs';
-import { makeRunner, expected, testPlan, faults, findFault, sayVolts } from '../src/bench.mjs';
-import { simNetlist } from '../src/sim.mjs';
+import { makeCatalog, generate, route, withRoutes, guide } from '../src/core/engine.mjs';
+import { makeRunner, expected, testPlan, faults, findFault, sayVolts } from '../src/core/bench.mjs';
+import { simNetlist } from '../src/core/sim.mjs';
 const read = f => fs.readFileSync(new URL(f, import.meta.url));
-const cat = makeCatalog(JSON.parse(read('../src/catalog.json')));
+const cat = makeCatalog(JSON.parse(read('../src/catalog/catalog.json')));
 const run = makeRunner((await WebAssembly.instantiate(read('../sim/target/wasm32-unknown-unknown/release/perfsim.wasm'), {})).instance.exports);
 const board = text => { const d = generate(text, cat).doc; return withRoutes(d, route(d, cat).routes); };
 const solve = (doc, readings) => { const g = findFault(doc, cat, readings, run); let r; do r = g.next(); while (!r.done); return r.value; };

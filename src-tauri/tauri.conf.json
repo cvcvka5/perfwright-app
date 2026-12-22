@@ -5,7 +5,8 @@
   "identifier": "com.ulusvatansever.perfwright",
   "build": {
     "frontendDist": "../dist/app",
-    "beforeBuildCommand": "npm run build:app"
+    "beforeBuildCommand": "npm run build",
+    "beforeDevCommand": "npm run build"
   },
   "app": {
     "withGlobalTauri": true,

@@ -1,7 +1,8 @@
-// Builds catalog.json from catalog.txt: footprints, pin roles, families. Run: node src/gen.mjs
+// Builds catalog.json from catalog.txt: footprints, pin roles, families. Run: npm run catalog
 import fs from 'node:fs';
-const root = new URL('..', import.meta.url).pathname;
-const lines = fs.readFileSync(root + 'src/catalog.txt', 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#'));
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url));
+const lines = fs.readFileSync(root + 'src/catalog/catalog.txt', 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#'));
 
 // ---- footprints: pin n at (dx,dy) in holes from pin 1; body in holes; height in mm (typical) ----
 export function footprint(key) {
@@ -49,7 +50,7 @@ export function footprint(key) {
 
 
 // ---- parts of the original catalogue that mine lacks: imported from the reference JSON, geometry rebuilt here ----
-// Source: src/imported-catalog.json (pin names, numbering, footprint code incl. mm body size). Positions come from the code's
+// Source: src/catalog/imported-catalog.json (pin names, numbering, footprint code incl. mm body size). Positions come from the code's
 // <cols>x<rows>-p<column gap in holes>-r<row pitch in holes>; where the code says nothing the layout is approximate.
 export function importGeom(fp, n) {
   let m, pins, body, h = 5, approx = false;
@@ -133,7 +134,7 @@ parts.push(...fam);
 
 
 const norm0 = x => String(x).toUpperCase().replace(/[^A-Z0-9]/g, '');
-let ref = []; try { ref = JSON.parse(fs.readFileSync(root + 'src/imported-catalog.json', 'utf8')); } catch {}
+let ref = []; try { ref = JSON.parse(fs.readFileSync(root + 'src/catalog/imported-catalog.json', 'utf8')); } catch {}
 // ---- import the rest of the original's parts ----
 const IMPORTED = [];
 {
@@ -203,8 +204,8 @@ for (const p of parts) if (!p.verified) p.verified = (p.xref === 'match' || p.xr
 for (const p of parts) { if (p.g) continue; const f = footprint(p.fp); p.g = { pins: f.pins.map(q => [q.dx, q.dy]), body: f.body, h: f.h, dims: f.note }; }
 p_verified_fix();
 function p_verified_fix() { for (const p of parts) if (p.flag === 'varies') p.verified = 'varies-by-seller'; }
-const out = { parts: parts.map(({ declared, xref, ...p }) => ({ ...p, xref })), generated: 'node src/gen.mjs' };
-fs.writeFileSync(root + 'src/catalog.json', JSON.stringify(out));
+const out = { parts: parts.map(({ declared, xref, ...p }) => ({ ...p, xref })), generated: 'npm run catalog' };
+fs.writeFileSync(root + 'src/catalog/catalog.json', JSON.stringify(out));
 const by = {}; for (const p of parts) by[p.verified] = (by[p.verified] || 0) + 1;
 console.log('parts:', parts.length, by);
 console.log('cross-check vs original:', xref.checked, 'overlap;', xref.matched.length, 'match;', xref.differ.length, 'differ');

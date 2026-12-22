@@ -1,4 +1,4 @@
-// Simulate and Build modes. Inlined into ui.html by build.mjs, so it shares that script's scope.
+// Simulate and Build modes. Inlined into index.html by scripts/build.mjs, so it shares that script's scope.
 const NS = 'http://www.w3.org/2000/svg';
 const modeOn = () => tab === 'sim' || tab === 'guide';
 const cx = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, cy = y => y * CELL + CELL / 2;

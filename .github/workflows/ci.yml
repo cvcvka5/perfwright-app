@@ -1,27 +1,47 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
+    name: Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
-      - run: npm run test:sim
-      - run: npm test
-      - run: npm run catalog && git diff --exit-code src/catalog.json
-      - run: pip install playwright && playwright install --with-deps chromium
-      - run: npm run test:ui
+      - name: Simulator
+        run: npm run test:sim
+      - name: Core
+        run: npm test
+      - name: The generated catalogue is up to date
+        run: npm run catalog && git diff --exit-code src/catalog/catalog.json
+      - name: Browser
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+          npm run test:ui
+      - name: Keep the pictures of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: dist/*.png
       - uses: actions/upload-artifact@v4
         with:
-          name: perfwright
+          name: perfwright-page
           path: dist/index.html
