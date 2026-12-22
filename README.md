@@ -4,6 +4,12 @@ A perfboard layout studio in one HTML file. Place parts, wire them, let it route
 
 ![Perfwright with the 555 blinker demo](docs/screenshot.png)
 
+## Build mode
+
+The Build tab walks through soldering one step at a time. The current joint or part is highlighted, the board flips to the solder side when the work is there, and progress is saved with the project. Arrow keys move between steps and `Enter` marks one done.
+
+![Build mode showing a solder bridge on the mirrored solder side](docs/build-mode.png)
+
 ## Use it
 
 Open `dist/index.html` in a desktop browser. It needs no server and makes no network requests. The board is saved in the browser; use Export > Project JSON to keep a copy.
@@ -22,10 +28,11 @@ Wiring two loose pins by hand also creates their net. A wire that joins two diff
 
 ## Develop
 
-Needs Node 20 or later. The browser test also needs Python 3 and Playwright.
+Needs Node 20 or later, and Rust with the `wasm32-unknown-unknown` target for the simulator. The browser test also needs Python 3 and Playwright.
 
 ```sh
 npm ci
+npm run test:sim         # simulator tests (cargo)
 npm test                 # engine tests
 npm run build            # writes dist/index.html
 pip install playwright && playwright install chromium
@@ -37,13 +44,15 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 | `src/engine.mjs` | Board model, router, DRC, ERC, LVS, placement, guide, project file validation |
 | `src/art.mjs` | Top-view drawing of every part |
 | `src/ui.html` | Interface |
+| `src/modes.js` | Build mode |
+| `sim/` | Circuit simulator (Rust) |
 | `src/catalog.txt` | Hand-written parts; edit, then `npm run catalog` |
 | `src/imported-catalog.json` | Parts taken from Perfboard Studio |
 | `src/catalog.json` | Generated, do not edit |
 
 `build.mjs` joins these into one file. `engine.mjs` has no browser dependencies, so it can be tested and reused in Node.
 
-## Limits of 1.0.0
+## Limits
 
 - Part pins and sizes were checked by script rules and against Perfboard Studio's catalogue, **not against datasheets**. The Part tab shows each part's check level. Verify anything you are about to solder.
 - Some imported footprints are approximate and marked so. Pin order varies by seller on some modules.

@@ -2,7 +2,7 @@ import os, pathlib
 # Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
 import sys, json
 from playwright.sync_api import sync_playwright
-errs = []; ok = []
+errs = []; ok = []; root = pathlib.Path(__file__).resolve().parent.parent
 def check(name, cond, extra=''):
     (ok if cond else errs).append(name + (' ' + str(extra) if extra and not cond else '')); print('ok  ' if cond else 'FAIL', name, '' if cond else extra)
 with sync_playwright() as p:
@@ -30,6 +30,17 @@ with sync_playwright() as p:
         pg.click('#tabs button[data-t="smart"]'); pg.click(f'#panel button:has-text("{label}")'); pg.wait_for_timeout(300)
     check('score card renders', 'Design score' in pg.inner_text('#panel') or '/ 100' in pg.inner_text('#panel'))
     pg.click('#tabs button[data-t="guide"]'); check('guide has steps', pg.locator('.step').count() > 10)
+    # build mode
+    pg.click('#demos'); pg.click('#gallery [data-demo="555 blinker 2 Hz"]'); pg.wait_for_timeout(200)
+    pg.click('#tabs button[data-t="guide"]'); first = pg.inner_text('.nowcard small'); pg.keyboard.press('Enter')
+    check('Enter marks a step done and moves on', pg.inner_text('.nowcard small') != first and pg.evaluate('window.__pw.doc.done.length') == 1)
+    check('current part is highlighted on the board', pg.locator('#stage #ov circle').count() > 0)
+    for _ in range(60):
+        if 'solder side' in pg.inner_text('.nowcard small'): break
+        pg.keyboard.press('ArrowRight')
+    check('solder steps flip the board to the solder side', pg.locator('#vbot.on').count() == 1 and pg.locator('#stage #ov polyline, #stage #ov circle').count() > 0)
+    pg.screenshot(path=str(root / 'dist' / 'build.png'))
+    pg.click('#tabs button[data-t="checks"]'); check('leaving build mode returns to the top view', pg.locator('#vtop.on').count() == 1)
     pg.click('#vbot'); pg.wait_for_timeout(100); check('bottom view draws', pg.locator('#stage svg polyline').count() >= 0)
     pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'shot.png'))
     # hand wiring
