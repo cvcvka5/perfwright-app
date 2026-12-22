@@ -4,6 +4,24 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-22
+
+### Added
+
+- A progress bar above the board shows how far a project is, from parts to a tested board, and what to do next. Click a stage to go there.
+- Simulate colours the copper by voltage. Point at a pin to probe it, click it to plot it.
+- While testing, type the voltage your meter shows. A right reading ticks the step. A wrong one opens the fault finder with your readings filled in, and its answer leads back to the joints to redo.
+- The Part tab says what a part does in your circuit, with its voltage, current and power.
+- Pointing at a pin or a net name lights up everything on that net.
+
+### Changed
+
+- Meter readings are saved with the project. They are cleared when the circuit changes.
+
+### Fixed
+
+- Expected voltages sometimes stayed missing until the next click.
+
 ## [1.32.0] - 2026-12-22
 
 ### Added

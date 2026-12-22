@@ -38,6 +38,8 @@ Inside `src/core/`:
 | `mcu` | Emulated Arduino Nano, coupled to the simulator pin by pin |
 | `i2c` | Displays, clocks and sensors for the emulated Arduino |
 | `bench` | Expected voltages, test plan, fault finder |
+| `flow` | Which stage a project has reached |
+| `explain` | What a part does in the circuit, in words |
 | `kicad` | Netlist import |
 | `parts` | Parts the user describes |
 | `group` | Copying, moving and saving several parts |
@@ -45,7 +47,7 @@ Inside `src/core/`:
 | `art`, `schematic` | Drawings |
 | `appstate` | Saved projects, command search |
 
-Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, and `shell.js` projects, search and menus.
+Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, `connect.js` the progress bar, live voltages and meter readings, and `shell.js` projects, search and menus.
 
 ## How it is built
 

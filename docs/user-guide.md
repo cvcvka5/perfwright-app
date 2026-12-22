@@ -15,6 +15,10 @@
 - [Import and export](#import-and-export)
 - [Shortcuts](#shortcuts)
 
+## The progress bar
+
+Above the board are six stages: Parts, Wiring, Checks, Simulate, Solder and Test. The highlighted one is next, with a hint beside it. A red one needs attention. Click a stage to go to the right place. Changing the circuit after simulating it puts Simulate back on the list.
+
 ## Finding things
 
 `Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts.
@@ -102,6 +106,8 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 
 The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click a net to plot it.
 
+The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage, click it to plot it.
+
 ### Arduino code
 
 With an Arduino Nano on the board, **Load .hex** runs your compiled sketch on it. In the Arduino IDE choose **Sketch > Export compiled binary** and pick the `.ino.hex` file. **Run pin demo** needs no sketch: it switches every pin on in turn.
@@ -125,11 +131,13 @@ Models are generic. Digital parts react one time step late. Parts without a mode
 
 Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
 
+The last steps are measurements. Type what your meter shows. A right reading ticks the step. After a wrong one, **Find the fault** takes your readings to the fault finder.
+
 ## Fault finder
 
 **Smart > Fault finder** lists each net, where to put the red probe and what a good board reads. Type what you measure, or tick **moves** when the reading keeps changing.
 
-It then tries every bad joint, reversed diode, wrong resistor and solder bridge in the simulator. It lists the ones that give your readings and says which net to measure next. It assumes one fault at a time.
+It then tries every bad joint, reversed diode, wrong resistor and solder bridge in the simulator. It lists the ones that give your readings and says which net to measure next. It assumes one fault at a time. **Redo** beside a result takes you back to the soldering step of that part.
 
 ## Import and export
 

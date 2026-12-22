@@ -22,9 +22,9 @@ Perfwright is a layout tool for perfboard, the green board with a copper ring ar
 
 - **Places and routes.** Drop a part and it arrives with its power, resistor or capacitor and copper. Or lay every trace by hand.
 - **Checks the circuit.** Missing resistors, backwards parts, under-rated capacitors, clashing outputs, shorts and other common mistakes, with a one-line verdict: ready to solder or not.
-- **Simulates the board.** LEDs light, buttons press, and a scope shows any net. An Arduino Nano on the board runs your real compiled sketch.
+- **Simulates the board.** LEDs light, buttons press, the copper is coloured by voltage, and a scope shows any net. An Arduino Nano on the board runs your real compiled sketch.
 - **Guides the soldering.** One joint at a time, flipped to the solder side when the work is there.
-- **Helps when it does not work.** It lists what each net should read. Type what your meter shows and it names the bad joints, reversed parts or solder bridges that would explain it.
+- **Helps when it does not work.** It lists what each net should read. Type what your meter shows while testing and it names the bad joints, reversed parts or solder bridges that would explain it.
 - **Fits in with other tools.** Imports KiCad netlists. Exports SPICE, BOM, SVG, PNG, a 1:1 print sheet and an Arduino sketch with your pin numbers.
 
 521 parts are included, and you can describe your own.

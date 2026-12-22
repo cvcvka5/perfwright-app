@@ -34,6 +34,8 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut |
 | `manual` | Laid by hand, so the router leaves it alone |
 | `done` | Build steps ticked off |
+| `ran` | Fingerprint of the circuit that was last simulated |
+| `readings` | Meter readings by net: a voltage, or `"moving"` |
 | `own` | Parts described by the user, in the form `makeOwn` in `src/core/parts.mjs` takes |
 
 A block is saved in the same form.
