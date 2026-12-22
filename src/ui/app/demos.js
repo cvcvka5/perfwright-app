@@ -1,12 +1,13 @@
 // Demo boards, the gallery, and building a circuit from a sentence.
 
 function genText(t) {
-  const g = withBoard(t, cat) || generate(t, cat);
+  const g = plainly(() => withBoard(t, cat) || generate(t, cat));
   if (!g.ok) {
     showResult('wand-sparkles', 'Text to circuit', note('error', esc(g.error)));
     return;
   }
-  let d = g.doc;
+  let d = withMyPins(g.doc);
+  usePinouts(cat, d.pinouts);
   const strip = doc.board.strip;
   if (d.board.cols <= 30) d.board = { ...doc.board, strip: undefined };
   const rt = route(d, cat);
@@ -109,7 +110,7 @@ const preview = d => {
     .replace('url(#pad)', 'url(#pad-pv)');
 };
 function showGallery() {
-  previews ||= DEMOS.map(([v]) => preview(buildDemo(v)));
+  previews ||= plainly(() => DEMOS.map(([v]) => preview(buildDemo(v))));
   const recent = projectList(store)
     .filter(p => p.id !== store.current && p.doc.parts.length)
     .slice(0, 4);
@@ -126,7 +127,11 @@ $('demos').onclick = () => {
 };
 const loadDemo = v => {
   tab = 'checks';
-  startDoc(buildDemo(v), DEMOS.find(x => x[0] === v)[1], true);
+  startDoc(
+    plainly(() => buildDemo(v)),
+    DEMOS.find(x => x[0] === v)[1],
+    true,
+  );
 };
 $('gallery').onclick = e => {
   if (e.target.closest('[data-x]')) {

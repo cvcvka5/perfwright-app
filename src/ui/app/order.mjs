@@ -21,6 +21,7 @@ export const APP = [
   'meter',
   'fault-finder',
   'own-parts',
+  'my-pins',
   'blocks',
   'progress',
   'trace',

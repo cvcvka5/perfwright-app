@@ -756,6 +756,30 @@ with sync_playwright() as p:
     pg.wait_for_function("document.querySelector('#simlive')?.textContent.includes('lit')", timeout=15000)
     check("its sketch runs on the board", True)
     pg.click('#tabs button[data-t="checks"]')
+    # a module with its pins in another order
+    oled = "ssd1306-i2c-gnd-vcc"
+    pg.fill("#gen", "SSD1306 OLED 0.96in I2C (GND VCC SCL SDA) with Arduino")
+    pg.click("#genbtn")
+    ref = pg.evaluate(f"window.__pw.doc.parts.find(p => p.id === '{oled}').ref")
+    supply = "(ref, n) => window.__pw.doc.nets.find(net => net.pins.includes(ref + '.' + n))?.name"
+    before = [pg.evaluate(f"({supply})('{ref}', {n})") for n in (1, 2)]
+    pg.click('#tabs button[data-t="part"]')
+    pg.fill("#q", "ssd1306")
+    pg.click(f'#plist .part[data-id="{oled}"]')
+    pg.click("[data-mypins]")
+    pg.select_option('[data-pinat="0"]', label="VCC")
+    check("choosing a pin swaps the two", pg.input_value('[data-pinat="1"]') == "1")
+    pg.click("[data-pins-save]")
+    after = [pg.evaluate(f"({supply})('{ref}', {n})") for n in (1, 2)]
+    check("nets follow the names on the module", before[0] != before[1] and after == before[::-1], (before, after))
+    check(
+        "and the board is routed again",
+        pg.evaluate("window.__pw.doc.routes.traces.length + window.__pw.doc.routes.wires.length") > 3,
+    )
+    pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
+    pg.click("#genbtn")
+    check("a new board starts with that order", pg.evaluate(f"window.__pw.doc.pinouts['{oled}'].join()") == "2,1,3,4")
+    pg.keyboard.press("Escape")
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

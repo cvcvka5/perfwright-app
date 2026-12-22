@@ -7,6 +7,7 @@
 - [Stripboard](#stripboard)
 - [Working on several parts](#working-on-several-parts)
 - [Describing a circuit](#describing-a-circuit)
+- [Modules with another pin order](#modules-with-another-pin-order)
 - [Your own parts](#your-own-parts)
 - [Checks](#checks)
 - [Simulate](#simulate)
@@ -85,6 +86,12 @@ The box at the top right understands:
 - a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`
 
 It is a set of recipes, not a language model. It says so when it does not understand.
+
+## Modules with another pin order
+
+Cheap modules come with the same name and different pins. An OLED may start with GND or with VCC. Before you solder one, compare the names printed on it with **Pinout** in the Part panel. If they differ, choose **My module differs** and set the names as printed.
+
+The nets follow the names, so VCC stays on the supply. The copper is laid again for the new places. The order is saved in the project, and new boards start with it. It works for parts with all pins in one row.
 
 ## Your own parts
 

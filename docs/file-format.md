@@ -33,6 +33,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `board.strip` | `true` for stripboard. Rows are strips |
 | `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut |
 | `manual` | Laid by hand, so the router leaves it alone |
+| `pinouts` | Parts whose pins sit in another order than in the catalogue: by part id, the usual number of the pin in each place, such as `[2, 1, 3, 4]` |
 | `done` | Build steps ticked off |
 | `ran` | Fingerprint of the circuit that was last simulated |
 | `readings` | Meter readings by net: a voltage, or `"moving"` |

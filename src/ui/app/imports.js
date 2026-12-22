@@ -30,14 +30,14 @@ function openText(text, name, sketch) {
     if (isKicad(text))
       showImport(
         'KiCad',
-        importKicad(text, cat),
+        plainly(() => importKicad(text, cat)),
         name || 'KiCad import',
         'Describe a part under Yours with the same name as its KiCad value, then import again.',
       );
     else if (isWokwi(text))
       showImport(
         'Wokwi',
-        importWokwi(text, cat, sketch),
+        plainly(() => importWokwi(text, cat, sketch)),
         name || 'Wokwi import',
         'Add these by hand, or describe them under Yours.',
       );

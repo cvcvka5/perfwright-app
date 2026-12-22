@@ -45,6 +45,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `util` | Small helpers without any knowledge of boards or parts |
 | `names` | What names and values mean: supply and ground nets, resistor and capacitor values |
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
+| `pinout` | The same module comes with its pins in different orders |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
@@ -137,6 +138,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `meter` | What a good board reads on each net, and what the user has measured |
 | `fault-finder` | The fault finder: names the fault that explains the readings |
 | `own-parts` | Parts the user describes |
+| `my-pins` | Your module has its pins in another order than the catalogue: say so once, and boards follow |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
 | `progress` | The progress bar above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |

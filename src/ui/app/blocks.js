@@ -74,7 +74,7 @@ function saveBlock(name) {
   toast('Saved. You find it under Yours, for any project.');
 }
 const starter = text => {
-  const d = generate(text, cat).doc;
+  const d = plainly(() => generate(text, cat).doc);
   return extract(
     d,
     cat,

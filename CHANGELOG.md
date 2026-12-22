@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.39.0] - 2026-12-22
+
+### Added
+
+- **My module differs** in the Part panel. Modules with the same name come with different pin orders. Set the names as they are printed on yours and the nets follow them. The order is saved in the project, and new boards start with it.
+
 ## [1.38.1] - 2026-12-22
 
 ### Changed
