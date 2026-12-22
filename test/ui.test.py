@@ -138,6 +138,7 @@ with sync_playwright() as p:
     pg.fill('#blockname', 'Lamp'); pg.click('[data-g-save]'); check('a selection is saved as a block', pg.locator('#plist [data-block]').count() == 1); pg.keyboard.press('Delete'); check('Delete removes the selection', pg.evaluate('window.__pw.doc.parts.length') == 3)
     pg.click('#plist [data-block]'); check('a block is added with one click', pg.evaluate('window.__pw.doc.parts.length') == 6); pg.screenshot(path=str(root / 'dist' / 'blocks.png'))
     r = pg.evaluate('window.__pw.doc.parts[0].ref'); pg.click(f'#stage g[data-ref="{r}"] .hit', force=True); r2 = pg.evaluate('window.__pw.doc.parts[1].ref'); pg.click(f'#stage g[data-ref="{r2}"] .hit', force=True, modifiers=['Shift']); check('shift click adds a part', '2 parts selected' in pg.inner_text('#panel')); pg.keyboard.press('Escape'); pg.click('#chips [data-c="all"]')
+    pg.fill('#gen', 'traffic light'); pg.press('#gen', 'Enter'); pg.select_option('#exp', 'sketch'); check('an Arduino sketch is exported', 'const int ledD1 = 2;' in pg.input_value('#panel textarea'))
     bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
     b.close()
 print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)

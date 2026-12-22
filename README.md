@@ -27,6 +27,7 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 | Declare a connection | Select tool (`V`): click one pin, then another. |
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it. |
 | Add a jumper wire | `J`, then click both ends. |
+| Start the code | Export > Arduino sketch writes a program with your pin numbers that tests each LED, button, sensor and shift register. |
 | Work on several parts | Drag a box around them or `Shift`-click. Then drag, arrow keys, copy, paste, or save them as a block under Yours. |
 | Remove copper | `E`, then click a trace or jumper. |
 | Autoroute | Route. Hand-laid copper stays where it is. |
@@ -103,6 +104,7 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 | `src/parts.mjs` | Parts you describe yourself |
 | `src/kicad.mjs` | KiCad netlist import |
 | `src/group.mjs` | Moving, copying and reusing groups of parts |
+| `src/sketch.mjs` | Arduino sketch export |
 | `src/lab.js` | Panels that open inside the Smart tab |
 | `src/schematic.mjs` | Schematic and 1:1 print sheet |
 | `src/ui.html` | Interface |
