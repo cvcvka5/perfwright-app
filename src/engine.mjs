@@ -306,6 +306,13 @@ export function erc(doc, cat) {
     const w = (a - b) ** 2 / ohm;
     if (w > max) W('resistor-overload', `${part.ref} (${part.value}) dissipates ${+w.toFixed(2)} W but is rated ${max} W; use a higher value or a bigger resistor`, [part.ref]);
   }
+  // a capacitor whose value names a voltage rating ("100u 16V", "6V3") must survive the rails it sits across
+  for (const part of doc.parts) {
+    const r = /(?:^|\s)(\d+(?:[.,]\d+)?)\s*V(\d*)(?![a-z])/i.exec(part.value || ''); if (!r || !/^cap-/.test(part.id)) continue;
+    const max = parseFloat(r[1].replace(',', '.') + (r[2] ? '.' + r[2] : ''));
+    const a = rail(nm.get(part.ref + '.1')), b = rail(nm.get(part.ref + '.2')); if (a == null || b == null) continue;
+    if (Math.abs(a - b) > max) E('cap-overvoltage', `${part.ref} is rated ${max} V but sits across ${+Math.abs(a - b).toFixed(1)} V; use a higher voltage rating`, [part.ref]);
+  }
   // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
   for (const part of doc.parts) {
     const def = cat.get(part.id); if (!def || !['logic', 'analog', 'timer', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver'].includes(def.cat)) continue;

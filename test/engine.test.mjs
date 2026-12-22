@@ -190,4 +190,10 @@ t('resistor colour bands: in the guide, exact values only', () => {
   for (const v of ['4.75k', '', undefined]) assert.ok(!step(v).includes('bands'), String(v));
 });
 
+t('ERC: a capacitor rated below the voltage across it is flagged', () => {
+  const hit = (value, a, b) => { let d = E.addPart(E.newDoc(20, 12), cat, 'cap-elec-16', 4, 4, 0, value); const r = d.parts[0].ref; d.nets = [{ name: a, pins: [r + '.1'] }, { name: b, pins: [r + '.2'] }]; return E.erc(d, cat).some(x => x.code === 'cap-overvoltage'); };
+  assert.ok(hit('100u 10V', '12V', 'GND')); assert.ok(hit('100u 6V3', '12V', 'GND')); assert.ok(hit('10u 16V', '+12V', '-12V'));
+  assert.ok(!hit('100u 16V', '12V', 'GND')); assert.ok(!hit('100u', '12V', 'GND')); assert.ok(!hit('100u 10V', '12V', 'N1'));
+});
+
 console.log(`${n} tests passed`);
