@@ -60,7 +60,7 @@ function resetSim() {
       { step, pin: (k, v, o) => simx.sim_pin(k, v, o), volts: simVolts },
       simNet.mcu,
       b => {
-        serial = (serial + String.fromCharCode(b)).slice(-4000);
+        serial = (serial + String.fromCharCode(b)).slice(-12000);
       },
     );
     if (code.sketch) nano.breaks = breaks;

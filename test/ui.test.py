@@ -689,6 +689,23 @@ with sync_playwright() as p:
     pg.press("#gen", "Enter")
     check("a sentence it does not know gets an explanation", pg.locator("#panel .item.error").count() == 1)
     pg.click('#tabs button[data-t="checks"]')
+    # serial numbers as curves
+    pg.fill("#gen", "traffic light")
+    pg.press("#gen", "Enter")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.click('[data-code="edit"]')
+    wave = 'void setup() { Serial.begin(115200); }\nvoid loop() { Serial.print("sin:"); Serial.print(sin(millis() / 100.0)); Serial.print(" ramp:"); Serial.println(millis() % 500 / 500.0); delay(10); }\n'
+    pg.fill("#csrc", wave)
+    pg.press("#csrc", "Control+Enter")
+    pg.click('[data-side="plot"]')
+    pg.wait_for_function("document.querySelector('#cplotkey').textContent.includes('ramp')", timeout=10000)
+    pg.wait_for_timeout(1500)
+    inked = "(() => { const c = document.querySelector('#cplotview'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; })()"
+    pixels = pg.evaluate(inked)
+    check("serial numbers are drawn as curves", pixels > 1500, pixels)
+    pg.screenshot(path=str(root / "dist" / "plot.png"))
+    pg.click('[data-side="serial"]')
+    pg.click('#tabs button[data-t="checks"]')
     # wires to cut, and steps read aloud
     pg.click("#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')

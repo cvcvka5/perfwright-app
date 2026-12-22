@@ -10,7 +10,7 @@ const LAYERS = {
   Judge: ['checks', 'review', 'explain', 'flow'],
   'Build and test': ['guide', 'cutlist', 'bench', 'photo'],
   'Show and export': ['art', 'draw', 'schematic', 'exports', 'sketch'],
-  Simulate: ['sim', 'board', 'mcu', 'arduino', 'compile', 'cparse', 'library', 'i2c'],
+  Simulate: ['sim', 'board', 'mcu', 'arduino', 'compile', 'cparse', 'library', 'i2c', 'plot'],
 };
 const job = file => {
   const line = fs.readFileSync(root + file, 'utf8').split('\n')[0];

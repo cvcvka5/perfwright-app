@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.38.1] - 2026-12-22
+
+### Changed
+
+- The code editor draws printed numbers as curves, beside the serial text. Labels such as `temp:21.5` name them.
+
 ## [1.38.0] - 2026-12-22
 
 ### Added

@@ -25,6 +25,7 @@ export const APP = [
   'progress',
   'trace',
   'live-voltages',
+  'chart',
   'code-editor',
   'photo',
   'wires',

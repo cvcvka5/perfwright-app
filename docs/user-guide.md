@@ -118,6 +118,7 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 | Stop at a line | Click its line number. Click again to remove the mark |
 | Go on, or run one line | **Continue**, **Step** |
 | Look at values | **Variables**, beside **Serial** |
+| See printed numbers as curves | **Plot**. `Serial.print("temp:")` before a number names its curve |
 | Turn lines into comments | `Ctrl` `/` |
 
 While a sketch is stopped the circuit stands still, so you can point at pins and read their voltages.

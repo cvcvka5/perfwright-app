@@ -1987,3 +1987,38 @@ small.bad {
     500 12px 'Plex Mono',
     monospace;
 }
+#cplot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+#cplotview {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.legendline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11.5px;
+  color: var(--m);
+}
+.legendline i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.legendline b {
+  font:
+    500 11.5px 'Plex Mono',
+    monospace;
+  color: var(--t);
+}
+#cplot[hidden] {
+  display: none;
+}

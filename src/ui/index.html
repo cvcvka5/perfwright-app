@@ -166,9 +166,14 @@
             </div>
             <div class="cside">
               <div class="ctabs">
-                <button data-side="serial">Serial</button><button data-side="vars">Variables</button>
+                <button data-side="serial">Serial</button><button data-side="plot">Plot</button
+                ><button data-side="vars">Variables</button>
               </div>
               <pre id="cserial" tabindex="0" aria-label="Serial output"></pre>
+              <div id="cplot" hidden>
+                <canvas id="cplotview" role="img" aria-label="Serial numbers as curves"></canvas>
+                <div id="cplotkey" class="legendline"></div>
+              </div>
               <div id="cvars" hidden></div>
               <form id="cin">
                 <input id="csend" placeholder="Send over serial" aria-label="Send over serial" /><button>Send</button>

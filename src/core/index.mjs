@@ -54,6 +54,7 @@ export {
 } from './parts.mjs';
 export { perspective, spans, straighten, lookAt } from './photo.mjs';
 export { autoPlace, fitBoard } from './place.mjs';
+export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';
 export { generate } from './recipes.mjs';
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
