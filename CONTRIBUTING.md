@@ -59,7 +59,7 @@ For the desktop app, install the [system packages Tauri needs](https://v2.tauri.
 | Task | Where |
 |---|---|
 | A new board or electrical check | `drc` or `erc` in `src/core/checks.mjs` |
-| A circuit from a sentence | `generate` in `src/core/recipes.mjs` |
+| A circuit from a sentence | one entry in `RECIPES` in `src/core/recipes.mjs` |
 | What a net name or a value means | `src/core/names.mjs` |
 | A model for a part in the simulator | `src/core/sim.mjs`, and `sim/src/lib.rs` for a new kind of element |
 | How a part is drawn | `src/core/art.mjs` |

@@ -4,6 +4,17 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.41.1] - 2026-12-22
+
+### Added
+
+- Six more circuits from a sentence: MOSFET switch, op amp amplifier, night light, LED strings, LM317 supply for any voltage from 1.25 to 37 V, and high-pass filter. Two of them are also ready-made blocks.
+- The simulator knows the LM317.
+
+### Fixed
+
+- LEDs in a row with one shared resistor are no longer reported as having none.
+
 ## [1.41.0] - 2026-12-22
 
 ### Added

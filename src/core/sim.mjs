@@ -177,6 +177,14 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       add(ref, 'regulator', `V ${out} ${at('GND')} ${volts}`);
       powered.add(out);
       notes.push(`${ref} is treated as an ideal ${volts} V output; its input is not checked.`);
+    } else if (id === 'lm317t') {
+      // holds OUT 1.25 V above ADJ; the current comes from an input that is always high enough
+      const wanted = fresh(),
+        input = fresh();
+      add(ref, 'regulator', `V ${wanted} ${at('ADJ')} 1.25`);
+      lines.push(`V ${input} 0 40`, `A ${at('OUT')} ${wanted} ${at('OUT')} 0 ${input} 0`);
+      powered.add(at('OUT'));
+      notes.push(`${ref} is treated as ideal: OUT stays 1.25 V above ADJ. Its input is not checked.`);
     } else if (withMcu && id === 'arduino-nano' && !mcu)
       mcu = { ref, def, pins: [], sonars: [], i2c: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
     else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });

@@ -73,17 +73,20 @@ Double-row headers cannot sit on stripboard, because their two rows would be joi
 
 Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.
 
-**Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to three ready-made ones.
+**Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to a few ready-made ones.
 
 ## Describing a circuit
 
 The box at the top right understands:
 
 - `555 blinker 2 Hz`
-- `LED from 5 V 10 mA`
-- `5 V regulator`, `3.3 V supply`
+- `LED from 5 V 10 mA`, `6 white LEDs on 12 V`
+- `night light`: an LED that lights in the dark
+- `MOSFET switch for a 12 V motor`
+- `op amp gain 11`
+- `5 V regulator`, `3.3 V supply`, `LM317 7.5 V`
 - `divider 9 to 3.3`
-- `low pass 1 kHz`
+- `low pass 1 kHz`, `high pass 1 kHz`
 - `traffic light`
 - a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`
 
