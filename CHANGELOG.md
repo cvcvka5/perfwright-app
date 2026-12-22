@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.11.0
+
+- New check: a resistor, capacitor, inductor, LED or diode with both leads on the same net.
+
 ## 1.10.0
 
 - New check: a capacitor whose value states a voltage rating, such as 100u 16V, sitting across more than that.
