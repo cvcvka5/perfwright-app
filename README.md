@@ -17,6 +17,7 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 | Task | How |
 |---|---|
 | Place a part | Pick it in the library, click the board. `R` rotates. |
+| Move or copy a part | Select it, then arrow keys, or `Ctrl`/`Cmd` + `D`. |
 | Declare a connection | Select tool (`V`): click one pin, then another. |
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it. |
 | Add a jumper wire | `J`, then click both ends. |

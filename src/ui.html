@@ -213,9 +213,23 @@ document.addEventListener('keydown', e => {
   const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase()); if (hot) setTool(hot[0]);
   if (e.key === 'r' || e.key === 'R') { if (armed) armedRot = (armedRot + 1) % 4; else if (selected) { const d = clone(doc); const p = d.parts.find(q => q.ref === selected); p.rot = ((p.rot || 0) + 1) % 4; d.routes = handOnly(d); commit(auto ? rewire(d, cat, $('profile').value).doc : d); } }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { const d = removeWithHelpers(doc, selected); commit(auto ? rewire(d, cat, $('profile').value).doc : d); selected = null; }
+  const onBoard = doc.parts.some(q => q.ref === selected); // undo can leave a stale selection
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); if (onBoard && !modeOn()) duplicate(); }
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (step && onBoard && !armed && view !== 'schematic') { e.preventDefault(); nudge(view === 'bottom' ? -step[0] : step[0], step[1]); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
   if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); }
 });
+function duplicate() {
+  const p = doc.parts.find(q => q.ref === selected), at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0);
+  if (!at) { tab = 'checks'; return out(note('warning', 'No free space for a copy. Enlarge the board.')); }
+  const d = addPart(doc, cat, p.id, at.x, at.y, p.rot || 0, p.value); selected = d.parts.at(-1).ref; commit(d, true);
+}
+// one hole at a time; stays put if the part would leave the board or overlap
+function nudge(dx, dy) {
+  const d = clone(doc), p = d.parts.find(q => q.ref === selected), x = p.x + dx, y = p.y + dy;
+  const to = snap({ ...d, parts: d.parts.filter(q => q !== p) }, cat, p.id, x, y, p.rot || 0, p.ref); if (!to || to.x !== x || to.y !== y) return;
+  Object.assign(p, { x, y }); d.routes = handOnly(d); commit(auto ? rewire(d, cat, $('profile').value).doc : d);
+}
 const handOnly = d => ({ traces: d.routes.traces.filter(t => t.manual), wires: d.routes.wires.filter(w => w.manual) });
 function undo() { if (past.length) { future.push(doc); doc = past.pop(); save(); render(); } } function redo() { if (future.length) { past.push(doc); doc = future.pop(); save(); render(); } }
 $('undo').onclick = undo; $('redo').onclick = redo;
@@ -320,7 +334,7 @@ function panelHTML() {
     return `<div class="hero">${thumb(p, 320, 190, sel?.value)}</div><h3>${sel && sel.id === p.id ? sel.ref + ' · ' : ''}${esc(p.name)}</h3><div style="color:var(--m)">${esc(p.desc === 'from the original catalogue' ? groupOf(p).t : p.desc)}</div><div style="margin-top:6px"><span class="badge ${good ? 'good' : ''}">${ic(good ? 'badge-check' : 'circle-help')}${p.verified.replace(/-/g, ' ')}</span></div>
       ${sel && sel.id === p.id ? `<label style="display:flex;align-items:center;gap:8px;margin-top:10px">Value<input data-v="${sel.ref}" value="${esc(sel.value || '')}" placeholder="330, 10u, 4.7k" style="flex:1;min-width:0"></label>` : ''}${sel && sel.id === p.id && /^res-(eighth|quarter|half|1w|2w)$/.test(p.id) && bandNames(sel.value) ? `<div style="color:var(--m);margin-top:6px">Colour bands: ${bandNames(sel.value)}, then tolerance</div>` : ''}<div class="facts"><div><small>Package</small><b>${p.fp.length > 12 ? 'module' : p.fp}</b></div><div><small>Body, mm</small><b>${(p.g.body.w * 2.54).toFixed(1)} × ${(p.g.body.h * 2.54).toFixed(1)}</b></div><div><small>Height, mm</small><b>${p.g.h}</b></div></div>
       ${p.verified === 'varies-by-seller' ? note('warning', 'Pin order varies by seller. Check the print on your board.') : ''}${p.verified === 'imported-approx-footprint' ? note('warning', 'Hole positions for this package are approximate.') : ''}
-      <h4>${ic('list')}Pinout</h4>${pinout(p)}<p style="color:var(--m);font-size:11.5px">Numbers follow position on the package, which can differ from the maker's numbering. <kbd>R</kbd> rotates, <kbd>Del</kbd> removes, <kbd>Esc</kbd> cancels.</p>`;
+      <h4>${ic('list')}Pinout</h4>${pinout(p)}<p style="color:var(--m);font-size:11.5px">Numbers follow position on the package, which can differ from the maker's numbering. <kbd>R</kbd> rotates, arrows move, <kbd>Ctrl</kbd>+<kbd>D</kbd> copies, <kbd>Del</kbd> removes, <kbd>Esc</kbd> cancels.</p>`;
   }
   if (tab === 'nets') return doc.nets.length ? doc.nets.map(n => `<div class="item"><div><input data-n="${esc(n.name)}" value="${esc(n.name)}" aria-label="Net name" style="width:110px;height:28px;margin-bottom:6px"><div style="display:flex;flex-wrap:wrap;gap:4px">${n.pins.map(p => `<button class="netpin" data-del="${esc(n.name)}|${p}" title="Remove ${p} from this net">${p}${ic('x')}</button>`).join('')}</div></div></div>`).join('') : note('info', 'No nets yet. Click a pin on the board, then another pin.');
 }
