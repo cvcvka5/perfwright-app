@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.0
+
+- Auto now places parts so their bodies stay on the board when there is room.
+
 ## 1.17.0
 
 - New board rule: a part whose body sticks out past the edge is reported.
