@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0
+
+- Resistor colour bands are written out in the Part tab and in the build guide.
+- Values written like 4k7 are now drawn with the right bands.
+
 ## 1.7.0
 
 - New check: a resistor wired straight between two supply rails that would exceed its power rating.
