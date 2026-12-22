@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.28.0
+
+- Export > Arduino sketch: a program with your board's pin numbers that tests each LED, button, analog sensor, distance sensor, shift register and I2C bus. For the Nano, Pro Mini, Pro Micro and Pico.
+
 ## 1.27.0
 
 - Select several parts with a box or Shift-click, then move, copy, cut, paste, duplicate or remove them together. Copying keeps their wiring and joins VCC, GND and other rails.
