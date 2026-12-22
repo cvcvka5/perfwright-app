@@ -289,6 +289,22 @@ export function erc(doc, cat) {
     if (!caps.length) W('no-decoupling', `${part.ref} has no capacitor on ${net}; add 100 nF between ${net} and ground close to ${pw.id}`, [part.ref]);
     else if (!near) W('decoupling-far', `the capacitor on ${net} is more than 8 holes (20 mm) from ${pw.id}`, [part.ref]);
   }
+  // coils switched by a transistor want a flyback diode
+  const nets2 = ref => [1, 2].map(n => nm.get(ref + '.' + n));
+  for (const part of doc.parts) {
+    const def = cat.get(part.id); if (!def || !(def.cat === 'relay' || part.id === 'motor-dc')) continue;
+    const coil = def.pins.filter(p => p.name === 'COIL'), ends = (coil.length ? coil : def.pins).map(p => nm.get(part.ref + '.' + p.n)).filter(Boolean);
+    const switched = ends.some(n => netPins.get(n).some(p => ['transistor', 'mosfet'].includes(defOf(p.ref).cat)));
+    const clamped = doc.parts.some(q => cat.get(q.id).cat === 'diode' && ends.length === 2 && nets2(q.ref).every(n => ends.includes(n)));
+    if (switched && !clamped) W('no-flyback', `${part.ref} is switched by a transistor without a flyback diode; put one (1N4148 or 1N4007) across it, cathode to the supply side`, [part.ref]);
+  }
+  // a MOSFET gate with no resistor to anything can float and turn on by itself
+  for (const part of doc.parts) {
+    const def = cat.get(part.id); if (!def || def.cat !== 'mosfet') continue;
+    const gate = def.pins.find(p => p.name === 'G'); const net = gate && nm.get(part.ref + '.' + gate.n); if (!net) continue;
+    const held = netPins.get(net).some(p => /^res-/.test(doc.parts.find(q => q.ref === p.ref).id) && (nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1)) || '').match(/^(GND|0V|VSS|VCC|VDD|VIN|V\+|\+?\d+V\d*)$/i));
+    if (!held) W('floating-gate', `${part.ref} gate has no pull resistor; add about 100k from the gate to its source`, [part.ref]);
+  }
   // I2C lines want pull-ups
   for (const [name, ps] of netPins) {
     if (!ps.some(p => /^(SDA|SCL)$/i.test(p.name)) || ps.length < 2) continue;

@@ -72,7 +72,8 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let export = Submenu::with_items(app, "Export", true, &[
         &item("export-net", "Netlist…", None)?, &item("export-spice", "SPICE…", None)?,
         &item("export-bom", "Bill of materials…", None)?, &item("export-svg", "Board SVG…", None)?,
-        &item("export-guide", "Build guide…", None)?,
+        &item("export-guide", "Build guide…", None)?, &item("export-schem", "Schematic SVG…", None)?,
+        &item("export-print", "Print sheet 1:1…", None)?,
     ])?;
     let file = Submenu::with_items(app, "File", true, &[
         &item("clear", "New board", Some("CmdOrCtrl+N"))?, &item("open", "Open…", Some("CmdOrCtrl+O"))?,
@@ -85,6 +86,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &PredefinedMenuItem::paste(app, None)?, &PredefinedMenuItem::select_all(app, None)?,
     ])?;
     let view = Submenu::with_items(app, "Mode", true, &[
+        &item("vtop", "Top view", None)?, &item("vbot", "Solder side", None)?, &item("vsch", "Schematic", None)?, &line()?,
         &item("tab-checks", "Design", Some("CmdOrCtrl+1"))?, &item("tab-guide", "Build", Some("CmdOrCtrl+2"))?,
         &item("tab-sim", "Simulate", Some("CmdOrCtrl+3"))?, &line()?,
         &PredefinedMenuItem::fullscreen(app, None)?,

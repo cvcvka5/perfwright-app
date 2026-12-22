@@ -49,6 +49,8 @@ with sync_playwright() as p:
     check('no simulator error', pg.inner_text('#simerr') == '', pg.inner_text('#simerr'))
     pg.screenshot(path=str(root / 'dist' / 'sim.png'))
     pg.click('#tabs button[data-t="checks"]')
+    pg.click('#vsch'); pg.wait_for_timeout(100); check('schematic draws one symbol per part', pg.locator('#stage svg g[data-ref]').count() == 8)
+    pg.screenshot(path=str(root / 'dist' / 'schematic.png'))
     pg.click('#vbot'); pg.wait_for_timeout(100); check('bottom view draws', pg.locator('#stage svg polyline').count() >= 0)
     pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'shot.png'))
     # hand wiring

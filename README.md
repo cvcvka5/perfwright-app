@@ -32,6 +32,12 @@ The Simulate tab runs the circuit on the board with the Rust solver compiled to 
 
 ![Simulate mode running the 555 blinker](docs/simulate-mode.png)
 
+## Schematic and printing
+
+The Schematic view draws the circuit from the nets: symbols with named connections, no routing to untangle. Export > Print sheet 1:1 writes an SVG of both sides at true size; print it at 100 % and lay it on the board.
+
+![Schematic of the 555 blinker](docs/schematic.png)
+
 ## macOS app
 
 The same interface in a native window, built with Tauri, with menus and file dialogs. Apple silicon, macOS 11 or later. CI builds the `.dmg` and attaches it to the run of the "macOS app" workflow.
@@ -59,6 +65,7 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 |---|---|
 | `src/engine.mjs` | Board model, router, DRC, ERC, LVS, placement, guide, project file validation |
 | `src/art.mjs` | Top-view drawing of every part |
+| `src/schematic.mjs` | Schematic and 1:1 print sheet |
 | `src/ui.html` | Interface |
 | `src/modes.js` | Build and Simulate modes |
 | `src/sim.mjs` | Board to simulator netlist |

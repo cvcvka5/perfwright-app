@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Schematic view, drawn from the nets, with SVG export.
+- Print sheet at true size: component side and mirrored solder side.
+- New checks: transistor-switched relay or motor without a flyback diode, MOSFET gate with no pull resistor.
+
 ## 1.3.0
 
 - macOS app (Apple silicon): native menus, open and save dialogs, the same interface as the browser build.

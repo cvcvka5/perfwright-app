@@ -81,11 +81,11 @@ button.net{width:100%;justify-content:flex-start;text-align:left;background:none
 <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#17503a"/><path d="M8 24V8h9a5 5 0 0 1 0 10h-9" fill="none" stroke="#e9eef3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#f0b94b"><circle cx="8" cy="8" r="2.6"/><circle cx="8" cy="18" r="2.6"/><circle cx="8" cy="24" r="2.6"/><circle cx="24" cy="24" r="2.6"/></g></svg><span class="lbl">Perfwright</span></div>
 <div class="grp"><button class="sq" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><s data-ic="undo-2"></s></button><button class="sq" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><s data-ic="redo-2"></s></button></div>
 <div class="size" title="Board size in holes"><s data-ic="grid-3x3"></s><input id="cols" type="number" min="6" max="120" value="40" aria-label="Board columns">×<input id="rows" type="number" min="6" max="80" value="24" aria-label="Board rows"><button class="sq" id="resize" title="Apply board size" aria-label="Apply board size"><s data-ic="check"></s></button></div>
-<div class="seg"><button id="vtop" class="on" title="Component side"><s data-ic="cpu"></s><span class="lbl">Top</span></button><button id="vbot" title="Solder side"><s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button></div>
+<div class="seg"><button id="vtop" class="on" title="Component side"><s data-ic="cpu"></s><span class="lbl">Top</span></button><button id="vbot" title="Solder side"><s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button><button id="vsch" title="Schematic"><s data-ic="workflow"></s><span class="lbl">Schematic</span></button></div>
 <div class="grp"><select id="profile" aria-label="Routing style"><option value="balanced">Balanced</option><option value="traces">Fewest wires</option><option value="fewbends">Fewest bends</option><option value="wires">Fewest bridges</option></select><button id="route" class="primary"><s data-ic="route"></s>Route</button><button class="sq" id="clearroute" title="Clear routes" aria-label="Clear routes"><s data-ic="eraser"></s></button></div>
 <button id="demos" title="Demo circuits"><s data-ic="layout-grid"></s><span class="lbl">Demos</span></button>
 <div class="genbox"><s data-ic="wand-sparkles"></s><input id="gen" placeholder='Describe it: "555 blinker 3 Hz"' aria-label="Describe a circuit"><button id="genbtn" class="primary">Build</button></div>
-<div class="grp"><select id="exp" aria-label="Export"><option value="">Export…</option><option value="net">Netlist</option><option value="spice">SPICE</option><option value="bom">BOM (csv)</option><option value="svg">Board SVG</option><option value="json">Project JSON</option><option value="guide">Build guide</option></select><button class="sq" id="imp" title="Import project JSON" aria-label="Import project"><s data-ic="upload"></s></button><button class="sq" id="clear" title="New empty board" aria-label="New board"><s data-ic="file-plus-2"></s></button><input id="file" type="file" accept=".json" hidden></div>
+<div class="grp"><select id="exp" aria-label="Export"><option value="">Export…</option><option value="net">Netlist</option><option value="spice">SPICE</option><option value="bom">BOM (csv)</option><option value="svg">Board SVG</option><option value="json">Project JSON</option><option value="guide">Build guide</option><option value="schem">Schematic SVG</option><option value="print">Print sheet 1:1 (SVG)</option></select><button class="sq" id="imp" title="Import project JSON" aria-label="Import project"><s data-ic="upload"></s></button><button class="sq" id="clear" title="New empty board" aria-label="New board"><s data-ic="file-plus-2"></s></button><input id="file" type="file" accept=".json" hidden></div>
 </header>
 <main><aside id="left"><label class="search"><s data-ic="search"></s><input id="q" placeholder="Search parts, pins, types" aria-label="Search parts"></label><div class="cats" id="chips"></div><div id="plist"></div></aside>
 <div id="stagewrap"><div id="stage"></div><div id="tools" class="float" role="toolbar" aria-label="Wiring tools"></div><div id="placing" class="float" hidden></div><div id="gallery" class="float" hidden></div>
@@ -167,7 +167,9 @@ function pinout(p, compact) {
 let CELL = 20, zoomed = false; let drag = null, mouse = null;
 const holeAt = (svgEl, ev) => { const r = svgEl.getBoundingClientRect(); const x = (ev.clientX - r.left) / (r.width / doc.board.cols), y = (ev.clientY - r.top) / (r.height / doc.board.rows); const hx = Math.floor(x), hy = Math.floor(y); return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy]; };
 function drawBoard() {
-  const stage = $('stage'); const sc = stage.scrollLeft, st = stage.scrollTop; stage.innerHTML = svg(doc, cat, { view: tool !== 'select' && view === 'top' ? 'both' : view, cell: CELL, erase: tool === 'erase' });
+  const stage = $('stage'); const sc = stage.scrollLeft, st = stage.scrollTop;
+  if (view === 'schematic') { stage.innerHTML = schematic(doc, cat, { columns: Math.max(1, Math.floor((stage.clientWidth - 40) / 260)) }); if (selected) stage.querySelector(`[data-ref="${selected}"] .hit`)?.setAttribute('stroke', '#f0b94b'); stage.scrollLeft = sc; stage.scrollTop = st; return; }
+  stage.innerHTML = svg(doc, cat, { view: tool !== 'select' && view === 'top' ? 'both' : view, cell: CELL, erase: tool === 'erase' });
   const s = stage.firstChild; if (selected) { const h = s.querySelector(`[data-ref="${selected}"] .hit`); h?.setAttribute('stroke', '#f0b94b'); h?.setAttribute('stroke-width', '2.5'); h?.setAttribute('stroke-dasharray', '6 4'); } if (pinA) s.querySelector(`[data-pin="${pinA}"]`)?.classList.add('pin-hl');
   for (const r of hl) { const h = s.querySelector(`[data-ref="${r}"] .hit`); h?.setAttribute('stroke', '#ff6b5e'); h?.setAttribute('stroke-width', '4'); }
   decorate(s); stage.scrollLeft = sc; stage.scrollTop = st;
@@ -177,7 +179,7 @@ $('zoom').onclick = e => { const z = e.target.closest('button')?.dataset.z; if (
 addEventListener('resize', () => { if (!zoomed) render(); });
 
 const S = () => $('stage').querySelector('svg');
-$('stage').onmousemove = ev => { const s = S(); if (!s) return; mouse = holeAt(s, ev); if (drag) { drag.d = clone(doc); const p = drag.d.parts.find(q => q.ref === drag.ref); p.x = mouse[0] - drag.ox; p.y = mouse[1] - drag.oy; const sc = $('stage'); const l = sc.scrollLeft, t = sc.scrollTop; sc.innerHTML = svg(drag.d, cat, { view, cell: CELL }); sc.scrollLeft = l; sc.scrollTop = t; } else if (armed) ghost(s); else if (from) rubber(s); };
+$('stage').onmousemove = ev => { const s = S(); if (!s || view === 'schematic') return; mouse = holeAt(s, ev); if (drag) { drag.d = clone(doc); const p = drag.d.parts.find(q => q.ref === drag.ref); p.x = mouse[0] - drag.ox; p.y = mouse[1] - drag.oy; const sc = $('stage'); const l = sc.scrollLeft, t = sc.scrollTop; sc.innerHTML = svg(drag.d, cat, { view, cell: CELL }); sc.scrollLeft = l; sc.scrollTop = t; } else if (armed) ghost(s); else if (from) rubber(s); };
 function rubber(s) {
   s.querySelector('.ghost')?.remove(); if (!mouse) return; const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, Y = y => y * CELL + CELL / 2;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'ghost'); const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => X(c[0]) + ',' + Y(c[1])).join(' ');
@@ -185,6 +187,7 @@ function rubber(s) {
 }
 $('stage').onclick = ev => {
   const s = S(); if (!s || drag?.d) return;
+  if (view === 'schematic') { if (modeOn()) return; const g = ev.target.closest('[data-ref]'); selected = g ? g.dataset.ref : null; if (g) { tab = 'part'; panelFor = doc.parts.find(p => p.ref === selected).id; } render(); return; }
   if (modeOn()) { modeClick(ev); return; }
   if (tool === 'erase') { const c = ev.target.closest('[data-c]'); if (c) { const [kind, i] = c.dataset.c.split(':'); commit(removeConductor(doc, cat, kind, +i)); } return; }
   if (tool !== 'select') { const h = holeAt(s, ev); if (!from) { from = h; rubber(s); return; } const a = from; from = tool === 'trace' && String(a) !== String(h) ? h : null; commit(addConductor(doc, cat, tool, [a, h])); return; }
@@ -194,7 +197,7 @@ $('stage').onclick = ev => {
   if (armed) { commit(addPart(doc, cat, armed, x, y, armedRot)); return; }
   const g = ev.target.closest('[data-ref]'); selected = g ? g.dataset.ref : null; if (g) { tab = 'part'; panelFor = doc.parts.find(p => p.ref === selected).id; } hl = []; render();
 };
-$('stage').onmousedown = ev => { const s = S(); if (!s || armed || modeOn() || tool !== 'select' || view === 'bottom' || ev.target.closest('[data-pin]')) return; const g = ev.target.closest('[data-ref]'); if (!g) return; const p = doc.parts.find(q => q.ref === g.dataset.ref), [x, y] = holeAt(s, ev); drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null }; selected = p.ref; };
+$('stage').onmousedown = ev => { const s = S(); if (!s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom' || ev.target.closest('[data-pin]')) return; const g = ev.target.closest('[data-ref]'); if (!g) return; const p = doc.parts.find(q => q.ref === g.dataset.ref), [x, y] = holeAt(s, ev); drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null }; selected = p.ref; };
 $('stage').onmouseup = () => { if (drag && drag.d && (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x || drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)) { const d = drag.d; d.routes = handOnly(d); drag = null; commit(d); } else drag = null; };
 $('stage').oncontextmenu = ev => { ev.preventDefault(); armed = null; pinA = null; from = null; renderList(); render(); };
 function ghost(s) {
@@ -216,7 +219,7 @@ document.addEventListener('keydown', e => {
 const handOnly = d => ({ traces: d.routes.traces.filter(t => t.manual), wires: d.routes.wires.filter(w => w.manual) });
 function undo() { if (past.length) { future.push(doc); doc = past.pop(); save(); render(); } } function redo() { if (future.length) { past.push(doc); doc = future.pop(); save(); render(); } }
 $('undo').onclick = undo; $('redo').onclick = redo;
-$('vtop').onclick = () => { view = 'top'; $('vtop').classList.add('on'); $('vbot').classList.remove('on'); render(); }; $('vbot').onclick = () => { view = 'bottom'; $('vbot').classList.add('on'); $('vtop').classList.remove('on'); render(); };
+for (const [id, v] of [['vtop', 'top'], ['vbot', 'bottom'], ['vsch', 'schematic']]) $(id).onclick = () => { setView(v); armed = null; from = null; render(); };
 $('resize').onclick = () => { const d = clone(doc); d.board.cols = Math.max(6, Math.min(120, +$('cols').value | 0)); zoomed = false; d.board.rows = Math.max(6, Math.min(80, +$('rows').value | 0)); commit(d); };
 $('route').onclick = () => { const r = route(doc, cat, { profile: $('profile').value }); const d = withRoutes(doc, r.routes); commit(d, true); out(note(r.failed.length ? 'warning' : 'ok', `<b>Routed (${$('profile').selectedOptions[0].text})</b>${r.stats.bridges} solder bridges, ${r.stats.wires} jumpers (${r.stats.wireLen} holes), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`)); tab = 'checks'; render(); };
 // removes autorouted copper; hand wiring only goes after an explicit second press
@@ -262,7 +265,7 @@ $('clear').onclick = () => { selected = null; armed = null; lastOut = null; comm
 $('imp').onclick = () => $('file').click(); $('file').onchange = async () => { try { const d = parseProject(await $('file').files[0].text(), cat); zoomed = false; $('gallery').hidden = true; commit(d); } catch (e) { out(note('error', esc(e.message))); tab = 'checks'; render(); } $('file').value = ''; };
 function exportAs(v) {
   const g = guide(doc, cat);
-  const files = { net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', JSON.stringify(doc, null, 1)], guide: ['build-guide.txt', g.steps.map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
+  const files = { net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', JSON.stringify(doc, null, 1)], schem: ['schematic.svg', schematic(doc, cat)], print: ['print-1to1.svg', printSheet(doc, cat)], guide: ['build-guide.txt', g.steps.map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
   const [name, text] = files[v];
   if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name, text }).catch(e => { tab = 'checks'; out(note('error', esc(String(e)))); });
   tab = 'checks'; out(`<h4>${name}</h4><div class="item info">Select all and copy (the viewer blocks file downloads).</div><textarea readonly style="width:100%;height:320px;background:#0c0f13;color:#e3eaf3;font:11px monospace">${esc(text)}</textarea>`);
@@ -317,7 +320,7 @@ const hpwl0 = d => { const pins = new Map(allPins(d, cat).map(p => [p.id, p])); 
 function render() {
   [...$('tools').children].forEach(b => { b.classList.toggle('on', b.dataset.tool === tool); b.setAttribute('aria-pressed', b.dataset.tool === tool); });
   [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === tab)); if (!zoomed) fit();
-  $('tools').hidden = modeOn(); const scroll = $('panel').scrollTop; $('panel').innerHTML = panelHTML(); $('panel').scrollTop = scroll; drawBoard();
+  $('tools').hidden = modeOn() || view === 'schematic'; $('zoom').hidden = view === 'schematic'; const scroll = $('panel').scrollTop; $('panel').innerHTML = panelHTML(); $('panel').scrollTop = scroll; drawBoard();
   const pl = $('placing'); pl.hidden = !armed; if (armed) { const p = cat.get(armed); pl.innerHTML = `<span class="art">${thumb(p, 88, 56)}</span><div><b>Placing ${esc(p.name)}</b><small>Click the board. <kbd>R</kbd> rotate, <kbd>Esc</kbd> stop.</small></div>`; $('gallery').hidden = true; }
   const st = routeStats(doc.routes), d = drc(doc, cat), l = lvs(doc, cat), de = d.filter(x => x.sev === 'error').length;
   $('foot').innerHTML = `<span>${ic('microchip')}${doc.parts.length} parts</span><span>${ic('cable')}${doc.nets.length} nets</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${(doc.board.cols * 2.54).toFixed(0)} × ${(doc.board.rows * 2.54).toFixed(0)} mm</span><span>${ic('spline')}${st.bridges} bridges, ${st.wires} jumpers</span><span class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${de} errors</span><span class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint">v__VERSION__ · ${tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'erase' ? 'Click a trace or jumper to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
