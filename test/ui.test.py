@@ -798,9 +798,10 @@ with sync_playwright() as p:
     for net in ("OUT", "THR"):
         pg.locator(f'[data-watch="{net}"]').dispatch_event("click")
     pg.select_option("[data-sim-speed]", "5")
-    pg.wait_for_function("document.querySelector('#scoperead')?.textContent.includes('Hz')", timeout=20000)
+    # the first charge of the capacitor takes longer than the others, so let it leave the screen of 2 s
+    pg.wait_for_function("parseFloat(document.querySelector('#simt')?.textContent) > 4", timeout=60000)
     reading = pg.inner_text("#scoperead")
-    check("the scope reads frequency and duty", "2.1" in reading and "high 5" in reading, reading)
+    check("the scope reads frequency and duty", reading.count("2.1") == 2 and reading.count("high 5") == 2, reading)
     check("two nets are on the scope", pg.locator("#scoperead .pinrow").count() == 2)
     pg.screenshot(path=str(root / "dist" / "scope.png"))
     pg.click('[data-sim="run"]')
