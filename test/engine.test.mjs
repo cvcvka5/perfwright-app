@@ -1,8 +1,8 @@
 import fs from 'node:fs'; import assert from 'node:assert/strict';
-import * as E from '../src/engine.mjs';
-import { schematic, printSheet } from '../src/schematic.mjs';
-const json = JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))); const cat = E.makeCatalog(json);
-const ref = JSON.parse(fs.readFileSync(new URL('../src/imported-catalog.json', import.meta.url)));
+import * as E from '../src/core/engine.mjs';
+import { schematic, printSheet } from '../src/core/schematic.mjs';
+const json = JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))); const cat = E.makeCatalog(json);
+const ref = JSON.parse(fs.readFileSync(new URL('../src/catalog/imported-catalog.json', import.meta.url)));
 let n = 0; const t = (name, fn) => { try { fn(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n    ', e.message); process.exitCode = 1; } };
 
 t('catalogue: >= 361 parts, all original ids or names covered', () => {
@@ -239,6 +239,19 @@ t('designator labels do not cover each other', () => {
   const b = [...out.matchAll(/class="lbl-ref"[^>]*><rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => m.slice(1).map(Number));
   assert.equal(b.length, g.doc.parts.length);
   b.forEach((a, i) => b.slice(i + 1).forEach(c => assert.ok(!(a[0] < c[0] + c[2] && c[0] < a[0] + a[2] && a[1] < c[1] + c[3] && c[1] < a[1] + a[3]), 'labels overlap: ' + a + ' / ' + c)));
+});
+
+t('every example project opens, is fully wired and has no errors', () => {
+  const dir = new URL('../examples/', import.meta.url), files = fs.readdirSync(dir).filter(f => f.endsWith('.json')); assert.ok(files.length >= 5);
+  for (const f of files) { const d = E.parseProject(fs.readFileSync(new URL(f, dir), 'utf8'), cat); assert.ok(E.lvs(d, cat).ok, f); assert.deepEqual([...E.drc(d, cat), ...E.erc(d, cat)].filter(x => x.sev === 'error').map(x => x.msg), [], f); }
+});
+t('links between the documentation files work', () => {
+  const root = new URL('../', import.meta.url), pages = ['README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'examples/README.md', ...fs.readdirSync(new URL('docs/', root)).filter(f => f.endsWith('.md')).map(f => 'docs/' + f)];
+  const slug = h => h.toLowerCase().replace(/[^\w\- ]/g, '').trim().replace(/ /g, '-');
+  for (const p of pages) for (const [, to] of fs.readFileSync(new URL(p, root), 'utf8').matchAll(/\]\((?!https?:)([^)\s]+)\)/g)) {
+    const [path, hash] = to.split('#'), at = path ? new URL(path, new URL(p, root)) : new URL(p, root); assert.ok(fs.existsSync(at), `${p} links to ${to}`);
+    if (hash) assert.ok([...fs.readFileSync(at, 'utf8').matchAll(/^#+ (.*)$/gm)].some(m => slug(m[1]) === hash), `${p} links to ${to}`);
+  }
 });
 
 console.log(`${n} tests passed`);

@@ -1,117 +1,77 @@
+<div align="center">
+
+<img src="assets/icon.svg" width="88" alt="">
+
 # Perfwright
 
-A perfboard layout studio in one HTML file. Place parts, wire them, let it route, check the result, then solder from the step list.
+**Plan a perfboard circuit, check it, simulate it, then solder it step by step.**
 
-![Perfwright with the 555 blinker demo](docs/screenshot.png)
+[![CI](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml)
+[![Desktop](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml)
+[![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 
-## Build mode
+[Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-The Build tab walks through soldering one step at a time. The current joint or part is highlighted, the board flips to the solder side when the work is there, and progress is saved with the project. Arrow keys move between steps and `Enter` marks one done.
+</div>
 
-![Build mode showing a solder bridge on the mirrored solder side](docs/build-mode.png)
+![A 555 blinker laid out in Perfwright](docs/images/screenshot.png)
 
-## Use it
+Perfwright is a layout tool for perfboard, the green board with a copper ring around every hole. You place parts or describe a circuit, and it works out the solder bridges and jumper wires. It runs offline, on Linux, Windows, macOS or in a browser, with no account.
 
-Open `dist/index.html` in a desktop browser. It needs no server and makes no network requests. Work is saved in the browser as you go. Use Export > Project JSON to keep a copy in a file.
+## What it does
 
-| Task | How |
+- **Places and routes.** Drop a part and it arrives with its power, resistor or capacitor and copper. Or lay every trace by hand.
+- **Checks the circuit.** Missing resistors, backwards parts, under-rated capacitors, clashing outputs, shorts and other common mistakes, with a one-line verdict: ready to solder or not.
+- **Simulates the board.** LEDs light, buttons press, and a scope shows any net.
+- **Guides the soldering.** One joint at a time, flipped to the solder side when the work is there.
+- **Helps when it does not work.** It lists what each net should read. Type what your meter shows and it names the bad joints, reversed parts or solder bridges that would explain it.
+- **Fits in with other tools.** Imports KiCad netlists. Exports SPICE, BOM, SVG, PNG, a 1:1 print sheet and an Arduino sketch with your pin numbers.
+
+521 parts are included, and you can describe your own.
+
+| Build step by step | Simulate |
 |---|---|
-| Find a command, part or project | `Ctrl`/`Cmd` + `K`. |
-| Name or switch projects | Type the name at the top. The folder button (`Ctrl`/`Cmd` + `O`) lists every project. |
-| See all shortcuts | `?` |
-| Place a part | Pick it in the library, click the board. `R` rotates. |
-| Move or copy a part | Select it, then arrow keys, or `Ctrl`/`Cmd` + `D`. |
-| Build from a description | Type "555 blinker 2 Hz", "traffic light" or "HC-SR04 with Arduino" in the box at the top. |
-| Declare a connection | Select tool (`V`): click one pin, then another. |
-| Lay a solder trace | `T`, then click hole after hole. `Esc` ends it. |
-| Add a jumper wire | `J`, then click both ends. |
-| Remove copper | `E`, then click a trace or jumper. |
-| Autoroute | Route. Hand-laid copper stays where it is. |
-| Clear routing | Removes autorouted copper first. Press again to remove hand wiring. |
-| Act on one part | Right-click it: rotate, duplicate, pinout, remove. |
+| ![Build mode on the mirrored solder side](docs/images/build-mode.png) | ![Simulate mode running the 555 blinker](docs/images/simulate-mode.png) |
 
-Zoom with `Ctrl`/`Cmd` + wheel or a pinch, and pan by dragging with the middle button.
+## Install
 
-Wiring two loose pins by hand also creates their net. A wire that joins two different nets is kept and reported as a short.
+Get the newest version from [Releases](https://github.com/cvcvka5/perfwright/releases/latest).
 
-## Checks
+| System | File |
+|---|---|
+| Windows 10 or 11 | `Perfwright_…_x64-setup.exe` |
+| Ubuntu 22.04+, Debian 12+, Mint | `Perfwright_…_amd64.deb` |
+| Fedora, openSUSE | `Perfwright-…x86_64.rpm` |
+| Other Linux | `Perfwright_…_amd64.AppImage` |
+| macOS 11+, Apple silicon | `Perfwright_…_aarch64.dmg` |
+| Any system | `perfwright-….html`, opened in a browser |
 
-The Checks tab looks at the board rules (overlaps, parts off the board, unrouted nets) and at the circuit: missing resistors and capacitors, backwards parts, overloaded resistors, under-rated capacitors and more. Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked. The tab starts with a one-line verdict, and Export > Check report saves the findings as text.
+The installers are not signed with a paid certificate yet, so Windows and macOS warn you on first start. [Installing](docs/install.md) shows how to get past that and how to check a download.
 
-## Roadmap
+## Try it in a minute
 
-What is planned next, ranked, is in [`docs/roadmap.xlsx`](docs/roadmap.xlsx).
+1. Type `555 blinker 2 Hz` in the box at the top right and press **Build**.
+2. Open **Simulate** and watch the LED blink.
+3. Open **Build** and follow the soldering steps.
 
-## Simulate mode
+[Getting started](docs/getting-started.md) goes through a first board. More projects are in [`examples/`](examples).
 
-The Simulate tab runs the circuit on the board with the Rust solver compiled to WebAssembly. Click a switch or button to operate it, turn pots, and pick a net to watch on the scope. Digital parts react one time step late and transistor models use generic values, so treat the numbers as a sanity check.
+## Before you solder
 
-![Simulate mode running the 555 blinker](docs/simulate-mode.png)
+Part pins and sizes come from script rules and an existing catalogue, **not from datasheets**. Each part shows how well it was checked. Compare the pinout with the datasheet of the part in your hand. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not for mains wiring.
 
-## Drag, snap, done
+## Contribute
 
-Drag a part onto the board. With Auto on, it arrives with power, its resistor or capacitor, and copper already routed. If it does not fit, the board grows. Turn Auto off to wire by hand.
-
-Check supply voltages before you solder: Auto assumes 5 V unless a part is marked 3.3 V.
-
-![A dragged LED with its resistor and supply added](docs/auto-drop.png)
-
-## Schematic and printing
-
-The Schematic view draws the circuit from the nets: symbols with named connections, no routing to untangle. Export > Print sheet 1:1 writes an SVG of both sides at true size; print it at 100 % and lay it on the board.
-
-![Schematic of the 555 blinker](docs/schematic.png)
-
-## macOS app
-
-The same interface in a native window, built with Tauri, with menus and file dialogs. Apple silicon, macOS 11 or later. CI builds the `.dmg` and attaches it to the run of the "macOS app" workflow.
-
-The app is signed ad hoc, not notarized, so macOS blocks the first launch. Open System Settings, then Privacy & Security, and choose Open Anyway. To build it yourself:
+A wrong pinout, a missing part, an unclear sentence: all of it helps, and many fixes need no programming. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, which is three commands, and [the architecture page](docs/architecture.md) shows where things are.
 
 ```sh
-npm ci && npm run app    # needs Rust; output in src-tauri/target/release/bundle
+git clone https://github.com/cvcvka5/perfwright.git
+cd perfwright && npm ci
+npm run dev        # http://localhost:5173, reloads when you save
 ```
 
-## Develop
-
-Needs Node 20 or later, and Rust with the `wasm32-unknown-unknown` target for the simulator. The browser test also needs Python 3 and Playwright.
-
-```sh
-npm ci
-npm run test:sim         # simulator tests (cargo)
-npm test                 # engine tests
-npm run build            # writes dist/index.html
-pip install playwright && playwright install chromium
-npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
-```
-
-| Path | Contents |
-|---|---|
-| `src/engine.mjs` | Board model, router, DRC, ERC, LVS, placement, guide, project file validation |
-| `src/art.mjs` | Top-view drawing of every part |
-| `src/smart.mjs` | Snapping and auto-completion |
-| `src/schematic.mjs` | Schematic and 1:1 print sheet |
-| `src/ui.html` | Interface |
-| `src/modes.js` | Build and Simulate modes |
-| `src/shell.js`, `src/appstate.mjs` | Projects, command search, shortcuts, part menu |
-| `src/sim.mjs` | Board to simulator netlist |
-| `sim/` | Circuit simulator (Rust) |
-| `src-tauri/` | Desktop shell: menus, file dialogs |
-| `src/catalog.txt` | Hand-written parts; edit, then `npm run catalog` |
-| `src/imported-catalog.json` | Parts taken from Perfboard Studio |
-| `src/catalog.json` | Generated, do not edit |
-
-`build.mjs` joins these into one file. `engine.mjs` has no browser dependencies, so it can be tested and reused in Node.
-
-## Limits
-
-- Part pins and sizes were checked by script rules and against Perfboard Studio's catalogue, **not against datasheets**. The Part tab shows each part's check level. Verify anything you are about to solder.
-- Some imported footprints are approximate and marked so. Pin order varies by seller on some modules.
-- Pin numbers follow position on the package, which can differ from the maker's numbering.
-- Power budget figures are typical values per category, not datasheet maxima.
-- Hand traces are horizontal and vertical only; jumpers can go at any angle.
-- Built for desktop. Narrow windows work, touch is untested. Tested in Chrome only.
+Plans are in the [roadmap](docs/roadmap.md). Report security problems [privately](SECURITY.md).
 
 ## Licence
 
-Apache-2.0. See `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md`.
+[Apache-2.0](LICENSE). Some part data comes from [Perfboard Studio](https://github.com/medinstech/perfboard-studio), also Apache-2.0. See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -1,12 +1,56 @@
 # Changelog
 
-## 1.23.0
+Notable changes to Perfwright. The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/) and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.29.0] - 2026-12-22
+
+### Added
+
+- Desktop app for Linux (`.AppImage`, `.deb`, `.rpm`) and Windows (installer), next to macOS.
+- Example projects in `examples/`, a documentation folder and a contributor guide.
+- `npm run dev` rebuilds and reloads the page while you work on it.
+
+### Changed
+
+- Save project uses the project's name for the file.
+- Menus, number fields and selects look the same on every system.
+
+### Fixed
+
+- File dialogs no longer block the window. On Linux that froze the app.
+
+## [1.28.0] - 2026-12-22
+
+- Export > Arduino sketch: a program with your board's pin numbers that tests each LED, button, analog sensor, distance sensor, shift register and I2C bus. For the Nano, Pro Mini, Pro Micro and Pico.
+
+## [1.27.0] - 2026-12-22
+
+- Select several parts with a box or Shift-click, then move, copy, cut, paste, duplicate or remove them together. Copying keeps their wiring and joins VCC, GND and other rails.
+- Save a selection as a block for any project. 5 V supply, 3.3 V supply and 555 clock are ready made.
+
+## [1.26.0] - 2026-12-22
+
+- Import a KiCad netlist (.net): parts are matched to the catalogue and to your own parts, then placed and routed. Parts it cannot match are listed, not guessed.
+
+## [1.25.0] - 2026-12-22
+
+- Describe a part that is not in the catalogue: name, pins, rows and body size, with a live drawing. It works with Auto, routing and the checks.
+- Project files carry the parts you described, so they open on another computer.
+
+## [1.24.0] - 2026-12-22
+
+- Build mode ends with a test plan: shorts to rule out before power, then the voltage each net should read.
+- Fault finder: type your meter readings and it names the bad joints, reversed parts, wrong resistors or solder bridges that explain them, and what to measure next.
+
+## [1.23.0] - 2026-12-22
 
 - Describe a part with a board, such as "HC-SR04 with Arduino" or "BME280 with Pico", and both are placed and wired. It says which pins are left to you.
 - A 74HC595 added beside an Arduino Nano gets data, clock and latch on D11, D13 and D10.
 - The start screen lists your recent projects.
 
-## 1.22.0
+## [1.22.0] - 2026-12-22
 
 - Checks opens with a verdict: errors to fix, wiring still open, or ready to solder.
 - Smart tools are grouped into Make, Improve, Check and Build.
@@ -14,7 +58,7 @@
 - Export the board as a PNG. In the browser every export now has a Download button.
 - Ctrl/Cmd + wheel or pinch zooms; drag with the middle button to pan.
 
-## 1.21.0
+## [1.21.0] - 2026-12-22
 
 - Projects: name a board, keep as many as you like, duplicate and delete them. New, demos and imports no longer write over your work.
 - Command search (Ctrl/Cmd+K) for commands, parts, projects and demos.
@@ -22,99 +66,99 @@
 - Right-click a part to rotate, duplicate, inspect or remove it.
 - The toolbar is now two rows: files and search above, board tools below.
 
-## 1.20.0
+## [1.20.0] - 2026-12-22
 
 - Warnings for a missing decoupling capacitor, I2C pull-up or gate resistor have an "Add the part" button.
 - Fixed: the I2C check no longer warns when the pull-up goes to VCC.
 
-## 1.19.0
+## [1.19.0] - 2026-12-22
 
 - Text to circuit understands "traffic light": an Arduino Nano with three LEDs.
 
-## 1.18.0
+## [1.18.0] - 2026-12-22
 
 - Auto now places parts so their bodies stay on the board when there is room.
 
-## 1.17.0
+## [1.17.0] - 2026-12-22
 
 - New board rule: a part whose body sticks out past the edge is reported.
 
-## 1.16.0
+## [1.16.0] - 2026-12-22
 
 - With Auto on, the board grows when a part does not fit instead of refusing it.
 
-## 1.15.0
+## [1.15.0] - 2026-12-22
 
 - Fixed: the 555 circuit built from text now includes the 100 nF supply capacitor its own check asked for.
 
-## 1.14.0
+## [1.14.0] - 2026-12-22
 
 - Fixed: dropping a part next to another no longer shorts its own leads or ties outputs to each other or to a supply.
 - Fixed: a power pin that was joined to a neighbour now still reaches its supply rail.
 - Auto ties an op-amp's V- to ground.
 
-## 1.13.0
+## [1.13.0] - 2026-12-22
 
 - Fixed: part names with commas no longer split into extra columns in the BOM CSV.
 
-## 1.12.0
+## [1.12.0] - 2026-12-22
 
 - Export > Check report: board rules, electrical checks and the wiring result as plain text.
 
-## 1.11.0
+## [1.11.0] - 2026-12-22
 
 - New check: a resistor, capacitor, inductor, LED or diode with both leads on the same net.
 
-## 1.10.0
+## [1.10.0] - 2026-12-22
 
 - New check: a capacitor whose value states a voltage rating, such as 100u 16V, sitting across more than that.
 
-## 1.9.0
+## [1.9.0] - 2026-12-22
 
 - Ctrl+D (Cmd+D on macOS) copies the selected part to the nearest free spot.
 - Arrow keys move the selected part one hole at a time.
 
-## 1.8.0
+## [1.8.0] - 2026-12-22
 
 - Resistor colour bands are written out in the Part tab and in the build guide.
 - Values written like 4k7 are now drawn with the right bands.
 
-## 1.7.0
+## [1.7.0] - 2026-12-22
 
 - New check: a resistor wired straight between two supply rails that would exceed its power rating.
 - Export > Jumper list (CSV): net, both holes and the straight distance in mm for each jumper.
 
-## 1.6.0
+## [1.6.0] - 2026-12-22
 
 - Drag a part from the list onto the board. It snaps to a free spot, and pins one hole apart are joined.
 - Auto: a placed part gets power, ground, the resistor or capacitor it needs, and routing. With a Nano or Pico on the board, LEDs and sensors go to free pins.
 - Deleting a part also removes the parts added for it.
 
-## 1.5.0
+## [1.5.0] - 2026-12-22
 
 - New checks: an electrolytic capacitor or LED put backwards across the supply, and a diode that shorts the supply.
 - Part search accepts several words in any order, such as "zener 5.1".
 
-## 1.4.0
+## [1.4.0] - 2026-12-22
 
 - Schematic view, drawn from the nets, with SVG export.
 - Print sheet at true size: component side and mirrored solder side.
 - New checks: transistor-switched relay or motor without a flyback diode, MOSFET gate with no pull resistor.
 
-## 1.3.0
+## [1.3.0] - 2026-12-22
 
 - macOS app (Apple silicon): native menus, open and save dialogs, the same interface as the browser build.
 
-## 1.2.0
+## [1.2.0] - 2026-12-22
 
 - Simulate mode: run the board in the browser. LEDs light, switches and buttons respond, pots turn, and a scope shows any net. 5 V is assumed on VCC when the board has no supply.
 
-## 1.1.0
+## [1.1.0] - 2026-12-22
 
 - Circuit simulator written in Rust (`sim/`): resistors, capacitors, inductors, diodes, BJTs, MOSFETs, switches, logic gates, op-amps, comparators, the 555, the CD4017 and the 74HC595.
 - Build mode: the Build tab shows one step at a time, highlights it on the board, flips to the solder side for bridges and jumpers, and saves your progress in the project.
 
-## 1.0.0
+## [1.0.0] - 2026-12-22
 
 First release.
 

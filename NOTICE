@@ -9,5 +9,5 @@ It includes software developed at medinstech.
 https://github.com/medinstech/perfboard-studio
 
 The data was converted to a different format and the hole positions were rebuilt
-(src/gen.mjs, src/imported-catalog.json). No 3D models, logos or trademarks from that
+(scripts/catalog.mjs, src/catalog/imported-catalog.json). No 3D models, logos or trademarks from that
 project are included.

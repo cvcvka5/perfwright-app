@@ -1,0 +1,127 @@
+# User guide
+
+- [Finding things](#finding-things)
+- [Projects](#projects)
+- [Placing parts](#placing-parts)
+- [Wiring](#wiring)
+- [Working on several parts](#working-on-several-parts)
+- [Describing a circuit](#describing-a-circuit)
+- [Your own parts](#your-own-parts)
+- [Checks](#checks)
+- [Simulate](#simulate)
+- [Build](#build)
+- [Fault finder](#fault-finder)
+- [Import and export](#import-and-export)
+- [Shortcuts](#shortcuts)
+
+## Finding things
+
+`Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts.
+
+## Projects
+
+Type the name at the top. Work is saved as you go. The folder button lists every project, where you can open, duplicate or delete them. A new project never overwrites the one before. A demo you have not changed is not kept.
+
+## Placing parts
+
+Search the library by name, pin or type, in any word order. Click a part and then the board, or drag it over.
+
+With **Auto** on, a dropped part snaps to a free spot and gets what it needs: supply, ground, a resistor for an LED, a capacitor for a chip, pull-ups for I2C. If an Arduino or Pico is on the board, its pins are used. The board grows when a part does not fit. Auto assumes 5 V unless the part is marked 3.3 V, so check the supply before you solder.
+
+![A dropped LED with its resistor and supply added](images/auto-drop.png)
+
+Turn Auto off to do all of this by hand.
+
+## Wiring
+
+| To | Do |
+|---|---|
+| Say that two pins belong together | With Select (`V`), click one pin, then the other |
+| Lay a solder trace | `T`, then click hole after hole. `Esc` ends it |
+| Add a jumper wire | `J`, then click both ends |
+| Remove copper | `E`, then click it |
+| Route everything that is left | **Route**. Copper you laid by hand stays |
+| Clear | The eraser removes routed copper first. Press it again for hand wiring |
+
+Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
+
+The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
+
+## Working on several parts
+
+Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.
+
+**Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to three ready-made ones.
+
+## Describing a circuit
+
+The box at the top right understands:
+
+- `555 blinker 2 Hz`
+- `LED from 5 V 10 mA`
+- `5 V regulator`, `3.3 V supply`
+- `divider 9 to 3.3`
+- `low pass 1 kHz`
+- `traffic light`
+- a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`
+
+It is a set of recipes, not a language model. It says so when it does not understand.
+
+## Your own parts
+
+Search for the part, or open **Yours**, and choose **Describe a part**. Give it a name, its pins, the rows and the body size from the datasheet. Name supply pins `VCC`, `3V3` or `GND` and Auto connects them.
+
+Your parts are saved in your library and travel inside project files.
+
+## Checks
+
+| Section | Looks for |
+|---|---|
+| Board rules | overlaps, shared holes, parts off the board |
+| Electrical | missing series resistors, decoupling and pull-ups, reversed parts, overloaded resistors, clashing outputs, open inputs, under-rated capacitors, 5 V into 3.3 V pins |
+| Wiring | copper that does not match the nets |
+
+Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked.
+
+## Simulate
+
+The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click a net to plot it.
+
+Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. Use it to check logic and rough currents.
+
+## Build
+
+Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
+
+## Fault finder
+
+**Smart > Fault finder** lists each net, where to put the red probe and what a good board reads. Type what you measure, or tick **moves** when the reading keeps changing.
+
+It then tries every bad joint, reversed diode, wrong resistor and solder bridge in the simulator. It lists the ones that give your readings and says which net to measure next. It assumes one fault at a time.
+
+## Import and export
+
+**Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
+
+| Export | For |
+|---|---|
+| Project JSON | backup, sharing |
+| Build guide, check report | text you can print or send |
+| Arduino sketch | a program with your pin numbers that tests each connection |
+| BOM, jumper list | CSV |
+| Netlist, SPICE | other tools |
+| Board SVG or PNG, schematic SVG | pictures |
+| Print sheet 1:1 | both sides at true size. Print at 100 % and lay it on the board |
+
+![The 555 blinker as a schematic](images/schematic.png)
+
+## Shortcuts
+
+| Key | |
+|---|---|
+| `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
+| `V`, `T`, `J`, `E` | select, solder trace, jumper, erase |
+| `R`, arrows, `Del` | rotate, move one hole, remove |
+| `Ctrl`/`Cmd` + `D`, `C`, `X`, `V`, `A` | duplicate, copy, cut, paste, select all |
+| `Ctrl`/`Cmd` + wheel, middle drag | zoom, pan |
+| Right click | part menu |

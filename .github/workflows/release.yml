@@ -1,0 +1,57 @@
+name: Release
+# Publishes the version in package.json. Run it by hand on main; see docs/releasing.md.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          test "$GITHUB_REF" = refs/heads/main || { echo "Run this on main."; exit 1; }
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no entry for $version."; exit 1; }
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already released. Run: npm run bump"; exit 1; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+  desktop:
+    needs: check
+    uses: ./.github/workflows/desktop.yml
+  publish:
+    name: Publish
+    needs: [check, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm ci && npm test && npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          merge-multiple: true
+      - name: Collect the files
+        run: |
+          mkdir release
+          find parts -type f -exec mv {} release/ \;
+          cp dist/index.html "release/perfwright-$VERSION.html"
+          for kind in .AppImage .deb .rpm -setup.exe .dmg .html; do ls release/*"$kind"; done
+          (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          awk -v v="$VERSION" '$0 ~ "^## \\[" { on = index($0, "[" v "]") } on && $0 !~ "^## \\["' CHANGELOG.md > notes.md
+          printf '\n[How to install](https://github.com/%s/blob/main/docs/install.md)\n' "$GITHUB_REPOSITORY" >> notes.md
+      - run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Perfwright $VERSION" --notes-file notes.md release/*

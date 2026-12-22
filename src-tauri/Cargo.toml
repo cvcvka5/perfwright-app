@@ -1,7 +1,10 @@
 [package]
 name = "perfwright"
-version = "1.23.0"
+version = "0.0.0" # the real version is in package.json
 edition = "2021"
+description = "Perfboard layout studio"
+authors = ["Ulus Vatansever"]
+repository = "https://github.com/cvcvka5/perfwright"
 license = "Apache-2.0"
 
 [build-dependencies]
@@ -9,7 +12,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-rfd = "0.15"
+# GTK dialogs on Linux: Tauri already needs GTK, and they work without a desktop portal.
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
 serde_json = "1"
 
 [profile.release]

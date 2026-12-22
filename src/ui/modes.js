@@ -1,4 +1,4 @@
-// Simulate and Build modes. Inlined into ui.html by build.mjs, so it shares that script's scope.
+// Simulate and Build modes. Inlined into index.html by scripts/build.mjs, so it shares that script's scope.
 const NS = 'http://www.w3.org/2000/svg';
 const modeOn = () => tab === 'sim' || tab === 'guide';
 const cx = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, cy = y => y * CELL + CELL / 2;
@@ -7,7 +7,7 @@ function overlay(s) { let g = s.querySelector('#ov'); if (!g) { g = document.cre
 
 // ---- build mode ----
 let buildAt = 0;
-const steps = () => guide(doc, cat).steps;
+const steps = () => [...guide(doc, cat).steps, ...testPlan(doc, cat, benchVolts())];
 const isDone = s => (doc.done || []).includes(s.key);
 function setDone(s, on) { const set = new Set(doc.done || []); on ? set.add(s.key) : set.delete(s.key); doc = { ...doc, done: [...set] }; save(); }
 function goStep(i) { const all = steps(); buildAt = Math.max(0, Math.min(all.length - 1, i)); setView(all[buildAt].side === 'solder' ? 'bottom' : 'top'); render(); }
@@ -18,7 +18,7 @@ function buildPanel() {
   if (!doc.parts.length) return note('info', 'Place some parts and the soldering order appears here, one step at a time.');
   const all = steps(); buildAt = Math.min(buildAt, all.length - 1); const cur = all[buildAt], n = all.filter(isDone).length;
   const part = cur.ref && doc.parts.find(p => p.ref === cur.ref);
-  const STEP_IC = { Prepare: 'grid-3x3', 'Solder bridges': 'spline', 'Jumper wires': 'cable', Test: 'activity' };
+  const STEP_IC = { Prepare: 'grid-3x3', 'Solder bridges': 'spline', 'Jumper wires': 'cable', Test: 'activity', 'Before power': 'shield-check', 'Power on': 'zap' };
   let phase = '';
   return `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${n}"><i style="width:${n / all.length * 100}%"></i></div>
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
@@ -30,7 +30,7 @@ function buildPanel() {
 
 function decorateBuild(s) {
   if (!doc.parts.length) return; const all = steps(); const cur = all[Math.min(buildAt, all.length - 1)];
-  const placed = new Set(all.filter(x => x.ref && isDone(x)).map(x => x.ref)); const placing = cur.phase !== 'Solder bridges' && cur.phase !== 'Jumper wires' && cur.phase !== 'Test';
+  const placed = new Set(all.filter(x => x.ref && isDone(x)).map(x => x.ref)); const placing = cur.phase === 'Prepare' || !!cur.ref;
   for (const g of s.querySelectorAll('[data-ref]')) g.setAttribute('opacity', g.dataset.ref === cur.ref ? 1 : !placing ? .55 : placed.has(g.dataset.ref) ? .65 : .12);
   const o = [], amber = '#ffcc4d';
   const ring = (x, y, r = .42) => `<circle cx="${cx(x)}" cy="${cy(y)}" r="${CELL * r}" fill="none" stroke="${amber}" stroke-width="${Math.max(2, CELL * .14)}"/>`;
@@ -122,7 +122,7 @@ function modeKey(e) {
   if (tab === 'sim' && e.key === ' ') { e.preventDefault(); simOn = !simOn; render(); return true; }
   return false;
 }
-function setTab(t) { if (view === 'schematic' && (t === 'sim' || t === 'guide')) setView('top'); const was = tab; tab = t; lastOut = null; if (t === 'sim' || t === 'guide') { tool = 'select'; armed = null; pinA = null; selected = null; hl = []; $('gallery').hidden = true; renderList(); } else if (was === 'guide') setView('top'); if (t === 'sim') openSim(); else if (t === 'guide' && doc.parts.length) openBuild(); else render(); }
+function setTab(t) { lab = null; if (view === 'schematic' && (t === 'sim' || t === 'guide')) setView('top'); const was = tab; tab = t; lastOut = null; if (t === 'sim' || t === 'guide') { tool = 'select'; armed = null; pinA = null; selected = null; hl = []; $('gallery').hidden = true; renderList(); } else if (was === 'guide') setView('top'); if (t === 'sim') openSim(); else if (t === 'guide' && doc.parts.length) openBuild(); else render(); }
 function leaveModes() { if (modeOn()) { if (tab === 'guide') setView('top'); tab = 'checks'; } }
 function modePanelClick(e) {
   const b = e.target.closest('[data-b]')?.dataset.b, sim = e.target.closest('[data-sim]')?.dataset.sim, watch = e.target.closest('[data-watch]')?.dataset.watch, at = e.target.closest('[data-at]');

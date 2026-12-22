@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { makeCatalog, generate, newDoc, drc, lvs, route, withRoutes, parseProject, erc } from '../src/core/engine.mjs';
+import { extract, insertBlock, moveGroup, partsInside, removeGroup } from '../src/core/group.mjs';
+const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))));
+const blink = generate('555 blinker 2 Hz', cat).doc, all = blink.parts.map(p => p.ref);
+const sound = d => { const r = route(d, cat), w = withRoutes(d, r.routes); assert.deepEqual(r.failed, []); assert.deepEqual(drc(w, cat).filter(x => x.sev === 'error'), []); assert.ok(lvs(w, cat).ok); return w; };
+
+test('two copies of a circuit share supply and ground and nothing else', () => {
+  const b = extract(blink, cat, all), one = insertBlock(newDoc(60, 40), cat, b, 0, 0), two = insertBlock(one.doc, cat, b, 0, 0);
+  assert.equal(two.doc.parts.length, 18); assert.equal(new Set(two.doc.parts.map(p => p.ref)).size, 18);
+  assert.equal(two.doc.nets.length, one.doc.nets.length * 2 - 2, two.doc.nets.map(n => n.name).join());
+  assert.equal(two.doc.nets.find(n => n.name === 'GND').pins.length, blink.nets.find(n => n.name === 'GND').pins.length * 2);
+  sound(two.doc); assert.equal(erc(two.doc, cat).filter(x => x.sev === 'error').length, 0);
+});
+test('a block survives being saved and grows a board that is too small', () => {
+  const b = parseProject(JSON.stringify(extract(blink, cat, all)), cat), r = insertBlock(newDoc(8, 8), cat, b, 0, 0); assert.ok(r.grown); assert.equal(r.refs.length, 9); sound(r.doc);
+});
+test('part of a circuit keeps only its inner nets and the rails', () => {
+  const b = extract(blink, cat, ['R3', 'D1']); assert.deepEqual(b.nets.map(n => n.name).sort(), ['GND', 'LEDA']);
+});
+test('moving is all or nothing', () => {
+  const xs = d => d.parts.map(p => [p.x, p.y]); const big = { ...blink, board: { ...blink.board, cols: 60, rows: 40 } }, m = moveGroup(big, cat, all, 3, 2);
+  assert.deepEqual(xs(m), xs(big).map(([x, y]) => [x + 3, y + 2])); assert.equal(moveGroup(big, cat, all, -40, 0), null);
+});
+test('selecting by box and removing', () => {
+  assert.equal(partsInside(blink, cat, [0, 0], [29, 19]).length, 9); assert.equal(removeGroup(blink, all).parts.length, 0); assert.equal(removeGroup(blink, all).nets.length, 0);
+});

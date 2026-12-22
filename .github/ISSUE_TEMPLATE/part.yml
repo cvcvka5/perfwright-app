@@ -1,0 +1,21 @@
+name: Part missing or wrong
+description: A pinout, size or name is wrong, or a part is not in the library
+labels: [parts]
+body:
+  - type: input
+    id: part
+    attributes: { label: Part, placeholder: "74HC165, DIP-16" }
+    validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes: { label: 'What is it?', options: [Wrong pinout, Wrong size or hole spacing, Missing part, Other] }
+    validations: { required: true }
+  - type: input
+    id: datasheet
+    attributes:
+      label: Datasheet
+      description: A link to the maker's datasheet and the page with the pinout. Parts are not changed without one.
+    validations: { required: true }
+  - type: textarea
+    id: details
+    attributes: { label: 'What should it be?' }

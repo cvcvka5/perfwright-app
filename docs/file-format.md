@@ -1,0 +1,37 @@
+# Project file format
+
+A project is a JSON file. Unknown fields are ignored. Anything invalid is refused with a reason, by `parseProject` in `src/core/engine.mjs`.
+
+```json
+{
+  "name": "Lamp",
+  "format": 1,
+  "board": { "cols": 30, "rows": 20 },
+  "parts": [
+    { "ref": "R1", "id": "res-quarter", "x": 5, "y": 5, "rot": 0, "value": "330" },
+    { "ref": "D1", "id": "led-5mm", "x": 12, "y": 5 }
+  ],
+  "nets": [{ "name": "A", "pins": ["R1.2", "D1.1"] }],
+  "routes": {
+    "traces": [{ "net": "A", "cells": [[9, 5], [10, 5], [11, 5], [12, 5]] }],
+    "wires": [{ "net": "A", "a": [9, 5], "b": [12, 5], "manual": true }]
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `board` | Size in holes: 6 to 120 columns, 6 to 80 rows |
+| `parts[].ref` | Letters and a number, such as `U1`. Unique |
+| `parts[].id` | Part id from the catalogue, or `own-…` |
+| `parts[].x`, `y` | Hole of pin 1. `(0, 0)` is top left, seen from the component side |
+| `parts[].rot` | Quarter turns clockwise, 0 to 3 |
+| `parts[].for`, `supply` | Set by Auto: the part this one was added for, or the rail it feeds |
+| `nets[].pins` | `ref.pin`. Pins count from 1 by position on the package |
+| `routes.traces[].cells` | Neighbouring holes joined with solder |
+| `routes.wires[]` | A jumper between two holes |
+| `manual` | Laid by hand, so the router leaves it alone |
+| `done` | Build steps ticked off |
+| `own` | Parts described by the user, in the form `makeOwn` in `src/core/parts.mjs` takes |
+
+A block is saved in the same form.

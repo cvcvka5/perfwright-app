@@ -1,0 +1,65 @@
+# Architecture
+
+Perfwright turns a list of parts and nets into something you can solder. The program is one HTML page with no server. The desktop apps show the same page in a native window.
+
+## The document
+
+Everything works on one plain object:
+
+```js
+{ board: { cols, rows }, parts: [{ ref, id, x, y, rot, value }], nets: [{ name, pins: ['U1.8'] }], routes: { traces, wires }, done: [] }
+```
+
+Positions are holes. `(0, 0)` is the top left corner seen from the component side. Nets say what should be connected, routes say where the copper is. The gap between the two is what the checks look for.
+
+Core functions take a document and return a new one. Nothing edits it in place, which makes undo a list of documents.
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `src/core/` | The logic. Plain JavaScript modules with no browser code, tested in Node |
+| `src/ui/` | The page: markup, styles, events |
+| `src/catalog/` | Part data |
+| `sim/` | The circuit simulator, Rust compiled to WebAssembly |
+| `src-tauri/` | The desktop window: menus and file dialogs |
+| `scripts/` | Build, development server, catalogue generator, version bump |
+| `test/` | One file per core module, plus `ui.test.py` in a real browser |
+
+Inside `src/core/`:
+
+| Module | What |
+|---|---|
+| `engine` | Document, geometry, router, DRC, ERC, LVS, placement, text recipes, exports, project validation |
+| `smart` | Snapping, Auto wiring, one-click fixes |
+| `sim` | Turns a document into the simulator's netlist |
+| `bench` | Expected voltages, test plan, fault finder |
+| `kicad` | Netlist import |
+| `parts` | Parts the user describes |
+| `group` | Copying, moving and saving several parts |
+| `sketch` | Arduino export |
+| `art`, `schematic` | Drawings |
+| `appstate` | Saved projects, command search |
+
+Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, and `shell.js` projects, search and menus.
+
+## How it is built
+
+`scripts/build.mjs` joins the modules, fonts, icons, catalogue and simulator into `dist/index.html`. The files in `src/ui/` share one scope. Each core module is wrapped so that only its exports are visible.
+
+There is no framework. `render()` redraws the panel and the board from the document.
+
+## The simulator
+
+Modified nodal analysis with implicit Euler steps and Newton iteration. It reads a text netlist, one element per line. The letters are listed above `Sim::load` in `sim/src/lib.rs`. Digital parts read the voltages of the step before.
+
+The fault finder is built on it: change the document to contain a fault, simulate, compare with the readings.
+
+## Rules the code keeps
+
+- `src/core/` never touches the page, the network or storage.
+- The page makes no network requests.
+- Project files and netlists are untrusted. They go through `parseProject`, `parseWithOwn` or `importKicad`, which keep known fields only and refuse the rest. Text is escaped again when it is shown.
+- Copper laid by hand is never removed or moved by the router.
+- Part data is not guessed. What is unknown is marked or left out.
+- Old project files keep opening.

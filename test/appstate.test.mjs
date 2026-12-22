@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readStore, emptyStore, newId, projectList, freeName, duplicateProject, removeProject, findCommands } from '../src/appstate.mjs';
+import { readStore, emptyStore, newId, projectList, freeName, duplicateProject, removeProject, findCommands } from '../src/core/appstate.mjs';
 
 const store = { current: 'p1', items: { p1: { name: 'Clock', updated: 1, doc: {} }, p2: { name: 'Clock copy', updated: 5, doc: {} } } };
 

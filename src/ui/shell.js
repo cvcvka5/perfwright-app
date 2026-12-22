@@ -1,5 +1,5 @@
 // The application frame: saved projects, command search, shortcut help and the part menu.
-// Inlined into ui.html by build.mjs, so it shares that script's scope.
+// Inlined into index.html by scripts/build.mjs, so it shares that script's scope.
 const STORE_KEY = 'perfwright-projects';
 let store = emptyStore(); try { store = readStore(localStorage.getItem(STORE_KEY)); } catch {}
 const project = () => store.items[store.current];
@@ -30,7 +30,7 @@ $('pname').onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { if 
 // another window saved: keep its projects, stay on ours
 addEventListener('storage', e => { if (e.key === STORE_KEY) store = { current: store.current, items: readStore(e.newValue).items }; });
 
-function leaveBoard() { leaveModes(); selected = null; armed = null; pinA = null; from = null; lastOut = null; hl = []; zoomed = false; $('gallery').hidden = true; }
+function leaveBoard() { leaveModes(); selected = null; multi = []; armed = null; pinA = null; from = null; lastOut = null; hl = []; zoomed = false; $('gallery').hidden = true; }
 // a new board arrives (demo, import, generator, New): work someone has touched is kept as its own project
 function startDoc(d, name, scratch) {
   const cur = project();
@@ -40,8 +40,18 @@ function startDoc(d, name, scratch) {
   if (name || doc.parts.length) store.items[store.current] = { name: freeName(store, cleanText(name) || UNTITLED), updated: Date.now(), scratch: scratch === true, doc };
   persist(); renderList(); render();
 }
+const projectText = () => { const own = ownUsed(doc, cat); return JSON.stringify({ name: projectName(), ...doc, ...(own.length ? { own } : {}) }, null, 1); };
+function openKicad(text, name) {
+  const r = importKicad(text, cat); startDoc(r.doc, name || 'KiCad import'); tab = 'checks';
+  out(`<h4>${ic('file-down')}From KiCad</h4>` + note(r.failed.length ? 'warning' : 'ok', `<b>${r.doc.parts.length} parts, ${r.doc.nets.length} nets</b>${r.failed.length ? 'Could not route: ' + esc(r.failed.join(', ')) : 'Placed and routed.'}`)
+    + (r.skipped.length ? note('warning', `<b>Left out, so this board is incomplete</b>${r.skipped.map(k => esc(`${k.what}: ${k.why}`)).join('<br>')}<br>Describe a part under Yours with the same name as its KiCad value, then import again.`) : '') + r.notes.map(t => note('info', esc(t))).join(''));
+}
 function openText(text, fallbackName) {
-  try { const d = parseProject(text, cat); const { name, ...board } = d; startDoc(board, name || fallbackName); }
+  try {
+    if (isKicad(text)) return openKicad(text, fallbackName);
+    const { doc: d, added } = parseWithOwn(text, cat), { name, ...board } = d; startDoc(board, name || fallbackName);
+    if (added.length) { saveOwn(); renderList(); toast(`Added to your parts: ${added.map(p => p.name).join(', ')}. Check them before you solder.`); }
+  }
   catch (e) { tab = 'checks'; out(note('error', esc(e.message))); }
 }
 function openProject(id) {
@@ -95,13 +105,15 @@ function commands(q) {
     { group: 'View', title: 'Fit board to window', icon: 'maximize', run: () => $('zoom').querySelector('[data-z="0"]').click() },
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
-    { group: 'Project', title: 'Import a project file', icon: 'upload', run: () => $('file').click() },
+    { group: 'Project', title: 'Import a project file or KiCad netlist', icon: 'upload', run: () => $('file').click() },
     { group: 'Project', title: 'Demo circuits', icon: 'layout-grid', run: () => { if ($('gallery').hidden) $('demos').click(); } },
+    { group: 'Project', title: 'Describe your own part', icon: 'puzzle', run: () => editOwn(null) },
     { group: 'Help', title: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', run: showKeys },
     ...TABS.map(([k, t, i]) => ({ group: 'Panel', title: `Show ${t}`, icon: i, run: () => setTab(k) })),
     ...TOOLBAR.map(([k, t, i, key]) => ({ group: 'Tool', title: t, icon: i, keys: key, run: () => setTool(k) })),
     ...TOOLS.filter(t => t[0] !== 'guide' && t[0] !== 'erc').map(([k, t, , i]) => ({ group: 'Smart', title: t, icon: i, run: () => { setTab('smart'); $('panel').querySelector(`[data-s="${k}"]`)?.click(); } })),
     ...[...$('exp').options].filter(o => o.value).map(o => ({ group: 'Export', title: `Export ${o.text}`, icon: 'download', run: () => exportAs(o.value) })),
+    ...blocks.map(b => ({ group: 'Block', title: b.name, icon: 'blocks', run: () => placeBlock(b.doc) })), ...STARTERS.map(([n, t]) => ({ group: 'Block', title: n, icon: 'blocks', run: () => placeBlock(starter(t)) })),
     ...projectList(store).filter(p => p.id !== store.current).map(p => ({ group: 'Open', title: p.name, icon: 'circuit-board', run: () => openProject(p.id) })),
     ...DEMOS.map(([v, t, i]) => ({ group: 'Demo', title: t, icon: i, run: () => loadDemo(v) })),
   ];
@@ -136,6 +148,7 @@ const KEYS = [
   ['View', [['Ctrl wheel', 'Zoom (or pinch)'], ['Middle drag', 'Pan']]],
   ['Tools', [['V', 'Select'], ['T', 'Solder trace'], ['J', 'Jumper'], ['E', 'Erase'], ['Esc', 'Stop what you are doing']]],
   ['Selected part', [['R', 'Rotate'], ['← ↑ → ↓', 'Move one hole'], ['Ctrl D', 'Duplicate'], ['Del', 'Remove'], ['Right click', 'Part menu']]],
+  ['Several parts', [['Drag a box', 'Select'], ['Shift click', 'Add or drop one'], ['Ctrl A', 'Select all'], ['Ctrl C', 'Copy'], ['Ctrl X', 'Cut'], ['Ctrl V', 'Paste']]],
   ['Build mode', [['← →', 'Previous or next step'], ['Enter', 'Mark the step done']]],
 ];
 function showKeys() { closeMenus(); $('keylist').innerHTML = KEYS.map(([h, rows]) => `<section><h4>${h}</h4>${rows.map(([k, t]) => `<div class="pinrow"><span>${t}</span><kbd>${k}</kbd></div>`).join('')}</section>`).join(''); $('keys').showModal(); }
@@ -147,6 +160,8 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'k') { e.preventDefault(); showCommands(); }
   if (document.querySelector('dialog[open]')) return;
   if (mod && k === 'o') { e.preventDefault(); showProjects(); }
+  if (window.__TAURI__ && mod && k === 'n') { e.preventDefault(); newProject(); }
+  if (window.__TAURI__ && mod && /^[123]$/.test(k)) { e.preventDefault(); setTab(['checks', 'guide', 'sim'][k - 1]); }
   if (mod && k === 's') { e.preventDefault(); exportAs('json'); }
   if (e.key === '?' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) showKeys();
 });
@@ -157,7 +172,7 @@ function partMenu(ev, ref) {
   selected = ref; armed = null; pinA = null; render();
   const item = (act, icon, text, key) => `<button role="menuitem" data-act="${act}">${ic(icon)}<span>${text}</span><kbd>${key}</kbd></button>`;
   const m = $('ctx'); m.dataset.ref = ref;
-  m.innerHTML = `<small>${ref}</small>${item('r', 'rotate-cw', 'Rotate', 'R')}${item('d', 'copy', 'Duplicate', 'Ctrl D')}${item('info', 'microchip', 'Pinout and value', '')}${item('Delete', 'trash-2', 'Remove', 'Del')}`;
+  multi = []; m.innerHTML = `<small>${ref}</small>${item('r', 'rotate-cw', 'Rotate', 'R')}${item('d', 'copy', 'Duplicate', 'Ctrl D')}${item('info', 'microchip', 'Pinout and value', '')}${item('Delete', 'trash-2', 'Remove', 'Del')}`;
   m.hidden = false; m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';
   m.querySelector('button').focus();
 }

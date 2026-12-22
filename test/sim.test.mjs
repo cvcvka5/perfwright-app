@@ -1,11 +1,11 @@
-// Builds documents, converts them with src/sim.mjs and runs them in the real WebAssembly simulator.
+// Builds documents, converts them with src/core/sim.mjs and runs them in the real WebAssembly simulator.
 import fs from 'node:fs';
 import assert from 'node:assert';
-import { makeCatalog, newDoc, addPart, connect, nameNet } from '../src/engine.mjs';
-import { simNetlist, parseValue } from '../src/sim.mjs';
+import { makeCatalog, newDoc, addPart, connect, nameNet } from '../src/core/engine.mjs';
+import { simNetlist, parseValue } from '../src/core/sim.mjs';
 
 const read = f => fs.readFileSync(new URL(f, import.meta.url));
-const cat = makeCatalog(JSON.parse(read('../src/catalog.json')));
+const cat = makeCatalog(JSON.parse(read('../src/catalog/catalog.json')));
 const { instance } = await WebAssembly.instantiate(read('../sim/target/wasm32-unknown-unknown/release/perfsim.wasm'), {});
 const x = instance.exports;
 
