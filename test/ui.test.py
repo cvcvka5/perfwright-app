@@ -81,6 +81,7 @@ with sync_playwright() as p:
     pg.click('#stage g[data-ref="R1"] .hit', force=True); x0 = pg.evaluate('window.__pw.doc.parts[0].x'); pg.keyboard.press('ArrowRight')
     check('arrow key moves the selected part one hole', pg.evaluate('window.__pw.doc.parts[0].x') == x0 + 1)
     pg.keyboard.press('Control+d'); check('Ctrl+D copies the selected part', pg.evaluate('window.__pw.doc.parts.map(p => p.ref).join()') == 'R1,R2')
+    pg.select_option('#exp', 'report'); check('check report exports', pg.input_value('#panel textarea').startswith('Perfwright check report'))
     bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
     b.close()
 print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)

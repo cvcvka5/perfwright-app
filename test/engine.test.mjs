@@ -204,4 +204,11 @@ t('ERC: a two-lead part with both leads on one net is flagged', () => {
   }
 });
 
+t('check report: lists every finding and the wiring result', () => {
+  let d = E.addPart(E.newDoc(20, 12), cat, 'res-quarter', 4, 4, 0, '100'); d.nets = [{ name: '12V', pins: ['R1.1'] }, { name: 'GND', pins: ['R1.2'] }];
+  const out = E.exportReport(d, cat);
+  for (const i of [...E.drc(d, cat), ...E.erc(d, cat)]) assert.ok(out.includes(i.msg));
+  assert.ok(out.includes('Electrical (1)') && out.includes('Wiring against nets: 2/2 match, 0 open, 0 short'), out);
+});
+
 console.log(`${n} tests passed`);

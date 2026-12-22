@@ -568,6 +568,14 @@ export function exportWires(doc) {
   return ['net,from_x,from_y,to_x,to_y,span_mm', ...doc.routes.wires.map(w => [q(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','))].join('\n');
 }
 
+// the Checks tab as plain text, to keep or send with a question
+export function exportReport(doc, cat) {
+  const list = (title, items) => [`${title} (${items.length})`, ...items.map(i => `- ${i.sev}: ${i.msg}`), ''];
+  const l = lvs(doc, cat);
+  return ['Perfwright check report', `Board ${doc.board.cols} x ${doc.board.rows}, ${doc.parts.length} parts, ${doc.nets.length} nets`, '', ...list('Board rules', drc(doc, cat)), ...list('Electrical', erc(doc, cat)),
+    `Wiring against nets: ${l.matched}/${doc.nets.length} match, ${l.opens.length} open, ${l.shorts.length} short`].join('\n');
+}
+
 // keep printed markings readable: flip any text that would end up upside down or reading top-to-bottom
 const upright = (art, rot) => art.replace(/<text [^>]*>[^<]*<\/text>/g, t => { const own = /rotate\((-?\d+)/.exec(t); const a = (rot * 90 + (own ? +own[1] : 0) + 360) % 360; return a === 180 || a === 270 ? `<g style="transform-box:fill-box;transform-origin:center;transform:rotate(180deg)">${t}</g>` : t; });
 export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = false } = {}) {
