@@ -8,7 +8,7 @@ const LAYERS = {
   Basics: ['util', 'names', 'doc', 'pinout', 'copper', 'layout', 'project', 'appstate'],
   Design: ['smart', 'recipes', 'place', 'route', 'strip', 'parts', 'group', 'arrange', 'kicad', 'wokwi', 'zip'],
   Judge: ['checks', 'review', 'explain', 'flow'],
-  'Build and test': ['guide', 'cutlist', 'bench', 'photo'],
+  'Build and test': ['guide', 'cutlist', 'bench', 'tolerance', 'photo'],
   'Show and export': ['art', 'draw', 'schematic', 'bom', 'exports', 'guidebook', 'sketch'],
   Simulate: ['sim', 'board', 'mcu', 'arduino', 'compile', 'cparse', 'library', 'i2c', 'plot'],
 };

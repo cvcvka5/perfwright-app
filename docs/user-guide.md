@@ -12,6 +12,7 @@
 - [Checks](#checks)
 - [Simulate](#simulate)
 - [Build](#build)
+- [Real part values](#real-part-values)
 - [Fault finder](#fault-finder)
 - [Import and export](#import-and-export)
 - [Shortcuts](#shortcuts)
@@ -164,6 +165,12 @@ The last steps are measurements. Type what your meter shows. A right reading tic
 ## Wires to cut
 
 **Smart > Wires to cut** lists every jumper with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
+
+## Real part values
+
+A resistor marked 1k may measure 950 or 1050 ohm, and a cheap electrolytic is often further off. **Smart > Real part values** simulates your circuit with values off by the usual tolerance, first one at a time and then all in the worst direction for each net. The table gives the range each net can end up in and names the part that matters most. If the range is too wide, buy that part with a tighter tolerance.
+
+It assumes 5 % for resistors and supplies and 20 % for capacitors. Chips, transistors and LEDs are not varied, so real spread can be wider.
 
 ## Fault finder
 

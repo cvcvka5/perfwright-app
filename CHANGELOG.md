@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.40.0] - 2026-12-22
+
+### Added
+
+- **Real part values** under Smart > Check. It simulates the circuit with resistors, capacitors and supplies off by their tolerance, shows the range each voltage and frequency can end up in, and names the part that matters most.
+
 ## [1.39.1] - 2026-12-22
 
 ### Changed

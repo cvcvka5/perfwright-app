@@ -83,6 +83,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `guide` | The soldering order: low parts first, then bridges and wires |
 | `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
 | `bench` | At the bench: what each net should read, and which fault explains readings that differ |
+| `tolerance` | What real parts do to a circuit: resistors, capacitors and supplies are never exactly their printed value |
 | `photo` | Straightens a photo of the soldered board so it can be laid over the plan, and lists the places worth a close look |
 
 **Show and export**
@@ -139,6 +140,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and plots a net |
 | `meter` | What a good board reads on each net, and what the user has measured |
 | `fault-finder` | The fault finder: names the fault that explains the readings |
+| `real-parts` | Test with real parts: how far each net can drift when values are off by their tolerance |
 | `own-parts` | Parts the user describes |
 | `my-pins` | Your module has its pins in another order than the catalogue: say so once, and boards follow |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |

@@ -48,6 +48,25 @@ function closeTool() {
   result = null;
 }
 
+// Long work is a generator that yields its progress. It runs in short turns so the page stays alive.
+// Answers with its result, or null when the circuit was changed meanwhile.
+async function patiently(work, onProgress) {
+  const key = circuitKey();
+  let step = work.next(),
+    since = performance.now();
+  while (!step.done) {
+    if (performance.now() - since > 40) {
+      onProgress(step.value);
+      render();
+      await new Promise(ok => setTimeout(ok));
+      if (key !== circuitKey()) return null;
+      since = performance.now();
+    }
+    step = work.next();
+  }
+  return step.value;
+}
+
 addPanel('smart', {
   title: 'Smart',
   icon: 'sparkles',

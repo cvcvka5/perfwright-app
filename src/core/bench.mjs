@@ -57,7 +57,7 @@ export function makeRunner(x) {
     });
   };
 }
-const nodeCount = net => Math.max(0, ...Object.values(net.nodes), ...Object.values(net.holes));
+export const nodeCount = net => Math.max(0, ...Object.values(net.nodes), ...Object.values(net.holes));
 
 // { net: { mean, min, max, period } } for a working board, plus what the simulator had to leave out
 export function expected(doc, cat, run) {

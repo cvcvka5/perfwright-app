@@ -20,6 +20,7 @@ export const APP = [
   'simulate',
   'meter',
   'fault-finder',
+  'real-parts',
   'own-parts',
   'my-pins',
   'blocks',

@@ -780,6 +780,15 @@ with sync_playwright() as p:
     pg.click("#genbtn")
     check("a new board starts with that order", pg.evaluate(f"window.__pw.doc.pinouts['{oled}'].join()") == "2,1,3,4")
     pg.keyboard.press("Escape")
+    # what tolerances do
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="real"]')
+    pg.wait_for_selector("#panel .tw table", timeout=20000)
+    drift = pg.inner_text("#panel .tw")
+    check("real part values give a range for the blink rate", "1.69 Hz to 2.80 Hz" in drift and "C1" in drift, drift)
+    pg.screenshot(path=str(root / "dist" / "real.png"))
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()
