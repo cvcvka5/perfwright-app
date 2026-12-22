@@ -17,6 +17,8 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 | Task | How |
 |---|---|
 | Place a part | Pick it in the library, click the board. `R` rotates. |
+| Move or copy a part | Select it, then arrow keys, or `Ctrl`/`Cmd` + `D`. |
+| Build from a description | Type "555 blinker 2 Hz", "traffic light" or similar in the box at the top. |
 | Declare a connection | Select tool (`V`): click one pin, then another. |
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it. |
 | Add a jumper wire | `J`, then click both ends. |
@@ -26,6 +28,14 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 
 Wiring two loose pins by hand also creates their net. A wire that joins two different nets is kept and reported as a short.
 
+## Checks
+
+The Checks tab looks at the board rules (overlaps, parts off the board, unrouted nets) and at the circuit: missing resistors and capacitors, backwards parts, overloaded resistors, under-rated capacitors and more. Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked. Export > Check report saves the findings as text.
+
+## Roadmap
+
+What is planned next, ranked, is in [`docs/roadmap.xlsx`](docs/roadmap.xlsx).
+
 ## Simulate mode
 
 The Simulate tab runs the circuit on the board with the Rust solver compiled to WebAssembly. Click a switch or button to operate it, turn pots, and pick a net to watch on the scope. Digital parts react one time step late and transistor models use generic values, so treat the numbers as a sanity check.
@@ -34,7 +44,7 @@ The Simulate tab runs the circuit on the board with the Rust solver compiled to 
 
 ## Drag, snap, done
 
-Drag a part onto the board. With Auto on, it arrives with power, its resistor or capacitor, and copper already routed. Turn Auto off to wire by hand.
+Drag a part onto the board. With Auto on, it arrives with power, its resistor or capacitor, and copper already routed. If it does not fit, the board grows. Turn Auto off to wire by hand.
 
 Check supply voltages before you solder: Auto assumes 5 V unless a part is marked 3.3 V.
 

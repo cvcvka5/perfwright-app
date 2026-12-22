@@ -227,6 +227,7 @@ export function drc(doc, cat) {
       if (h.x < 0 || h.y < 0 || h.x >= cols || h.y >= rows) E('pin-off-board', `${h.id} sits at (${h.x},${h.y}), outside the ${cols}x${rows} board`, [p.ref]);
       const k = key(h.x, h.y); if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x},${h.y})`, [p.ref]); else seen.set(k, h.id);
     }
+    const b = bodyRect(p, cat); if (b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > cols - 0.49 || b.y1 > rows - 0.49) W('body-overhang', `${p.ref} sticks out past the board edge; move it inward or check that your case has room`, [p.ref]);
     const def = cat.get(p.id); if (maxH && def.g.h > maxH) W('too-tall', `${p.ref} is ${def.g.h} mm tall, over the ${maxH} mm limit`, [p.ref]);
   }
   for (let i = 0; i < doc.parts.length; i++) for (let j = i + 1; j < doc.parts.length; j++) {
@@ -305,6 +306,18 @@ export function erc(doc, cat) {
     const a = rail(nm.get(part.ref + '.1')), b = rail(nm.get(part.ref + '.2')); if (a == null || b == null) continue;
     const w = (a - b) ** 2 / ohm;
     if (w > max) W('resistor-overload', `${part.ref} (${part.value}) dissipates ${+w.toFixed(2)} W but is rated ${max} W; use a higher value or a bigger resistor`, [part.ref]);
+  }
+  // a capacitor whose value names a voltage rating ("100u 16V", "6V3") must survive the rails it sits across
+  for (const part of doc.parts) {
+    const r = /(?:^|\s)(\d+(?:[.,]\d+)?)\s*V(\d*)(?![a-z])/i.exec(part.value || ''); if (!r || !/^cap-/.test(part.id)) continue;
+    const max = parseFloat(r[1].replace(',', '.') + (r[2] ? '.' + r[2] : ''));
+    const a = rail(nm.get(part.ref + '.1')), b = rail(nm.get(part.ref + '.2')); if (a == null || b == null) continue;
+    if (Math.abs(a - b) > max) E('cap-overvoltage', `${part.ref} is rated ${max} V but sits across ${+Math.abs(a - b).toFixed(1)} V; use a higher voltage rating`, [part.ref]);
+  }
+  // both leads on one net: the part does nothing
+  for (const part of doc.parts) {
+    const def = cat.get(part.id); if (!def || def.pins.length !== 2 || !(/^(res-|cap-|ind-)/.test(part.id) || def.cat === 'led' || def.cat === 'diode')) continue;
+    const n = nm.get(part.ref + '.1'); if (n && n === nm.get(part.ref + '.2')) W('part-shorted', `both leads of ${part.ref} are on ${n}, so it does nothing; move one lead to another net`, [part.ref]);
   }
   // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
   for (const part of doc.parts) {
@@ -506,10 +519,16 @@ export function generate(text, cat) {
   const t = text.toLowerCase(); const d = newDoc(30, 20); const P = (id, x, y, rot = 0, value) => { const ref = nextRef(d, cat, id); d.parts.push({ ref, id, x, y, rot, ...(value ? { value } : {}) }); return ref; };
   const N = (name, ...pins) => d.nets.push({ name, pins }); const num = (re, dflt) => { const m = re.exec(t); return m ? parseFloat(m[1]) : dflt; };
   const notes = []; let kind = null;
-  if (/555|blink|astable|flasher/.test(t)) {
+  if (/traffic/.test(t)) {
+    kind = 'traffic light';
+    const u = P('arduino-nano', 2, 2), gnd = [u + '.4'];
+    ['red', 'yellow', 'green'].forEach((c, i) => { const r = P('res-quarter', 14, 3 + i * 4, 0, '330'), l = P('led-5mm', 22, 3 + i * 4, 0, c); N('D' + (i + 2), u + '.' + (i + 5), r + '.1'); N(c.toUpperCase(), r + '.2', l + '.1'); gnd.push(l + '.2'); });
+    N('GND', ...gnd);
+    notes.push('Red on D2, yellow on D3, green on D4, each through 330 ohm. Power the Nano over USB and switch the pins in your sketch.');
+  } else if (/555|blink|astable|flasher/.test(t)) {
     kind = '555 astable'; const f = num(/(\d+(?:\.\d+)?)\s*hz/, 2); const C = f >= 50 ? 100e-9 : f >= 5 ? 1e-6 : 10e-6; const R1 = 1000; const R2 = nearestE12(Math.max(1000, (1.44 / (f * C) - R1) / 2)); const real = 1.44 / ((R1 + 2 * R2) * C); const duty = (R1 + R2) / (R1 + 2 * R2);
-    const u = P('ne555', 10, 6), r1 = P('res-quarter', 4, 4, 0, fmtOhm(R1)), r2 = P('res-quarter', 4, 8, 0, fmtOhm(R2)), c1 = P(C >= 1e-6 ? 'cap-elec-16' : 'cap-disc', 4, 12, 0, fmtF(C)), c2 = P('cap-disc', 16, 6, 0, '10n'), r3 = P('res-quarter', 20, 4, 0, '470'), l = P('led-5mm', 22, 8), j = P('hdr-1x2', 4, 15);
-    N('VCC', u + '.8', u + '.4', r1 + '.1', j + '.1'); N('GND', u + '.1', c1 + '.2', c2 + '.2', l + '.2', j + '.2'); N('DIS', u + '.7', r1 + '.2', r2 + '.1'); N('THR', u + '.6', u + '.2', r2 + '.2', c1 + '.1'); N('CTRL', u + '.5', c2 + '.1'); N('OUT', u + '.3', r3 + '.1'); N('LEDA', r3 + '.2', l + '.1');
+    const u = P('ne555', 10, 6), r1 = P('res-quarter', 4, 4, 0, fmtOhm(R1)), r2 = P('res-quarter', 4, 8, 0, fmtOhm(R2)), c1 = P(C >= 1e-6 ? 'cap-elec-16' : 'cap-disc', 4, 12, 0, fmtF(C)), c2 = P('cap-disc', 16, 6, 0, '10n'), r3 = P('res-quarter', 20, 4, 0, '470'), l = P('led-5mm', 22, 8), j = P('hdr-1x2', 4, 15), c3 = P('cap-disc', 14, 3, 0, '100n');
+    N('VCC', u + '.8', u + '.4', r1 + '.1', j + '.1', c3 + '.1'); N('GND', u + '.1', c1 + '.2', c2 + '.2', l + '.2', j + '.2', c3 + '.2'); N('DIS', u + '.7', r1 + '.2', r2 + '.1'); N('THR', u + '.6', u + '.2', r2 + '.2', c1 + '.1'); N('CTRL', u + '.5', c2 + '.1'); N('OUT', u + '.3', r3 + '.1'); N('LEDA', r3 + '.2', l + '.1');
     notes.push(`Target ${f} Hz, built ${real.toFixed(2)} Hz at ${(duty * 100).toFixed(0)} % duty: R1 ${fmtOhm(R1)}, R2 ${fmtOhm(R2)} (E12), C ${fmtF(C)}. f = 1.44 / ((R1 + 2 R2) C).`);
   } else if (/regulat|supply|(\d+(?:\.\d+)?)\s*v\b.*(from|out)/.test(t) && !/led/.test(t)) {
     kind = 'linear supply'; const v = num(/(\d+(?:\.\d+)?)\s*v/, 5); const map = { 5: '7805', 6: '7806', 8: '7808', 9: '7809', 12: '7812', 15: '7815', 3.3: 'ld1117v33' }; const id = map[v] || '7805'; if (!map[v]) notes.push(`No fixed ${v} V regulator in my table; used 7805. Use an LM317 for other voltages.`);
@@ -531,11 +550,13 @@ export function generate(text, cat) {
     kind = 'RC low-pass'; const fc = num(/(\d+(?:\.\d+)?)\s*(?:k?hz)/, 1000) * (/khz/.test(t) ? 1000 : 1); const C = 100e-9; const R = nearestE12(1 / (2 * Math.PI * fc * C)); const real = 1 / (2 * Math.PI * R * C);
     const r = P('res-quarter', 6, 5, 0, fmtOhm(R)), c = P('cap-disc', 12, 5, 0, '100n'), j = P('hdr-1x3', 3, 10);
     N('IN', j + '.1', r + '.1'); N('OUT', r + '.2', c + '.1', j + '.2'); N('GND', c + '.2', j + '.3'); notes.push(`fc = 1 / (2 pi R C) = ${real.toFixed(0)} Hz with R ${fmtOhm(R)}, C 100n (target ${fc} Hz).`);
-  } else return { ok: false, error: 'Try: "555 blinker 2 Hz", "LED from 5 V 10 mA", "5 V regulator", "divider 5 to 3.3", "low pass 1 kHz".' };
+  } else return { ok: false, error: 'Try: "555 blinker 2 Hz", "LED from 5 V 10 mA", "5 V regulator", "divider 5 to 3.3", "low pass 1 kHz", "traffic light".' };
   const placed = autoPlace(d, cat, { iters: 2500 }); return { ok: true, kind, notes, doc: placed };
 }
 
 // ---- exports ----
+// always quoted, and a leading formula character is defused for spreadsheets
+const csv = s => `"${String(s || '').replace(/^(?=[=@]|[+-](?!\d))/, "'").replace(/"/g, '""')}"`;
 export function exportNetlist(doc, cat) {
   const L = ['# Perfwright netlist', ...doc.parts.map(p => `part ${p.ref} ${p.id}${p.value ? ' value=' + p.value : ''} at ${p.x},${p.y} rot=${(p.rot || 0) * 90}`), ...doc.nets.map(n => `net ${n.name} ${n.pins.join(' ')}`)]; return L.join('\n');
 }
@@ -547,13 +568,20 @@ export function exportSpice(doc, cat) {
 }
 export function exportBom(doc, cat) {
   const g = new Map(); for (const p of doc.parts) { const k = p.id + '|' + (p.value || ''); (g.get(k) || g.set(k, []).get(k)).push(p.ref); }
-  return 'qty,refs,part,value,package\n' + [...g].map(([k, refs]) => { const [id, v] = k.split('|'); const def = cat.get(id); return `${refs.length},"${refs.join(' ')}",${def.name},${v},${def.fp}`; }).join('\n');
+  return 'qty,refs,part,value,package\n' + [...g].map(([k, refs]) => { const [id, v] = k.split('|'); const def = cat.get(id); return [refs.length, csv(refs.join(' ')), csv(def.name), csv(v), csv(def.fp)].join(','); }).join('\n');
 }
 
 // one row per jumper, straight-line distance between its holes; cut a little longer
 export function exportWires(doc) {
-  const q = s => `"${String(s || '').replace(/^(?=[=@]|[+-](?!\d))/, "'").replace(/"/g, '""')}"`;
-  return ['net,from_x,from_y,to_x,to_y,span_mm', ...doc.routes.wires.map(w => [q(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','))].join('\n');
+  return ['net,from_x,from_y,to_x,to_y,span_mm', ...doc.routes.wires.map(w => [csv(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','))].join('\n');
+}
+
+// the Checks tab as plain text, to keep or send with a question
+export function exportReport(doc, cat) {
+  const list = (title, items) => [`${title} (${items.length})`, ...items.map(i => `- ${i.sev}: ${i.msg}`), ''];
+  const l = lvs(doc, cat);
+  return ['Perfwright check report', `Board ${doc.board.cols} x ${doc.board.rows}, ${doc.parts.length} parts, ${doc.nets.length} nets`, '', ...list('Board rules', drc(doc, cat)), ...list('Electrical', erc(doc, cat)),
+    `Wiring against nets: ${l.matched}/${doc.nets.length} match, ${l.opens.length} open, ${l.shorts.length} short`].join('\n');
 }
 
 // keep printed markings readable: flip any text that would end up upside down or reading top-to-bottom

@@ -190,4 +190,48 @@ t('resistor colour bands: in the guide, exact values only', () => {
   for (const v of ['4.75k', '', undefined]) assert.ok(!step(v).includes('bands'), String(v));
 });
 
+t('ERC: a capacitor rated below the voltage across it is flagged', () => {
+  const hit = (value, a, b) => { let d = E.addPart(E.newDoc(20, 12), cat, 'cap-elec-16', 4, 4, 0, value); const r = d.parts[0].ref; d.nets = [{ name: a, pins: [r + '.1'] }, { name: b, pins: [r + '.2'] }]; return E.erc(d, cat).some(x => x.code === 'cap-overvoltage'); };
+  assert.ok(hit('100u 10V', '12V', 'GND')); assert.ok(hit('100u 6V3', '12V', 'GND')); assert.ok(hit('10u 16V', '+12V', '-12V'));
+  assert.ok(!hit('100u 16V', '12V', 'GND')); assert.ok(!hit('100u', '12V', 'GND')); assert.ok(!hit('100u 10V', '12V', 'N1'));
+});
+
+t('ERC: a two-lead part with both leads on one net is flagged', () => {
+  for (const id of ['res-quarter', 'cap-disc', 'led-5mm', '1n4007']) {
+    let d = E.addPart(E.newDoc(20, 12), cat, id, 4, 4); const r = d.parts[0].ref; const has = () => E.erc(d, cat).some(x => x.code === 'part-shorted');
+    d.nets = [{ name: 'N1', pins: [r + '.1', r + '.2'] }]; assert.ok(has(), id);
+    d.nets = [{ name: 'N1', pins: [r + '.1'] }, { name: 'N2', pins: [r + '.2'] }]; assert.ok(!has(), id);
+  }
+});
+
+t('check report: lists every finding and the wiring result', () => {
+  let d = E.addPart(E.newDoc(20, 12), cat, 'res-quarter', 4, 4, 0, '100'); d.nets = [{ name: '12V', pins: ['R1.1'] }, { name: 'GND', pins: ['R1.2'] }];
+  const out = E.exportReport(d, cat);
+  for (const i of [...E.drc(d, cat), ...E.erc(d, cat)]) assert.ok(out.includes(i.msg));
+  assert.ok(out.includes('Electrical (1)') && out.includes('Wiring against nets: 2/2 match, 0 open, 0 short'), out);
+});
+
+t('BOM: every row has five columns, even when a part name has commas', () => {
+  let d = E.addPart(E.newDoc(30, 20), cat, 'gy-bme280-3v3', 2, 2); d = E.addPart(d, cat, 'res-quarter', 2, 10, 0, '=1,5k');
+  const rows = E.exportBom(d, cat).split('\n').slice(1);
+  for (const r of rows) assert.equal(r.match(/("(?:[^"]|"")*"|[^,]*)(,|$)/g).filter((x, i, a) => i < a.length - 1 || x).length, 5, r);
+  assert.ok(rows.some(r => r.includes(`"'=1,5k"`)));
+});
+
+t('text-built circuits pass their own checks without warnings', () => {
+  for (const p of ['555 blinker 2 Hz', 'LED from 5 V 10 mA', '5 V regulator']) {
+    const d = E.generate(p, cat).doc; assert.deepEqual(E.erc(d, cat), [], p); assert.deepEqual(E.drc(E.withRoutes(d, E.route(d, cat, {}).routes), cat), [], p);
+  }
+});
+
+t('DRC: a body past the board edge is reported', () => {
+  const codes = x => E.drc(E.addPart(E.newDoc(30, 20), cat, 'seeed-xiao-esp32c3', x, 4, 1), cat).map(i => i.code);
+  assert.ok(codes(6).includes('body-overhang')); assert.ok(!codes(12).includes('body-overhang'));
+});
+
+t('text to circuit: traffic light on an Arduino Nano', () => {
+  const g = E.generate('traffic light', cat); assert.ok(g.ok); assert.equal(g.doc.parts.length, 7); assert.deepEqual(E.erc(g.doc, cat), []);
+  const d = E.withRoutes(g.doc, E.route(g.doc, cat, {}).routes); assert.ok(E.lvs(d, cat).ok); assert.deepEqual(E.drc(d, cat), []);
+});
+
 console.log(`${n} tests passed`);

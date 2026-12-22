@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.19.0
+
+- Text to circuit understands "traffic light": an Arduino Nano with three LEDs.
+
+## 1.18.0
+
+- Auto now places parts so their bodies stay on the board when there is room.
+
+## 1.17.0
+
+- New board rule: a part whose body sticks out past the edge is reported.
+
+## 1.16.0
+
+- With Auto on, the board grows when a part does not fit instead of refusing it.
+
+## 1.15.0
+
+- Fixed: the 555 circuit built from text now includes the 100 nF supply capacitor its own check asked for.
+
+## 1.14.0
+
+- Fixed: dropping a part next to another no longer shorts its own leads or ties outputs to each other or to a supply.
+- Fixed: a power pin that was joined to a neighbour now still reaches its supply rail.
+- Auto ties an op-amp's V- to ground.
+
+## 1.13.0
+
+- Fixed: part names with commas no longer split into extra columns in the BOM CSV.
+
+## 1.12.0
+
+- Export > Check report: board rules, electrical checks and the wiring result as plain text.
+
+## 1.11.0
+
+- New check: a resistor, capacitor, inductor, LED or diode with both leads on the same net.
+
+## 1.10.0
+
+- New check: a capacitor whose value states a voltage rating, such as 100u 16V, sitting across more than that.
+
+## 1.9.0
+
+- Ctrl+D (Cmd+D on macOS) copies the selected part to the nearest free spot.
+- Arrow keys move the selected part one hole at a time.
+
 ## 1.8.0
 
 - Resistor colour bands are written out in the Part tab and in the build guide.
