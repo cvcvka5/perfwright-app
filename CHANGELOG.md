@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0
+
+- New check: a resistor wired straight between two supply rails that would exceed its power rating.
+- Export > Jumper list (CSV): net, both holes and the straight distance in mm for each jumper.
+
 ## 1.6.0
 
 - Drag a part from the list onto the board. It snaps to a free spot, and pins one hole apart are joined.
