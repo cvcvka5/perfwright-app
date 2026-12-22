@@ -2,6 +2,8 @@
 import { netMap } from './doc.mjs';
 import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.mjs';
 import { i2cModel } from './i2c.mjs';
+import { moduleOf } from './modules.mjs';
+import { wireModel } from './onewire.mjs';
 import { INA219_OHMS } from './sensors.mjs';
 
 const BATTERY = {
@@ -61,6 +63,36 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   const add = (ref, kind, line, extra = {}) => {
     items.push({ ref, kind, index: lines.length, ...extra });
     lines.push(line);
+  };
+
+  // sensor modules and relays, from what modules.mjs says about them
+  const addModule = ({ ref, id }, { level, trips, volts, click, relay }, at) => {
+    const supply = at('VCC') ?? at('VS') ?? at('+'),
+      gnd = at('GND') ?? at('-') ?? 0;
+    if (level) {
+      const x = Math.min(0.999, Math.max(0.001, state[ref] ?? level.usual)),
+        out = at(level.pin);
+      add(ref, 'pot', `R ${gnd} ${out} ${10000 * x}`, { label: level.label, usual: level.usual });
+      lines.push(`R ${out} ${supply} ${10000 * (1 - x)}`);
+      if (trips) {
+        const half = fresh(),
+          pair = trips.above ? [half, out] : [out, half];
+        lines.push(`R ${supply} ${half} 10000`, `R ${half} ${gnd} 10000`, `R ${supply} ${at(trips.pin)} 10000`);
+        lines.push(`A ${at(trips.pin)} ${pair.join(' ')} ${gnd} ${supply} 1`);
+      }
+    } else if (volts) {
+      add(ref, 'thermometer', `P ${at(volts.pin)} ${gnd} ${volts.of(state[ref] ?? 21)} 100`, { of: volts.of });
+    } else if (relay) {
+      const [com, coil, no, nc, coil2] = cat.get(id).pins.map(q => pinNode(`${ref}.${q.n}`));
+      add(ref, 'relay', `Y ${coil} ${coil2} ${com} ${no} ${nc} ${relay.ohms} ${relay.pull} ${relay.hold}`);
+    } else {
+      const { pin, on, off } = click,
+        out = at(pin),
+        far = fresh();
+      add(ref, 'button', `S ${out} ${far} ${state[ref] ? 1 : 0}`);
+      lines.push(on.volts ? `P ${far} ${gnd} ${on.volts} ${on.ohms}` : `R ${far} ${at(on.pin)} ${on.ohms}`);
+      if (off) lines.push(`R ${out} ${at(off.pin)} ${off.ohms}`);
+    }
   };
 
   const powered = new Set();
@@ -189,9 +221,10 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       powered.add(at('OUT'));
       notes.push(`${ref} is treated as ideal: OUT stays 1.25 V above ADJ. Its input is not checked.`);
     } else if (withMcu && id === 'arduino-nano' && !mcu)
-      mcu = { ref, def, pins: [], sonars: [], i2c: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
+      mcu = { ref, def, pins: [], sonars: [], i2c: [], lines: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
+    else if (moduleOf(id)) addModule(p, moduleOf(id), at);
     else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
-    else if (withMcu && (i2cModel(id) || id === 'servo-sg90')) extras.push({ ref, id, def });
+    else if (withMcu && (i2cModel(id) || wireModel(id) || id === 'servo-sg90')) extras.push({ ref, id, def });
     else if (withMcu && id === 'buzzer-passive') {
       two('buzzer', `R ${pin(0)} ${pin(1)} 100`);
       extras.push({ ref, id, def });
@@ -241,7 +274,18 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       if (x.id === 'servo-sg90') mcu.servos.push({ ref: x.ref, signal: named(/^SIG$/), ...power });
       else if (x.id === 'buzzer-passive')
         mcu.tones.push({ ref: x.ref, a: node(q => q.n === 1), b: node(q => q.n === 2) });
-      else mcu.i2c.push(i2cPart(x, { sda: named(/^SD[AI]/), scl: named(/^SC[LK]/), ...power }));
+      else if (wireModel(x.id)) {
+        const wire = named(/^(DATA|DQ)$/);
+        mcu.lines.push({
+          ref: x.ref,
+          id: x.id,
+          knobs: wireModel(x.id).knobs,
+          node: wire,
+          index: lines.length,
+          ...power,
+        });
+        add(x.ref, 'wire', `P ${wire} ${power.gnd}`);
+      } else mcu.i2c.push(i2cPart(x, { sda: named(/^SD[AI]/), scl: named(/^SC[LK]/), ...power }));
     }
   } else skipped.push(...[...sonars, ...extras].map(s => s.ref));
 

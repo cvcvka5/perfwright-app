@@ -111,9 +111,11 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `compile` | Turns an Arduino sketch into code for the machine in arduino.mjs |
 | `cparse` | Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs |
 | `library` | The Arduino functions and libraries a sketch can use in the simulator |
-| `drivers` | The sensor libraries sketches use, written in the sketch language on top of Wire |
+| `drivers` | The sensor libraries sketches use, written in the sketch language |
 | `i2c` | I2C for the emulated Arduino: the bus, displays and clocks |
 | `sensors` | I2C sensors for the emulated Arduino, down to their registers, so code for the real chip reads them |
+| `onewire` | Sensors that share one signal wire with the Arduino: DHT11, DHT22 and DS18B20 |
+| `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
 <!-- end -->
 

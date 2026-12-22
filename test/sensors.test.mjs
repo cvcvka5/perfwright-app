@@ -7,6 +7,7 @@ import { DRIVERS } from '../src/core/drivers.mjs';
 import { erc } from '../src/core/checks.mjs';
 import { busPin, i2cModel } from '../src/core/i2c.mjs';
 import { bme280Values } from '../src/core/sensors.mjs';
+import { Nano, readHex } from '../src/core/mcu.mjs';
 import { exportSketch } from '../src/core/sketch.mjs';
 import { simNetlist } from '../src/core/sim.mjs';
 import { cat, read } from './helpers.mjs';
@@ -39,20 +40,23 @@ function board(id, extra = {}, more = d => d) {
   }
   return more(d, sensor);
 }
-function run(doc, source, seconds, sees = {}) {
+// code: a sketch as text, or a compiled program
+function run(doc, code, seconds, sees = {}) {
   const net = simNetlist(doc, cat, {}, { mcu: true }),
     bytes = new TextEncoder().encode(net.text),
     at = x.sim_buffer(bytes.length);
   new Uint8Array(x.memory.buffer, at, bytes.length).set(bytes);
   assert.equal(x.sim_load(), 0, net.text);
-  for (const d of net.mcu.i2c) d.see = name => sees[name];
+  for (const d of [...net.mcu.i2c, ...net.mcu.lines]) d.see = name => sees[name];
   let out = '';
   const sim = {
     step: s => assert.equal(x.sim_step(1, s), 0),
     pin: (e, v, o) => x.sim_pin(e, v, o),
     volts: () => new Float64Array(x.memory.buffer, x.sim_voltages(), 600),
   };
-  const nano = new Sketch(compile(source), sim, net.mcu, b => (out += String.fromCharCode(b)));
+  const hear = b => (out += String.fromCharCode(b));
+  const nano =
+    typeof code === 'string' ? new Sketch(compile(code), sim, net.mcu, hear) : new Nano(code, sim, net.mcu, hear);
   nano.run(seconds);
   return out.trim().split(/\r?\n/);
 }
@@ -263,4 +267,96 @@ test('SPI displays and card readers are not taken for I2C, although they have a 
   for (const id of ['rc522', 'st7789-13', 'st7735-tft-18'])
     for (const pin of cat.get(id).pins) assert.equal(busPin(cat.get(id), pin.name), null, id);
   assert.equal(busPin(cat.get('adafruit-bme280'), 'SDI'), 'SDA');
+});
+
+// a Nano with sensors that share the wire on D2, with or without the 4.7k resistor to 5 V
+function oneWire(ids, pullUp = true) {
+  let d = addPart(newDoc(80, 50), cat, 'arduino-nano', 2, 2);
+  const nano = d.parts[0].ref,
+    pin = (ref, id, test) => `${ref}.${cat.get(id).pins.find(q => test.test(q.name)).n}`;
+  d.nets = [
+    ['GND', /^GND$/],
+    ['5V', /^5V$/],
+    ['WIRE', /^D2$/],
+  ].map(([name, test]) => ({ name, pins: [pin(nano, 'arduino-nano', test)] }));
+  ids.forEach((id, k) => {
+    d = addPart(d, cat, id, 30 + 10 * k, 10);
+    const { ref } = d.parts.at(-1);
+    [/^GND$/, /^(VCC|VDD)$/, /^(DATA|DQ)$/].forEach((test, i) => d.nets[i].pins.push(pin(ref, id, test)));
+  });
+  if (pullUp) {
+    d = addPart(d, cat, 'res-quarter', 60, 20, 0, '4.7k');
+    const { ref } = d.parts.at(-1);
+    d.nets[1].pins.push(`${ref}.1`);
+    d.nets[2].pins.push(`${ref}.2`);
+  }
+  return d;
+}
+const DALLAS = sketch(
+  'DallasTemperature.h',
+  '#include <OneWire.h>\\nOneWire wire(2);\\nDallasTemperature all(&wire);',
+  'all.begin(); Serial.println(all.getDeviceCount()); Serial.println(all.getTempCByIndex(0)); all.requestTemperatures(); for (int i = 0; i < all.getDeviceCount(); i++) Serial.println(all.getTempCByIndex(i));',
+).replaceAll('\\n', '\n');
+test('DHT22 and DHT11: temperature and humidity, also below zero', () => {
+  const code = type =>
+    sketch(
+      'DHT.h',
+      `DHT dht(2, ${type});`,
+      'dht.begin(); Serial.println(dht.readTemperature()); Serial.println(dht.readHumidity());',
+    );
+  for (const [temperature, humidity] of [
+    [21, 45],
+    [-12.5, 99.5],
+    [48.3, 0],
+  ]) {
+    const out = run(oneWire(['dht22']), code('DHT22'), 0.2, { temperature, humidity });
+    near(out[0], temperature, 0.01);
+    near(out[1], humidity, 0.01);
+  }
+  const small = run(oneWire(['dht11']), code('DHT11'), 0.2, { temperature: 21, humidity: 45 });
+  near(small[0], 21, 0.01);
+  near(small[1], 45, 0.01);
+  assert.deepEqual(run(oneWire([]), code('DHT22'), 0.2), ['nan', 'nan']);
+});
+test('DS18B20: 85 before the first measurement, then the temperature', () => {
+  for (const temperature of [21.5, -10.25, 101]) {
+    const out = run(oneWire(['ds18b20']), DALLAS, 1.2, { temperature });
+    assert.equal(out[0], '1');
+    near(out[1], 85, 0.01);
+    near(out[2], temperature, 0.01);
+  }
+});
+test('two DS18B20 on one wire are told apart, and without the resistor nothing answers', () => {
+  const out = run(oneWire(['ds18b20', 'ds18b20']), DALLAS, 1.6, { temperature: 30 });
+  assert.equal(out[0], '2');
+  near(out[2], 30, 0.01);
+  near(out[3], 30, 0.01);
+  assert.deepEqual(run(oneWire(['ds18b20'], false), DALLAS, 1.2, { temperature: 30 }).slice(0, 2), ['0', '-127.00']);
+});
+
+test('compiled code reads them too, with its much tighter timing', () => {
+  const doc = oneWire(['ds18b20']),
+    pin = (ref, id, name) => `${ref}.${cat.get(id).pins.find(q => q.name === name).n}`,
+    next = addPart(doc, cat, 'dht22', 50, 10),
+    { ref } = next.parts.at(-1);
+  next.nets[0].pins.push(pin(ref, 'dht22', 'GND'));
+  next.nets[1].pins.push(pin(ref, 'dht22', 'VCC'));
+  next.nets.push({ name: 'SECOND', pins: [pin(next.parts[0].ref, 'arduino-nano', 'D3'), pin(ref, 'dht22', 'DATA')] });
+  const { program } = readHex(String(read('firmware/wiretest.hex')));
+  const [dallas, dht] = run(next, program, 1.2, { temperature: -7.5, humidity: 63.2 }).map(line =>
+    line.trim().split(' ').map(Number),
+  );
+  assert.deepEqual(dallas.slice(0, 3), [1, 0x88, 0xff]); // -120 sixteenths of a degree
+  assert.deepEqual(dht, [2, 120, 128, 75, (2 + 120 + 128 + 75) & 255]);
+});
+
+test('the sketch written for a DHT22 and a DS18B20 runs as well', () => {
+  const sees = { temperature: 23.5, humidity: 61 };
+  const dht = oneWire(['dht22']),
+    dallas = oneWire(['ds18b20']);
+  assert.match(
+    run(dht, exportSketch(dht, cat).text, 1.2, sees).join('\n'),
+    /temperature 23\.50\r?\nM2 humidity 61\.00/,
+  );
+  assert.match(run(dallas, exportSketch(dallas, cat).text, 2, sees).join('\n'), /M2 temperature 23\.50/);
 });

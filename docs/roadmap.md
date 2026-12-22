@@ -5,7 +5,7 @@ What is planned next, most useful first. The full ranked list, with what testing
 **Next**
 
 1. Check the most used modules against their datasheets. Chips are compared with the KiCad library, modules are not.
-2. Sensors with one signal wire in the simulator: DHT11, DHT22, DS18B20, and modules with an analog output.
+2. More displays and drivers in the simulator: TM1637, MAX7219, stepper motors, keypads.
 
 **Later**
 

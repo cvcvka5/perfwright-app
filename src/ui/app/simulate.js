@@ -46,7 +46,7 @@ function resetSim() {
   if (n) simError = simText(n);
   if (code && simNet.mcu && !simError) {
     for (const s of simNet.mcu.sonars) s.cm = () => simState[s.ref + ':cm'] ?? 20;
-    for (const d of simNet.mcu.i2c) d.see = name => simState[`${d.ref}:${name}`];
+    for (const d of [...simNet.mcu.i2c, ...simNet.mcu.lines]) d.see = name => simState[`${d.ref}:${name}`];
     const step = s => {
       const bad = simx.sim_step(1, s);
       if (bad) throw new Error(simText(bad));
@@ -223,7 +223,8 @@ function paintSim() {
           `<circle cx="${mx}" cy="${my}" r="${CELL * 2}" fill="none" stroke="#67b0ff" stroke-width="3" stroke-dasharray="6 6"/>`,
         );
       states.push([it.ref, on ? (it.kind === 'motor' ? 'turning, ' : 'sounding, ') + amps(cur) : 'off']);
-    } else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
+    } else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
+    else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
     if (isSwitch(it)) {
       const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref];
       o.push(
@@ -286,14 +287,18 @@ function simPanel() {
   ]
     .map(([k, t]) => `<option value="${k}" ${k === simSpeed ? 'selected' : ''}>${t}</option>`)
     .join('')}</select><small id="simt"></small></div>`;
-  const knobs = (simNet?.items || [])
-    .filter(i => i.kind === 'pot' || i.kind === 'sensor')
-    .map(i =>
-      i.kind === 'pot'
-        ? `<label class="knob">${i.ref}<input type="range" min="0" max="1" step="0.01" value="${simState[i.ref] ?? 0.5}" data-pot="${i.ref}"></label>`
-        : `<label class="knob">${i.ref} Ω<input type="range" min="2" max="6" step="0.05" value="${Math.log10(simState[i.ref] ?? 10000)}" data-sensor="${i.ref}"></label>`,
-    )
-    .join('');
+  const slider = (item, attribute, min, max, step, value, label) =>
+    `<label class="knob">${item.ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" ${attribute}="${item.ref}">${label ? `<small>${label}</small>` : ''}</label>`;
+  const SLIDERS = {
+    pot: item => {
+      const share = simState[item.ref] ?? item.usual ?? 0.5;
+      return slider(item, 'data-pot', 0, 1, 0.01, share, item.label && `${Math.round(share * 100)} ${item.label}`);
+    },
+    sensor: item => slider(item, 'data-sensor', 2, 6, 0.05, Math.log10(simState[item.ref] ?? 10000), 'Ω'),
+    thermometer: item =>
+      slider(item, 'data-celsius', -20, 100, 0.5, simState[item.ref] ?? 21, `${simState[item.ref] ?? 21} °C`),
+  };
+  const knobs = (simNet?.items || []).map(item => SLIDERS[item.kind]?.(item) || '').join('');
   const hex = code?.program,
     board = hasNano()
       ? `<h4>${ic('microchip')}Arduino code</h4>` +
@@ -308,7 +313,7 @@ function simPanel() {
         `<label class="knob">${s.ref} cm<input type="range" min="2" max="300" value="${simState[s.ref + ':cm'] ?? 20}" data-sonar="${s.ref}"></label>`,
     )
     .join('');
-  const senses = (simNet?.mcu?.i2c || [])
+  const senses = [...(simNet?.mcu?.i2c || []), ...(simNet?.mcu?.lines || [])]
     .flatMap(({ ref, knobs }) =>
       knobs.map(({ name, label, min, max, step, usual }) => {
         const value = simState[`${ref}:${name}`] ?? usual;
@@ -371,6 +376,11 @@ function simToggle(ref) {
   }
 }
 
+// the number in front of the unit beside a slider
+const sayValue = (slider, value) => {
+  const said = slider.nextElementSibling;
+  said.textContent = said.textContent.replace(/^\S+/, value);
+};
 $('panel').addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.pot) {
@@ -380,6 +390,13 @@ $('panel').addEventListener('input', e => {
       total = parseValue(doc.parts.find(p => p.ref === ref).value, 10000);
     simx.sim_set(it.index, total * simState[ref]);
     simx.sim_set(it.index + 1, total * (1 - simState[ref]));
+    if (it.label) sayValue(el, Math.round(simState[ref] * 100));
+  }
+  if (el.dataset.celsius) {
+    const item = simNet.items.find(i => i.ref === el.dataset.celsius);
+    simState[item.ref] = +el.value;
+    simx.sim_pin(item.index, item.of(+el.value), 100);
+    sayValue(el, el.value);
   }
   if (el.dataset.sonar) simState[el.dataset.sonar + ':cm'] = +el.value;
   if (el.dataset.volts !== undefined) {
@@ -388,8 +405,7 @@ $('panel').addEventListener('input', e => {
   }
   if (el.dataset.sense) {
     simState[el.dataset.sense] = +el.value;
-    const said = el.nextElementSibling;
-    said.textContent = said.textContent.replace(/^\S+/, el.value);
+    sayValue(el, el.value);
   }
   if (el.dataset.sound !== undefined) sound = el.checked;
   if (el.dataset.sensor) {

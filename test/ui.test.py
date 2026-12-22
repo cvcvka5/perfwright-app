@@ -877,6 +877,26 @@ with sync_playwright() as p:
     pg.wait_for_function("/humidity (79.9|80)/.test(document.querySelector('#cserial')?.textContent)", timeout=30000)
     check("and the sketch reads the new value", True)
     pg.screenshot(path=str(root / "dist" / "sensor.png"))
+    # a sensor on one wire, and a module that is clicked
+    pg.fill("#gen", "DHT22 with Arduino")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    if pg.locator('[data-code="edit"]').count():
+        pg.click('[data-code="edit"]')
+    pg.press("#csrc", "Control+Enter")
+    pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('temperature 21.00')", timeout=30000)
+    check("a DHT22 is read through its library", True)
+    pg.fill("#gen", "HC-SR501 with Arduino")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    out = pg.evaluate(
+        "(() => { const d = window.__pw.doc, m = d.parts.find(p => p.id === 'hc-sr501'); return d.nets.find(n => n.pins.includes(m.ref + '.2')).name; })()"
+    )
+    volts = f"parseFloat(document.querySelector('[data-watch=\"{out}\"] small')?.textContent)"
+    pg.wait_for_function(volts + " < 0.5", timeout=15000)
+    pg.locator('#stage [data-ref="M2"] .hit').click(force=True)
+    pg.wait_for_function(volts + " > 3", timeout=15000)
+    check("a motion sensor is triggered with a click", True)
     pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])

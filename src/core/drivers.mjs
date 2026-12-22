@@ -1,4 +1,4 @@
-// The sensor libraries sketches use, written in the sketch language on top of Wire. An #include brings its text in.
+// The sensor libraries sketches use, written in the sketch language. An #include brings its text in.
 // They have the names and the behaviour of the well-known libraries, but only what most sketches call.
 
 const EVENT = `
@@ -202,16 +202,159 @@ public:
     return steps * (range / 32768.0);
   }
 };`,
+  'DHT.h': `
+const uint8_t DHT11 = 11; const uint8_t DHT12 = 12; const uint8_t DHT21 = 21; const uint8_t DHT22 = 22; const uint8_t AM2302 = 22;
+class DHT {
+  uint8_t pin; uint8_t type; uint8_t data[5]; unsigned long last; bool good;
+public:
+  DHT(uint8_t p, uint8_t t, uint8_t count = 6) { pin = p; type = t; good = false; }
+  void begin(uint8_t us = 55) { pinMode(pin, INPUT_PULLUP); last = millis() - 2000; }
+  bool read(bool force = false) {
+    if (!force && millis() - last < 2000) return good;
+    last = millis(); good = false;
+    for (uint8_t i = 0; i < 5; i++) data[i] = 0;
+    pinMode(pin, OUTPUT); digitalWrite(pin, LOW);
+    delay(type == 22 || type == 21 ? 2 : 20);
+    pinMode(pin, INPUT_PULLUP);
+    if (pulseIn(pin, HIGH, 1000) == 0) return false;
+    for (uint8_t i = 0; i < 40; i++) {
+      unsigned long us = pulseIn(pin, HIGH, 1000);
+      if (us == 0) return false;
+      data[i / 8] <<= 1;
+      if (us > 48) data[i / 8] |= 1;
+    }
+    good = data[4] == ((data[0] + data[1] + data[2] + data[3]) & 0xFF);
+    return good;
+  }
+  float convertCtoF(float c) { return c * 1.8 + 32; }
+  float convertFtoC(float f) { return (f - 32) * 0.55555; }
+  float readTemperature(bool fahrenheit = false, bool force = false) {
+    if (!read(force)) return NAN;
+    float t;
+    if (type == 11) t = data[2] + (data[3] & 0x0f) * 0.1;
+    else { t = (((uint16_t)(data[2] & 0x7F) << 8) | data[3]) * 0.1; if (data[2] & 0x80) t = -t; }
+    return fahrenheit ? convertCtoF(t) : t;
+  }
+  float readHumidity(bool force = false) {
+    if (!read(force)) return NAN;
+    if (type == 11) return data[0] + data[1] * 0.1;
+    return (((uint16_t)data[0] << 8) | data[1]) * 0.1;
+  }
+  float computeHeatIndex(float t, float h, bool fahrenheit = true) {
+    if (!fahrenheit) t = convertCtoF(t);
+    float i = 0.5 * (t + 61.0 + ((t - 68.0) * 1.2) + (h * 0.094));
+    if (i > 79) i = -42.379 + 2.04901523 * t + 10.14333127 * h - 0.22475541 * t * h - 0.00683783 * t * t - 0.05481717 * h * h + 0.00122874 * t * t * h + 0.00085282 * t * h * h - 0.00000199 * t * t * h * h;
+    return fahrenheit ? i : convertFtoC(i);
+  }
+};`,
+  'OneWire.h': `
+class OneWire {
+  uint8_t pin; uint8_t found[8]; int8_t fork; bool done;
+public:
+  OneWire(uint8_t p = 2) { pin = p; pinMode(p, INPUT); reset_search(); }
+  uint8_t reset() {
+    pinMode(pin, INPUT);
+    for (uint8_t i = 0; !digitalRead(pin); i++) { if (i > 100) return 0; delayMicroseconds(2); }
+    digitalWrite(pin, LOW); pinMode(pin, OUTPUT); delayMicroseconds(480);
+    pinMode(pin, INPUT); delayMicroseconds(70);
+    uint8_t there = !digitalRead(pin);
+    delayMicroseconds(410);
+    return there;
+  }
+  void write_bit(uint8_t v) {
+    digitalWrite(pin, LOW); pinMode(pin, OUTPUT); delayMicroseconds(v & 1 ? 4 : 60);
+    pinMode(pin, INPUT); delayMicroseconds(v & 1 ? 60 : 6);
+  }
+  uint8_t read_bit() {
+    digitalWrite(pin, LOW); pinMode(pin, OUTPUT); delayMicroseconds(2);
+    pinMode(pin, INPUT); delayMicroseconds(6);
+    uint8_t v = digitalRead(pin);
+    delayMicroseconds(50);
+    return v;
+  }
+  void write(uint8_t v, uint8_t power = 0) { for (uint8_t i = 0; i < 8; i++) write_bit((v >> i) & 1); }
+  uint8_t read() { uint8_t v = 0; for (uint8_t i = 0; i < 8; i++) if (read_bit()) v |= 1 << i; return v; }
+  void write_bytes(const uint8_t *b, uint16_t n, bool power = 0) { for (uint16_t i = 0; i < n; i++) write(b[i]); }
+  void read_bytes(uint8_t *b, uint16_t n) { for (uint16_t i = 0; i < n; i++) b[i] = read(); }
+  void select(const uint8_t *rom) { write(0x55); for (uint8_t i = 0; i < 8; i++) write(rom[i]); }
+  void skip() { write(0xCC); }
+  void depower() { }
+  void reset_search() { fork = -1; done = false; for (uint8_t i = 0; i < 8; i++) found[i] = 0; }
+  bool search(uint8_t *rom, bool all = true) {
+    if (done || !reset()) { reset_search(); return false; }
+    write(0xF0);
+    int8_t next = -1;
+    for (int8_t i = 0; i < 64; i++) {
+      uint8_t bit = read_bit(); uint8_t other = read_bit();
+      if (bit && other) { reset_search(); return false; }
+      uint8_t way = bit;
+      if (bit == other) {
+        way = i < fork ? (found[i / 8] >> (i % 8)) & 1 : i == fork;
+        if (!way) next = i;
+      }
+      if (way) found[i / 8] |= 1 << (i % 8); else found[i / 8] &= ~(1 << (i % 8));
+      write_bit(way);
+    }
+    fork = next; done = next < 0;
+    for (uint8_t i = 0; i < 8; i++) rom[i] = found[i];
+    return true;
+  }
+  uint8_t crc8(const uint8_t *b, uint8_t n) {
+    uint8_t sum = 0;
+    for (uint8_t k = 0; k < n; k++) { uint8_t v = b[k]; for (uint8_t i = 0; i < 8; i++) { uint8_t odd = (sum ^ v) & 1; sum >>= 1; if (odd) sum ^= 0x8C; v >>= 1; } }
+    return sum;
+  }
+};`,
+  'DallasTemperature.h': `
+typedef uint8_t DeviceAddress[8];
+const float DEVICE_DISCONNECTED_C = -127; const float DEVICE_DISCONNECTED_F = -196.6;
+class DallasTemperature {
+  OneWire *wire; uint8_t count; uint8_t digits; bool waits; uint8_t pad[9];
+public:
+  DallasTemperature(OneWire *w) { wire = w; count = 0; digits = 12; waits = true; }
+  void begin() { uint8_t rom[8]; count = 0; wire->reset_search(); while (wire->search(rom)) if (wire->crc8(rom, 7) == rom[7]) count++; wire->reset_search(); }
+  uint8_t getDeviceCount() { return count; }
+  uint8_t getDS18Count() { return count; }
+  bool getAddress(uint8_t *rom, uint8_t index) {
+    wire->reset_search();
+    for (uint8_t i = 0; i <= index; i++) if (!wire->search(rom)) return false;
+    return true;
+  }
+  bool isConnected(uint8_t *rom) { return getTempC(rom) != DEVICE_DISCONNECTED_C; }
+  void setWaitForConversion(bool w) { waits = w; }
+  uint8_t getResolution() { return digits; }
+  void setResolution(uint8_t d) {
+    digits = d < 9 ? 9 : d > 12 ? 12 : d;
+    if (!wire->reset()) return;
+    wire->skip(); wire->write(0x4E); wire->write(75); wire->write(70); wire->write(((digits - 9) << 5) | 0x1F);
+  }
+  void setResolution(uint8_t *rom, uint8_t d) { setResolution(d); }
+  bool isConversionComplete() { return wire->read_bit() == 1; }
+  void requestTemperatures() {
+    if (!wire->reset()) return;
+    wire->skip(); wire->write(0x44);
+    if (waits) delay(750 >> (12 - digits));
+  }
+  float getTempC(uint8_t *rom) {
+    if (!wire->reset()) return DEVICE_DISCONNECTED_C;
+    wire->select(rom); wire->write(0xBE);
+    for (uint8_t i = 0; i < 9; i++) pad[i] = wire->read();
+    if (wire->crc8(pad, 8) != pad[8]) return DEVICE_DISCONNECTED_C;
+    return (int16_t)(((uint16_t)pad[1] << 8) | pad[0]) / 16.0;
+  }
+  float getTempF(uint8_t *rom) { float c = getTempC(rom); return c == DEVICE_DISCONNECTED_C ? DEVICE_DISCONNECTED_F : c * 1.8 + 32; }
+  float getTempCByIndex(uint8_t index) { uint8_t rom[8]; if (!getAddress(rom, index)) return DEVICE_DISCONNECTED_C; return getTempC(rom); }
+  float getTempFByIndex(uint8_t index) { float c = getTempCByIndex(index); return c == DEVICE_DISCONNECTED_C ? DEVICE_DISCONNECTED_F : c * 1.8 + 32; }
+};`,
 };
+// libraries that bring another one along
+const WITH = { 'DallasTemperature.h': 'OneWire.h' };
 export const DRIVERS = Object.keys(TEXT);
 // the header that has a type of this name
 export const driverOf = type => DRIVERS.find(file => new RegExp(`(class|struct) ${type}\\b`).test(TEXT[file]));
 // everything a sketch with these #include lines needs, once and in the right order
-export const driverText = files =>
-  files.some(file => TEXT[file])
-    ? [
-        BUS,
-        EVENT,
-        ...DRIVERS.filter(file => files.includes(file) && file !== 'Adafruit_Sensor.h').map(file => TEXT[file]),
-      ].join('\n')
-    : '';
+export const driverText = files => {
+  const wanted = new Set([...files, ...files.map(file => WITH[file])]),
+    text = DRIVERS.filter(file => wanted.has(file) && file !== 'Adafruit_Sensor.h').map(file => TEXT[file]);
+  return DRIVERS.some(file => wanted.has(file)) ? [BUS, EVENT, ...text].join('\n') : '';
+};

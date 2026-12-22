@@ -174,3 +174,30 @@ fn op_amp_with_positive_feedback_is_a_schmitt_trigger() {
     s.step(10, 1e-4).unwrap();
     assert!(s.v[4] > 7.0, "flips back, got {}", s.v[4]);
 }
+
+#[test]
+fn relay_pulls_in_and_holds() {
+    // coil between 1 and ground, contacts: common at 5 V, NO on 3, NC on 4
+    let net = |coil: f64| format!("V 1 0 {coil}\nV 2 0 5\nY 1 0 2 3 4 70 3.75 0.5\nR 3 0 1000\nR 4 0 1000");
+    let off = run(&net(3.5), 1e-3, 1e-4);
+    near(off.v[3], 0.0, 0.01);
+    near(off.v[4], 5.0, 0.01);
+    let on = run(&net(5.0), 1e-3, 1e-4);
+    near(on.v[3], 5.0, 0.01);
+    near(on.v[4], 0.0, 0.01);
+    near(on.i[2], 5.0 / 70.0, 1e-6);
+    // once in, it stays until the voltage is far lower: a capacitor of 100 uF keeps it for about 14 ms
+    let mut s = Sim::load("V 1 0 5\nS 1 2 1\nC 2 0 0.0001\nY 2 0 3 4 5 70 3.75 0.5\nV 3 0 5\nR 4 0 1000").unwrap();
+    s.step(100, 1e-4).unwrap();
+    s.set_switch(1, false);
+    s.step(100, 1e-4).unwrap();
+    near(s.v[4], 5.0, 0.01);
+    s.step(100, 1e-4).unwrap();
+    near(s.v[4], 0.0, 0.01);
+}
+
+#[test]
+fn pin_with_a_level_from_the_start() {
+    let s = run("P 1 0 2.5 100\nR 1 0 100", 1e-3, 1e-4);
+    near(s.v[1], 1.25, 1e-6);
+}

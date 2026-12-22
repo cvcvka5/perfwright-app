@@ -107,17 +107,39 @@ function busSensors(doc, cat, nm, refs) {
         )
           .toString(16)
           .toUpperCase();
+    const open = fixed ? '' : begin ? begin(address) : address;
     return {
       ref: part.ref,
-      type,
-      header,
-      name,
-      begin: fixed ? '' : begin ? begin(address) : address,
+      headers: [header],
+      declare: [`${type} ${name};`],
+      setup: [`if (!${name}.begin(${open})) Serial.println("${part.ref} does not answer");`],
       before: before?.(name) || [],
       values: values(name),
     };
   });
 }
+// a sensor on a wire of its own; `pin` is the constant with its number
+const wireSensor = ({ ref, name: pin, type }) =>
+  type === 'ds18b20'
+    ? {
+        ref,
+        headers: ['OneWire', 'DallasTemperature'],
+        declare: [`OneWire wire${ref}(${pin});`, `DallasTemperature dallas${ref}(&wire${ref});`],
+        setup: [`dallas${ref}.begin();`],
+        before: [`dallas${ref}.requestTemperatures();`],
+        values: [['temperature', `dallas${ref}.getTempCByIndex(0)`]],
+      }
+    : {
+        ref,
+        headers: ['DHT'],
+        declare: [`DHT dht${ref}(${pin}, ${type.toUpperCase()});`],
+        setup: [`dht${ref}.begin();`],
+        before: [],
+        values: [
+          ['temperature', `dht${ref}.readTemperature()`],
+          ['humidity', `dht${ref}.readHumidity()`],
+        ],
+      };
 
 // what one board pin does: { kind, name, pin, note, low } where low means "on" is LOW
 function roleOf(doc, cat, nm, board, pinId, code) {
@@ -169,10 +191,7 @@ function roleOf(doc, cat, nm, board, pinId, code) {
     if ((def.cat === 'transistor' && name === 'B') || (def.cat === 'mosfet' && name === 'G'))
       return make('out', x, 'drive');
     if (/^relay-module/.test(id) && name === 'IN') return make('out', x, 'relay');
-    if (/^(dht|ds18b20)/.test(id))
-      return make('library', x, 'sensor', {
-        need: /^dht/.test(id) ? 'DHT sensor library (Adafruit)' : 'OneWire and DallasTemperature',
-      });
+    if (/^(dht|ds18b20)/.test(id)) return make('wire', x, 'pin', { type: id });
     if (
       code[0] === 'A' &&
       (/^(pot|rv09|bourns-3296)/.test(id) ||
@@ -223,7 +242,7 @@ export function exportSketch(doc, cat, title = 'board') {
     tones = all('tone'),
     servos = all('servo'),
     i2c = all('i2c').length > 0,
-    sensors = busSensors(doc, cat, nm, onBus);
+    sensors = [...busSensors(doc, cat, nm, onBus), ...all('wire').map(wireSensor)];
   const pair = (kind, ref) => roles.find(r => r.kind === kind && r.ref === ref),
     sonar = all('trig')
       .map(t => [t, pair('echo', t.ref)])
@@ -242,15 +261,15 @@ export function exportSketch(doc, cat, title = 'board') {
     '',
   );
   if (i2c) L.push('#include <Wire.h>');
-  for (const header of new Set(sensors.map(sensor => sensor.header))) L.push(`#include <${header}.h>`);
+  for (const header of new Set(sensors.flatMap(sensor => sensor.headers))) L.push(`#include <${header}.h>`);
   if (servos.length) L.push('#include <Servo.h>');
   if (i2c || servos.length) L.push('');
   for (const r of roles.filter(x => x.kind !== 'i2c'))
     L.push(
-      `const int ${r.name} = ${r.pin}; // ${r.note}${r.need ? ', needs the library ' + r.need : ''}${/^[01]$/.test(r.pin) && !/pico|pro-micro/.test(board.id) ? '. Shared with USB serial, so unplug it while uploading' : ''}`,
+      `const int ${r.name} = ${r.pin}; // ${r.note}${/^[01]$/.test(r.pin) && !/pico|pro-micro/.test(board.id) ? '. Shared with USB serial, so unplug it while uploading' : ''}`,
     );
   for (const r of servos) L.push(`Servo motor${r.ref};`);
-  for (const { type, name } of sensors) L.push(`${type} ${name};`);
+  for (const { declare } of sensors) L.push(...declare);
   L.push('', 'unsigned long lastStep = 0;', 'unsigned int count = 0;', '');
   for (const [t, e] of sonar)
     L.push(
@@ -287,8 +306,7 @@ export function exportSketch(doc, cat, title = 'board') {
       '  }',
       '}',
     );
-  for (const { ref, name, begin } of sensors)
-    setup.push(`if (!${name}.begin(${begin})) Serial.println("${ref} does not answer");`);
+  for (const sensor of sensors) setup.push(...sensor.setup);
   loop.push('if (millis() - lastStep < 500) return;', 'lastStep = millis();', 'count++;');
   leds.forEach((r, i) =>
     loop.push(

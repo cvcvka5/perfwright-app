@@ -4,6 +4,18 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.43.0] - 2026-12-22
+
+### Added
+
+- DHT11, DHT22 and DS18B20 in the simulator, with the DHT, OneWire and DallasTemperature libraries. Compiled programs can read them too.
+- Sensor modules without a chip to program: soil moisture, gas, light, magnet, LM35 and TMP36 have a slider. Motion, obstacle, touch, Hall and reed sensors are triggered with a click.
+- SRD relays switch their contacts. Coil resistance and voltages are from the data sheet.
+
+### Fixed
+
+- The normally closed contact of a relay was marked as a pin that must stay unconnected.
+
 ## [1.42.0] - 2026-12-22
 
 ### Added

@@ -72,7 +72,7 @@ test('mistakes are explained, with the line', () => {
     ['void setup() { if (1) { }\nvoid loop() { }', 2, /missing above/],
     [setup("Serial.println('hello');"), 2, /needs " instead/],
     [setup('Servo s;'), 2, /#include <Servo.h>/],
-    ['#include <DHT.h>\n', 1, /not available here/],
+    ['#include <FastLED.h>\n', 1, /not available here/],
     ['#define LED 13;\n' + setup('pinMode(LED, OUTPUT);'), 1, /no semicolon/],
     ['digitalWrite(3, HIGH);\n', 1, /inside setup/],
     ['void setup() { }', 1, /void loop\(\)/],
