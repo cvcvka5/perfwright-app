@@ -64,6 +64,7 @@ function resetSim() {
   const n = simx.sim_load(); if (n) simError = simText(n);
   if (code && simNet.mcu && !simError) {
     for (const s of simNet.mcu.sonars) s.cm = () => simState[s.ref + ':cm'] ?? 20;
+    for (const d of simNet.mcu.i2c) d.lux = () => simState[d.ref + ':lux'] ?? 300;
     const step = s => { const bad = simx.sim_step(1, s); if (bad) throw new Error(simText(bad)); };
     nano = new MCU.Nano(code.program, { step, pin: (k, v, o) => simx.sim_pin(k, v, o), volts: simVolts }, simNet.mcu, b => { serial = (serial + String.fromCharCode(b)).slice(-4000); });
   }
@@ -74,7 +75,7 @@ const simAmps = () => new Float64Array(simx.memory.buffer, simx.sim_currents(), 
 function simRun() {
   cancelAnimationFrame(simFrame); let last = performance.now();
   const frame = now => {
-    if (tab !== 'sim' || !simx) return; const wanted = Math.round(Math.min(now - last, 50) / 1000 * simSpeed / DT); last = now;
+    if (tab !== 'sim' || !simx) return playTone(0); const wanted = Math.round(Math.min(now - last, 50) / 1000 * simSpeed / DT); last = now;
     if (simOn && !simError && wanted > 0) {
       const t0 = performance.now();
       const mark = simx.sim_time();
@@ -93,6 +94,21 @@ async function openSim() {
   resetSim(); render(); simRun();
 }
 const amps = a => Math.abs(a) >= 1 ? a.toFixed(2) + ' A' : (a * 1000).toFixed(Math.abs(a) < .01 ? 2 : 1) + ' mA';
+// displays: drawn once per change, shown on the board and larger in the panel
+const pictures = new Map();
+function screenshot(d) {
+  const dev = d.device, old = pictures.get(d.ref); if (old?.dev === dev && old.version === dev.version) return old.url;
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  if (d.kind === 'oled') { c.width = 256; c.height = 128; g.fillStyle = '#04080c'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#7fe0ff'; for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) if (dev.lit(x, y)) g.fillRect(x * 2, y * 2, 2, 2); }
+  else { c.width = 336; c.height = 76; g.fillStyle = dev.light ? '#2f7de1' : '#16345f'; g.fillRect(0, 0, 336, 76); g.font = "500 28px 'Plex Mono', monospace"; g.textBaseline = 'middle'; g.fillStyle = dev.light ? '#eef6ff' : '#4d6f9d'; dev.lines().forEach((line, r) => [...line].forEach((ch, k) => g.fillText(ch, 10 + k * 20, 21 + r * 35))); }
+  const url = c.toDataURL(); pictures.set(d.ref, { dev, version: dev.version, url }); return url;
+}
+let sound = false, audio = null;
+function playTone(hz) {
+  if (!sound || !hz) { if (audio) audio.gain.gain.setTargetAtTime(0, audio.ctx.currentTime, .01); return; }
+  if (!audio) { const ctx = new AudioContext(), osc = ctx.createOscillator(), gain = ctx.createGain(); osc.type = 'square'; gain.gain.value = 0; osc.connect(gain).connect(ctx.destination); osc.start(); audio = { ctx, osc, gain }; }
+  audio.osc.frequency.setTargetAtTime(hz, audio.ctx.currentTime, .005); audio.gain.gain.setTargetAtTime(.04, audio.ctx.currentTime, .01);
+}
 function paintSim() {
   if (!simNet || tab !== 'sim') return; const s = S(); if (!s || simError) { const el = $('simerr'); if (el) el.innerHTML = simError ? note('error', esc(simError)) : ''; return; }
   const v = simVolts(), i = simAmps(), o = [], states = [];
@@ -103,6 +119,14 @@ function paintSim() {
     else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
     if (/button|spdt|dip/.test(it.kind)) { const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref]; o.push(`<rect x="${(r.x0 + .5) * CELL}" y="${(r.y0 + .5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="6" fill="none" stroke="${on ? '#4cc38a' : '#67b0ff'}" stroke-width="3"/>`); }
   }
+  let hum = 0;
+  for (const d of nano?.devices || []) if (d.kind === 'oled' || d.kind === 'lcd') {
+    const p = doc.parts.find(q => q.ref === d.ref), b = screenBox(cat.get(p.id)), url = screenshot(d), img = document.querySelector(`#panel img[data-screen="${d.ref}"]`); if (img && img.src !== url) img.src = url;
+    o.push(`<image href="${url}" transform="translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})" x="${b.x * CELL}" y="${b.y * CELL}" width="${b.w * CELL}" height="${b.h * CELL}" preserveAspectRatio="none"/>`);
+  }
+  for (const t of nano?.servos || []) states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
+  for (const t of nano?.tones || []) { const hz = nano.pitch(t); hum ||= hz; const row = states.find(r => r[0] === t.ref); if (row) row[1] = hz ? `sounding, ${hz.toFixed(0)} Hz` : 'silent'; }
+  playTone(simOn ? hum : 0);
   overlay(s).innerHTML = `<defs>${[...new Set(doc.parts.filter(p => cat.get(p.id)?.cat === 'led').map(p => ledColour(cat.get(p.id), p.value)))].map(c => `<radialGradient id="glow-${c.slice(1)}"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>` + o.join('');
   const live = $('simlive'); if (!live) return;
   live.innerHTML = `<h4>${ic('activity')}Parts</h4>${states.map(([r, t, bad]) => `<div class="pinrow"><span>${r}</span><small class="${bad ? 'bad' : ''}">${t}</small></div>`).join('') || '<small>Nothing to show.</small>'}
@@ -119,7 +143,10 @@ function simPanel() {
       <pre id="serial" aria-label="Serial output" tabindex="0"></pre><div class="row"><input id="serialin" placeholder="Send over serial" aria-label="Send over serial" style="flex:1;min-width:0"><button data-code="send">Send</button></div>`
     : `<p class="fine">Load a compiled sketch and the Nano runs it on this board. In the Arduino IDE: Sketch > Export compiled binary, then pick the <b>.ino.hex</b> file. No sketch yet? Export > Arduino sketch writes one for this board.</p><div class="row"><button class="primary" data-code="load">${ic('upload')}Load .hex</button><button data-code="demo">Run pin demo</button></div>`) : '';
   const sonar = (simNet?.mcu?.sonars || []).map(s => `<label class="knob">${s.ref} cm<input type="range" min="2" max="300" value="${simState[s.ref + ':cm'] ?? 20}" data-sonar="${s.ref}"></label>`).join('');
-  return controls + board + sonar + `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` + (simNet?.notes || []).map(t => note('info', esc(t))).join('') +
+  const lux = (simNet?.mcu?.i2c || []).filter(d => /bh1750/.test(d.id)).map(d => `<label class="knob">${d.ref} lux<input type="range" min="0" max="5000" step="10" value="${simState[d.ref + ':lux'] ?? 300}" data-lux="${d.ref}"></label>`).join('');
+  const screens = (nano?.devices || []).filter(d => d.kind === 'oled' || d.kind === 'lcd').map(d => `<figure class="screen"><img data-screen="${d.ref}" src="${screenshot(d)}" alt="What display ${d.ref} shows"><figcaption>${d.ref} at 0x${d.address.toString(16)}</figcaption></figure>`).join('');
+  const beep = nano?.tones.length ? `<label class="knob"><input type="checkbox" data-sound ${sound ? 'checked' : ''} style="flex:none;height:auto">Play the buzzer aloud</label>` : '';
+  return controls + board + screens + sonar + lux + beep + `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` + (simNet?.notes || []).map(t => note('info', esc(t))).join('') +
     (simNet?.skipped.length ? note('warning', `Not simulated: ${simNet.skipped.join(', ')}. Treat results around these parts as incomplete.`) : '') + knobs +
     `<canvas id="scope" width="340" height="110"></canvas><div id="simlive"></div><p class="fine">Buttons and switches on the board are clickable. Generic part models: use it to check logic and rough currents, not exact values.</p>`;
 }
@@ -159,6 +186,8 @@ function modePanelClick(e) {
 $('panel').addEventListener('input', e => {
   const el = e.target; if (el.dataset.pot) { const ref = el.dataset.pot; simState[ref] = Math.min(.999, Math.max(.001, +el.value)); const it = simNet.items.find(i => i.ref === ref), total = parseValue(doc.parts.find(p => p.ref === ref).value, 10000); simx.sim_set(it.index, total * simState[ref]); simx.sim_set(it.index + 1, total * (1 - simState[ref])); }
   if (el.dataset.sonar) simState[el.dataset.sonar + ':cm'] = +el.value;
+  if (el.dataset.lux) simState[el.dataset.lux + ':lux'] = +el.value;
+  if (el.dataset.sound !== undefined) sound = el.checked;
   if (el.dataset.sensor) { const ref = el.dataset.sensor; simState[ref] = 10 ** +el.value; simx.sim_set(simNet.items.find(i => i.ref === ref).index, simState[ref]); }
 });
 $('panel').addEventListener('keydown', e => { if (e.target.id === 'serialin' && e.key === 'Enter') { nano?.send(e.target.value + '\n'); e.target.value = ''; } });

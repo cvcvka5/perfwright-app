@@ -309,5 +309,5 @@ mpsa92|MPSA92|transistor|to92|PNP 300 V 500 mA|E B C
 irf3205|IRF3205|mosfet|to220|N-MOSFET 55 V 110 A|G D S
 irf9z34n|IRF9Z34N|mosfet|to220|P-MOSFET 55 V 19 A|G D S
 fqp30n06l|FQP30N06L|mosfet|to220|Logic-level N-MOSFET 60 V 32 A|G D S
-ne5534|NE5534|analog|dip8|Low-noise op-amp (single)|BAL1 IN- IN+ V- BAL2 OUT V+ COMP
+ne5534|NE5534|analog|dip8|Low-noise op-amp (single)|BAL IN- IN+ V- COMP OUT V+ COMP/BAL
 mcp6004|MCP6004|analog|dip14|Quad rail-to-rail op-amp|OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4

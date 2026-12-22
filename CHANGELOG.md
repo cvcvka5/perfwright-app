@@ -4,6 +4,20 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-22
+
+### Added
+
+- I2C devices answer Arduino code in Simulate: SSD1306 and SH1106 displays, the 1602 LCD with I2C backpack, DS1307 and DS3231 clocks, and the BH1750 light sensor. Displays show their picture on the board and in the panel.
+- Servos report their angle, and a passive buzzer its pitch. It can play aloud.
+- 138 chips, transistors, diodes and regulators were compared pin by pin with the KiCad library. The Part tab says which.
+
+### Fixed
+
+- NE5534: pin 5 is COMP and pin 8 COMP/BAL. Both were named wrongly.
+- Auto now powers modules whose supply pin was not marked, such as the DS3231, the SG90 servo, the HC-12 and several breakouts.
+- Pulse lengths seen by servos and sensors in Simulate were up to 0.1 ms off.
+
 ## [1.31.0] - 2026-12-22
 
 ### Added

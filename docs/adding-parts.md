@@ -23,4 +23,4 @@ id|name|category|footprint|description|pins
    Commit `catalog.json` too. CI checks that it matches.
 5. **Link the datasheet, with the page number, in the pull request.**
 
-The app shows how well each part was checked: `cross-checked` agrees with a second catalogue, `imported` comes from it, `invariants` and `package-only` passed script rules only, `varies-by-seller` is for modules sold with different pin orders.
+The app shows how well each part was checked: `agrees-with-kicad` matches the KiCad symbol library pin by pin, `cross-checked` agrees with a second catalogue, `imported` comes from it, `invariants` and `package-only` passed script rules only, `varies-by-seller` is for modules sold with different pin orders.

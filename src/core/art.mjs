@@ -71,6 +71,11 @@ export const ledColour = (d, value) => /ir-/.test(d.id) ? '#7b5cc0' : /photo/.te
 const PCB = d => /arduino|sparkfun/.test(d.id) ? (/^sparkfun/.test(d.id) ? '#a8262f' : '#14588f') : /rpi|pico/.test(d.id) ? '#1e7a45' : /esp|nodemcu|wemos|seeed/.test(d.id) ? '#22262d' : /adafruit/.test(d.id) ? '#14588f' : /pololu/.test(d.id) ? '#1d6b3f' : '#1f4f8f';
 const CHIP_TEXT = d => d.name.replace(/\s*\(.*\)/, '').replace(/^(Adafruit|SparkFun|Pololu|Seeed)\s+/i, '');
 
+// the glass of a display, in holes from pin 1: { x, y, w, h }
+export function screenBox(d) {
+  const b = d.g.body, xs = d.g.pins.map(q => q[0]), ys = d.g.pins.map(q => q[1]), tall = Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs), w = Math.max(b.w, 8), h = Math.max(b.h, 5);
+  return { x: b.x + b.w / 2 - w / 2 + .45, y: (tall ? b.y + b.h / 2 - h / 2 : Math.min(...ys) - .6) + 1.2, w: w - .9, h: h - 1.7 };
+}
 // Draw in the part's own frame: origin = pin 1 hole, u = pixels per hole.
 export function artBody(d, u, value) {
   const g = d.g, b = g.body, pins = g.pins.map(([x, y]) => [x * u, y * u]);
