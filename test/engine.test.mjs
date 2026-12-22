@@ -211,4 +211,11 @@ t('check report: lists every finding and the wiring result', () => {
   assert.ok(out.includes('Electrical (1)') && out.includes('Wiring against nets: 2/2 match, 0 open, 0 short'), out);
 });
 
+t('BOM: every row has five columns, even when a part name has commas', () => {
+  let d = E.addPart(E.newDoc(30, 20), cat, 'gy-bme280-3v3', 2, 2); d = E.addPart(d, cat, 'res-quarter', 2, 10, 0, '=1,5k');
+  const rows = E.exportBom(d, cat).split('\n').slice(1);
+  for (const r of rows) assert.equal(r.match(/("(?:[^"]|"")*"|[^,]*)(,|$)/g).filter((x, i, a) => i < a.length - 1 || x).length, 5, r);
+  assert.ok(rows.some(r => r.includes(`"'=1,5k"`)));
+});
+
 console.log(`${n} tests passed`);

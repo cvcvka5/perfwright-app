@@ -548,6 +548,8 @@ export function generate(text, cat) {
 }
 
 // ---- exports ----
+// always quoted, and a leading formula character is defused for spreadsheets
+const csv = s => `"${String(s || '').replace(/^(?=[=@]|[+-](?!\d))/, "'").replace(/"/g, '""')}"`;
 export function exportNetlist(doc, cat) {
   const L = ['# Perfwright netlist', ...doc.parts.map(p => `part ${p.ref} ${p.id}${p.value ? ' value=' + p.value : ''} at ${p.x},${p.y} rot=${(p.rot || 0) * 90}`), ...doc.nets.map(n => `net ${n.name} ${n.pins.join(' ')}`)]; return L.join('\n');
 }
@@ -559,13 +561,12 @@ export function exportSpice(doc, cat) {
 }
 export function exportBom(doc, cat) {
   const g = new Map(); for (const p of doc.parts) { const k = p.id + '|' + (p.value || ''); (g.get(k) || g.set(k, []).get(k)).push(p.ref); }
-  return 'qty,refs,part,value,package\n' + [...g].map(([k, refs]) => { const [id, v] = k.split('|'); const def = cat.get(id); return `${refs.length},"${refs.join(' ')}",${def.name},${v},${def.fp}`; }).join('\n');
+  return 'qty,refs,part,value,package\n' + [...g].map(([k, refs]) => { const [id, v] = k.split('|'); const def = cat.get(id); return [refs.length, csv(refs.join(' ')), csv(def.name), csv(v), csv(def.fp)].join(','); }).join('\n');
 }
 
 // one row per jumper, straight-line distance between its holes; cut a little longer
 export function exportWires(doc) {
-  const q = s => `"${String(s || '').replace(/^(?=[=@]|[+-](?!\d))/, "'").replace(/"/g, '""')}"`;
-  return ['net,from_x,from_y,to_x,to_y,span_mm', ...doc.routes.wires.map(w => [q(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','))].join('\n');
+  return ['net,from_x,from_y,to_x,to_y,span_mm', ...doc.routes.wires.map(w => [csv(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','))].join('\n');
 }
 
 // the Checks tab as plain text, to keep or send with a question
