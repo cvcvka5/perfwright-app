@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- New checks: an electrolytic capacitor or LED put backwards across the supply, and a diode that shorts the supply.
+- Part search accepts several words in any order, such as "zener 5.1".
+
 ## 1.4.0
 
 - Schematic view, drawn from the nets, with SVG export.

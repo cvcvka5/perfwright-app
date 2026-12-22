@@ -167,4 +167,10 @@ t('ERC: polarised parts put across a supply backwards are flagged, the right way
   assert.deepEqual(hit('1n4007', 'VCC', 'GND'), ['diode-across-supply']); assert.deepEqual(hit('1n4007', 'GND', 'VCC'), []); assert.deepEqual(hit('photodiode-5mm', 'GND', '5V'), []);
 });
 
+t('search: every word must match, in any order', () => {
+  const find = q => cat.parts.filter(p => E.partMatches(p, q)).map(p => p.id);
+  assert.ok(find('zener 5.1').includes('1n4733a') && find('5.1 ZENER').includes('1n4733a') && !find('zener 5.1').includes('1n4001'));
+  assert.equal(find('').length, cat.parts.length); assert.equal(find('zener nosuchword').length, 0);
+});
+
 console.log(`${n} tests passed`);

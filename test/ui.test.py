@@ -13,6 +13,8 @@ with sync_playwright() as p:
     check('gallery with 7 demo previews on first load', pg.locator('#gallery .demos button').count() == 7); check('library tiles are pictures', pg.locator('#plist .part .art svg').count() >= 40); check('loads with a board', pg.locator('#stage svg pattern#pad').count() == 1)
     check('palette lists parts', 'of 521 parts' in pg.inner_text('#plist') or 'parts' in pg.inner_text('#plist'))
     pg.fill('#q', 'ne555'); pg.wait_for_timeout(100); check('search finds NE555', 'NE555' in pg.inner_text('#plist'))
+    pg.fill('#q', 'zener 5.1'); pg.wait_for_timeout(100); check('search matches several words in any order', pg.locator('#plist .part[data-id="1n4733a"]').count() == 1)
+    pg.fill('#q', 'ne555'); pg.wait_for_timeout(100)
     pg.click('#plist .part[data-id="ne555"]'); box = pg.locator('#stage svg').bounding_box()
     pg.mouse.move(box['x'] + 200, box['y'] + 120); pg.mouse.click(box['x'] + 200, box['y'] + 120)
     n = pg.evaluate('window.__pw.doc.parts.length'); check('click places a part', n == 1, n)

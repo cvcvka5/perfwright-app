@@ -333,6 +333,12 @@ export function erc(doc, cat) {
   return out;
 }
 
+// every word of the query must appear somewhere in the part's text, in any order
+export function partMatches(p, query) {
+  const text = [p.id, p.name, p.desc, p.cat, ...p.pins.map(q => q.name)].join(' ').toLowerCase();
+  return query.toLowerCase().split(/\s+/).every(w => text.includes(w));
+}
+
 // ---- smart features ----
 const E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
 export const nearestE12 = (v, up = false) => { let best = null; for (let d = -1; d <= 7; d++) for (const m of E12) { const c = m * 10 ** d; if (up ? c >= v * 0.999 : true) if (best == null || Math.abs(Math.log(c / v)) < Math.abs(Math.log(best / v))) best = c; } return best; };
