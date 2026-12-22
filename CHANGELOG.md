@@ -4,6 +4,41 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-22
+
+### Added
+
+- Compare with a photo: take a picture of your soldered board, mark its corner holes, and it is straightened and laid over the plan. A list shows each bridge that has to join and each spot where solder must not touch, cut out of your photo. The photo is not uploaded or saved.
+
+## [1.34.0] - 2026-12-22
+
+### Added
+
+- Write Arduino code in Simulate and run it on the Nano on your board, without the Arduino IDE. The editor starts with a sketch that fits your wiring.
+- Stop at a line, run one line at a time, and see the variables. The circuit stands still meanwhile, so you can probe it.
+- Mistakes are explained with their line, such as a missing semicolon, a misspelled name, `=` instead of `==`, `60 * 1000` not fitting in an int, or an index outside an array.
+- It says when code and wiring disagree: a pin that is not connected, a missing `pinMode`, PWM on a pin that has none.
+- Included libraries: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib and BH1750.
+- The sketch is saved with the project. `.ino` files can be opened and saved.
+
+## [1.33.0] - 2026-12-22
+
+### Added
+
+- A progress bar above the board shows how far a project is, from parts to a tested board, and what to do next. Click a stage to go there.
+- Simulate colours the copper by voltage. Point at a pin to probe it, click it to plot it.
+- While testing, type the voltage your meter shows. A right reading ticks the step. A wrong one opens the fault finder with your readings filled in, and its answer leads back to the joints to redo.
+- The Part tab says what a part does in your circuit, with its voltage, current and power.
+- Pointing at a pin or a net name lights up everything on that net.
+
+### Changed
+
+- Meter readings are saved with the project. They are cleared when the circuit changes.
+
+### Fixed
+
+- Expected voltages sometimes stayed missing until the next click.
+
 ## [1.32.0] - 2026-12-22
 
 ### Added

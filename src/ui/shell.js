@@ -30,7 +30,7 @@ $('pname').onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { if 
 // another window saved: keep its projects, stay on ours
 addEventListener('storage', e => { if (e.key === STORE_KEY) store = { current: store.current, items: readStore(e.newValue).items }; });
 
-function leaveBoard() { leaveModes(); code = null; // a sketch belongs to one board
+function leaveBoard() { leaveModes(); code = null; codeOpen = false; codeError = null; codeWarnings = []; breaks.clear(); photo = null; $('toast').hidden = true; // a sketch belongs to one board
   selected = null; multi = []; armed = null; pinA = null; from = null; lastOut = null; hl = []; zoomed = false; $('gallery').hidden = true; }
 // a new board arrives (demo, import, generator, New): work someone has touched is kept as its own project
 function startDoc(d, name, scratch) {
@@ -101,6 +101,7 @@ function commands(q) {
     { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },
     { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },
     { group: 'Board', title: 'Redo', icon: 'redo-2', keys: 'Ctrl Y', run: clickOn('redo') },
+    ...(hasNano() ? [{ group: 'Board', title: 'Write Arduino code', icon: 'square-code', run: openCode }] : []),
     { group: 'View', title: 'Component side', icon: 'cpu', run: clickOn('vtop') },
     { group: 'View', title: 'Solder side', icon: 'flip-horizontal-2', run: clickOn('vbot') },
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },

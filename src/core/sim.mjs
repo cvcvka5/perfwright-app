@@ -90,7 +90,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     const pinsNamed = name => mcu.def.pins.filter(q => q.name === name).map(q => pinNode(mcu.ref + '.' + q.n)), [gnd, ...grounds] = pinsNamed('GND').sort((a, b) => a - b);
     for (const g of grounds) if (g !== gnd) lines.push(`R ${g} ${gnd} 0.01`); mcu.gnd = gnd;
     for (const [name, volts] of [['5V', 5], ['3V3', 3.3]]) for (const n of pinsNamed(name)) if (!powered.has(n)) { add(mcu.ref, 'source', `V ${n} ${gnd} ${volts}`); powered.add(n); }
-    for (const q of mcu.def.pins) if (/^[DA]\d+$/.test(q.name)) { const node = pinNode(mcu.ref + '.' + q.n); mcu.pins.push({ name: q.name, node, index: lines.length }); add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name }); }
+    for (const q of mcu.def.pins) if (/^[DA]\d+$/.test(q.name)) { const node = pinNode(mcu.ref + '.' + q.n); mcu.pins.push({ name: q.name, node, index: lines.length, used: nm.has(mcu.ref + '.' + q.n) }); add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name }); }
     for (const s of sonars) { mcu.sonars.push({ ref: s.ref, trig: s.trig, index: lines.length }); add(s.ref, 'sonar', `P ${s.echo} ${s.gnd}`); }
     for (const x of extras) {
       const node = test => { const q = x.def.pins.find(test); return q ? pinNode(x.ref + '.' + q.n) : null; }, named = re => node(q => re.test(q.name)), power = { vcc: named(/^(VCC|VIN|VDD)$/i), gnd: node(q => q.role === 'ground') };

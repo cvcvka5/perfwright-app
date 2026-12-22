@@ -1,0 +1,83 @@
+// The Arduino code editor under the board in Simulate.
+// Inlined into index.html by scripts/build.mjs, so it shares that script's scope.
+
+let codeOpen = false, codeError = null, codeWarnings = [], codeSide = 'serial', codeHeight = 300; const breaks = new Set();
+try { codeHeight = Math.max(180, Math.min(700, +localStorage.getItem('perfwright-code-height') || 300)); } catch {}
+const KEYWORDS = /^(if|else|for|while|do|switch|case|default|break|continue|return|const|static|volatile|struct|class|public|private|enum|typedef|sizeof|true|false|new)$/, TYPEWORDS = /^(void|int|long|short|char|byte|bool|boolean|float|double|unsigned|signed|word|String|auto|u?int(8|16|32)_t|size_t)$/;
+function highlight(text) {
+  let pre = false; return MCU.scan(text, true).map((t, i, all) => {
+    if (t.t === 'ws') { if (t.v === '\n') pre = false; return t.v; } if (t.v === '#' && t.first) pre = true;
+    const c = t.t === 'com' ? 'com' : t.t === 'str' || t.t === 'chr' ? 'str' : pre ? 'pre' : t.t === 'num' ? 'num' : t.t !== 'id' ? '' : KEYWORDS.test(t.v) ? 'kw' : TYPEWORDS.test(t.v) ? 'ty' : /^[A-Z][A-Z0-9_]+$/.test(t.v) ? 'num' : all[i + 1]?.v === '(' ? 'fn' : ''; return c ? `<i class="${c}">${esc(t.v)}</i>` : esc(t.v);
+  }).join('');
+}
+const sketchName = () => projectName().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'sketch';
+function setSketch(text) { doc = { ...doc }; if (text) doc.sketch = text; else delete doc.sketch; clearTimeout(saveSoon); saveSoon = setTimeout(save, 400); }
+let saveSoon = 0; $('csrc').addEventListener('blur', () => { if (codeOpen) { clearTimeout(saveSoon); save(); } });
+// Compiles the text and starts it on the board. Quiet keeps a broken sketch from complaining before anyone has touched it.
+function runSketch() {
+  codeError = null; codeWarnings = []; simError = '';
+  try { const sketch = MCU.compile(doc.sketch || ''); codeWarnings = sketch.warnings; code = { name: 'Your sketch', sketch, source: doc.sketch }; simOn = true; resetSim(); }
+  catch (e) { code = null; resetSim(); if (e.line === undefined) throw e; codeError = { line: e.line, text: e.message }; }
+  render(); if (codeError) showLine(codeError.line);
+}
+function openCode() {
+  if (tab !== 'sim') setTab('sim'); codeOpen = true; if (!doc.sketch) { const s = exportSketch(doc, cat, projectName()); setSketch(s.text || 'void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n'); }
+  $('csrc').value = doc.sketch; drawCode(); if (!zoomed) render(); $('csrc').focus({ preventScroll: true }); $('csrc').setSelectionRange(0, 0); loadSim().then(runSketch);
+}
+function closeCode() { codeOpen = false; drawCode(); render(); }
+function drawCode() {
+  const on = codeOpen && tab === 'sim' && hasNano(), wrap = $('stagewrap'); const was = $('code').hidden; $('code').hidden = !on; wrap.style.setProperty('--code', on ? codeHeight + 'px' : '0px'); if (was === on && !zoomed) fit(); if (!on) return;
+  if (doc.sketch !== undefined && $('csrc').value !== doc.sketch) $('csrc').value = doc.sketch; paintCode();
+  const msgs = [...(codeError ? [['bad', codeError.line, codeError.text]] : []), ...codeWarnings.map(w => ['warn', w.line, w.text]), ...(nano?.hints ? [...nano.hints].map(([t, l]) => ['warn', l, t]) : [])]; codeShown = nano?.hints?.size || 0;
+  $('cmsg').innerHTML = msgs.map(([c, l, t]) => `<button class="${c}" data-line="${l}">${ic(c === 'bad' ? 'circle-x' : 'triangle-alert')}<b>Line ${l}</b><span>${esc(t)}</span></button>`).join(''); $('cmsg').hidden = !msgs.length;
+  const stale = code?.source !== doc.sketch, running = !!nano?.hints && !codeError, halted = nano?.paused; $('crun').innerHTML = ic('play') + (running && !stale ? 'Restart' : 'Run'); $('crun').classList.toggle('primary', stale || !running); $('cpause').innerHTML = ic(halted ? 'play' : 'pause') + (halted ? 'Continue' : 'Pause'); $('cpause').disabled = !running; $('cstep').disabled = !running;
+  $('cstate').textContent = codeError ? 'Has an error' : !running ? 'Not running' : halted ? `Paused at line ${nano.line} in ${nano.fn.name}()` : stale ? 'Changed. Run it to try the new version' : `Running, uses ${code.sketch.ram} of 2048 bytes for variables`;
+  for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide); $('cserial').hidden = $('cin').hidden = codeSide !== 'serial'; $('cvars').hidden = codeSide !== 'vars'; paintVars(true);
+}
+let codeShown = 0, codePainted = '';
+function paintCode() {
+  const text = $('csrc').value, at = nano?.paused ? nano.line : 0, n = text.split('\n').length, marks = new Map([...codeWarnings.map(w => [w.line, 'warn']), ...(nano?.hints ? [...nano.hints.values()].map(l => [l, 'warn']) : []), ...(codeError ? [[codeError.line, 'bad']] : [])]);
+  if (codePainted !== text) { $('chl').innerHTML = highlight(text) + '\n'; codePainted = text; }
+  $('cgut').innerHTML = Array.from({ length: n }, (_, i) => `<span data-l="${i + 1}" class="${marks.get(i + 1) || ''}${breaks.has(i + 1) ? ' brk' : ''}${at === i + 1 ? ' at' : ''}">${i + 1}</span>`).join('');
+  $('cline').hidden = !at && !codeError; $('cline').className = codeError ? 'bad' : ''; $('cline').style.top = ((codeError?.line || at) - 1) * 19 + 8 + 'px'; scrollCode();
+}
+function scrollCode() { const t = $('csrc'); $('chl').style.transform = `translate(${-t.scrollLeft}px,${-t.scrollTop}px)`; $('cline').style.transform = `translateY(${-t.scrollTop}px)`; $('cgut').scrollTop = t.scrollTop; }
+function showLine(l) { const t = $('csrc'), y = (l - 1) * 19; if (y < t.scrollTop + 19 || y > t.scrollTop + t.clientHeight - 38) t.scrollTop = Math.max(0, y - t.clientHeight / 3); scrollCode(); }
+let varsAt = 0;
+function paintVars(now) {
+  if (codeSide !== 'vars' || (!now && performance.now() - varsAt < 200)) return; varsAt = performance.now(); if (!nano?.variables) { $('cvars').innerHTML = '<p class="fine">Run the sketch to see its variables.</p>'; return; }
+  const v = nano.variables(), rows = l => l.map(x => `<div class="pinrow" title="${esc(x.type)}"><span>${esc(x.name)}</span><small>${esc(x.value)}</small></div>`).join(''), own = nano.paused && v.locals.filter(l => l.name !== 'this');
+  $('cvars').innerHTML = (own?.length ? `<h4>In ${esc(v.fn)}()</h4>${rows(own)}` : '') + (v.globals.length ? `<h4>Everywhere</h4>${rows(v.globals)}` : '') || '<p class="fine">This sketch has no variables of its own.</p>';
+}
+// called with every picture of the simulation
+let lastHalt = false;
+function tickCode() {
+  if (!codeOpen || $('code').hidden) return; const log = $('cserial'); if (log.textContent !== serial) { const end = log.scrollTop + log.clientHeight > log.scrollHeight - 8; log.textContent = serial; if (end) log.scrollTop = log.scrollHeight; } paintVars(false);
+  const halted = !!nano?.paused; if (halted !== lastHalt || (nano?.hints?.size || 0) !== codeShown) { lastHalt = halted; drawCode(); if (halted) showLine(nano.line); }
+}
+function codeAct(k) {
+  if (k === 'run') return runSketch(); if (k === 'close') return closeCode(); if (k === 'open') return $('inofile').click();
+  if (k === 'pause') { if (nano.paused) { nano.breaks = breaks; nano.resume(); } else { nano.pause(); } simOn = true; } if (k === 'step') { if (nano.paused) nano.step(); else nano.pause(); simOn = true; }
+  if (k === 'save') { if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name: sketchName() + '.ino', text: doc.sketch || '' }).catch(e => toast(String(e), true)); const a = document.createElement('a'); a.download = sketchName() + '.ino'; a.href = URL.createObjectURL(new Blob([doc.sketch || ''], { type: 'text/plain' })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+  if (k === 'starter') { const s = exportSketch(doc, cat, projectName()); if (s.error) return toast(s.error, true); typeCode(s.text, true); runSketch(); return; } lastHalt = null;
+}
+// goes through the browser's own editing, so Ctrl+Z works
+function typeCode(text, all) { const t = $('csrc'); t.focus(); if (all) t.select(); if (!document.execCommand('insertText', false, text)) { t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end'); } edited(); }
+function edited() { setSketch($('csrc').value); if (codeError) codeError = null; for (const b of [...breaks]) if (b > $('csrc').value.split('\n').length) breaks.delete(b); drawCode(); }
+$('csrc').addEventListener('input', edited); $('csrc').addEventListener('scroll', scrollCode);
+$('csrc').addEventListener('keydown', e => {
+  const t = $('csrc'), from = t.selectionStart, to = t.selectionEnd, start = t.value.lastIndexOf('\n', from - 1) + 1; e.stopPropagation(); if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); return runSketch(); }
+  const lines = fn => { const endAt = t.value.indexOf('\n', to), stop = endAt < 0 ? t.value.length : endAt, next = t.value.slice(start, stop).split('\n').map(fn).join('\n'); t.setSelectionRange(start, stop); typeCode(next); t.setSelectionRange(start, start + next.length); };
+  if (e.key === 'Escape') { t.blur(); return; } if (e.key === 'Tab') { e.preventDefault(); if (from === to && !e.shiftKey) typeCode('  '); else lines(l => e.shiftKey ? l.replace(/^ {1,2}|^\t/, '') : '  ' + l); }
+  else if ((e.ctrlKey || e.metaKey) && e.key === '/') { e.preventDefault(); const off = t.value.slice(start, to).split('\n').every(l => !l.trim() || /^\s*\/\//.test(l)); lines(l => off ? l.replace(/^(\s*)\/\/ ?/, '$1') : l.trim() ? l.replace(/^(\s*)/, '$1// ') : l); }
+  else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const pad = /^\s*/.exec(t.value.slice(start, from))[0], open = /[{(]\s*$/.test(t.value.slice(start, from)); typeCode('\n' + pad + (open ? '  ' : '')); if (open && t.value[t.selectionStart] === '}') { const k = t.selectionStart; typeCode('\n' + pad); t.setSelectionRange(k, k); } }
+  else if (e.key === '}' && /^\s+$/.test(t.value.slice(start, from)) && from === to) { e.preventDefault(); t.setSelectionRange(Math.max(start, from - 2), from); typeCode('}'); }
+});
+$('code').addEventListener('click', e => {
+  const act = e.target.closest('[data-c]')?.dataset.c, line = e.target.closest('[data-line]')?.dataset.line, side = e.target.closest('[data-side]')?.dataset.side, l = +e.target.closest('[data-l]')?.dataset.l;
+  if (act) codeAct(act); if (side) { codeSide = side; drawCode(); } if (line) { showLine(+line); const at = $('csrc').value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0); $('csrc').focus({ preventScroll: true }); $('csrc').setSelectionRange(at, at); }
+  if (l) { if (!breaks.delete(l)) breaks.add(l); if (nano?.breaks) nano.breaks = breaks; drawCode(); }
+});
+$('cin').addEventListener('submit', e => { e.preventDefault(); nano?.send($('csend').value + '\n'); $('csend').value = ''; });
+$('inofile').onchange = async () => { const f = $('inofile').files[0]; $('inofile').value = ''; if (f) { typeCode((await f.text()).replaceAll('\r\n', '\n').slice(0, 100000), true); runSketch(); } };
+$('cgrip').addEventListener('pointerdown', e => { e.preventDefault(); const y = e.clientY, h = codeHeight, move = m => { codeHeight = Math.max(180, Math.min($('stagewrap').clientHeight - 160, h + y - m.clientY)); $('stagewrap').style.setProperty('--code', codeHeight + 'px'); }; const up = () => { removeEventListener('pointermove', move); try { localStorage.setItem('perfwright-code-height', codeHeight); } catch {} if (!zoomed) render(); }; addEventListener('pointermove', move); addEventListener('pointerup', up, { once: true }); });
