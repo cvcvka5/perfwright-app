@@ -15,7 +15,8 @@ import {
 import { route } from './route.mjs';
 import { artBox } from './art.mjs';
 import { stripRot } from './strip.mjs';
-import { hookupOf, isHookedUp } from './hookup.mjs';
+import { boardOf } from './boards.mjs';
+import { hookupOf, isHookedUp, pinOn, worksOn3V3 } from './hookup.mjs';
 import { busPin } from './i2c.mjs';
 import { isGround } from './names.mjs';
 
@@ -97,7 +98,6 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?') {
 const is33 = (def, pin) => /3V3|3\.3/i.test(pin.name) || /3v3/i.test(def.id);
 const DIGITAL = ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adc', 'analog', 'driver', 'display-driver'];
 const SIGNAL = /^(OUT|TRIG|ECHO|DATA|DOUT|DQ|SIG|S)$/i;
-const I2C = { 'arduino-nano': { SDA: 'A4', SCL: 'A5' }, 'rpi-pico': { SDA: 'GP4', SCL: 'GP5' } };
 
 // Adds what the part needs to work. Returns { doc, added: [plain-language notes] }.
 export function complete(doc, cat, ref) {
@@ -106,6 +106,9 @@ export function complete(doc, cat, ref) {
   const part = d.parts.find(p => p.ref === ref),
     def = cat.get(part.id);
   const board = d.parts.find(p => cat.get(p.id).cat === 'board');
+  const brain = board && (boardOf(board.id) || boardOf('arduino-nano')), // the other boards have the pin names of a Nano
+    low = brain && brain.high < 5 && worksOn3V3(def);
+  const spare = q => q.role === 'io' && !brain.keep.test(q.name);
   const bpin = test => board && pinHoles(board, cat).find(p => test(p) && !netMap(d).has(p.id));
   const helper = (id, value, near) => {
     const at =
@@ -161,7 +164,7 @@ export function complete(doc, cat, ref) {
   if (def.cat === 'led' && def.pins.length === 2) {
     const r = helper('res-quarter', '330', 0);
     if (r) {
-      const gpio = bpin(p => p.role === 'io' && !/^(D0|D1|GP0|GP1)$/.test(p.name));
+      const gpio = bpin(spare) || bpin(p => p.role === 'io' && !/^(D0|D1|GP0|GP1)$/.test(p.name));
       if (gpio) {
         d = connect(d, gpio.id, r + '.1');
         added.push(`${r} 330 Ω to ${gpio.name}`);
@@ -183,18 +186,18 @@ export function complete(doc, cat, ref) {
       { ties, pins: signals = {}, strict, through = {}, trim } = hookupOf(part.id);
     let rail = null;
     if (Object.values(ties || {}).includes('VCC') && !pins.some(p => p.role === 'power')) {
-      rail = 'VCC';
+      rail = low ? '3V3' : 'VCC';
       supply(rail);
     } else if (ties && !pins.some(p => p.role === 'power')) supply('VCC'); // brings ground
     pins.forEach(p => {
       const tie = ties?.[p.name];
       if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|3\.3V|5V|\+5V|V\+)$/i.test(p.name)) {
-        rail = is33(def, p) ? '3V3' : 'VCC';
+        rail = low || is33(def, p) ? '3V3' : 'VCC';
         supply(rail);
         join(rail, p.id);
       } else if (p.role === 'ground' || (p.role === 'power-neg' && /^(V-|VEE|VSS)$/i.test(p.name)))
         join('GND', p.id); // single supply
-      else if (tie) join(tie, p.id);
+      else if (tie) join(tie === 'VCC' && low ? '3V3' : tie, p.id);
     });
     if (rail || isHookedUp(part.id)) {
       if (rail && DIGITAL.includes(def.cat)) {
@@ -222,11 +225,12 @@ export function complete(doc, cat, ref) {
         d = connect(d, trimmer + '.2', trimmed.id);
         added.push(`${trimmer} 10 kΩ trimmer for ${trim}`);
       }
-      const spare = q => q.role === 'io' && !/^(D0|D1|D13|A4|A5|GP0|GP1|GP4|GP5)$/.test(q.name);
-      for (const [name, to] of Object.entries(board && (!strict || board.id === 'arduino-nano') ? signals : {})) {
+      for (const [name, to] of Object.entries(board && (!strict || boardOf(board.id)) ? signals : {})) {
         const [wanted, ohms] = [to].flat(),
+          mine = pinOn(brain, wanted),
+          any = strict ? !mine && /^D/.test(wanted) : !/^A\d$/.test(wanted) || brain.analog.length,
           p = pins.find(x => x.name === name),
-          q = bpin(x => x.name === wanted) || (strict ? null : bpin(spare));
+          q = bpin(x => x.name === mine) || (any ? bpin(spare) : null);
         if (p && q && !netMap(d).has(p.id)) {
           const r = ohms && helper('res-quarter', ohms, p.pin - 1);
           if (r) d = connect(connect(d, q.id, r + '.1'), r + '.2', p.id);
@@ -241,17 +245,33 @@ export function complete(doc, cat, ref) {
             const r = helper('res-quarter', '4.7k', p.pin - 1);
             if (r) {
               join(bus, r + '.1');
-              join(rail, r + '.2');
+              // on a board with 3.3 V signals the bus must not be pulled to 5 V
+              const up = brain && brain.high < 5 ? '3V3' : rail;
+              supply(up);
+              join(up, r + '.2');
               added.push(`${r} 4.7 kΩ pull-up on ${bus}`);
             }
           }
           join(bus, p.id);
-          const m = board && I2C[board.id]?.[bus],
+          const m = board && boardOf(board.id)?.bus[bus],
             q = m && bpin(x => x.name === m);
           if (q) join(bus, q.id);
         } else if (def.cat === 'sensor' && SIGNAL.test(p.name)) {
-          const q = bpin(x => x.role === 'io' && !/^(D0|D1|GP0|GP1|GP4|GP5)$/.test(x.name));
-          if (q) {
+          const q = bpin(spare),
+            // the echo comes at 5 V, too much for a 3.3 V pin
+            halves =
+              q &&
+              p.name === 'ECHO' &&
+              brain.high < 5 &&
+              ['1k', '2k'].map(ohms => helper('res-quarter', ohms, p.pin - 1));
+          if (halves && halves.every(Boolean)) {
+            const [upper, lower] = halves;
+            d = connect(connect(connect(d, p.id, upper + '.1'), upper + '.2', q.id), q.id, lower + '.1');
+            join('GND', lower + '.2');
+            added.push(
+              `${p.name} to ${q.name} through a divider of ${upper} 1 kΩ and ${lower} 2 kΩ, which makes 3.3 V of its 5 V`,
+            );
+          } else if (q) {
             d = connect(d, q.id, p.id);
             added.push(`${p.name} to ${q.name}`);
           }
@@ -347,10 +367,30 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile 
 // "<part> with an Arduino (or Pico)": place the board, then drop the part beside it so it is wired like any drop.
 const FILLER =
   /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|sensor|module|board|circuit)$/;
+const PI = '\\b(?:raspberry ?pi|raspberry|rpi|pi) ?';
+const BOARD_WORDS = [
+  ['\\bpico ?2 ?w', 'rpi-pico-2-w'],
+  ['\\bpico ?2', 'rpi-pico-2'],
+  ['\\bpico ?w', 'rpi-pico-w'],
+  ['\\bpico', 'rpi-pico'],
+  [PI + 'zero ?2( ?w)?', 'rpi-zero-2-w'],
+  [PI + 'zero ?w', 'rpi-zero-w'],
+  [PI + 'zero', 'rpi-zero'],
+  [PI + '500', 'rpi-500'],
+  [PI + '400', 'rpi-400'],
+  [PI + '4( ?b)?', 'rpi-4-b'],
+  [PI + '3( ?b)?', 'rpi-3-b'],
+  [PI + '2( ?b)?', 'rpi-2-b'],
+  [PI + '(5)?', 'rpi-5'],
+  ['\\b(arduino|nano)', 'arduino-nano'],
+].map(([word, id]) => [new RegExp(word.trimEnd() + '\\b'), id]);
 export function withBoard(text, cat) {
   const t = text.toLowerCase(),
-    boardId = /\bpico\b/.test(t) ? 'rpi-pico' : /\b(arduino|nano)\b/.test(t) ? 'arduino-nano' : null;
-  const words = t.split(/[^a-z0-9.+-]+/).filter(w => w && !FILLER.test(w));
+    [, boardId, said] = BOARD_WORDS.map(([test, id]) => [0, id, test.exec(t)?.[0]]).find(([, , found]) => found) || [];
+  const words = t
+    .replace(said, ' ')
+    .split(/[^a-z0-9.+-]+/)
+    .filter(w => w && !FILLER.test(w));
   if (!boardId || !words.length || /traffic/.test(t)) return null;
   const query = words.join(' '),
     starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);

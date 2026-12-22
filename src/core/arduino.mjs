@@ -1,25 +1,15 @@
 // Runs what compile.mjs made of a sketch, on the simulated board, one statement at a time if wanted.
 import { OP, wrap, sayType } from './compile.mjs';
 import { format } from './library.mjs';
-import { Board, OPEN, PULL, UP, DOWN, HZ } from './board.mjs';
+import { HZ, OUT, PULL_UP, Runner } from './runner.mjs';
 
 const RAM_END = 0x900,
   NAMES = [...Array.from({ length: 14 }, (_, i) => 'D' + i), ...Array.from({ length: 8 }, (_, i) => 'A' + i)],
-  NUMBER = Object.fromEntries(NAMES.map((n, i) => [n, i])),
   PWM = [3, 5, 6, 9, 10, 11];
-export class SketchStop extends Error {
-  constructor(message, line) {
-    super(message);
-    this.line = line;
-  }
-}
-
-export class Sketch extends Board {
+export class Sketch extends Runner {
   constructor(program, sim, wiring, onSerial = () => {}) {
-    super(sim, wiring);
+    super(sim, wiring, NAMES, onSerial);
     this.p = program;
-    this.onSerial = onSerial;
-    this.cycles = 0;
     this.buffer = new ArrayBuffer(65536);
     this.mem = new Uint8Array(this.buffer);
     this.view = new DataView(this.buffer);
@@ -30,23 +20,10 @@ export class Sketch extends Board {
     this.fn = program.boot;
     this.pc = program.boot.entry;
     this.fp = program.stack;
-    this.line = 0;
-    this.wait = null;
-    this.paused = false;
-    this.breaks = new Set();
-    this.stepping = null;
-    this.hints = new Map();
-    this.tried = new Set(); // I2C addresses nothing answered at
-    this.mode = new Uint8Array(22);
-    this.out = new Uint8Array(22);
-    this.level = new Uint8Array(22);
-    this.analog = new Float64Array(22);
-    this.waves = new Map();
     this.handlers = [null, null];
     this.pending = [false, false];
     this.masked = false;
     this.inside = false;
-    this.wired = new Set(wiring.pins.filter(p => p.used !== false).map(p => p.name));
     this.seed = 1;
     this.eeprom = new Uint8Array(1024).fill(255);
     this.patience = 1000;
@@ -56,28 +33,6 @@ export class Sketch extends Board {
     this.lent = 0;
   }
   // ---- what library.mjs uses ----
-  hint(text) {
-    if (!this.hints.has(text)) this.hints.set(text, this.line);
-  }
-  // colours for the light strip on a pin; its bits are too short to put on the pin one by one
-  lights(pin, colours) {
-    this.cycles += colours.length * 30 * 16 + 300 * 16;
-    const strips = this.listeners.filter(({ kind, fedBy }) => kind === 'strip' && fedBy.includes(NAMES[pin]));
-    if (!strips.length) return this.hint(`No light strip is wired to ${NAMES[pin] || 'pin ' + pin} with its DIN pin.`);
-    for (const { device, ready, ref } of strips) ready() ? device.show(colours) : this.hint(`${ref} has no power.`);
-  }
-  // A sketch that tries one or two addresses means a certain part. One that tries many is looking around.
-  silent(address) {
-    this.tried.add(address);
-    if (this.tried.size <= 2) this.hint(this.explainSilence(address));
-    else for (const text of this.hints.keys()) if (text.startsWith('Nothing answers at')) this.hints.delete(text);
-  }
-  stop(text) {
-    throw new SketchStop(text, this.line);
-  }
-  hold(w) {
-    this.wait = w;
-  }
   cstr(at) {
     if (!at) this.stop('This text has no address (NULL).');
     let s = '';
@@ -136,12 +91,12 @@ export class Sketch extends Board {
   }
   digitalWrite(p, v) {
     this.pin(p);
-    if (this.mode[p] !== 1) {
+    if (this.mode[p] !== OUT) {
       if (v)
         this.hint(
           `pinMode(${p > 13 ? NAMES[p] : p}, OUTPUT) is missing, so digitalWrite only turns on a weak pull-up.`,
         );
-      this.mode[p] = v ? 2 : 0;
+      this.mode[p] = v ? PULL_UP : 0;
       this.changed = true;
       return;
     }
@@ -156,7 +111,7 @@ export class Sketch extends Board {
     this.pin(p);
     if (!this.mode[p] && this.floating(p))
       this.hint(`${NAMES[p]} is read while nothing drives it. Use INPUT_PULLUP or add a resistor.`);
-    return this.mode[p] === 1 ? this.out[p] : this.level[p];
+    return this.mode[p] === OUT ? this.out[p] : this.level[p];
   }
   floating(p) {
     return !this.wired.has(NAMES[p]) && p > 1;
@@ -168,7 +123,7 @@ export class Sketch extends Board {
   }
   analogWrite(p, v) {
     this.pin(p);
-    this.mode[p] = 1;
+    this.mode[p] = OUT;
     if (v <= 0 || v >= 255 || !PWM.includes(p)) {
       if (!PWM.includes(p))
         this.hint(`${NAMES[p]} has no PWM, so analogWrite only switches it on or off. Use D3, D5, D6, D9, D10 or D11.`);
@@ -180,29 +135,10 @@ export class Sketch extends Board {
     const all = p === 5 || p === 6 ? 16384 : 32640;
     this.wave(p, { high: Math.round((all * (v + (all === 16384 ? 1 : 0))) / (all === 16384 ? 256 : 255)), all });
   }
-  // a pin that switches by itself: high for `high` cycles of every `all`
-  wave(p, w) {
-    const old = this.waves.get(p);
-    if (!w) {
-      this.waves.delete(p);
-      if (p >= 0) {
-        this.out[p] = 0;
-        this.changed = true;
-      }
-      return;
-    }
-    if (old && old.all === w.all) {
-      Object.assign(old, w);
-      return;
-    }
-    this.waves.set(p, { ...w, start: this.cycles, next: this.cycles + w.high });
-    this.out[p] = 1;
-    this.changed = true;
-  }
   tone(p, hz, ms) {
     this.pin(p);
     if (hz < 31) this.hint('tone() works from 31 Hz up.');
-    this.mode[p] = 1;
+    this.mode[p] = OUT;
     const all = Math.round(HZ / Math.max(31, hz));
     this.wave(p, { high: all >> 1, all, until: ms ? this.cycles + ms * 16000 : Infinity });
   }
@@ -220,99 +156,24 @@ export class Sketch extends Board {
   }
   pulseIn(p, level, limit) {
     this.pin(p);
-    const from = this.cycles,
-      end = from + limit * 16;
-    let state = 0,
-      since = 0;
-    this.hold({
-      step: 160,
-      poll: () => {
-        const x = this.level[p] === (level ? 1 : 0);
-        if (state === 0 && !x) state = 1;
-        else if (state === 1 && x) {
-          state = 2;
-          since = this.cycles;
-        } else if (state === 2 && !x) return Math.round((this.cycles - since) / 16);
-        return this.cycles >= end ? 0 : undefined;
-      },
-    });
+    this.pulse(p, level, limit);
   }
-  // ---- pins, for Board ----
+  // A6 and A7 only measure
   output(name) {
-    const p = NUMBER[name];
-    return p === undefined || p > 19
-      ? null
-      : this.mode[p] === 1
-        ? this.out[p]
-          ? UP
-          : DOWN
-        : this.mode[p] === 2
-          ? PULL
-          : OPEN;
-  }
-  input(name, x) {
-    const p = NUMBER[name];
-    if (p === undefined) return;
-    this.analog[p] = Math.max(0, Math.min(5, x));
-    if (x > 3 || x < 1.5) {
-      const v = x > 3 ? 1 : 0;
-      if (v !== this.level[p]) {
-        this.level[p] = v;
-        const h = this.handlers[p - 2];
-        if (h && (h.mode === 1 || (h.mode === 2 && !v) || (h.mode === 3 && v))) this.pending[p - 2] = true;
-      }
-    }
+    return this.number[name] > 19 ? null : super.output(name);
   }
   // ---- running ----
+  edge(p, v) {
+    const h = this.handlers[p - 2];
+    if (h && (h.mode === 1 || (h.mode === 2 && !v) || (h.mode === 3 && v))) this.pending[p - 2] = true;
+  }
+  answer(w) {
+    if (w.push) this.stack.push(w.value ?? 0);
+  }
   exec(stop) {
-    if (!this.begun) {
-      this.begun = this.changed = true;
-      return;
-    } // let the supply come up before the first line runs
     try {
-      while (this.cycles < stop && !this.changed && !this.paused) {
-        let to = stop;
-        for (const [p, w] of this.waves) {
-          while (w.next <= this.cycles) {
-            if (this.out[p]) {
-              this.out[p] = 0;
-              w.next = w.start + w.all;
-            } else if (this.cycles >= w.until) {
-              this.waves.delete(p);
-              break;
-            } else {
-              this.out[p] = 1;
-              w.start = w.next;
-              w.next = w.start + Math.max(1, Math.round(w.servo ? w.servo.us * 16 : w.high));
-            }
-            this.changed = true;
-          }
-          if (this.waves.has(p) && w.next < to) to = w.next;
-        }
-        if (this.changed) return;
-        this.serve();
-        if (this.wait) {
-          const w = this.wait;
-          if (w.poll) {
-            const v = w.poll();
-            if (v === undefined) {
-              this.cycles = Math.min(to, this.cycles + (w.step || 1600));
-              this.changed ||= !!w.step;
-              return;
-            }
-            w.value = v;
-          } else if (w.at > this.cycles) {
-            this.cycles = Math.min(to, w.at);
-            if (this.cycles < w.at) continue;
-          }
-          this.wait = null;
-          if (w.push) this.stack.push(w.value ?? 0);
-          continue;
-        }
-        this.go(to);
-      }
+      super.exec(stop);
     } catch (e) {
-      if (e instanceof SketchStop) throw e;
       if (e instanceof RangeError) this.stop('The sketch ran out of memory.');
       throw e;
     }
@@ -753,13 +614,6 @@ export class Sketch extends Board {
     this.cycles = cyc;
   }
   // ---- looking inside ----
-  resume() {
-    this.paused = false;
-    this.stepping = null;
-  }
-  pause() {
-    this.stepping = { first: false };
-  }
   step(over = false) {
     this.passed = -1;
     this.stepping = { first: true, over: over ? this.frames.length : undefined };

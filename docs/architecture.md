@@ -56,7 +56,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `smart` | Snapping and auto-completion: drop a part and it arrives placed, powered and supported |
-| `hookup` | How parts are usually connected to an Arduino Nano |
+| `hookup` | How parts are usually connected to a board |
 | `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
 | `place` | Automatic placement, and the smallest stock board a circuit fits on |
 | `route` | The router: joins every net with solder bridges and jumpers |
@@ -99,7 +99,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
 | `guidebook` | The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture |
+| `roles` | Works out what is wired to each pin of a board, for the programs that are written from the wiring |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
+| `pystarter` | Writes a Python program with this board's pin numbers and a small test for what is wired to them |
 
 **Simulate**
 
@@ -107,13 +109,16 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `sim` | Turns a document into the line format read by the Rust simulator in sim/ |
 | `chips` | Logic chips for the simulator: which functions each one consists of, and on which pins |
-| `board` | An Arduino Nano wired into the circuit simulator |
+| `boards` | The boards that run code in the simulator: their pins, levels and language |
+| `board` | A board wired into the circuit simulator |
+| `runner` | What every kind of code on a board needs, whatever its language: pins, signals that run by themselves, waiting, and stopping at a line |
 | `mcu` | Runs a compiled Arduino sketch on an emulated ATmega328P (Arduino Nano, 16 MHz) wired into the circuit simulator |
 | `arduino` | Runs what compile.mjs made of a sketch, on the simulated board, one statement at a time if wanted |
 | `compile` | Turns an Arduino sketch into code for the machine in arduino.mjs |
 | `cparse` | Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs |
 | `library` | The Arduino functions and libraries a sketch can use in the simulator |
 | `drivers` | The sensor libraries sketches use, written in the sketch language |
+| `font` | The letters small displays write with |
 | `i2c` | I2C for the emulated Arduino: the bus, displays and clocks |
 | `sensors` | I2C sensors for the emulated Arduino, down to their registers, so code for the real chip reads them |
 | `expanders` | I2C chips with pins of their own on the board: port expanders, EEPROMs and converters, down to their registers |
@@ -124,6 +129,21 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `screens` | Displays that listen to plain signal pins of the Arduino |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
+
+**Python**
+
+| File | Its job |
+|---|---|
+| `pyparse` | Reads Python: text to tokens, and tokens to a tree of what the program says |
+| `pycompile` | Turns the tree of a Python program into functions that run it |
+| `pyvalues` | The values of a Python program: numbers, text, lists, classes, and what the operators do with them |
+| `pytext` | Writes Python values as text: str, repr, format and the % operator |
+| `pyrun` | What a running Python program does with its values: calls, attributes, loops and operators, also on classes of its own |
+| `pybuiltins` | The functions and types every Python program has: print, len, range, the methods of str, list, dict and the like |
+| `pymodules` | The modules of Python that have nothing to do with the board: math, random, time, json, struct, collections and so on |
+| `machine` | The modules of MicroPython that reach the pins: machine, framebuf, and the inner parts of neopixel, dht and onewire |
+| `pylibraries` | Libraries for Python programs, written in Python: displays, sensors and strips for MicroPython, gpiozero and the like for a Raspberry Pi |
+| `python` | Runs a Python program on the simulated board: MicroPython on a Pico, ordinary Python on the larger Raspberry Pi models |
 <!-- end -->
 
 ## The page, `src/ui/`
@@ -164,7 +184,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `scope` | The scope of the simulator: up to four nets over time, with their readings |
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
 | `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
-| `code-editor` | The Arduino code editor under the board in Simulate |
+| `languages` | What the code editor needs to know about each language a board can run |
+| `code-editor` | The code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |

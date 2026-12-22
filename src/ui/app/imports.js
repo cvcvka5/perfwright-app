@@ -24,7 +24,7 @@ function openOwnFormat(text, fallbackName) {
   renderList();
   toast(`Added to your parts: ${added.map(part => part.name).join(', ')}. Check them before you solder.`);
 }
-// sketch: Arduino code that came along with a Wokwi diagram
+// sketch: the code that came along with a Wokwi diagram
 function openText(text, name, sketch) {
   try {
     if (isKicad(text))
@@ -55,10 +55,11 @@ async function openFiles(files) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (!isZip(bytes)) texts.set(file.name, new TextDecoder().decode(bytes));
       else
-        for (const [name, text] of await readZip(bytes, inside => /\.(json|ino)$/i.test(inside))) texts.set(name, text);
+        for (const [name, text] of await readZip(bytes, inside => /\.(json|ino|py)$/i.test(inside)))
+          texts.set(name, text);
     }
     const names = [...texts.keys()],
-      sketch = texts.get(names.find(name => /\.ino$/i.test(name))),
+      sketch = texts.get(names.find(name => /\.ino$|(^|\/)main\.py$/i.test(name))),
       main = names.find(name => /diagram\.json$/i.test(name)) || names.find(name => /\.(json|net)$/i.test(name));
     if (!main) throw new Error('There is no project in this file. Choose a .json, .net or .zip file.');
     const title = /diagram\.json$/i.test(main) ? files[0].name : main;

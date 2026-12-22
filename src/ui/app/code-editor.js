@@ -1,4 +1,4 @@
-// The Arduino code editor under the board in Simulate.
+// The code editor under the board in Simulate.
 
 let codeOpen = false,
   codeError = null,
@@ -9,43 +9,6 @@ const breaks = new Set();
 try {
   codeHeight = Math.max(180, Math.min(700, +localStorage.getItem('perfwright-code-height') || 300));
 } catch {}
-const KEYWORDS =
-    /^(if|else|for|while|do|switch|case|default|break|continue|return|const|static|volatile|struct|class|public|private|enum|typedef|sizeof|true|false|new)$/,
-  TYPEWORDS =
-    /^(void|int|long|short|char|byte|bool|boolean|float|double|unsigned|signed|word|String|auto|u?int(8|16|32)_t|size_t)$/;
-function highlight(text) {
-  let pre = false;
-  return MCU.scan(text, true)
-    .map((t, i, all) => {
-      if (t.t === 'ws') {
-        if (t.v === '\n') pre = false;
-        return t.v;
-      }
-      if (t.v === '#' && t.first) pre = true;
-      const c =
-        t.t === 'com'
-          ? 'com'
-          : t.t === 'str' || t.t === 'chr'
-            ? 'str'
-            : pre
-              ? 'pre'
-              : t.t === 'num'
-                ? 'num'
-                : t.t !== 'id'
-                  ? ''
-                  : KEYWORDS.test(t.v)
-                    ? 'kw'
-                    : TYPEWORDS.test(t.v)
-                      ? 'ty'
-                      : /^[A-Z][A-Z0-9_]+$/.test(t.v)
-                        ? 'num'
-                        : all[i + 1]?.v === '('
-                          ? 'fn'
-                          : '';
-      return c ? `<i class="${c}">${esc(t.v)}</i>` : esc(t.v);
-    })
-    .join('');
-}
 const sketchName = () =>
   projectName()
     .replace(/[^A-Za-z0-9]+/g, '_')
@@ -71,9 +34,18 @@ function runSketch() {
   codeWarnings = [];
   simError = '';
   try {
-    const sketch = MCU.compile(doc.sketch || '');
+    const { id } = brain(),
+      { read, Run, title } = language();
+    if (!speaks(id, doc.sketch || ''))
+      throw Object.assign(
+        new Error(
+          `This program is in another language. ${cat.get(id).name} runs ${title} here. The wand button writes a program that fits your wiring.`,
+        ),
+        { line: 1 },
+      );
+    const sketch = read(doc.sketch || '', languageName());
     codeWarnings = sketch.warnings;
-    code = { name: 'Your sketch', sketch, source: doc.sketch };
+    code = { name: 'Your sketch', sketch, source: doc.sketch, Run: Run(), language: languageName() };
     simOn = true;
     resetSim();
   } catch (e) {
@@ -89,8 +61,8 @@ function openCode() {
   if (tab !== 'sim') setTab('sim');
   codeOpen = true;
   if (!doc.sketch) {
-    const s = exportSketch(doc, cat, projectName());
-    setSketch(s.text || 'void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n');
+    const { starter, blank } = language();
+    setSketch(starter().text || blank);
   }
   $('csrc').value = doc.sketch;
   drawCode();
@@ -105,13 +77,16 @@ function closeCode() {
   render();
 }
 function drawCode() {
-  const on = codeOpen && tab === 'sim' && hasNano(),
+  const on = codeOpen && tab === 'sim' && !!brain(),
     wrap = $('stagewrap');
   const was = $('code').hidden;
   $('code').hidden = !on;
   wrap.style.setProperty('--code', on ? codeHeight + 'px' : '0px');
   if (was === on && !zoomed) fit();
   if (!on) return;
+  const { title, memory } = language();
+  $('codetitle').textContent = title;
+  $('csrc').setAttribute('aria-label', title);
   if (doc.sketch !== undefined && $('csrc').value !== doc.sketch) $('csrc').value = doc.sketch;
   paintCode();
   const msgs = [
@@ -140,10 +115,12 @@ function drawCode() {
     : !running
       ? 'Not running'
       : halted
-        ? `Paused at line ${nano.line} in ${nano.fn.name}()`
+        ? `Paused at line ${nano.line}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
         : stale
           ? 'Changed. Run it to try the new version'
-          : `Running, uses ${code.sketch.ram} of 2048 bytes for variables`;
+          : nano.finished
+            ? 'Finished. The pins stay as they are'
+            : `Running${memory?.(code.sketch) ?? ''}`;
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
   $('cserial').hidden = $('cin').hidden = codeSide !== 'serial';
   $('cvars').hidden = codeSide !== 'vars';
@@ -163,7 +140,7 @@ function paintCode() {
       ...(codeError ? [[codeError.line, 'bad']] : []),
     ]);
   if (codePainted !== text) {
-    $('chl').innerHTML = highlight(text) + '\n';
+    $('chl').innerHTML = language().highlight(text) + '\n';
     codePainted = text;
   }
   $('cgut').innerHTML = Array.from(
@@ -193,7 +170,7 @@ function paintVars(now) {
   if (codeSide !== 'vars' || (!now && performance.now() - varsAt < 200)) return;
   varsAt = performance.now();
   if (!nano?.variables) {
-    $('cvars').innerHTML = '<p class="fine">Run the sketch to see its variables.</p>';
+    $('cvars').innerHTML = '<p class="fine">Run the code to see its variables.</p>';
     return;
   }
   const v = nano.variables(),
@@ -208,7 +185,7 @@ function paintVars(now) {
   $('cvars').innerHTML =
     (own?.length ? `<h4>In ${esc(v.fn)}()</h4>${rows(own)}` : '') +
       (v.globals.length ? `<h4>Everywhere</h4>${rows(v.globals)}` : '') ||
-    '<p class="fine">This sketch has no variables of its own.</p>';
+    '<p class="fine">This program has no variables of its own.</p>';
 }
 // the numbers in the serial output as curves
 let plotted = null;
@@ -222,12 +199,13 @@ function paintPlot() {
         names,
         last.map(value => value ?? ''),
       )
-    : 'Print numbers, one line at a time, to see them as curves. Write Serial.print("temp:") first to name a curve.';
+    : 'Print numbers, one line at a time, to see them as curves. Write ' + language().says + ' to name a curve.';
   const curves = names.map((_, i) => ({ colour: CURVE_COLOURS[i], points: rows.map((row, x) => [x, row[i]]) }));
   drawChart($('cplotview'), curves, { x0: 0, x1: Math.max(20, rows.length - 1) });
 }
 // called with every picture of the simulation
-let lastHalt = false;
+let lastHalt = false,
+  lastDone = false;
 function tickCode() {
   if (!codeOpen || $('code').hidden) return;
   const log = $('cserial');
@@ -239,8 +217,9 @@ function tickCode() {
   paintVars(false);
   paintPlot();
   const halted = !!nano?.paused;
-  if (halted !== lastHalt || (nano?.hints?.size || 0) !== codeShown) {
+  if (halted !== lastHalt || (nano?.hints?.size || 0) !== codeShown || !!nano?.finished !== lastDone) {
     lastHalt = halted;
+    lastDone = !!nano?.finished;
     drawCode();
     if (halted) showLine(nano.line);
   }
@@ -266,16 +245,16 @@ function codeAct(k) {
   if (k === 'save') {
     if (window.__TAURI__)
       return window.__TAURI__.core
-        .invoke('save_file', { name: sketchName() + '.ino', text: doc.sketch || '' })
+        .invoke('save_file', { name: language().file(), text: doc.sketch || '' })
         .catch(e => toast(String(e), true));
     const a = document.createElement('a');
-    a.download = sketchName() + '.ino';
+    a.download = language().file();
     a.href = URL.createObjectURL(new Blob([doc.sketch || ''], { type: 'text/plain' }));
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   if (k === 'starter') {
-    const s = exportSketch(doc, cat, projectName());
+    const s = language().starter();
     if (s.error) return toast(s.error, true);
     typeCode(s.text, true);
     runSketch();
@@ -311,6 +290,8 @@ $('csrc').addEventListener('keydown', e => {
     e.preventDefault();
     return runSketch();
   }
+  const { indent, comment, opens, leaves, braces } = language(),
+    mark = comment.trim();
   const lines = fn => {
     const endAt = t.value.indexOf('\n', to),
       stop = endAt < 0 ? t.value.length : endAt,
@@ -325,29 +306,36 @@ $('csrc').addEventListener('keydown', e => {
   }
   if (e.key === 'Tab') {
     e.preventDefault();
-    if (from === to && !e.shiftKey) typeCode('  ');
-    else lines(l => (e.shiftKey ? l.replace(/^ {1,2}|^\t/, '') : '  ' + l));
+    if (from === to && !e.shiftKey) typeCode(indent);
+    else lines(l => (e.shiftKey ? l.replace(new RegExp(`^ {1,${indent.length}}|^\\t`), '') : indent + l));
   } else if ((e.ctrlKey || e.metaKey) && e.key === '/') {
     e.preventDefault();
     const off = t.value
       .slice(start, to)
       .split('\n')
-      .every(l => !l.trim() || /^\s*\/\//.test(l));
-    lines(l => (off ? l.replace(/^(\s*)\/\/ ?/, '$1') : l.trim() ? l.replace(/^(\s*)/, '$1// ') : l));
+      .every(l => !l.trim() || l.trim().startsWith(mark));
+    lines(l =>
+      off ? l.replace(mark, '').replace(/^(\s*) (?=\S)/, '$1') : l.trim() ? l.replace(/^(\s*)/, '$1' + comment) : l,
+    );
   } else if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     const pad = /^\s*/.exec(t.value.slice(start, from))[0],
-      open = /[{(]\s*$/.test(t.value.slice(start, from));
-    typeCode('\n' + pad + (open ? '  ' : ''));
-    if (open && t.value[t.selectionStart] === '}') {
+      line = t.value.slice(start, from),
+      open = opens.test(line);
+    typeCode('\n' + (leaves?.test(line) ? pad.slice(indent.length) : pad + (open ? indent : '')));
+    if (open && braces && t.value[t.selectionStart] === '}') {
       const k = t.selectionStart;
       typeCode('\n' + pad);
       t.setSelectionRange(k, k);
     }
-  } else if (e.key === '}' && /^\s+$/.test(t.value.slice(start, from)) && from === to) {
+  } else if (e.key === '}' && braces && /^\s+$/.test(t.value.slice(start, from)) && from === to) {
     e.preventDefault();
     t.setSelectionRange(Math.max(start, from - 2), from);
     typeCode('}');
+  } else if (e.key === 'Backspace' && leaves && from === to && /^ +$/.test(t.value.slice(start, from))) {
+    e.preventDefault();
+    t.setSelectionRange(start + (Math.ceil((from - start) / indent.length) - 1) * indent.length, from);
+    typeCode('');
   }
 });
 $('code').addEventListener('click', e => {

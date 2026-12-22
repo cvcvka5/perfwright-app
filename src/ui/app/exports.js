@@ -25,6 +25,7 @@ const EXPORTS = {
   },
   json: { title: 'Project JSON', make: () => ({ name: fileName() + '.json', text: projectText() }) },
   sketch: { title: 'Arduino sketch', make: () => exportSketch(doc, cat, projectName()) },
+  python: { title: 'Python program (Raspberry Pi, Pico)', make: () => exportPython(doc, cat, projectName()) },
   guide: {
     title: 'Build guide with pictures (HTML)',
     make: () => ({ name: 'build-guide.html', text: guidebook(doc, cat, steps(), projectName()) }),

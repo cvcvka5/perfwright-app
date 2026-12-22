@@ -118,8 +118,7 @@ export function drc(doc, cat) {
 // the minus side of a supply, also when a battery names it '-'
 const isMinus = net => net === '-' || isGround(net);
 const isFixed = net => isGround(net) || isSupply(net);
-const LOW_V =
-  /^(rpi-pico|rpi-pico-w|esp32|esp-?01|esp32|seeed-xiao|nodemcu|wemos|esp32-|nrf24|adafruit-.*-3v3|sparkfun-pro-mini-3)/;
+const LOW_V = /^(rpi-|esp32|esp-?01|seeed-xiao|nodemcu|wemos|esp32-|nrf24|adafruit-.*-3v3|sparkfun-pro-mini-3)/;
 export function erc(doc, cat) {
   const out = [];
   const W = (code, msg, refs = []) => out.push({ sev: 'warning', code, msg, refs }),
@@ -429,7 +428,8 @@ export function erc(doc, cat) {
         doc.parts.find(q => q.ref === o.ref),
         cat,
       ).find(z => z.role === 'power');
-      const v = pw && railVolts(nm.get(pw.id) || '');
+      const rail = pw && nm.get(pw.id),
+        v = rail && (railVolts(rail) ?? (netPins.get(rail).some(q => /^(5V|VBUS)$/.test(q.name)) ? 5 : null));
       if (v && v > 3.6)
         W(
           'level-mismatch',

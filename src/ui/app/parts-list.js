@@ -36,6 +36,8 @@ const ORDER = [
   'atmega328p',
   'arduino-nano',
   'rpi-pico',
+  'rpi-pico-2',
+  'rpi-5',
   'res-quarter',
   'led-5mm',
   'cap-elec-16',

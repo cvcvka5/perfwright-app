@@ -101,6 +101,7 @@ export function mcuPinCheck(doc, cat) {
       'shares the USB serial port: uploads fail while something loads this pin',
     ],
     [/^rpi-pico/, /^(GP2[3-5])$/i, 'used internally on the Pico (power mode, VBUS sense, LED)'],
+    [/^rpi-(?!pico)/, /^GP[01]$/, 'reserved for the memory chip of a HAT; use another GPIO'],
   ];
   const byFn = new Map();
   for (const part of doc.parts)

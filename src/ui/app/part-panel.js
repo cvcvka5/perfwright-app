@@ -2,6 +2,7 @@
 
 const CHECKED = [
   [/^agrees/, 'Agrees with the KiCad library'],
+  [/^official/, 'Agrees with the pinout of its maker'],
   [/^cross/, 'Agrees with the original catalogue'],
   [/^imported/, 'Imported from the original'],
   [/^(invariants|package)/, 'Package rules only'],
@@ -16,7 +17,7 @@ function catalogueSummary() {
     <h4>${ic('shield-check')}How the catalogue was checked</h4>${rows.join('')}`;
 }
 function checkedBadge({ verified }) {
-  const good = /^(agrees|cross|imported$)/.test(verified);
+  const good = /^(agrees|official|cross|imported$)/.test(verified);
   const text = /^(invariants|package)/.test(verified) ? 'basic checks only' : verified.replace(/-/g, ' ');
   return `<span class="badge ${good ? 'good' : ''}">${ic(good ? 'badge-check' : 'circle-help')}${text}</span>`;
 }

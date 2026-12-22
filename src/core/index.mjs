@@ -13,6 +13,7 @@ export {
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
 export { cutList, cutSheet, BARE_ENDS } from './cutlist.mjs';
+export { boardOf, brainOf, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
@@ -66,6 +67,7 @@ export { route, compareRouters, minimizeJumpers } from './route.mjs';
 export { schematic, printSheet } from './schematic.mjs';
 export { isSimulated, simNetlist } from './sim.mjs';
 export { exportSketch } from './sketch.mjs';
+export { exportPython } from './pystarter.mjs';
 export {
   fits,
   links,
@@ -82,5 +84,5 @@ export { compareStock, readStock, setStock, stockOf, useUp } from './stock.mjs';
 export { toStrip, toggleCut } from './strip.mjs';
 export { TOLERANCE, tolerances } from './tolerance.mjs';
 export { clone, cleanText, esc } from './util.mjs';
-// running code on the Arduino Nano
+// running code on a board
 export * as MCU from './mcu.mjs';

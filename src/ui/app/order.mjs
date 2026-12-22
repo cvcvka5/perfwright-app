@@ -31,6 +31,7 @@ export const APP = [
   'scope',
   'displays',
   'fingers',
+  'languages',
   'code-editor',
   'photo',
   'wires',

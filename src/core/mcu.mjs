@@ -25,10 +25,12 @@ import {
 } from 'avr8js';
 
 import { Bus } from './i2c.mjs';
-import { Board, HZ, DRIVE, OPEN, PULL, UP, DOWN } from './board.mjs';
+import { Board, HZ, DRIVE } from './board.mjs';
 export { Sketch } from './arduino.mjs';
 export { compile } from './compile.mjs';
 export { scan } from './cparse.mjs';
+export { Python, readPython } from './python.mjs';
+export { PY_KEYWORDS, scanPython } from './pyparse.mjs';
 
 const FLASH = 32768;
 export const NANO_PINS = Object.fromEntries([
@@ -113,7 +115,8 @@ export class Nano extends Board {
   output(name) {
     const at = NANO_PINS[name];
     if (!at?.port) return null;
-    const s = this.ports[at.port].pinState(at.bit);
+    const { UP, DOWN, PULL, OPEN } = this.levels,
+      s = this.ports[at.port].pinState(at.bit);
     return s === PinState.InputPullUp ? PULL : s === PinState.Input ? OPEN : s === PinState.High ? UP : DOWN;
   }
   input(name, x) {

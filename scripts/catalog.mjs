@@ -348,6 +348,39 @@ for (const [n, d] of [
 ])
   add(`soic-adapter-${n}`, `SOIC-${n} to DIP-${d} adapter`, 'adapter', `dip${d}`, `SMD breakout, pins 1:1`, n);
 parts.push(...fam);
+// Raspberry Pi computers: a perfboard meets them at their GPIO header, by ribbon cable or as a HAT. Every model has the same one;
+// the first two models have the first 26 pins of it. GP numbers as in the documentation of Raspberry Pi and in gpiozero 2.0.1.
+const GPIO_HEADER =
+  `3V3 5V GP2 5V GP3 GND GP4 GP14 GND GP15 GP17 GP18 GP27 GND GP22 GP23 3V3 GP24 GP10 GND GP9 GP25 GP11 GP8 GND
+  GP7 GP0 GP1 GP5 GND GP6 GP12 GP13 GND GP19 GP16 GP26 GP20 GND GP21`.split(/\s+/);
+for (const [id, name, count = 40] of [
+  ['rpi-5', '5'],
+  ['rpi-4-b', '4 Model B'],
+  ['rpi-3-b-plus', '3 Model B+'],
+  ['rpi-3-b', '3 Model B'],
+  ['rpi-3-a-plus', '3 Model A+'],
+  ['rpi-2-b', '2 Model B'],
+  ['rpi-1-b-plus', '1 Model B+'],
+  ['rpi-1-a-plus', '1 Model A+'],
+  ['rpi-1-b', '1 Model B (revision 2)', 26],
+  ['rpi-1-a', '1 Model A (revision 2)', 26],
+  ['rpi-zero-2-w', 'Zero 2 W'],
+  ['rpi-zero-w', 'Zero W'],
+  ['rpi-zero', 'Zero'],
+  ['rpi-500-plus', '500+'],
+  ['rpi-500', '500'],
+  ['rpi-400', '400'],
+])
+  parts.push({
+    id,
+    name: `Raspberry Pi ${name}`,
+    cat: 'board',
+    desc: `its ${count}-pin GPIO header: a ribbon cable, or your board on top of it as a HAT`,
+    fp: `hdr2x${count / 2}`,
+    flag: 'official',
+    pins: GPIO_HEADER.slice(0, count).map((pin, i) => ({ n: i + 1, name: pin, role: roleOf(pin, 'board') })),
+    declared: count,
+  });
 
 const norm0 = x =>
   String(x)
@@ -575,9 +608,11 @@ for (const p of parts)
         ? 'cross-checked'
         : p.flag === 'varies'
           ? 'varies-by-seller'
-          : p.flag === 'plain'
-            ? 'package-only'
-            : 'invariants';
+          : p.flag === 'official'
+            ? 'official-pinout'
+            : p.flag === 'plain'
+              ? 'package-only'
+              : 'invariants';
 for (const p of parts) {
   if (p.g) continue;
   const f = footprint(p.fp);

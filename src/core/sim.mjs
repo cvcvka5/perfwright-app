@@ -1,4 +1,5 @@
 // Turns a document into the line format read by the Rust simulator in sim/.
+import { boardOf, brainOf } from './boards.mjs';
 import { netMap } from './doc.mjs';
 import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.mjs';
 import { i2cModel } from './i2c.mjs';
@@ -43,7 +44,7 @@ const gateOp = id => CD[id] || (/^74hc(\d\d)$/.test(id) ? GATES[id.slice(4)] : n
 const LED_VF = { red: 2, yellow: 2.1, green: 2.2, blue: 3, white: 3 };
 
 // Returns { text, nodes: {net: n}, holes: {pinId: n}, items: [{ref, kind, index}], skipped: [refs], notes: [] }.
-// With { mcu: true } an Arduino Nano is wired in: its pins become `P` elements listed in `mcu`, and it powers the board from USB.
+// With { mcu: true } the board that runs code is wired in (see boards.mjs): its pins become `P` elements listed in `mcu`, and it powers the board from USB.
 export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) {
   const nm = netMap(doc),
     nodes = {},
@@ -59,13 +60,13 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   let count = 0;
   const batteries = doc.parts.filter(p => BATTERY[p.id]);
   const groundNet = doc.nets.find(n => isGround(n.name))?.name ?? (batteries[0] && nm.get(batteries[0].ref + '.2'));
-  // without a net called GND, the ground of the Nano counts
-  const nano = withMcu && doc.parts.find(p => p.id === 'arduino-nano'),
-    grounds = nano ? cat.get(nano.id).pins.flatMap(q => (q.name === 'GND' ? [`${nano.ref}.${q.n}`] : [])) : [],
+  // without a net called GND, the ground of the board that runs code counts
+  const brain = withMcu && brainOf(doc),
+    grounds = brain ? cat.get(brain.id).pins.flatMap(q => (q.role === 'ground' ? [`${brain.ref}.${q.n}`] : [])) : [],
     used = grounds.find(id => nm.has(id));
   if (groundNet) nodes[groundNet] = 0;
   else if (used) nodes[nm.get(used)] = 0;
-  else if (nano) holes[grounds[0]] = 0;
+  else if (brain) holes[grounds[0]] = 0;
   const fresh = () => ++count;
   const netNode = name => (nodes[name] ??= fresh());
   const pinNode = id => (holes[id] ??= nm.has(id) ? netNode(nm.get(id)) : fresh());
@@ -325,8 +326,19 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       lines.push(`V ${input} 0 40`, `A ${at('OUT')} ${wanted} ${at('OUT')} 0 ${input} 0`);
       powered.add(at('OUT'));
       notes.push(`${ref} is treated as ideal: OUT stays 1.25 V above ADJ. Its input is not checked.`);
-    } else if (withMcu && id === 'arduino-nano' && !mcu)
-      mcu = { ref, def, pins: [], sonars: [], i2c: [], lines: [], listeners: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
+    } else if (ref === brain?.ref)
+      mcu = {
+        ref,
+        def,
+        board: boardOf(id),
+        pins: [],
+        sonars: [],
+        i2c: [],
+        lines: [],
+        listeners: [],
+        servos: [],
+        tones: [],
+      }; // wired in below, when it is known what else supplies the board
     else if (chipOf(id)) addChip(p, at);
     else if (/^(sa|sc)56-11$|^(ca|cc)56-12$|^sevenseg-/.test(id)) {
       // one LED per segment; a display with four digits has them once per common pin
@@ -373,7 +385,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     }
     return { ref, id, knobs, pins: wired, drives, select: (picks && wired[picks.name]) ?? null, ...nodesOfBus };
   };
-  // the Arduino pins on the data input of a light strip, straight or through a resistor
+  // the board pins on the data input of a light strip, straight or through a resistor
   const feeders = ref => {
     const net = doc.nets.find(n =>
         n.pins.some(
@@ -391,21 +403,22 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     return mcu.def.pins.filter(q => nets.has(nm.get(`${mcu.ref}.${q.n}`))).map(q => q.name);
   };
   if (mcu) {
-    const pinsNamed = name => mcu.def.pins.filter(q => q.name === name).map(q => pinNode(mcu.ref + '.' + q.n)),
-      [gnd, ...grounds] = pinsNamed('GND').sort((a, b) => a - b);
+    const nodesOf = test => mcu.def.pins.filter(test).map(q => pinNode(mcu.ref + '.' + q.n)),
+      pinsNamed = name => nodesOf(q => q.name === name),
+      { io, rails, feeds = [], ties = [] } = mcu.board,
+      [gnd, ...grounds] = nodesOf(q => q.role === 'ground').sort((a, b) => a - b);
     for (const g of grounds) if (g !== gnd) lines.push(`R ${g} ${gnd} 0.01`);
     mcu.gnd = gnd;
-    for (const [name, volts] of [
-      ['5V', 5],
-      ['3V3', 3.3],
-    ])
+    for (const [name, volts] of Object.entries(rails))
       for (const n of pinsNamed(name))
         if (!powered.has(n)) {
           add(mcu.ref, 'source', `V ${n} ${gnd} ${volts}`);
           powered.add(n);
         }
+    for (const [from, to] of feeds) lines.push(`D ${pinsNamed(from)[0]} ${pinsNamed(to)[0]} 0.3`);
+    for (const [name, to, ohms] of ties) lines.push(`R ${pinsNamed(to)[0]} ${pinsNamed(name)[0]} ${ohms}`);
     for (const q of mcu.def.pins)
-      if (/^[DA]\d+$/.test(q.name)) {
+      if (io.test(q.name)) {
         const node = pinNode(mcu.ref + '.' + q.n);
         mcu.pins.push({ name: q.name, node, index: lines.length, used: nm.has(mcu.ref + '.' + q.n) });
         add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name });
@@ -474,15 +487,15 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   }
   if (!lines.some(l => l.startsWith('V ')))
     notes.push('No supply: add a battery, or name a net after its voltage (for example +5V).');
-  if (!groundNet && !nano) notes.push('No ground: add a battery or name a net GND.');
+  if (!groundNet && !brain) notes.push('No ground: add a battery or name a net GND.');
   if (mcu) mcu.steppers = motors;
   return { text: lines.join('\n'), nodes, holes, items, skipped, notes, mcu };
 }
 
-// Does the simulator have a model of this part? Boards other than the Nano and chips that run code have none.
+// Does the simulator have a model of this part? Boards that are not in boards.mjs and chips that run code have none.
 export function isSimulated(cat, id) {
   const part = (ref, name) => ({ ref, id: name, x: 0, y: 0, rot: 0 });
-  if (id === 'arduino-nano') return true;
+  if (boardOf(id)) return true;
   const doc = { board: {}, parts: [part('M1', 'arduino-nano'), part('X1', id)], nets: [], routes: {} };
   return !simNetlist(doc, cat, {}, { mcu: true }).skipped.length;
 }

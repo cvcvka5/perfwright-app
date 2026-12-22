@@ -107,6 +107,7 @@ export function kindOf(d) {
   if (/keypad/.test(id)) return 'keypad';
   if (/joystick|encoder/.test(id)) return 'knob';
   if (/slide|toggle|ss-12|sw-520/.test(id)) return 'slide';
+  if (/^rpi-(?!pico)/.test(id)) return 'header'; // the GPIO header is all there is of a Raspberry Pi on the board
   if (d.cat === 'connector')
     return /^fhdr|female/.test(id)
       ? 'femhdr'
@@ -423,7 +424,17 @@ export function artBody(d, u, value) {
         label((x0 + x1) / 2, y0, x1 - x0, u, value || 'R-net'),
       );
     else {
-      o.push(R(x0 - u * 0.5, y0 - u * 0.5, x1 - x0 + u, y1 - y0 + u, k === 'femhdr' ? '#20242b' : '#1a1d23', 3, EDGE));
+      o.push(
+        R(
+          x0 - u * 0.5,
+          y0 - u * 0.5,
+          x1 - x0 + u,
+          y1 - y0 + u,
+          k === 'femhdr' ? '#20242b' : d.cat === 'board' ? '#1f6b3a' : '#1a1d23',
+          3,
+          EDGE,
+        ),
+      );
       pins.forEach((q, i) =>
         o.push(
           k === 'femhdr'

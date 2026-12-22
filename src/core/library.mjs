@@ -1,5 +1,6 @@
 // The Arduino functions and libraries a sketch can use in the simulator. compile.mjs reads the descriptions, arduino.mjs runs them.
 // run(vm, a): a holds the values in order; for a method, a[0] is the object. cost is in clock cycles, close to what the real function takes.
+import { letterColumn } from './font.mjs';
 const f32 = Math.fround,
   F = (params, ret, run, cost) => ({ params, ret, run, cost });
 export const CONSTANTS = {
@@ -422,29 +423,7 @@ const ago = (y, m, d, h, i, s) => Date.UTC(y, m - 1, d, h, i, s),
   months = 'JanFebMarAprMayJunJulAugSepOctNovDec';
 const scale = (colour, bright) =>
   [16, 8, 0].reduce((sum, shift) => sum | (Math.round((((colour >> shift) & 255) * bright) / 255) << shift), 0);
-// one I2C transfer: sends bytes and reads some back; null when nothing answers
-function i2c(vm, address, out = [], count = 0) {
-  vm.cycles += (out.length + count + 2) * 9 * 160;
-  const found = vm.devices.filter(d => d.address === address && d.ready());
-  if (!found.length) {
-    vm.silent(address);
-    return null;
-  }
-  const back = [];
-  for (const { device } of found) {
-    if (out.length || !count) {
-      device.start?.(true);
-      for (const b of out) device.write(b);
-      device.stop?.();
-    }
-    if (count) {
-      device.start?.(false);
-      for (let i = 0; i < count; i++) back[i] = device.read();
-      device.stop?.();
-    }
-  }
-  return back;
-}
+const i2c = (vm, ...transfer) => vm.talk(...transfer);
 // the display behind a backpack, one half byte at a time
 const lcd = (vm, o, b, rs) => {
   const p = n => (n << 4) | (o.light ? 8 : 0) | rs,
@@ -524,9 +503,8 @@ class Canvas {
         this.x = 0;
         this.y += 8 * z;
       }
-      const at = (c - 32) * 10;
       for (let i = 0; i < 6; i++) {
-        const col = i < 5 && c >= 32 && c < 126 ? parseInt(FONT.slice(at + i * 2, at + i * 2 + 2), 16) || 0 : 0;
+        const col = letterColumn(c, i);
         for (let j = 0; j < 8; j++)
           if ((col >> j) & 1) this.box(this.x + i * z, this.y + j * z, z, z, this.ink);
           else if (this.back !== null) this.box(this.x + i * z, this.y + j * z, z, z, this.back);
@@ -1026,7 +1004,3 @@ export const INSTANCES = {
   SPI: { cls: 'Spi', need: 'SPI.h' },
   EEPROM: { cls: 'Eeprom', need: 'EEPROM.h' },
 };
-
-// 5 x 7 letters from space to }, five columns each, lowest bit on top. From oled-font-5x7 by Suz Hinton (MIT).
-const FONT =
-  '000000000000005f00000007000700147f147f14242a7f2a12231308646236495522500005030000001c2241000041221c00082a1c2a0808083e080800503000000808080808006060000020100804023e5149453e00427f400042615149462141454b311814127f1027454545393c4a49493001710905033649494936064949291e003636000000563600000008142241141414141441221408000201510906324979413e7e1111117e7f494949363e414141227f4141221c7f494949417f090901013e414151327f0808087f00417f41002040413f017f081422417f404040407f0204027f7f0408107f3e4141413e7f090909063e4151215e7f09192946464949493101017f01013f4040403f1f2040201f7f2018207f6314081463030478040361514945437d12127d003d4242423d3d4040403d00007f4141020408102041417f000004020102044040404040000102040020545454787f484444383844444420384444487f3854545418087e090102081454543c7f0804047800447d40002040443d00007f10284400417f40007c041804787c0804047838444444387c14141408081414187c7c080404084854545420043f4440203c4040207c1c2040201c3c4030403c44281028440c5050503c';

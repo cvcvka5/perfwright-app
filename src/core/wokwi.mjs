@@ -1,6 +1,7 @@
 // Reads a Wokwi project (diagram.json, with its sketch) and lays it out on perfboard.
 // Pin names are those of the open source @wokwi/elements package and docs.wokwi.com.
 import { arrange, MOST_PARTS } from './arrange.mjs';
+import { brainOf, speaks } from './boards.mjs';
 import { newDoc, nextRef } from './doc.mjs';
 import { fmtOhm } from './names.mjs';
 import { cleanText } from './util.mjs';
@@ -39,6 +40,8 @@ const PARTS = {
   },
   'wokwi-pi-pico': { id: 'rpi-pico' },
   'board-pi-pico-w': { id: 'rpi-pico-w' },
+  'board-pi-pico-2': { id: 'rpi-pico-2' },
+  'board-pi-pico-2-w': { id: 'rpi-pico-2-w' },
   'wokwi-esp32-devkit-v1': { id: 'esp32-devkit-v1' },
   'wokwi-attiny85': { id: 'attiny85', pins: pairs('PB5=PB5/RESET') },
   'wokwi-resistor': { id: 'res-quarter', value: a => fmtOhm(Number(a.value) || 1000) },
@@ -197,8 +200,9 @@ export function importWokwi(text, cat, sketch = '') {
   }
   notes.push(...lost);
   const { doc: laid, failed } = arrange(doc, cat);
-  if (sketch && laid.parts.some(part => part.id === 'arduino-nano'))
-    laid.sketch = sketch.replaceAll('\r\n', '\n').slice(0, 100000);
+  const brain = sketch && brainOf(laid);
+  if (brain && speaks(brain.id, sketch)) laid.sketch = sketch.replaceAll('\r\n', '\n').slice(0, 100000);
+  else if (brain) notes.push(`The code of this project is not one that ${brain.ref} can run here, so it stays behind.`);
   return { doc: laid, notes, skipped, failed };
 }
 export const WOKWI_TYPES = PARTS;
