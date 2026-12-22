@@ -1,5 +1,6 @@
 // An Arduino Nano wired into the circuit simulator. What runs on it is up to the subclass: compiled code (mcu.mjs) or a sketch (arduino.mjs).
 import { i2cModel } from './i2c.mjs';
+import { panelModel } from './screens.mjs';
 import { wireModel } from './onewire.mjs';
 
 export const HZ = 16e6;
@@ -50,6 +51,20 @@ export class Board {
         },
         device: make(see, d.now),
         ready: () => d.sda === sda && d.scl === scl && level(d.vcc) > 2.4,
+      };
+    });
+    this.panels = (wiring.panels || []).map(({ ref, id, pins, drives }) => {
+      const { kind, Make, supply, ground } = panelModel(id);
+      const level = pin => (pins[pin] === undefined ? 0 : sim.volts()[pins[pin]] - sim.volts()[pins[ground]]);
+      const pull = (pin, low) => this.set(drives[pin], ...(low ? DOWN : OPEN));
+      const watched = Object.keys(pins).filter(pin => pin !== supply && pin !== ground);
+      return {
+        ref,
+        kind,
+        device: new Make(id, { level, pull, wired: new Set(Object.keys(pins)) }),
+        ready: () => level(supply) > 2.8,
+        watched: watched.map(pin => ({ pin, node: pins[pin], high: false })),
+        ground: pins[ground],
       };
     });
     this.servos = (wiring.servos || []).map(s => ({ ...s, high: false, since: 0, angle: null }));
@@ -132,11 +147,29 @@ export class Board {
     }
     return moved;
   }
+  // everything with a picture of its own
+  get displays() {
+    return [...this.devices, ...this.panels].filter(({ kind }) => /oled|lcd|digits|dots/.test(kind));
+  }
+  watch(v) {
+    for (const { device, watched, ground, ready } of this.panels) {
+      const on = ready();
+      for (const line of watched) {
+        const volts = v[line.node] - v[ground],
+          high = line.high ? volts > 1.5 : volts > 2.5;
+        if (high === line.high) continue;
+        line.high = high;
+        if (on) device.edge(line.pin, high);
+      }
+      if (on) device.look?.();
+    }
+  }
   sense() {
     const v = this.sim.volts(),
       ground = v[this.wiring.gnd] || 0,
       now = this.cycles;
     this.inputs(v);
+    this.watch(v);
     // servo: the length of the pulse sets the angle, 544 to 2400 us as in the Arduino Servo library
     for (const s of this.servos) {
       const high = v[s.signal] - ground > 2.5;

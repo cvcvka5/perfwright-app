@@ -4,6 +4,18 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-12-22
+
+### Added
+
+- Displays on plain pins work in the simulator: character LCDs (16 x 2 and 20 x 4), the TM1637 clock display, the 8 x 8 matrix with a MAX7219, and seven-segment digits made of LEDs, also when they are lit one after the other.
+- The LiquidCrystal, TM1637Display and LedControl libraries in the code editor.
+- Auto wires these displays to the Arduino pins their examples use, adds the resistor for the light and the trimmer for the contrast, and the sketch written for the board drives them.
+
+### Fixed
+
+- Seven-segment digits were drawn upside down or sideways on the board.
+
 ## [1.43.0] - 2026-12-22
 
 ### Added

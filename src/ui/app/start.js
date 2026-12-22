@@ -9,6 +9,9 @@ window.__pw = {
   get photo() {
     return photo;
   },
+  get displays() {
+    return displays();
+  },
   holeOnScreen: c => holeOnScreen(c),
   get doc() {
     return doc;

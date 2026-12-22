@@ -1,0 +1,145 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Sketch } from '../src/core/arduino.mjs';
+import { expected, makeRunner } from '../src/core/bench.mjs';
+import { erc } from '../src/core/checks.mjs';
+import { withBoard } from '../src/core/smart.mjs';
+import { exportSketch } from '../src/core/sketch.mjs';
+import { compile } from '../src/core/compile.mjs';
+import { addPart, newDoc } from '../src/core/doc.mjs';
+import { simNetlist } from '../src/core/sim.mjs';
+import { cat, read } from './helpers.mjs';
+
+const { instance } = await WebAssembly.instantiate(read('sim/target/wasm32-unknown-unknown/release/perfsim.wasm'), {});
+const x = instance.exports;
+// wires: pin of the part to pin of the Nano. Returns the display after the sketch ran.
+function show(id, wires, source, seconds) {
+  const doc = addPart(addPart(newDoc(90, 60), cat, 'arduino-nano', 2, 2), cat, id, 30, 20),
+    [nano, part] = doc.parts,
+    pin = (p, name) => `${p.ref}.${cat.get(p.id).pins.find(q => q.name === name).n}`;
+  const nets = new Map();
+  for (const [name, to] of Object.entries(wires)) nets.set(to, [...(nets.get(to) || [pin(nano, to)]), pin(part, name)]);
+  doc.nets = [...nets].map(([name, pins]) => ({ name, pins }));
+  const net = simNetlist(doc, cat, {}, { mcu: true }),
+    bytes = new TextEncoder().encode(net.text),
+    at = x.sim_buffer(bytes.length);
+  assert.deepEqual(net.skipped, []);
+  new Uint8Array(x.memory.buffer, at, bytes.length).set(bytes);
+  assert.equal(x.sim_load(), 0, net.text);
+  const sim = {
+    step: s => assert.equal(x.sim_step(1, s), 0),
+    pin: (e, v, o) => x.sim_pin(e, v, o),
+    volts: () => new Float64Array(x.memory.buffer, x.sim_voltages(), 600),
+  };
+  const sketch = new Sketch(compile(source), sim, net.mcu);
+  sketch.run(seconds);
+  return sketch.displays[0].device;
+}
+const setup = (top, body) => `${top}\nvoid setup() {\n${body}\n}\nvoid loop() { }`;
+const POWER = { VSS: 'GND', VDD: '5V', RW: 'GND', A: '5V', K: 'GND' };
+
+test('character display with four wires', () => {
+  const wires = { ...POWER, VO: 'GND', RS: 'D12', E: 'D11', D4: 'D5', D5: 'D4', D6: 'D3', D7: 'D2' };
+  const code = setup(
+    '#include <LiquidCrystal.h>\nLiquidCrystal lcd(12, 11, 5, 4, 3, 2);',
+    'lcd.begin(16, 2); lcd.print("Hello"); lcd.print(-12); lcd.print(" "); lcd.print(3.14159, 3); lcd.setCursor(2, 1); lcd.print(255, HEX); lcd.print(\'!\'); lcd.write(65);',
+  );
+  const lcd = show('lcd-1602', wires, code, 0.3);
+  assert.deepEqual(lcd.lines(), ['Hello-12 3.142  ', '  FF!A          ']);
+  assert.ok(lcd.light);
+  assert.deepEqual(show('lcd-1602', { ...wires, VO: '5V' }, code, 0.3).lines(), [' '.repeat(16), ' '.repeat(16)]);
+});
+test('character display with eight wires, 20 x 4', () => {
+  const data = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['D' + i, 'D' + (2 + i)]));
+  const lcd = show(
+    'lcd-2004',
+    { ...POWER, V0: 'GND', RS: 'D12', E: 'D11', ...data },
+    setup(
+      '#include <LiquidCrystal.h>\nLiquidCrystal lcd(12, 11, 2, 3, 4, 5, 6, 7, 8, 9);',
+      'lcd.begin(20, 4); for (int i = 0; i < 4; i++) { lcd.setCursor(i, i); lcd.print("row "); lcd.print(i); }',
+    ),
+    0.3,
+  );
+  assert.deepEqual(
+    lcd.lines().map(line => line.trimEnd()),
+    ['row 0', ' row 1', '  row 2', '   row 3'],
+  );
+});
+test('TM1637: four digits, a minus and the colon', () => {
+  const wires = { CLK: 'D2', DIO: 'D3', VCC: '5V', GND: 'GND' },
+    code = body =>
+      setup('#include <TM1637Display.h>\nTM1637Display display(2, 3);', `display.setBrightness(5); ${body}`);
+  assert.deepEqual(
+    show('tm1637-display', wires, code('display.showNumberDec(1234);'), 0.4).segments(),
+    [0x06, 0x5b, 0x4f, 0x66],
+  );
+  assert.deepEqual(
+    show('tm1637-display', wires, code('display.showNumberDec(-7);'), 0.4).segments(),
+    [0, 0, 0x40, 0x07],
+  );
+  assert.deepEqual(show('tm1637-display', wires, code('display.showNumberDecEx(830, 0x40, true);'), 0.4).segments(), [
+    0x3f,
+    0x7f | 0x80,
+    0x4f,
+    0x3f,
+  ]);
+  assert.deepEqual(
+    show('tm1637-display', { ...wires, CLK: 'D3', DIO: 'D2' }, code('display.showNumberDec(1234);'), 0.4).segments(),
+    [0, 0, 0, 0],
+  );
+});
+test('MAX7219: dots, digits and switching off', () => {
+  const wires = { VCC: '5V', GND: 'GND', DIN: 'D12', CLK: 'D11', CS: 'D10' },
+    code = body =>
+      setup(
+        '#include <LedControl.h>\nLedControl lc = LedControl(12, 11, 10, 1);',
+        `lc.shutdown(0, false); lc.setIntensity(0, 8); lc.clearDisplay(0); ${body}`,
+      );
+  assert.deepEqual(
+    show(
+      'max7219-matrix',
+      wires,
+      code('lc.setLed(0, 2, 0, true); lc.setLed(0, 2, 7, true); lc.setRow(0, 7, B00111100);'),
+      0.4,
+    ).dots(),
+    [0, 0, 0x81, 0, 0, 0, 0, 0x3c],
+  );
+  assert.deepEqual(
+    show('max7219-matrix', wires, code('lc.setRow(0, 0, 255); lc.shutdown(0, true);'), 0.4).dots(),
+    Array(8).fill(0),
+  );
+});
+test('Auto wires displays the way their libraries expect, and the sketch fits', () => {
+  for (const [what, line] of [
+    ['LCD 1602 with Arduino', 'LiquidCrystal displayM2(12, 11, 5, 4, 3, 2);'],
+    ['TM1637 with Arduino', 'TM1637Display displayM2(2, 3);'],
+    ['MAX7219 matrix with Arduino', 'LedControl displayM2(11, 13, 10, 1);'],
+  ]) {
+    const { doc } = withBoard(what, cat),
+      { text } = exportSketch(doc, cat);
+    assert.ok(text.includes(line), text);
+    compile(text);
+    assert.deepEqual(
+      erc(doc, cat).filter(issue => issue.sev !== 'info'),
+      [],
+      what,
+    );
+  }
+});
+test('a seven-segment digit: each segment is an LED between its pin and the common pin', () => {
+  for (const [id, common, on, off] of [
+    ['sevenseg-1d-cc', 'CC', '5V', 'GND'],
+    ['sa56-11', 'CA', 'GND', '5V'],
+  ]) {
+    let doc = addPart(newDoc(40, 24), cat, id, 20, 5);
+    doc = addPart(doc, cat, 'res-quarter', 3, 5, 0, '330');
+    const pin = name => doc.parts[0].ref + '.' + cat.get(id).pins.find(q => q.name.toUpperCase() === name).n;
+    doc.nets = [
+      { name: on, pins: ['R1.1'] },
+      { name: off, pins: [pin(common)] },
+      { name: 'SEG', pins: ['R1.2', pin('G')] },
+    ];
+    const { volts } = expected(doc, cat, makeRunner(x));
+    assert.ok(Math.abs(Math.abs(volts.SEG.mean - (off === '5V' ? 5 : 0)) - 2) < 0.1, `${id} ${volts.SEG.mean}`);
+  }
+});

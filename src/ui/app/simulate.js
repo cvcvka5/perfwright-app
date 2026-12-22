@@ -51,6 +51,7 @@ function resetSim() {
       const bad = simx.sim_step(1, s);
       if (bad) throw new Error(simText(bad));
       scopeSample();
+      watchSegments(s);
     };
     const Run = code.sketch ? MCU.Sketch : MCU.Nano;
     nano = new Run(
@@ -64,6 +65,7 @@ function resetSim() {
     if (code.sketch) nano.breaks = breaks;
   }
   scopeReset();
+  resetSegments();
 }
 const simVolts = () =>
   new Float64Array(
@@ -104,6 +106,7 @@ function simRun() {
             break;
           }
           scopeSample();
+          watchSegments(step);
         }
       if (!nano?.paused) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
     }
@@ -137,35 +140,6 @@ const amps = a =>
     : Math.abs(a) >= 1
       ? a.toFixed(2) + ' A'
       : (a * 1000).toFixed(Math.abs(a) < 0.01 ? 2 : 1) + ' mA';
-// displays: drawn once per change, shown on the board and larger in the panel
-const pictures = new Map();
-function screenshot(d) {
-  const dev = d.device,
-    old = pictures.get(d.ref);
-  if (old?.dev === dev && old.version === dev.version) return old.url;
-  const c = document.createElement('canvas'),
-    g = c.getContext('2d');
-  if (d.kind === 'oled') {
-    c.width = 256;
-    c.height = 128;
-    g.fillStyle = '#04080c';
-    g.fillRect(0, 0, 256, 128);
-    g.fillStyle = '#7fe0ff';
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 128; x++) if (dev.lit(x, y)) g.fillRect(x * 2, y * 2, 2, 2);
-  } else {
-    c.width = 336;
-    c.height = 76;
-    g.fillStyle = dev.light ? '#2f7de1' : '#16345f';
-    g.fillRect(0, 0, 336, 76);
-    g.font = "500 28px 'Plex Mono', monospace";
-    g.textBaseline = 'middle';
-    g.fillStyle = dev.light ? '#eef6ff' : '#4d6f9d';
-    dev.lines().forEach((line, r) => [...line].forEach((ch, k) => g.fillText(ch, 10 + k * 20, 21 + r * 35)));
-  }
-  const url = c.toDataURL();
-  pictures.set(d.ref, { dev, version: dev.version, url });
-  return url;
-}
 let sound = false,
   audio = null;
 function playTone(hz) {
@@ -233,17 +207,7 @@ function paintSim() {
     }
   }
   let hum = 0;
-  for (const d of nano?.devices || [])
-    if (d.kind === 'oled' || d.kind === 'lcd') {
-      const p = doc.parts.find(q => q.ref === d.ref),
-        b = screenBox(cat.get(p.id)),
-        url = screenshot(d),
-        img = document.querySelector(`#panel img[data-screen="${d.ref}"]`);
-      if (img && img.src !== url) img.src = url;
-      o.push(
-        `<image href="${url}" transform="translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})" x="${b.x * CELL}" y="${b.y * CELL}" width="${b.w * CELL}" height="${b.h * CELL}" preserveAspectRatio="none"/>`,
-      );
-    }
+  o.push(...displaysOnBoard());
   for (const t of nano?.servos || [])
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
   for (const t of nano?.tones || []) {
@@ -321,20 +285,13 @@ function simPanel() {
       }),
     )
     .join('');
-  const screens = (nano?.devices || [])
-    .filter(d => d.kind === 'oled' || d.kind === 'lcd')
-    .map(
-      d =>
-        `<figure class="screen"><img data-screen="${d.ref}" src="${screenshot(d)}" alt="What display ${d.ref} shows"><figcaption>${d.ref} at 0x${d.address.toString(16)}</figcaption></figure>`,
-    )
-    .join('');
   const beep = nano?.tones.length
     ? `<label class="knob"><input type="checkbox" data-sound ${sound ? 'checked' : ''} style="flex:none;height:auto">Play the buzzer aloud</label>`
     : '';
   return (
     controls +
     board +
-    screens +
+    displayPanel() +
     sonar +
     senses +
     beep +

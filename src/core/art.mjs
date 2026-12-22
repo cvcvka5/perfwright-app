@@ -150,21 +150,34 @@ const PCB = d =>
             : '#1f4f8f';
 const CHIP_TEXT = d => d.name.replace(/\s*\(.*\)/, '').replace(/^(Adafruit|SparkFun|Pololu|Seeed)\s+/i, '');
 
-// the glass of a display, in holes from pin 1: { x, y, w, h }
+const digitCount = id => (/4d|56-12|tm1637/.test(id) ? 4 : 1);
+// The glass of a display, in holes from pin 1: { x, y, w, h, body, turn }. With turn the picture is rotated around its
+// middle by that many degrees; w and h are those of the upright picture. body is what surrounds it.
 export function screenBox(d) {
   const b = d.g.body,
     xs = d.g.pins.map(q => q[0]),
     ys = d.g.pins.map(q => q[1]),
-    tall = Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs),
-    w = Math.max(b.w, 8),
+    tall = Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs);
+  if (/tm1637|max7219-matrix/.test(d.id)) {
+    const body = { x: b.x - 1, y: b.y - 5, w: b.w + 2, h: 5.5 };
+    return { x: body.x + 0.4, y: body.y + 0.4, w: body.w - 0.8, h: 4.3, body };
+  }
+  if (kindOf(d) === 'sevenseg') {
+    // The pins sit in rows above and below the digits, pin 1 at the bottom left. In the part frame the rows are columns.
+    const [w, h] = [b.h, b.w];
+    return { x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - h / 2, w, h, turn: 90, body: b };
+  }
+  const w = Math.max(b.w, 8),
     h = Math.max(b.h, 5);
   return {
     x: b.x + b.w / 2 - w / 2 + 0.45,
     y: (tall ? b.y + b.h / 2 - h / 2 : Math.min(...ys) - 0.6) + 1.2,
     w: w - 0.9,
     h: h - 1.7,
+    body: b,
   };
 }
+
 // Draw in the part's own frame: origin = pin 1 hole, u = pixels per hole.
 export function artBody(d, u, value) {
   const g = d.g,
@@ -520,16 +533,16 @@ export function artBody(d, u, value) {
       T(cx, cy + u * 0.6, /12/.test(d.id) ? '12 VDC' : '5 VDC', u * 0.55, '#dbeafe'),
     );
   } else if (k === 'sevenseg') {
-    shadow(x, y, w, h, 3);
-    o.push(R(x, y, w, h, '#15171c', 3, EDGE));
-    const digits = /4d|12|tm1637/.test(d.id) ? 4 : /56-12/.test(d.id) ? 4 : 1;
-    const long = Math.max(w, h),
-      short = Math.min(w, h),
-      tall = h > w;
-    o.push(`<g transform="translate(${n2(cx)} ${n2(cy)})${tall ? ' rotate(-90)' : ''}">`);
-    const dw = long / digits;
+    const box = screenBox(d),
+      digits = digitCount(d.id),
+      dw = (box.w * u) / digits;
+    shadow(box.body.x * u, box.body.y * u, box.body.w * u, box.body.h * u, 3);
+    o.push(R(box.body.x * u, box.body.y * u, box.body.w * u, box.body.h * u, '#15171c', 3, EDGE));
+    o.push(
+      `<g transform="translate(${n2((box.x + box.w / 2) * u)} ${n2((box.y + box.h / 2) * u)}) rotate(${box.turn || 0})">`,
+    );
     for (let i = 0; i < digits; i++)
-      o.push(T(-long / 2 + dw * (i + 0.5), 0, '8', Math.min(short * 0.9, dw * 1.5), '#ff4b3e'));
+      o.push(T((-box.w * u) / 2 + dw * (i + 0.5), 0, '8', Math.min(box.h * u * 0.9, dw * 1.5), '#ff4b3e'));
     o.push('</g>');
   } else if (k === 'matrix') {
     shadow(x - u, y - u * 5, w + 2 * u, u * 5.5, 3);
@@ -727,7 +740,7 @@ export function artBox(d) {
   else if (k === 'pir') ext(mx - 4.9, top - 9.2, mx + 4.9, top + 0.5);
   else if (k === 'motor') ext(mx - 4.6, top - 7.2, mx + 4.6, top + 0.6);
   else if (k === 'knob') ext(mx - 3.1, top - 5.7, mx + 3.1, top + 0.7);
-  else if (k === 'matrix') ext(x0 - 1, top - 5.1, x1 + 1, top + 0.7);
+  else if (k === 'matrix' || /tm1637/.test(d.id)) ext(x0 - 1, top - 5.1, x1 + 1, top + 0.7);
   else if (k === 'to220' || k === 'to126') ext(x0, top - 3.1, x1, y1);
   else if (k === 'elcap' || k === 'disc' || k === 'ldr' || k === 'led' || k === 'tant')
     ext(mx - 1.5, (top + Math.max(...ys)) / 2 - 1.5, mx + 1.5, (top + Math.max(...ys)) / 2 + 1.5);

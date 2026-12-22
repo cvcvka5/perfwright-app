@@ -1,6 +1,7 @@
 // I2C for the emulated Arduino: the bus, displays and clocks.
 // A device has write(byte) and read(), and optionally start(write) and stop(). It is addressed only when wired and powered.
 import { isGround } from './names.mjs';
+import { CharacterDisplay } from './lcd.mjs';
 import { SENSORS } from './sensors.mjs';
 
 // 128 x 64 OLED. The SH1106 has the same commands for what is used here, but 132 columns and no automatic addressing modes.
@@ -127,22 +128,14 @@ class Oled {
   }
 }
 
-// 16 x 2 character display (HD44780) behind a PCF8574 backpack: P0 RS, P1 RW, P2 E, P3 light, P4 to P7 data
-class Lcd {
+// The PCF8574 behind a character display: P0 RS, P1 RW, P2 E, P3 light, P4 to P7 data
+class Backpack extends CharacterDisplay {
   constructor() {
+    super(16, 2);
     this.port = 0xff;
-    this.four = false;
-    this.high = null;
-    this.ram = new Uint8Array(128).fill(32);
-    this.at = 0;
-    this.cg = false;
-    this.dir = 1;
-    this.on = false;
-    this.shift = 0;
-    this.version = 0;
   }
   write(b) {
-    if (this.port & 4 && !(b & 4) && !(this.port & 2)) this.nibble(this.port >> 4, this.port & 1);
+    if (this.port & 4 && !(b & 4) && !(this.port & 2)) this.take(this.port & 0xf0, this.port & 1);
     if ((this.port ^ b) & 8) this.version++;
     this.port = b;
     return true;
@@ -152,66 +145,6 @@ class Lcd {
   }
   get light() {
     return !!(this.port & 8);
-  }
-  nibble(n, rs) {
-    if (!this.four) return this.byte(n << 4, rs);
-    if (this.high === null) {
-      this.high = n;
-      return;
-    }
-    const b = (this.high << 4) | n;
-    this.high = null;
-    this.byte(b, rs);
-  }
-  byte(b, rs) {
-    this.version++;
-    const move = d => {
-      this.at = (this.at + d) & 127;
-      if (this.at === 40) this.at = 64;
-      else if (this.at === 104) this.at = 0;
-      else if (this.at === 127) this.at = 103;
-      else if (this.at === 63) this.at = 39;
-    };
-    if (rs) {
-      if (!this.cg) {
-        this.ram[this.at] = b;
-        move(this.dir);
-      }
-      return;
-    }
-    if (b & 0x80) {
-      this.at = b & 127;
-      this.cg = false;
-    } else if (b & 0x40) this.cg = true;
-    else if (b & 0x20) {
-      this.four = !(b & 0x10);
-      this.high = null;
-    } else if (b & 0x10) {
-      if (b & 8) this.shift += b & 4 ? -1 : 1;
-      else move(b & 4 ? 1 : -1);
-    } else if (b & 8) this.on = !!(b & 4);
-    else if (b & 4) this.dir = b & 2 ? 1 : -1;
-    else if (b & 2) {
-      this.at = 0;
-      this.shift = 0;
-      this.cg = false;
-    } else if (b & 1) {
-      this.ram.fill(32);
-      this.at = 0;
-      this.shift = 0;
-      this.dir = 1;
-      this.cg = false;
-    }
-  }
-  lines() {
-    return [0, 64].map(row =>
-      !this.on
-        ? ' '.repeat(16)
-        : Array.from({ length: 16 }, (_, k) => {
-            const c = this.ram[row + ((((k + this.shift) % 40) + 40) % 40)];
-            return c < 16 ? '\u25a1' : c === 0xdf ? '\u00b0' : c < 32 || c > 126 ? ' ' : String.fromCharCode(c);
-          }).join(''),
-    );
   }
 }
 
@@ -266,7 +199,7 @@ class Clock {
 const MODELS = [
   [/^ssd1306-i2c/, 0x3c, 'oled', () => new Oled(false)],
   [/^sh1106-oled$/, 0x3c, 'oled', () => new Oled(true)],
-  [/^lcd-1602-i2c$/, 0x27, 'lcd', () => new Lcd()],
+  [/^lcd-1602-i2c$/, 0x27, 'lcd', () => new Backpack()],
   [/^(ds1307|ds3231)(-|$)/, 0x68, 'clock', (_, now) => new Clock(now)],
 ].map(([test, address, kind, make]) => ({ test, address, kind, make, knobs: [] }));
 // { address, kind, make(see, now), knobs } for a part, or undefined

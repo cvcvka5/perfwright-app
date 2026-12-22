@@ -346,6 +346,119 @@ public:
   float getTempCByIndex(uint8_t index) { uint8_t rom[8]; if (!getAddress(rom, index)) return DEVICE_DISCONNECTED_C; return getTempC(rom); }
   float getTempFByIndex(uint8_t index) { float c = getTempCByIndex(index); return c == DEVICE_DISCONNECTED_C ? DEVICE_DISCONNECTED_F : c * 1.8 + 32; }
 };`,
+  'LiquidCrystal.h': `
+class LiquidCrystal {
+  uint8_t rs; uint8_t e; uint8_t d[8]; uint8_t wires; uint8_t shown; uint8_t mode; uint8_t rows; uint8_t cols;
+  void half(uint8_t v) { for (uint8_t i = 0; i < 4; i++) digitalWrite(d[i], (v >> i) & 1); tick(); }
+  void whole(uint8_t v) { for (uint8_t i = 0; i < 8; i++) digitalWrite(d[i], (v >> i) & 1); tick(); }
+  void tick() { digitalWrite(e, HIGH); delayMicroseconds(1); digitalWrite(e, LOW); delayMicroseconds(40); }
+  void send(uint8_t v, uint8_t kind) { digitalWrite(rs, kind); if (wires == 8) whole(v); else { half(v >> 4); half(v & 15); } }
+  size_t number(String s) { s.toUpperCase(); return text(s); }
+  size_t text(String s) { for (unsigned int i = 0; i < s.length(); i++) send(s[i], 1); return s.length(); }
+public:
+  LiquidCrystal(uint8_t r, uint8_t en, uint8_t a, uint8_t b, uint8_t c, uint8_t f) { rs = r; e = en; d[0] = a; d[1] = b; d[2] = c; d[3] = f; wires = 4; }
+  LiquidCrystal(uint8_t r, uint8_t rw, uint8_t en, uint8_t a, uint8_t b, uint8_t c, uint8_t f) { rs = r; e = en; d[0] = a; d[1] = b; d[2] = c; d[3] = f; wires = 4; pinMode(rw, OUTPUT); digitalWrite(rw, LOW); }
+  LiquidCrystal(uint8_t r, uint8_t en, uint8_t a, uint8_t b, uint8_t c, uint8_t f, uint8_t g, uint8_t h, uint8_t i, uint8_t j) { rs = r; e = en; d[0] = a; d[1] = b; d[2] = c; d[3] = f; d[4] = g; d[5] = h; d[6] = i; d[7] = j; wires = 8; }
+  void begin(uint8_t c, uint8_t r, uint8_t dots = 0) {
+    cols = c; rows = r; shown = 4; mode = 2;
+    pinMode(rs, OUTPUT); pinMode(e, OUTPUT); for (uint8_t i = 0; i < wires; i++) pinMode(d[i], OUTPUT);
+    digitalWrite(rs, LOW); digitalWrite(e, LOW); delay(50);
+    if (wires == 4) { half(3); delay(5); half(3); delay(5); half(3); delayMicroseconds(150); half(2); command(r > 1 ? 0x28 : 0x20); }
+    else { command(0x38); delay(5); command(0x38); delayMicroseconds(150); command(0x38); command(r > 1 ? 0x38 : 0x30); }
+    command(0x08 | shown); clear(); command(0x04 | mode);
+  }
+  void command(uint8_t v) { send(v, LOW); }
+  void clear() { command(1); delay(2); }
+  void home() { command(2); delay(2); }
+  void setCursor(uint8_t x, uint8_t y) { if (y >= rows) y = rows - 1; command(0x80 | (x + (y == 0 ? 0 : y == 1 ? 0x40 : y == 2 ? cols : 0x40 + cols))); }
+  void show(uint8_t bit, bool on) { if (on) shown |= bit; else shown &= ~bit; command(0x08 | shown); }
+  void display() { show(4, true); }
+  void noDisplay() { show(4, false); }
+  void cursor() { show(2, true); }
+  void noCursor() { show(2, false); }
+  void blink() { show(1, true); }
+  void noBlink() { show(1, false); }
+  void scrollDisplayLeft() { command(0x18); }
+  void scrollDisplayRight() { command(0x1C); }
+  void leftToRight() { mode |= 2; command(0x04 | mode); }
+  void rightToLeft() { mode &= ~2; command(0x04 | mode); }
+  void autoscroll() { mode |= 1; command(0x04 | mode); }
+  void noAutoscroll() { mode &= ~1; command(0x04 | mode); }
+  void createChar(uint8_t n, const uint8_t *p) { command(0x40 | ((n & 7) << 3)); for (uint8_t i = 0; i < 8; i++) send(p[i], 1); }
+  size_t write(uint8_t v) { send(v, 1); return 1; }
+  size_t print(const char *s) { return text(String(s)); }
+  size_t print(String s) { return text(s); }
+  size_t print(char c) { send(c, 1); return 1; }
+  size_t print(int v, int base = 10) { return number(String(v, base)); }
+  size_t print(unsigned int v, int base = 10) { return number(String(v, base)); }
+  size_t print(long v, int base = 10) { return number(String(v, base)); }
+  size_t print(unsigned long v, int base = 10) { return number(String(v, base)); }
+  size_t print(uint8_t v, int base = 10) { return number(String(v, base)); }
+  size_t print(float v, int digits = 2) { return text(String(v, digits)); }
+};`,
+  'TM1637Display.h': `
+const uint8_t SEG_A = 1; const uint8_t SEG_B = 2; const uint8_t SEG_C = 4; const uint8_t SEG_D = 8;
+const uint8_t SEG_E = 16; const uint8_t SEG_F = 32; const uint8_t SEG_G = 64; const uint8_t SEG_DP = 128;
+const uint8_t tmDigits[16] = {0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f, 0x77, 0x7c, 0x39, 0x5e, 0x79, 0x71};
+class TM1637Display {
+  uint8_t clk; uint8_t dio; uint8_t level; unsigned int rest;
+  void pause() { delayMicroseconds(rest); }
+  void low(uint8_t pin) { pinMode(pin, OUTPUT); }
+  void high(uint8_t pin) { pinMode(pin, INPUT); }
+  void start() { low(dio); pause(); }
+  void stop() { low(dio); pause(); high(clk); pause(); high(dio); pause(); }
+  bool send(uint8_t v) {
+    for (uint8_t i = 0; i < 8; i++) { low(clk); pause(); if (v & 1) high(dio); else low(dio); pause(); high(clk); pause(); v >>= 1; }
+    low(clk); high(dio); pause(); high(clk); pause();
+    uint8_t ack = digitalRead(dio); if (ack == 0) low(dio); pause(); low(clk); pause();
+    return ack;
+  }
+public:
+  TM1637Display(uint8_t c, uint8_t d, unsigned int us = 100) { clk = c; dio = d; rest = us; level = 15; pinMode(c, INPUT); pinMode(d, INPUT); digitalWrite(c, LOW); digitalWrite(d, LOW); }
+  void setBrightness(uint8_t b, bool on = true) { level = (b & 7) | (on ? 8 : 0); }
+  void setSegments(const uint8_t *s, uint8_t n = 4, uint8_t at = 0) {
+    start(); send(0x40); stop();
+    start(); send(0xC0 + (at & 3)); for (uint8_t i = 0; i < n; i++) send(s[i]); stop();
+    start(); send(0x80 + level); stop();
+  }
+  void clear() { uint8_t s[4] = {0, 0, 0, 0}; setSegments(s); }
+  uint8_t encodeDigit(uint8_t v) { return tmDigits[v & 15]; }
+  void showNumberBaseEx(int8_t base, uint16_t v, uint8_t dots, bool zeros, uint8_t n, uint8_t at, bool minus) {
+    uint8_t s[4] = {0, 0, 0, 0};
+    for (int8_t i = n - 1; i >= 0; i--) {
+      uint8_t digit = v % base;
+      if (digit == 0 && v == 0 && !zeros && i != n - 1) { if (minus) { s[i] = 0x40; minus = false; } }
+      else s[i] = tmDigits[digit];
+      v /= base;
+    }
+    for (uint8_t i = 0; i < n; i++) { s[i] |= dots & 0x80; dots <<= 1; }
+    setSegments(s, n, at);
+  }
+  void showNumberDecEx(int v, uint8_t dots = 0, bool zeros = false, uint8_t n = 4, uint8_t at = 0) { showNumberBaseEx(10, v < 0 ? -v : v, dots, zeros, n, at, v < 0); }
+  void showNumberDec(int v, bool zeros = false, uint8_t n = 4, uint8_t at = 0) { showNumberDecEx(v, 0, zeros, n, at); }
+  void showNumberHexEx(uint16_t v, uint8_t dots = 0, bool zeros = false, uint8_t n = 4, uint8_t at = 0) { showNumberBaseEx(16, v, dots, zeros, n, at, false); }
+};`,
+  'LedControl.h': `
+const uint8_t ledShapes[16] = {0x7e, 0x30, 0x6d, 0x79, 0x33, 0x5b, 0x5f, 0x70, 0x7f, 0x7b, 0x77, 0x1f, 0x0d, 0x3d, 0x4f, 0x47};
+class LedControl {
+  uint8_t din; uint8_t clk; uint8_t cs; uint8_t count; uint8_t dots[8];
+  void send(uint8_t at, uint8_t v) { digitalWrite(cs, LOW); shiftOut(din, clk, MSBFIRST, at); shiftOut(din, clk, MSBFIRST, v); digitalWrite(cs, HIGH); }
+public:
+  LedControl(int d, int c, int s, int n = 1) {
+    din = d; clk = c; cs = s; count = n;
+    pinMode(d, OUTPUT); pinMode(c, OUTPUT); pinMode(s, OUTPUT); digitalWrite(s, HIGH);
+    send(15, 0); send(11, 7); send(9, 0); clearDisplay(0); shutdown(0, true);
+  }
+  int getDeviceCount() { return count; }
+  void shutdown(int a, bool off) { send(12, !off); }
+  void setScanLimit(int a, int n) { send(11, n); }
+  void setIntensity(int a, int v) { send(10, v); }
+  void clearDisplay(int a) { for (uint8_t i = 0; i < 8; i++) { dots[i] = 0; send(i + 1, 0); } }
+  void setLed(int a, int row, int column, bool on) { uint8_t bit = 0x80 >> column; if (on) dots[row] |= bit; else dots[row] &= ~bit; send(row + 1, dots[row]); }
+  void setRow(int a, int row, uint8_t v) { dots[row] = v; send(row + 1, v); }
+  void setColumn(int a, int column, uint8_t v) { for (uint8_t row = 0; row < 8; row++) setLed(a, row, column, (v >> (7 - row)) & 1); }
+  void setDigit(int a, int digit, uint8_t v, bool dot) { setRow(a, digit, ledShapes[v & 15] | (dot ? 128 : 0)); }
+};`,
 };
 // libraries that bring another one along
 const WITH = { 'DallasTemperature.h': 'OneWire.h' };

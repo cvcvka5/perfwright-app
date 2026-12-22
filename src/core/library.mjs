@@ -444,7 +444,7 @@ const lcd = (vm, o, b, rs) => {
   if (o.begun) i2c(vm, o.address, out);
   else vm.hint('The display needs lcd.init() in setup().');
 };
-const LCD_ROW = [0, 64, 16, 80];
+const LCD_ROW = [0, 64, 20, 84];
 // Adafruit_GFX, as far as sketches usually go
 class Canvas {
   constructor(w, h) {

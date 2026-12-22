@@ -193,10 +193,11 @@ class Compiler {
       });
     this.types = new Map([['String', STR], ...pre.includes.flatMap(i => LIBRARY[i.file]).map(c => [c, obj(c)])]);
     this.includes = pre.includes.map(i => i.file);
-    this.words = new Set(pre.toks.filter(t => t.t === 'id').map(t => t.v));
     const drivers = driverText(this.includes);
     if (drivers) this.includes.push('Wire.h');
-    const driverParser = new Parser(preprocess(drivers).toks, this.types),
+    const driverToks = preprocess(drivers).toks;
+    this.words = new Set([...driverToks, ...pre.toks].filter(t => t.t === 'id').map(t => t.v));
+    const driverParser = new Parser(driverToks, this.types),
       driverCode = driverParser.program().map(item => ({ ...item, quiet: true }));
     for (const type of this.types.values())
       if (type.k === 'struct') for (const method of type.methods) method.quiet = true;

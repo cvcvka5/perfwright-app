@@ -141,6 +141,49 @@ const wireSensor = ({ ref, name: pin, type }) =>
         ],
       };
 
+// Displays on plain pins. at(name): the Arduino pin a pin of the display is wired to.
+const DISPLAYS = [
+  {
+    test: /^lcd-(1602|2004)$/,
+    needs: ['RS', 'E', 'D4', 'D5', 'D6', 'D7'],
+    write: (it, at, id) => ({
+      headers: ['LiquidCrystal'],
+      declare: [`LiquidCrystal ${it}(${['RS', 'E', 'D4', 'D5', 'D6', 'D7'].map(at).join(', ')});`],
+      setup: [`${it}.begin(${/2004/.test(id) ? '20, 4' : '16, 2'});`, `${it}.print("Hello");`],
+      loop: [`${it}.setCursor(0, 1);`, `${it}.print(count);`],
+    }),
+  },
+  {
+    test: /^tm1637-display$/,
+    needs: ['CLK', 'DIO'],
+    write: (it, at) => ({
+      headers: ['TM1637Display'],
+      declare: [`TM1637Display ${it}(${at('CLK')}, ${at('DIO')});`],
+      setup: [`${it}.setBrightness(5);`],
+      loop: [`${it}.showNumberDec(count);`],
+    }),
+  },
+  {
+    test: /^max7219-matrix$/,
+    needs: ['DIN', 'CLK', 'CS'],
+    write: (it, at) => ({
+      headers: ['LedControl'],
+      declare: [`LedControl ${it}(${at('DIN')}, ${at('CLK')}, ${at('CS')}, 1);`],
+      setup: [`${it}.shutdown(0, false);`, `${it}.setIntensity(0, 4);`, `${it}.clearDisplay(0);`],
+      loop: [`${it}.setRow(0, count % 8, 1 << (count / 8 % 8)); // one dot wanders over the matrix`],
+    }),
+  },
+];
+function pinDisplays(doc, cat, nm, used) {
+  const codeOn = new Map(used.map(({ id, code }) => [nm.get(id), code]));
+  return doc.parts.flatMap(part => {
+    const display = DISPLAYS.find(({ test }) => test.test(part.id)),
+      at = name => codeOn.get(nm.get(`${part.ref}.${cat.get(part.id).pins.find(q => q.name === name).n}`));
+    if (!display || !display.needs.every(at)) return [];
+    return { ref: part.ref, before: [], values: [], ...display.write('display' + part.ref, at, part.id) };
+  });
+}
+
 // what one board pin does: { kind, name, pin, note, low } where low means "on" is LOW
 function roleOf(doc, cat, nm, board, pinId, code) {
   const seen = new Set([board.ref]),
@@ -206,6 +249,7 @@ function roleOf(doc, cat, nm, board, pinId, code) {
     name: 'pin' + code,
     pin: code,
     note: near.map(x => `${x.p.ref}.${x.name}`).join(', ') || 'nothing yet',
+    refs: near.map(x => x.p.ref),
   };
 }
 
@@ -242,7 +286,7 @@ export function exportSketch(doc, cat, title = 'board') {
     tones = all('tone'),
     servos = all('servo'),
     i2c = all('i2c').length > 0,
-    sensors = [...busSensors(doc, cat, nm, onBus), ...all('wire').map(wireSensor)];
+    sensors = [...busSensors(doc, cat, nm, onBus), ...all('wire').map(wireSensor), ...pinDisplays(doc, cat, nm, used)];
   const pair = (kind, ref) => roles.find(r => r.kind === kind && r.ref === ref),
     sonar = all('trig')
       .map(t => [t, pair('echo', t.ref)])
@@ -263,8 +307,11 @@ export function exportSketch(doc, cat, title = 'board') {
   if (i2c) L.push('#include <Wire.h>');
   for (const header of new Set(sensors.flatMap(sensor => sensor.headers))) L.push(`#include <${header}.h>`);
   if (servos.length) L.push('#include <Servo.h>');
-  if (i2c || servos.length) L.push('');
-  for (const r of roles.filter(x => x.kind !== 'i2c'))
+  if (i2c || servos.length || sensors.length) L.push('');
+  const inDisplays = new Set(sensors.filter(sensor => sensor.loop).map(sensor => sensor.ref));
+  for (const r of roles.filter(
+    x => x.kind !== 'i2c' && !(x.kind === 'other' && x.refs?.some(ref => inDisplays.has(ref))),
+  ))
     L.push(
       `const int ${r.name} = ${r.pin}; // ${r.note}${/^[01]$/.test(r.pin) && !/pico|pro-micro/.test(board.id) ? '. Shared with USB serial, so unplug it while uploading' : ''}`,
     );
@@ -323,8 +370,8 @@ export function exportSketch(doc, cat, title = 'board') {
   const show = (label, expr) => loop.push(`Serial.print("${label} ");`, `Serial.println(${expr});`);
   for (const r of analog) show(r.ref, `analogRead(${r.name})`);
   for (const r of inputs) show(r.ref, `digitalRead(${r.name})`);
-  for (const { ref, before, values } of sensors) {
-    loop.push(...before);
+  for (const { ref, before, values, loop: more = [] } of sensors) {
+    loop.push(...before, ...more);
     for (const [what, expression] of values) show(`${ref} ${what}`, expression);
   }
   for (const [t] of sonar) show(t.ref + ' cm', `distance${t.ref}()`);
