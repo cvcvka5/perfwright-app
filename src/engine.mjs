@@ -280,6 +280,15 @@ export function erc(doc, cat) {
     else if (!touchesPart(a, /^res-/) && !touchesPart(k, /^res-/) && !netPins.get(a).some(p => p.role === 'out' || p.role === 'io') && !netPins.get(k).some(p => p.role === 'out' || p.role === 'io' || defOf(p.ref).cat === 'transistor' || defOf(p.ref).cat === 'mosfet'))
       W('led-without-resistor', `${part.ref} has no resistor on either lead and is not driven from a limited output`, [part.ref]);
   }
+  // polarised parts put across a supply the wrong way round
+  const isPos = n => !!n && !n.startsWith('-') && (railVolts(n) > 0 || /^(VCC|VDD|V\+|VIN|VBUS)$/i.test(n)), isGnd = n => !!n && /^(GND|0V|VSS|-)$/i.test(n);
+  for (const part of doc.parts) {
+    const def = cat.get(part.id); if (!def || def.pins.length !== 2 || part.id === 'photodiode-5mm') continue;
+    const net = name => { const q = def.pins.find(z => z.name === name); return q && nm.get(part.ref + '.' + q.n); };
+    if (isGnd(net('+')) && isPos(net('-'))) E('reversed-polarity', `${part.ref} is in backwards: + is on ${net('+')} and - is on ${net('-')}; swap them before powering the board`, [part.ref]);
+    else if (def.cat === 'led' && isGnd(net('A')) && isPos(net('K'))) W('reversed-polarity', `${part.ref} is in backwards and will not light: anode on ${net('A')}, cathode on ${net('K')}`, [part.ref]);
+    else if (def.cat === 'diode' && isPos(net('A')) && isGnd(net('K'))) E('diode-across-supply', `${part.ref} conducts straight from ${net('A')} to ${net('K')} and shorts the supply; turn it round if it is there for protection`, [part.ref]);
+  }
   // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
   for (const part of doc.parts) {
     const def = cat.get(part.id); if (!def || !['logic', 'analog', 'timer', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver'].includes(def.cat)) continue;
