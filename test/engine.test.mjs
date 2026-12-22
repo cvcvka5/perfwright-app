@@ -173,4 +173,10 @@ t('search: every word must match, in any order', () => {
   assert.equal(find('').length, cat.parts.length); assert.equal(find('zener nosuchword').length, 0);
 });
 
+t('ERC: a resistor across rails over its power rating is flagged', () => {
+  const hit = (id, value, a, b) => { let d = E.addPart(E.newDoc(20, 12), cat, id, 4, 4, 0, value); const r = d.parts[0].ref; d.nets = [{ name: a, pins: [r + '.1'] }, { name: b, pins: [r + '.2'] }]; return E.erc(d, cat).some(x => x.code === 'resistor-overload'); };
+  assert.ok(hit('res-quarter', '100', '12V', 'GND')); assert.ok(hit('res-quarter', '1k', '+12V', '-12V'));
+  assert.ok(!hit('res-2w', '100', '12V', 'GND')); assert.ok(!hit('res-quarter', '1k', '5V', 'GND')); assert.ok(!hit('res-quarter', '100', '12V', 'N1')); assert.ok(!hit('res-quarter', undefined, '12V', 'GND'));
+});
+
 console.log(`${n} tests passed`);
