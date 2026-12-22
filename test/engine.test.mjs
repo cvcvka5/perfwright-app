@@ -161,4 +161,16 @@ t('flyback and gate checks fire when missing and clear when fitted', () => {
   assert.ok(!codes(d).includes('no-flyback') && !codes(d).includes('floating-gate'));
 });
 
+t('ERC: polarised parts put across a supply backwards are flagged, the right way round is not', () => {
+  const hit = (id, pos, neg) => { let d = E.addPart(E.newDoc(20, 12), cat, id, 4, 4); const r = d.parts[0].ref; d.nets = [{ name: pos, pins: [r + '.1'] }, { name: neg, pins: [r + '.2'] }]; return E.erc(d, cat).map(x => x.code).filter(c => c === 'reversed-polarity' || c === 'diode-across-supply'); };
+  for (const id of ['cap-elec-16', 'led-5mm']) { assert.deepEqual(hit(id, 'GND', '5V'), ['reversed-polarity'], id); assert.deepEqual(hit(id, '5V', 'GND'), [], id); assert.deepEqual(hit(id, 'GND', '-12V'), [], id); assert.deepEqual(hit(id, 'GND', 'N1'), [], id); }
+  assert.deepEqual(hit('1n4007', 'VCC', 'GND'), ['diode-across-supply']); assert.deepEqual(hit('1n4007', 'GND', 'VCC'), []); assert.deepEqual(hit('photodiode-5mm', 'GND', '5V'), []);
+});
+
+t('search: every word must match, in any order', () => {
+  const find = q => cat.parts.filter(p => E.partMatches(p, q)).map(p => p.id);
+  assert.ok(find('zener 5.1').includes('1n4733a') && find('5.1 ZENER').includes('1n4733a') && !find('zener 5.1').includes('1n4001'));
+  assert.equal(find('').length, cat.parts.length); assert.equal(find('zener nosuchword').length, 0);
+});
+
 console.log(`${n} tests passed`);
