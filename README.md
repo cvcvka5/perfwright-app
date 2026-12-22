@@ -12,10 +12,13 @@ The Build tab walks through soldering one step at a time. The current joint or p
 
 ## Use it
 
-Open `dist/index.html` in a desktop browser. It needs no server and makes no network requests. The board is saved in the browser; use Export > Project JSON to keep a copy.
+Open `dist/index.html` in a desktop browser. It needs no server and makes no network requests. Work is saved in the browser as you go. Use Export > Project JSON to keep a copy in a file.
 
 | Task | How |
 |---|---|
+| Find a command, part or project | `Ctrl`/`Cmd` + `K`. |
+| Name or switch projects | Type the name at the top. The folder button (`Ctrl`/`Cmd` + `O`) lists every project. |
+| See all shortcuts | `?` |
 | Place a part | Pick it in the library, click the board. `R` rotates. |
 | Move or copy a part | Select it, then arrow keys, or `Ctrl`/`Cmd` + `D`. |
 | Build from a description | Type "555 blinker 2 Hz", "traffic light" or similar in the box at the top. |
@@ -25,6 +28,7 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 | Remove copper | `E`, then click a trace or jumper. |
 | Autoroute | Route. Hand-laid copper stays where it is. |
 | Clear routing | Removes autorouted copper first. Press again to remove hand wiring. |
+| Act on one part | Right-click it: rotate, duplicate, pinout, remove. |
 
 Wiring two loose pins by hand also creates their net. A wire that joins two different nets is kept and reported as a short.
 
@@ -87,6 +91,7 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 | `src/schematic.mjs` | Schematic and 1:1 print sheet |
 | `src/ui.html` | Interface |
 | `src/modes.js` | Build and Simulate modes |
+| `src/shell.js`, `src/appstate.mjs` | Projects, command search, shortcuts, part menu |
 | `src/sim.mjs` | Board to simulator netlist |
 | `sim/` | Circuit simulator (Rust) |
 | `src-tauri/` | Desktop shell: menus, file dialogs |

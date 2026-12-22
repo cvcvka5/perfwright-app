@@ -78,7 +78,8 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &item("export-print", "Print sheet 1:1…", None)?,
     ])?;
     let file = Submenu::with_items(app, "File", true, &[
-        &item("clear", "New board", Some("CmdOrCtrl+N"))?, &item("open", "Open…", Some("CmdOrCtrl+O"))?,
+        &item("clear", "New project", Some("CmdOrCtrl+N"))?, &item("projbtn", "Projects…", Some("CmdOrCtrl+O"))?,
+        &item("open", "Import file…", Some("CmdOrCtrl+Shift+O"))?,
         &item("export-json", "Save project…", Some("CmdOrCtrl+S"))?, &export, &line()?,
         &PredefinedMenuItem::close_window(app, None)?,
     ])?;
@@ -93,7 +94,10 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &item("tab-sim", "Simulate", Some("CmdOrCtrl+3"))?, &line()?,
         &PredefinedMenuItem::fullscreen(app, None)?,
     ])?;
-    Menu::with_items(app, &[&about, &file, &edit, &view])
+    let help = Submenu::with_items(app, "Help", true, &[
+        &item("cmdkbtn", "Search commands…", Some("CmdOrCtrl+K"))?, &item("keysbtn", "Keyboard shortcuts", None)?,
+    ])?;
+    Menu::with_items(app, &[&about, &file, &edit, &view, &help])
 }
 
 fn main() {
