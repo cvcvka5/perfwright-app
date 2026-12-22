@@ -16,7 +16,7 @@ function spreads(net, lines) {
       item = owner.get(line);
     if (item?.kind === 'res') return { name: item.ref, line, by: TOLERANCE.resistor };
     if (item?.kind === 'cap') return { name: item.ref, line, by: TOLERANCE.capacitor };
-    if (kind !== 'V') return [];
+    if (kind !== 'V' && kind !== 'U') return [];
     const rail = Object.keys(net.nodes).find(name => net.nodes[name] === +node);
     return { name: item?.ref || rail || 'supply', line, by: TOLERANCE.supply };
   });

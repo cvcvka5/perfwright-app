@@ -838,7 +838,11 @@ with sync_playwright() as p:
     head, *rows = pathlib.Path(saved.value.path()).read_text().split("\n")
     volts = [[float(x) for x in row.split(",")] for row in rows]
     before, after = ([v for t, v in volts if a < t < b][0] for a, b in ((0.0097, 0.01), (0.0101, 0.0104)))
-    check("the saved table has the rise in its middle", head == "seconds,OUT (V)" and before < 1 < 3 < after, (before, after))
+    check(
+        "the saved table has the rise in its middle",
+        head == "seconds,OUT (V)" and before < 1 < 3 < after,
+        (before, after),
+    )
     chart = pg.locator("#scope")
     chart.scroll_into_view_if_needed()
     box = chart.bounding_box()
@@ -975,6 +979,44 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__pw.displays[0]?.device.colours.every(Boolean)", timeout=30000)
     check("a light strip shows the colours of the sketch", True)
     pg.screenshot(path=str(root / "dist" / "strip.png"))
+    simulate("ILI9341 with Arduino")
+    pg.wait_for_function(
+        """(() => {
+          const screen = window.__pw.displays[0];
+          if (screen?.kind !== 'tft') return false;
+          const { pixels } = screen.device.picture();
+          for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] < 50) return true;
+        })()""",
+        timeout=30000,
+    )
+    size = pg.evaluate(
+        "(({ naturalWidth: w, naturalHeight: h }) => [w, h])(document.querySelector('#panel img[data-screen]'))"
+    )
+    check("a colour display shows the picture of the sketch", size == [320, 240], size)
+    pg.screenshot(path=str(root / "dist" / "tft.png"))
+    simulate("Pololu A4988 with Arduino")
+    pg.wait_for_selector('#simlive .bad:has-text("VMOT has 0.0 V")', timeout=15000)
+    supply = """(() => {
+      const d = structuredClone(window.__pw.doc), driver = d.parts.find(p => p.id === 'pololu-a4988');
+      const vmot = window.__pw.cat.get(driver.id).pins.find(p => p.name === 'VMOT').n;
+      d.nets.push({ name: '12V', pins: [`${driver.ref}.${vmot}`] });
+      window.__pw.doc = d;
+    })()"""
+    pg.evaluate(supply)
+    pg.wait_for_function("window.__pw.doc.nets.some(n => n.name === '12V')")
+    pg.wait_for_selector('#simlive:has-text("full steps")', timeout=30000)
+    check("a stepper driver shows its angle once the motor has a supply", True)
+    pg.screenshot(path=str(root / "dist" / "stepper.png"))
+    pg.fill("#gen", "5 V regulator")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('#simlive:has-text("5 V, 0 mA")', timeout=15000)
+    pg.evaluate(
+        "(() => { const d = structuredClone(window.__pw.doc); d.nets.find(n => n.name === 'VIN').name = '6V'; window.__pw.doc = d; })()"
+    )
+    pg.wait_for_selector('#simlive .bad:has-text("is too low")', timeout=15000)
+    check("a regulator says when its input is too low", True)
+    pg.screenshot(path=str(root / "dist" / "regulator.png"))
     # one digit made of LEDs, without a sketch
     pg.click("#clear")
     pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
@@ -1032,7 +1074,10 @@ with sync_playwright() as p:
     pg.keyboard.type("(")
     pg.wait_for_function("document.querySelector('#cofferhelp').textContent.includes('toggle()')")
     pg.keyboard.press("Escape")
-    check("Escape closes the help and stays in the text", pg.evaluate("document.querySelector('#coffer').hidden && document.activeElement.id === 'csrc'"))
+    check(
+        "Escape closes the help and stays in the text",
+        pg.evaluate("document.querySelector('#coffer').hidden && document.activeElement.id === 'csrc'"),
+    )
     pg.keyboard.type(")")
     pg.keyboard.press("Enter")
     pg.keyboard.press("Control+Space")
@@ -1081,7 +1126,11 @@ with sync_playwright() as p:
     pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
     check("and drills it again", pg.locator("#stage .mount").count() == 4)
     pg.click('#tabs button[data-t="guide"]')
-    check("the first step lists what to have ready", "of bare wire" in pg.inner_text(".nowcard .tip"), pg.inner_text(".nowcard"))
+    check(
+        "the first step lists what to have ready",
+        "of bare wire" in pg.inner_text(".nowcard .tip"),
+        pg.inner_text(".nowcard"),
+    )
     pg.click('.step:has-text("Insert D1")')
     check("a step says which leg goes where", "longer leg is plus" in pg.inner_text(".nowcard .tip"))
     check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())

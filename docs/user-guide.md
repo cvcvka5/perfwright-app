@@ -167,7 +167,7 @@ While a sketch is stopped the circuit stands still, so you can point at pins and
 
 Problems are listed under the code with their line. Click one to go there. Some are about the wiring, such as a pin that is used in the code but not connected on the board.
 
-The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display, LedControl, Keypad, Stepper, Adafruit_NeoPixel, HX711, max6675, Adafruit_MAX31855, Adafruit_MCP3008, Adafruit_MCP23X17, Adafruit_MCP4725 and PCF8574. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
+The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, Adafruit_ST7735, Adafruit_ST7789, Adafruit_ILI9341, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display, LedControl, Keypad, Stepper, Adafruit_NeoPixel, HX711, max6675, Adafruit_MAX31855, Adafruit_MCP3008, Adafruit_MCP23X17, Adafruit_MCP4725 and PCF8574. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
 
 For other libraries, compile in the Arduino IDE with **Sketch > Export compiled binary** and load the `.ino.hex` file. That runs the real machine code.
 
@@ -192,9 +192,13 @@ A device answers only when it is wired to A4 and A5 and has power, so this also 
 
 Displays work on any pins as well: character LCDs with four or eight data wires, the TM1637 clock display, an 8 x 8 matrix with a MAX7219, and seven-segment digits driven directly or one after the other. If the letters of an LCD do not appear, turn the trimmer on its contrast pin, as on a real one.
 
+Colour displays on SPI (ST7735, ST7789 and ILI9341) show what the program draws, the way up it draws it, from a sketch, a `.hex` file or a Python program that sends the bytes itself. The commands that start the display go over the pins one bit at a time, so a wrong wire is found and named. After that the pixels go to the display directly, because the circuit cannot be solved a million times per picture: the clock and data pins stand still, but the time passes as on a real board. The 1.8 inch ST7735 module is the kind with a black tab. If your colours are swapped or the picture is two dots off on the real one, try `INITR_GREENTAB` or `INITR_REDTAB`. Reading from these displays, touch and SD card slots are not simulated.
+
 WS2812B strips show their colours. Give the strip a value to set the number of LEDs, 8 without one. The MCP3008 measures the board, thermocouple amplifiers (MAX6675, MAX31855) and the HX711 scale have a slider.
 
 Keypads and rotary encoders have buttons in the panel, joysticks have two sliders and are pressed with a click on the board. A 28BYJ-48 stepper motor shows its angle, and says when the steps come faster than it can follow. The ULN2003 driver board has that motor plugged in. ULN2003, ULN2803, L293D and SN754410 work as single chips too.
+
+The TB6612FNG and DRV8833 boards drive DC motors both ways, brake them and let them run loose. The A4988 and DRV8825 stepper drivers count the pulses on STEP and show the angle of a motor with 200 steps for each turn, in the step size set by their mode pins. When they do nothing, the list of parts says why: RESET left open, no motor supply, or the driver switched off. Their motor has no weight here, so it never misses a step, and the current through it is not simulated. Name the net on VMOT after its voltage, for example `12V`.
 
 DHT11, DHT22 and DS18B20 answer on any pin. A DS18B20 needs its 4.7k resistor to the supply here too.
 
@@ -224,6 +228,8 @@ Wi-Fi, Bluetooth, PIO programs, UART devices, the camera and `match` are not sim
 A sketch from the editor runs at about the speed of a real Nano, but not exactly. Use a `.hex` file when microseconds matter.
 
 Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. The Part panel says **not simulated** for those. Logic chips follow their function tables, but not their delays or output currents. Use it to check logic and rough currents.
+
+Voltage regulators need a real input here. The list of parts shows what each one gives and how much heat it makes, and warns when the input is too low or too high, when it is at its current limit, and when it needs a heat sink. The numbers are typical ones from the data sheets, for a part in free air at 25 °C. When the power comes in through a connector and the net has no voltage in its name, a supply that is high enough is assumed and a note says which. Name the net `9V`, for example, to try your own.
 
 ## Build
 

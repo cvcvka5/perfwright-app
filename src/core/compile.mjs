@@ -1901,7 +1901,6 @@ class Compiler {
       if (name === 'begin') this.serialBegun = true;
       else this.serialUsed ||= e.line;
     }
-    if (m.prelude) return this.callUser(this.byName.get(m.prelude), e.args, e, name);
     if (m.mut) {
       if (arrow) this.gen(a);
       else this.addr(a);

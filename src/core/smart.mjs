@@ -199,7 +199,10 @@ export function complete(doc, cat, ref) {
         join(rail, p.id);
       } else if (p.role === 'ground' || (p.role === 'power-neg' && /^(V-|VEE|VSS)$/i.test(p.name)))
         join('GND', p.id); // single supply
-      else if (tie) join(tie === 'VCC' && low ? '3V3' : tie, p.id);
+      else if (tie) {
+        if (tie === '3V3') supply(tie);
+        join(tie === 'VCC' && low ? '3V3' : tie, p.id);
+      }
     });
     if (rail || isHookedUp(part.id)) {
       if (rail && DIGITAL.includes(def.cat)) {

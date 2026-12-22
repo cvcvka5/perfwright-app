@@ -64,6 +64,7 @@ export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';
 export { generate } from './recipes.mjs';
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
+export { regulatorOf, regulatorState } from './regulators.mjs';
 export { route, compareRouters, minimizeJumpers } from './route.mjs';
 export { schematic, printSheet } from './schematic.mjs';
 export { Signals, bytesOf, nameTalk, sayTalk, spiWires } from './signals.mjs';

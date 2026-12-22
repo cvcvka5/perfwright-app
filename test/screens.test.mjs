@@ -1,40 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Sketch } from '../src/core/arduino.mjs';
 import { expected, makeRunner } from '../src/core/bench.mjs';
 import { erc } from '../src/core/checks.mjs';
 import { withBoard } from '../src/core/smart.mjs';
 import { exportSketch } from '../src/core/sketch.mjs';
 import { compile } from '../src/core/compile.mjs';
 import { addPart, newDoc } from '../src/core/doc.mjs';
-import { simNetlist } from '../src/core/sim.mjs';
-import { cat, read } from './helpers.mjs';
+import { cat, engine, show } from './helpers.mjs';
 
-const { instance } = await WebAssembly.instantiate(read('sim/target/wasm32-unknown-unknown/release/perfsim.wasm'), {});
-const x = instance.exports;
-// wires: pin of the part to pin of the Nano. Returns the display after the sketch ran.
-function show(id, wires, source, seconds) {
-  const doc = addPart(addPart(newDoc(90, 60), cat, 'arduino-nano', 2, 2), cat, id, 30, 20),
-    [nano, part] = doc.parts,
-    pin = (p, name) => `${p.ref}.${cat.get(p.id).pins.find(q => q.name === name).n}`;
-  const nets = new Map();
-  for (const [name, to] of Object.entries(wires)) nets.set(to, [...(nets.get(to) || [pin(nano, to)]), pin(part, name)]);
-  doc.nets = [...nets].map(([name, pins]) => ({ name, pins }));
-  const net = simNetlist(doc, cat, {}, { mcu: true }),
-    bytes = new TextEncoder().encode(net.text),
-    at = x.sim_buffer(bytes.length);
-  assert.deepEqual(net.skipped, []);
-  new Uint8Array(x.memory.buffer, at, bytes.length).set(bytes);
-  assert.equal(x.sim_load(), 0, net.text);
-  const sim = {
-    step: s => assert.equal(x.sim_step(1, s), 0),
-    pin: (e, v, o) => x.sim_pin(e, v, o),
-    volts: () => new Float64Array(x.memory.buffer, x.sim_voltages(), 600),
-  };
-  const sketch = new Sketch(compile(source), sim, net.mcu);
-  sketch.run(seconds);
-  return sketch.displays[0].device;
-}
 const setup = (top, body) => `${top}\nvoid setup() {\n${body}\n}\nvoid loop() { }`;
 const POWER = { VSS: 'GND', VDD: '5V', RW: 'GND', A: '5V', K: 'GND' };
 
@@ -139,7 +112,7 @@ test('a seven-segment digit: each segment is an LED between its pin and the comm
       { name: off, pins: [pin(common)] },
       { name: 'SEG', pins: ['R1.2', pin('G')] },
     ];
-    const { volts } = expected(doc, cat, makeRunner(x));
+    const { volts } = expected(doc, cat, makeRunner(engine));
     assert.ok(Math.abs(Math.abs(volts.SEG.mean - (off === '5V' ? 5 : 0)) - 2) < 0.1, `${id} ${volts.SEG.mean}`);
   }
 });

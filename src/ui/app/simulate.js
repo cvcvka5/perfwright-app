@@ -212,7 +212,10 @@ function paintSim() {
       ]);
     } else if (it.kind === 'lamp') mixed.set(it.ref, { ...mixed.get(it.ref), at: [mx, my], [it.colour]: cur });
     else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
-    else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
+    else if (it.kind === 'regulator') {
+      const { text, bad } = regulatorState(regulatorOf(it.id), v[it.input], v[it.out], cur);
+      states.push([it.ref, text, bad]);
+    } else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
     if (isSwitch(it)) {
       const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref];
       o.push(
@@ -237,6 +240,11 @@ function paintSim() {
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
   for (const { ref, angle, skips } of nano?.steppers || [])
     states.push([ref, `at ${angle.toFixed(1)}°${skips ? ', the steps come too fast' : ''}`, skips]);
+  for (const { ref, device, ready } of nano?.listeners || []) {
+    if (!device.state) continue;
+    const { text, bad } = ready() ? device.state() : { text: 'has no supply', bad: true };
+    states.push([ref, text, bad]);
+  }
   for (const t of nano?.tones || []) {
     const hz = nano.pitch(t);
     hum ||= hz;
