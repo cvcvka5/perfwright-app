@@ -89,7 +89,7 @@ function simRun() {
       const mark = simx.sim_time();
       if (nano)
         try {
-          for (let left = wanted; left > 1e-9 && !nano.paused && performance.now() - t0 < 14; left -= 1e-3) {
+          for (let left = wanted; left > 1e-9 && simOn && !nano.paused && performance.now() - t0 < 14; left -= 1e-3) {
             nano.run(Math.min(1e-3, left), t0 + 14);
           }
         } catch (e) {
@@ -102,7 +102,11 @@ function simRun() {
           } else simError = e.message;
         }
       else
-        for (let left = wanted, step = scopeStep(); left > step / 2 && performance.now() - t0 < 14; left -= step) {
+        for (
+          let left = wanted, step = scopeStep();
+          left > step / 2 && simOn && performance.now() - t0 < 14;
+          left -= step
+        ) {
           const n = simx.sim_step(1, step);
           if (n) {
             simError = simText(n);
@@ -428,6 +432,7 @@ const SKETCH_ACTIONS = {
 };
 function toggleRun() {
   simOn = !simOn;
+  if (simOn) scopeArm();
   render();
 }
 
@@ -447,6 +452,7 @@ addPanel('sim', {
   click(e) {
     const { sim, watch, code: action } = e.target.closest('[data-sim], [data-watch], [data-code]')?.dataset || {};
     if (signalsClick(e)) return true;
+    if (e.target.closest('[data-scope]')) return (scopeClick(e), true);
     if (sim === 'run') toggleRun();
     else if (sim === 'reset') {
       simState = {};
