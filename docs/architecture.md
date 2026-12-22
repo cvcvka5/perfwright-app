@@ -129,6 +129,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `lcd` | The HD44780 controller of character displays: takes bytes, keeps the letters |
 | `screens` | Displays that listen to plain signal pins of the Arduino |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
+| `signals` | What the pins of a running board say: every change of a line, and the I2C, SPI and serial traffic on them as bytes |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
 
 **Python**
@@ -183,6 +184,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
 | `scope` | The scope of the simulator: up to four nets over time, with their readings |
+| `signals` | The pins over time while code runs: one line each, with the bytes of I2C, SPI and serial written under them |
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
 | `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
 | `languages` | What the code editor needs to know about each language a board can run |

@@ -29,6 +29,7 @@ export const APP = [
   'live-voltages',
   'chart',
   'scope',
+  'signals',
   'displays',
   'fingers',
   'languages',

@@ -65,6 +65,7 @@ export { generate } from './recipes.mjs';
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
 export { route, compareRouters, minimizeJumpers } from './route.mjs';
 export { schematic, printSheet } from './schematic.mjs';
+export { Signals, bytesOf, nameTalk, sayTalk, spiWires } from './signals.mjs';
 export { isSimulated, simNetlist } from './sim.mjs';
 export { exportSketch } from './sketch.mjs';
 export { exportPython } from './pystarter.mjs';

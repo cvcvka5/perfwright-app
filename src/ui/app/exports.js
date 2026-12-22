@@ -69,6 +69,20 @@ function offerDownload({ name, text, blob }) {
     `<h4>${name}</h4><a class="dl" download="${name}" href="${fileUrl}">${ic('download')}Download ${name}</a>${preview}`,
   );
 }
+// saves a file and leaves the page as it is
+async function saveNow(file) {
+  try {
+    if (window.__TAURI__) return await saveOnDesktop(file);
+    const link = document.createElement('a');
+    link.download = file.name;
+    link.href = URL.createObjectURL(file.blob || new Blob([file.text]));
+    link.click();
+    toast(`Downloading ${file.name}`);
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (e) {
+    toast(e.message || String(e), true);
+  }
+}
 async function exportAs(key) {
   try {
     const file = await EXPORTS[key].make();

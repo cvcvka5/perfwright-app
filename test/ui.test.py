@@ -975,6 +975,28 @@ with sync_playwright() as p:
     check("an RGB LED mixes its colours", True)
     pg.screenshot(path=str(root / "dist" / "seg.png"))
     pg.click('#tabs button[data-t="checks"]')
+    # the pins over time, with the bytes on them
+    simulate("BME280 with Pico")
+    pg.click('[data-signals="open"]')
+    pg.wait_for_function(
+        "document.querySelector('#talks')?.textContent.includes('I2C 0x76 (M2) writes')", timeout=30000
+    )
+    pg.locator("#talks button").last.dispatch_event("click")
+    pg.wait_for_selector("#signalsfollow:visible")
+    pg.locator("#signals").scroll_into_view_if_needed()
+    box = pg.locator("#signals").bounding_box()
+    pg.mouse.move(box["x"] + box["width"] * 0.55, box["y"] + 12)
+    pg.wait_for_function("/^GP4 is (high|low) for .*I2C 0x76/.test(document.querySelector('#signalsread').textContent)")
+    check("a message is found on its pin", True)
+    pg.screenshot(path=str(root / "dist" / "signals.png"))
+    pg.mouse.wheel(0, 300)
+    pg.wait_for_function("document.querySelector('[data-signal-span]').value === ''")
+    with pg.expect_download() as saved:
+        pg.click('[data-signals="save"]')
+    recorded = pathlib.Path(saved.value.path()).read_text()
+    check("the pins are saved as VCD", "GP4_SDA" in recorded and recorded.count("#") > 50, recorded[:200])
+    pg.click('[data-signals="follow"]')
+    check("the view follows the program again", not pg.locator("#signalsfollow").is_visible())
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

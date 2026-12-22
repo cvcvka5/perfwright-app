@@ -1925,6 +1925,46 @@ small.bad {
   border-radius: 8px;
   margin-top: 6px;
 }
+#signals {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-top: 6px;
+}
+h4 .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+#signals[hidden] {
+  display: none;
+}
+#talks {
+  max-height: 190px;
+  overflow: auto;
+  margin: 6px 0;
+}
+#talks button {
+  height: auto;
+  min-height: 28px;
+  align-items: baseline;
+  white-space: normal;
+}
+#talks small {
+  flex: none;
+  width: 72px;
+  text-align: right;
+}
+#talks span {
+  overflow-wrap: anywhere;
+}
 .knob {
   display: flex;
   gap: 8px;

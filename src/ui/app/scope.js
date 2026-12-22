@@ -37,10 +37,9 @@ function scopeToggle(net) {
 // a short screen needs finer steps than the simulator usually takes
 const scopeStep = () => Math.min(DT, scopeSpan / 2000);
 // Called after every step of the simulator. Between two samples it watches for swings the screen would miss.
-function scopeSample() {
+function scopeSample(all) {
   if (!scopeNets.length) return;
   const now = simx.sim_time(),
-    all = simVolts(),
     volts = scopeNets.map(net => all[simNet.nodes[net]]);
   scopeSeen.forEach((seen, i) => {
     seen.low = Math.min(seen.low, volts[i]);

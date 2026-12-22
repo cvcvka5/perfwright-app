@@ -65,9 +65,23 @@ export class Runner extends Board {
   }
   // one I2C transfer: sends bytes and reads some back; null when nothing answers
   talk(address, out = [], count = 0) {
+    const at = this.cycles;
     this.cycles += (out.length + count + 2) * 9 * 160;
     const found = this.devices.filter(d => d.address === address && d.ready());
+    // the pins do not move for this, so whoever draws them is told
+    const tell = back =>
+      this.heard?.({
+        kind: 'i2c',
+        at,
+        cycles: 160,
+        lines: [this.bus.SDA, this.bus.SCL],
+        address,
+        out: [...out],
+        back,
+        refs: found.map(({ ref }) => ref),
+      });
     if (!found.length) {
+      tell(null);
       this.silent(address);
       return null;
     }
@@ -84,6 +98,7 @@ export class Runner extends Board {
         device.stop?.();
       }
     }
+    tell(back.slice());
     return back;
   }
   // a pin that switches by itself: high for `high` cycles of every `all`

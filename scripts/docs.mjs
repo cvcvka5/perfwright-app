@@ -56,6 +56,7 @@ const LAYERS = {
     'lcd',
     'screens',
     'modules',
+    'signals',
     'plot',
   ],
   Python: [
