@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.0
+
+- Export > Check report: board rules, electrical checks and the wiring result as plain text.
+
 ## 1.11.0
 
 - New check: a resistor, capacitor, inductor, LED or diode with both leads on the same net.
