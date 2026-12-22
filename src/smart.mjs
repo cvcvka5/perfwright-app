@@ -180,7 +180,7 @@ export function withBoard(text, cat) {
   const words = t.split(/[^a-z0-9.+-]+/).filter(w => w && !FILLER.test(w));
   if (!boardId || !words.length || /traffic/.test(t)) return null;
   const query = words.join(' '), starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);
-  const def = cat.parts.filter(p => p.cat !== 'board' && partMatches(p, query)).sort((a, b) => starts(b) - starts(a) || a.id.length - b.id.length)[0];
+  const def = cat.parts.filter(p => p.cat !== 'board' && partMatches(p, query)).sort((a, b) => starts(b) - starts(a) || (b.id === 'led-5mm') - (a.id === 'led-5mm') || a.id.length - b.id.length)[0]; // 5 mm is the everyday LED
   if (!def) return null;
   const base = addPart(newDoc(44, 30), cat, boardId, 2, 2), r = dropGrow(base, cat, def.id, 16, 4);
   if (r.error) return null;
