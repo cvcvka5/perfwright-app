@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.0
+
+- Text to circuit understands "traffic light": an Arduino Nano with three LEDs.
+
 ## 1.18.0
 
 - Auto now places parts so their bodies stay on the board when there is room.
