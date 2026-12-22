@@ -1063,6 +1063,94 @@ with sync_playwright() as p:
     check("the pins are saved as VCD", "GP4_SDA" in recorded and recorded.count("#") > 50, recorded[:200])
     pg.click('[data-signals="follow"]')
     check("the view follows the program again", not pg.locator("#signalsfollow").is_visible())
+    # mounting holes
+    pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('#panel [data-s="mounts"]')
+    clean = "window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.E.drc(window.__pw.doc, window.__pw.cat).some(x => x.sev === 'error')"
+    check(
+        "mounting holes in the corners, and the board stays wired",
+        pg.locator("#stage .mount").count() == 4 and pg.evaluate(clean),
+    )
+    pg.keyboard.press("m")
+    box = pg.locator("#stage svg").bounding_box()
+    hole = box["width"] / pg.evaluate("window.__pw.doc.board.cols")
+    pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
+    check("a click with the mounting hole tool removes one", pg.locator("#stage .mount").count() == 3)
+    pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
+    check("and drills it again", pg.locator("#stage .mount").count() == 4)
+    pg.click('#tabs button[data-t="guide"]')
+    check("the first step lists what to have ready", "of bare wire" in pg.inner_text(".nowcard .tip"), pg.inner_text(".nowcard"))
+    pg.click('.step:has-text("Insert D1")')
+    check("a step says which leg goes where", "longer leg is plus" in pg.inner_text(".nowcard .tip"))
+    check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())
+    pg.screenshot(path=str(root / "dist" / "mounts.png"))
+    pg.click('#tabs button[data-t="checks"]')
+    # a phone: one panel at a time, and fingers
+    phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
+    phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))
+    phone.goto((root / "dist" / "index.html").as_uri())
+    phone.tap('#gallery [data-demo="555 blinker 2 Hz"]')
+    size = phone.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
+    check("on a phone the page itself does not scroll", size == [390, 844], size)
+    seen = lambda: [phone.locator(s).is_visible() for s in ("#left", "#panel")]
+    check("the board has the room at first", seen() == [False, False], seen())
+    phone.tap("#tabs [data-sheet]")
+    check("Library opens under the board", seen() == [True, False], seen())
+    phone.tap('#tabs [data-t="guide"]')
+    check("Build takes its place", seen() == [False, True], seen())
+    done = phone.locator('[data-b="done"]').bounding_box()
+    check("Mark done is on the screen and thumb sized", done["y"] + done["height"] < 780 and done["height"] >= 44, done)
+    phone.tap('#tabs [data-t="guide"]')
+    check("the open tab closes its panel", seen() == [False, False], seen())
+    phone.tap('#tabs [data-t="checks"]')
+    phone.tap('#tabs [data-t="checks"]')
+    cdp = phone.context.new_cdp_session(phone)
+
+    def touch(kind, *points):
+        cdp.send(
+            "Input.dispatchTouchEvent",
+            {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(points)]},
+        )
+
+    before = phone.locator("#stage svg").bounding_box()["width"]
+    touch("touchStart", (150, 400), (240, 400))
+    for spread in (10, 30, 60):
+        touch("touchMove", (150 - spread, 400), (240 + spread, 400))
+    touch("touchEnd")
+    after = phone.locator("#stage svg").bounding_box()["width"]
+    check("two fingers zoom the board", after > 1.8 * before, [before, after])
+    phone.tap('#zoom [data-z="0"]')
+    at = lambda: phone.evaluate("(p => [p.x, p.y])(window.__pw.doc.parts.find(p => p.ref === 'D1'))")
+    middle = lambda: (lambda r: (r["x"] + r["width"] * 0.5, r["y"] + r["height"] * 0.8))(
+        phone.locator('#stage [data-ref="D1"] .hit').bounding_box()
+    )
+    old = at()
+    x, y = middle()
+    phone.touchscreen.tap(x, y)
+    phone.wait_for_selector('#stage [data-ref="D1"] .hit[stroke]', state="attached")
+    touch("touchStart", (x, y))
+    for d in (8, 30, 60):
+        touch("touchMove", (x, y + d))
+    touch("touchEnd")
+    check("a finger drags the selected part", at()[1] >= old[1] + 3, [old, at()])
+    phone.tap("#tabs [data-sheet]")
+    parts = phone.evaluate("window.__pw.doc.parts.length")
+    phone.tap('#plist .part[data-id="led-5mm"]')
+    check("choosing a part gives the board the room", seen() == [False, False], seen())
+    r = phone.locator("#stage svg").bounding_box()
+    phone.touchscreen.tap(r["x"] + r["width"] * 0.8, r["y"] + r["height"] * 0.5)
+    check("a tap places it", phone.evaluate("window.__pw.doc.parts.length") > parts)
+    phone.tap('#tabs [data-t="part"]')
+    phone.tap('#panel [data-act="r"]')
+    rot = phone.evaluate("window.__pw.doc.parts.some(p => p.id === 'led-5mm' && p.rot === 1)")
+    check("the Part panel rotates without a keyboard", rot)
+    phone.screenshot(path=str(root / "dist" / "phone.png"))
+    phone.set_viewport_size({"width": 844, "height": 390})
+    size = phone.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
+    check("held sideways it still fits", size == [844, 390] and phone.locator("#panel").is_visible(), size)
+    phone.context.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

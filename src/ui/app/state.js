@@ -23,6 +23,7 @@ const TOOLBAR = [
   ['select', 'Select', 'mouse-pointer-2', 'V'],
   ['trace', 'Solder trace', 'spline', 'T'],
   ['wire', 'Jumper', 'cable', 'J'],
+  ['mount', 'Mounting hole', 'circle-dot', 'M'],
   ['erase', 'Erase', 'eraser', 'E'],
 ];
 // on stripboard the solder trace tool becomes the track cutter

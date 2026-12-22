@@ -13,6 +13,7 @@ function commands(q) {
         $('kind').onchange();
       },
     },
+    { group: 'Board', title: 'Mounting holes in the corners', icon: 'circle-dot', run: drillCorners },
     { group: 'Board', title: 'Clear routes', icon: 'eraser', run: clickOn('clearroute') },
     { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },
     { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },

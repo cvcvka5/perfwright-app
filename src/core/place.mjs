@@ -4,6 +4,7 @@ import { drc } from './checks.mjs';
 import { clone, mulberry32 } from './util.mjs';
 import { bodyRect, withRoutes } from './doc.mjs';
 import { hpwl, layoutPenalty } from './layout.mjs';
+import { resized } from './mounts.mjs';
 import { route } from './route.mjs';
 
 export function autoPlace(doc, cat, opts = {}) {
@@ -115,7 +116,7 @@ export function fitBoard(doc, cat, sizes) {
   const rows = [];
   for (const [cols, r] of sizes) {
     const d = clone(doc);
-    d.board = { ...d.board, cols, rows: r };
+    d.board = resized(d.board, cols, r);
     const placed = autoPlace(d, cat, { iters: 1500 });
     const issues = drc(placed, cat).filter(x => x.sev === 'error').length;
     if (issues) {

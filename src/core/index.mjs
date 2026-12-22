@@ -43,6 +43,7 @@ export { hpwl } from './layout.mjs';
 export { isKicad, importKicad } from './kicad.mjs';
 export { isWokwi, importWokwi } from './wokwi.mjs';
 export { isZip, readZip } from './zip.mjs';
+export { cornerMounts, resized, toggleMount } from './mounts.mjs';
 export { MOVES, measure } from './measure.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';
 export {

@@ -137,6 +137,7 @@ $('plist').onclick = e => {
   if (armed) {
     tab = 'part';
     panelFor = armed;
+    showSheet(''); // on a small screen the board needs the room now
   }
   const t = $('plist').scrollTop;
   tool = 'select';

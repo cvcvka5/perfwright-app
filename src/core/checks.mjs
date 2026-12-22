@@ -6,6 +6,7 @@ import { addressOn, i2cModel } from './i2c.mjs';
 import { boardOf, standsVolts } from './boards.mjs';
 import { pinLimits } from './limits.mjs';
 import { moduleOf } from './modules.mjs';
+import { bodyMeetsScrew, mountsOf, onBoard, underScrew, wireMeetsScrew } from './mounts.mjs';
 import { stripShorts } from './strip.mjs';
 import { railVolts, parseValue, isGround, isSupply } from './names.mjs';
 
@@ -89,6 +90,14 @@ export function drc(doc, cat) {
       if (overlap(bodyRect(a, cat), bodyRect(b, cat)))
         E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
     }
+  for (const mount of mountsOf(doc.board))
+    if (!onBoard(doc.board, mount)) E('mount-off-board', `the mounting hole at (${mount}) is too close to the edge`);
+  for (const p of doc.parts)
+    if (
+      cat.get(p.id) &&
+      (bodyMeetsScrew(doc.board, bodyRect(p, cat)) || pinHoles(p, cat).some(h => underScrew(doc.board, h.x, h.y)))
+    )
+      E('mount-blocked', `${p.ref} is in the way of a mounting screw`, [p.ref]);
   const nm = netMap(doc);
   const known = new Set(doc.parts.map(p => p.ref));
   for (const n of doc.nets)
@@ -98,6 +107,10 @@ export function drc(doc, cat) {
   for (const c of [...doc.routes.traces.flatMap(t => t.cells), ...doc.routes.wires.flatMap(w => [w.a, w.b])])
     if (c[0] < 0 || c[1] < 0 || c[0] >= cols || c[1] >= rows)
       E('copper-off-board', `wiring at (${c}) is outside the board`);
+    else if (underScrew(doc.board, ...c)) E('mount-copper', `wiring at (${c}) lies under a mounting screw`);
+  for (const w of doc.routes.wires)
+    if (!underScrew(doc.board, ...w.a) && !underScrew(doc.board, ...w.b) && wireMeetsScrew(doc.board, w.a, w.b))
+      W('mount-wire', `the jumper from (${w.a}) to (${w.b}) passes under a mounting screw; lead it around`);
   for (const t of doc.routes.traces)
     if (t.net)
       for (const c of t.cells) {

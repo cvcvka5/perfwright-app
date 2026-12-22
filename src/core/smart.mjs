@@ -18,6 +18,7 @@ import { stripRot } from './strip.mjs';
 import { boardOf } from './boards.mjs';
 import { hookupOf, isHookedUp, pinOn, worksOn3V3 } from './hookup.mjs';
 import { busPin } from './i2c.mjs';
+import { bodyMeetsScrew, resized, underScrew } from './mounts.mjs';
 import { isGround } from './names.mjs';
 
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
@@ -25,6 +26,7 @@ export const fits = (doc, cat, part) => {
   const pins = pinHoles(part, cat),
     body = bodyRect(part, cat);
   if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
+  if (bodyMeetsScrew(doc.board, body) || pins.some(p => underScrew(doc.board, p.x, p.y))) return false;
   if (
     doc.board.strip &&
     doc.parts.some(
@@ -339,7 +341,7 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
   let d = doc,
     r = drop(d, cat, id, x, y, rot, opts);
   while (r.error && (d.board.cols < 120 || d.board.rows < 80)) {
-    d = { ...d, board: { ...d.board, cols: Math.min(120, d.board.cols + 10), rows: Math.min(80, d.board.rows + 6) } };
+    d = { ...d, board: resized(d.board, Math.min(120, d.board.cols + 10), Math.min(80, d.board.rows + 6)) };
     r = drop(d, cat, id, x, y, rot, opts);
   }
   if (!r.error && d !== doc) r.added.unshift(`board enlarged to ${d.board.cols} x ${d.board.rows}`);

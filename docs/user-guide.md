@@ -4,6 +4,7 @@
 - [Projects](#projects)
 - [Placing parts](#placing-parts)
 - [Wiring](#wiring)
+- [Mounting holes](#mounting-holes)
 - [Stripboard](#stripboard)
 - [Working on several parts](#working-on-several-parts)
 - [Describing a circuit](#describing-a-circuit)
@@ -21,6 +22,20 @@
 ## The progress bar
 
 Above the board are six stages: Parts, Wiring, Checks, Simulate, Solder and Test. The highlighted one is next, with a hint beside it. A red one needs attention. Click a stage to go to the right place. Changing the circuit after simulating it puts Simulate back on the list.
+
+## On a phone or tablet
+
+On a small screen the board is on top and one panel at a time opens below it. The tabs are at the bottom. Tap the open tab again to give the board all the room. Swipe the toolbar sideways for the buttons that do not fit.
+
+| To | Do |
+|---|---|
+| Zoom | Pinch |
+| Place a part | Tap it in **Library**, then tap the board |
+| Move a part | Tap it, then drag it |
+| Join two pins | Zoom in until the pins are easy to hit, then tap one and the other |
+| Rotate, duplicate or remove a part | Tap it and open **Part** |
+
+Build a board on the computer, then open the project file on the phone and follow **Build** at the bench.
 
 ## Finding things
 
@@ -54,6 +69,14 @@ Turn Auto off to do all of this by hand.
 Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
+
+## Mounting holes
+
+**Smart > Mounting holes** puts a hole for an M3 screw in each corner. With **Mounting hole** (`M`) you click where you want one, and click again to take it away.
+
+A hole is drilled at 3.2 mm. The eight holes around it stay free, because the screw head covers them. Parts, solder and jumpers keep clear, and Checks says what is in the way. If you change the board size, each hole keeps its distance to the nearest edge.
+
+Build starts with the drilling and lists how far apart the holes are, for the case. On stripboard a hole also breaks the strip. Use plastic washers or spacers on the copper side there.
 
 ## Stripboard
 
@@ -206,6 +229,8 @@ Models are generic. Digital parts react one time step late. Parts without a mode
 
 Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
 
+The first step lists the wire you need. Each part says which leg goes in which hole and how to recognise it: the stripe on a capacitor, the ring on a diode, the notch on a chip. The printed build guide has the same notes.
+
 Tick **Read each step aloud** to keep your eyes on the board. A foot pedal or a presentation remote works too: Page Down marks a step done and goes on, Page Up goes back.
 
 The last steps are measurements. Type what your meter shows. A right reading ticks the step. After a wrong one, **Find the fault** takes your readings to the fault finder.
@@ -267,7 +292,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Key | |
 |---|---|
 | `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
-| `V`, `T`, `J`, `E` | select, solder trace, jumper, erase |
+| `V`, `T`, `J`, `M`, `E` | select, solder trace, jumper, mounting hole, erase |
 | `R`, arrows, `Del` | rotate, move one hole, remove |
 | `Ctrl`/`Cmd` + `D`, `C`, `X`, `V`, `A` | duplicate, copy, cut, paste, select all |
 | `Ctrl`/`Cmd` + wheel, middle drag | zoom, pan |

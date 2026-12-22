@@ -45,6 +45,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `util` | Small helpers without any knowledge of boards or parts |
 | `names` | What names and values mean: supply and ground nets, resistor and capacitor values |
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
+| `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
@@ -83,6 +84,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
+| `soldering` | What to watch when a part is soldered: which leg goes in which hole, how the part is marked, and what heat does to it |
 | `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
 | `measure` | Reads a curve like a meter with a frequency range: mean, lowest, highest, period and duty |
 | `bench` | At the bench: what each net should read, and which fault explains readings that differ |
@@ -168,6 +170,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |
 | `pinout` | Pictures of the pins of a part |
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
+| `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |

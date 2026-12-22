@@ -5,7 +5,7 @@ import { APP } from '../src/ui/app/order.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LAYERS = {
-  Basics: ['util', 'names', 'doc', 'pinout', 'copper', 'layout', 'project', 'appstate'],
+  Basics: ['util', 'names', 'doc', 'mounts', 'pinout', 'copper', 'layout', 'project', 'appstate'],
   Design: [
     'smart',
     'hookup',
@@ -21,7 +21,7 @@ const LAYERS = {
     'zip',
   ],
   Judge: ['checks', 'limits', 'review', 'explain', 'flow'],
-  'Build and test': ['guide', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
+  'Build and test': ['guide', 'soldering', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
   'Show and export': [
     'art',
     'draw',

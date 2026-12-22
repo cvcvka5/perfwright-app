@@ -465,7 +465,7 @@ aside {
   color: var(--a);
 }
 #plist .part {
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -930,6 +930,9 @@ footer .ok svg {
 }
 footer .bad svg {
   color: var(--bad);
+}
+footer .hint i {
+  font-style: normal;
 }
 footer .hint {
   margin-left: auto;
@@ -1826,7 +1829,7 @@ button:disabled {
   }
 }
 @media (max-width: 560px) {
-  #flow button span {
+  #flow button:not([aria-current]) span {
     display: none;
   }
   #flow li + li::before {
@@ -1845,55 +1848,6 @@ button:disabled {
   }
   #peek {
     left: 268px;
-  }
-}
-@media (max-width: 800px) {
-  body {
-    height: auto;
-    overflow: auto;
-    display: block;
-  }
-  .hrow {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .hrow > * {
-    flex: none;
-  }
-  .genbox {
-    width: 250px;
-  }
-  #cmdkbtn {
-    width: 34px;
-    padding: 0;
-    justify-content: center;
-  }
-  #cmdkbtn span,
-  #cmdkbtn kbd {
-    display: none;
-  }
-  main {
-    display: flex;
-    flex-direction: column;
-  }
-  #stagewrap {
-    height: 70vh;
-    order: -1;
-  }
-  #left {
-    height: 60vh;
-  }
-  #right {
-    height: 60vh;
-  }
-  footer {
-    flex-wrap: wrap;
-    white-space: normal;
-    padding: 6px 14px;
-  }
-  #peek {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1923,6 +1877,15 @@ button:disabled {
 .nowcard p {
   font-size: 14px;
   margin: 8px 0;
+}
+.nowcard .tip {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  color: #c9d5e4;
+}
+.nowcard .tip svg {
+  color: var(--info);
 }
 .nowcard small,
 .fine {
@@ -2031,6 +1994,37 @@ h4 .link {
 }
 .knob input {
   flex: 1;
+}
+.aloud input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--a);
+}
+.hero svg {
+  max-width: 100%;
+}
+.narrow {
+  display: none;
+}
+#stage {
+  touch-action: pan-x pan-y;
+}
+@media (pointer: coarse) {
+  .keyhint {
+    display: none;
+  }
+  .step input,
+  .aloud input {
+    width: 22px;
+    height: 22px;
+  }
+  .nowcard .row button {
+    height: 46px;
+  }
+  .nowcard .row button:not(.primary) {
+    width: 56px;
+  }
 }
 .muted {
   color: var(--m);
@@ -2170,4 +2164,194 @@ h4 .link {
 .turn span {
   align-self: center;
   min-width: 34px;
+}
+/* Up to 1100 px wide the header stays on two lines. */
+@media (max-width: 1100px) {
+  #exp {
+    width: 104px;
+  }
+  .hrow {
+    flex-wrap: nowrap;
+  }
+  #cmdkbtn {
+    min-width: 0;
+  }
+}
+/* A phone, held either way, or a small tablet: the board on top, one panel below it, the tabs at the bottom edge. */
+@media (max-width: 800px), (max-height: 500px) {
+  body {
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .hrow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px 8px;
+  }
+  .hrow > * {
+    flex: none;
+  }
+  .hrow .projname {
+    flex: 1 1 60px;
+    min-width: 0;
+  }
+  .projname input {
+    flex: 1;
+    width: 60px;
+    min-width: 0;
+  }
+  .brand,
+  .projname small,
+  #keysbtn,
+  #peek,
+  .hrow.tools .sep,
+  #cmdkbtn span,
+  #cmdkbtn kbd {
+    display: none;
+  }
+  /* what is used most comes first, the rest is a swipe away */
+  .hrow.tools > * {
+    order: 1;
+  }
+  .hrow.tools > #kind,
+  .hrow.tools > .size {
+    order: 2;
+  }
+  .genbox {
+    width: 250px;
+    margin: 0;
+  }
+  #cmdkbtn {
+    width: 34px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  main {
+    grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  }
+  #stagewrap {
+    grid-area: 1 / 1;
+  }
+  /* room for the tools, so they never cover the board */
+  #stage {
+    bottom: calc(var(--code, 0px) + 52px);
+  }
+  .nowcard .hero {
+    height: 84px;
+    padding: 4px;
+  }
+  .nowcard .hero svg {
+    height: 100%;
+  }
+  #right {
+    display: contents;
+  }
+  #left,
+  #panel {
+    grid-area: 2 / 1;
+    height: 42dvh;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--s1);
+  }
+  body:not([data-sheet='parts']) #left,
+  body:not([data-sheet='panel']) #panel {
+    display: none;
+  }
+  #tabs {
+    grid-area: 3 / 1 / auto / -1;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--s1);
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #tabs .narrow {
+    display: flex;
+  }
+  #tabs button {
+    font-size: 10.5px;
+  }
+  body:not([data-sheet='panel']) #tabs button.on {
+    color: var(--m);
+    background: none;
+  }
+  body[data-sheet='parts'] #tabs .narrow {
+    color: var(--a);
+    background: var(--s2);
+  }
+  /* the groups become one line to swipe through */
+  .cats {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cats button {
+    flex: 0 0 64px;
+  }
+  #tools {
+    left: 8px;
+    bottom: 8px;
+  }
+  #zoom {
+    right: 8px;
+    bottom: calc(8px + var(--code, 0px));
+  }
+  #gallery {
+    inset: 8px;
+    max-height: calc(100% - 16px);
+    padding: 14px;
+    z-index: 4;
+  }
+  /* the line at the bottom only says what the tool in hand does */
+  footer {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  footer .hint i,
+  footer span:not(.hint),
+  body:has(#tools [data-tool='select'].on) footer {
+    display: none;
+  }
+  footer .hint {
+    margin: 0;
+  }
+}
+@media (max-height: 500px) {
+  header {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hrow,
+  .hrow + .hrow {
+    overflow: visible;
+    border: 0;
+  }
+  .hrow .projname {
+    flex: none;
+  }
+  .projname input {
+    width: 110px;
+  }
+  main {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  }
+  #left,
+  #panel {
+    grid-area: 1 / 2;
+    width: min(340px, 46vw);
+    height: auto;
+    border: 0;
+    border-left: 1px solid var(--line);
+  }
+  #tabs {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  #tabs button {
+    height: 40px;
+  }
 }
