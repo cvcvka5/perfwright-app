@@ -207,6 +207,8 @@ Models are generic. Digital parts react one time step late. Parts without a mode
 
 Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
 
+The first step lists the wire you need. Each part says which leg goes in which hole and how to recognise it: the stripe on a capacitor, the ring on a diode, the notch on a chip. The printed build guide has the same notes.
+
 Tick **Read each step aloud** to keep your eyes on the board. A foot pedal or a presentation remote works too: Page Down marks a step done and goes on, Page Up goes back.
 
 The last steps are measurements. Type what your meter shows. A right reading ticks the step. After a wrong one, **Find the fault** takes your readings to the fault finder.

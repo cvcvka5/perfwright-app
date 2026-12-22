@@ -21,7 +21,7 @@ const LAYERS = {
     'zip',
   ],
   Judge: ['checks', 'review', 'explain', 'flow'],
-  'Build and test': ['guide', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
+  'Build and test': ['guide', 'soldering', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
   'Show and export': [
     'art',
     'draw',

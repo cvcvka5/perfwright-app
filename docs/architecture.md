@@ -83,6 +83,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
+| `soldering` | What to watch when a part is soldered: which leg goes in which hole, how the part is marked, and what heat does to it |
 | `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
 | `measure` | Reads a curve like a meter with a frequency range: mean, lowest, highest, period and duty |
 | `bench` | At the bench: what each net should read, and which fault explains readings that differ |

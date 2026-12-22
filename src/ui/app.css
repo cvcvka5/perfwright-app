@@ -1821,6 +1821,15 @@ button:disabled {
   font-size: 14px;
   margin: 8px 0;
 }
+.nowcard .tip {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  color: #c9d5e4;
+}
+.nowcard .tip svg {
+  color: var(--info);
+}
 .nowcard small,
 .fine {
   color: var(--m);
