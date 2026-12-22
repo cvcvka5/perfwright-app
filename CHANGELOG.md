@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.0
+
+- Fixed: the 555 circuit built from text now includes the 100 nF supply capacitor its own check asked for.
+
 ## 1.14.0
 
 - Fixed: dropping a part next to another no longer shorts its own leads or ties outputs to each other or to a supply.
