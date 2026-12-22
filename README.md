@@ -30,11 +30,13 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 | Clear routing | Removes autorouted copper first. Press again to remove hand wiring. |
 | Act on one part | Right-click it: rotate, duplicate, pinout, remove. |
 
+Zoom with `Ctrl`/`Cmd` + wheel or a pinch, and pan by dragging with the middle button.
+
 Wiring two loose pins by hand also creates their net. A wire that joins two different nets is kept and reported as a short.
 
 ## Checks
 
-The Checks tab looks at the board rules (overlaps, parts off the board, unrouted nets) and at the circuit: missing resistors and capacitors, backwards parts, overloaded resistors, under-rated capacitors and more. Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked. Export > Check report saves the findings as text.
+The Checks tab looks at the board rules (overlaps, parts off the board, unrouted nets) and at the circuit: missing resistors and capacitors, backwards parts, overloaded resistors, under-rated capacitors and more. Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it checked. The tab starts with a one-line verdict, and Export > Check report saves the findings as text.
 
 ## Roadmap
 

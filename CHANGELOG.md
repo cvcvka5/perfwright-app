@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.22.0
+
+- Checks opens with a verdict: errors to fix, wiring still open, or ready to solder.
+- Smart tools are grouped into Make, Improve, Check and Build.
+- Part labels on the board no longer cover each other.
+- Export the board as a PNG. In the browser every export now has a Download button.
+- Ctrl/Cmd + wheel or pinch zooms; drag with the middle button to pan.
+
 ## 1.21.0
 
 - Projects: name a board, keep as many as you like, duplicate and delete them. New, demos and imports no longer write over your work.
