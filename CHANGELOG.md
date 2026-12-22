@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.26.0
+
+- Import a KiCad netlist (.net): parts are matched to the catalogue and to your own parts, then placed and routed. Parts it cannot match are listed, not guessed.
+
 ## 1.25.0
 
 - Describe a part that is not in the catalogue: name, pins, rows and body size, with a live drawing. It works with Auto, routing and the checks.
