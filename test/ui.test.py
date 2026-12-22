@@ -139,6 +139,12 @@ with sync_playwright() as p:
     pg.click('#plist [data-block]'); check('a block is added with one click', pg.evaluate('window.__pw.doc.parts.length') == 6); pg.screenshot(path=str(root / 'dist' / 'blocks.png'))
     r = pg.evaluate('window.__pw.doc.parts[0].ref'); pg.click(f'#stage g[data-ref="{r}"] .hit', force=True); r2 = pg.evaluate('window.__pw.doc.parts[1].ref'); pg.click(f'#stage g[data-ref="{r2}"] .hit', force=True, modifiers=['Shift']); check('shift click adds a part', '2 parts selected' in pg.inner_text('#panel')); pg.keyboard.press('Escape'); pg.click('#chips [data-c="all"]')
     pg.fill('#gen', 'traffic light'); pg.press('#gen', 'Enter'); pg.select_option('#exp', 'sketch'); check('an Arduino sketch is exported', 'const int ledD1 = 2;' in pg.input_value('#panel textarea'))
+    # Arduino code in the simulator
+    pg.fill('#gen', 'traffic light'); pg.press('#gen', 'Enter'); pg.click('#tabs button[data-t="sim"]'); pg.wait_for_selector('[data-code="demo"]'); check('the Nano is left out without code', 'Not simulated: M1' in pg.inner_text('#panel'))
+    pg.click('[data-code="demo"]'); pg.wait_for_function("document.querySelector('#serial')?.textContent.includes('D4 on')", timeout=15000); check('Arduino code runs and prints', 'D2 on' in pg.inner_text('#serial')); check('and the Nano is simulated', 'Not simulated' not in pg.inner_text('#panel'))
+    pg.wait_for_function("document.querySelector('#simlive').textContent.includes('lit')", timeout=15000); pg.screenshot(path=str(root / 'dist' / 'arduino.png')); check('and lights an LED on the board', True)
+    bad = root / 'dist' / 'bad.hex'; bad.write_text('nope'); pg.set_input_files('#hexfile', str(bad)); pg.wait_for_function("document.querySelector('#toast').textContent.includes('not a .hex')"); check('a wrong file is explained', 'D2 on' in pg.inner_text('#serial'))
+    pg.click('[data-code="off"]'); check('code can be removed', pg.locator('[data-code="demo"]').count() == 1); pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
     b.close()
 print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)

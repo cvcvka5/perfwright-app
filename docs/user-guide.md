@@ -87,6 +87,14 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 
 The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click a net to plot it.
 
+### Arduino code
+
+With an Arduino Nano on the board, **Load .hex** runs your compiled sketch on it. In the Arduino IDE choose **Sketch > Export compiled binary** and pick the `.ino.hex` file. **Run pin demo** needs no sketch: it switches every pin on in turn.
+
+Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial and SPI work, and so does a distance sensor. What the sketch prints appears in the panel, and you can send text back. I2C devices do not answer. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
+
+### What to expect
+
 Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. Use it to check logic and rough currents.
 
 ## Build

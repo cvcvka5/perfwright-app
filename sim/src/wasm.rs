@@ -52,6 +52,11 @@ pub extern "C" fn sim_switch(element: usize, closed: i32) {
 }
 
 #[no_mangle]
+pub extern "C" fn sim_pin(element: usize, volts: f64, ohms: f64) {
+    SIM.with(|s| s.borrow_mut().set_pin(element, volts, ohms));
+}
+
+#[no_mangle]
 pub extern "C" fn sim_set(element: usize, ohms: f64) {
     SIM.with(|s| s.borrow_mut().set_resistance(element, ohms));
 }

@@ -4,6 +4,13 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-22
+
+### Added
+
+- Arduino code runs in Simulate. Load the `.hex` file the Arduino IDE exports, and the Nano drives the board: digital pins, PWM, analog inputs, serial in and out, SPI and the HC-SR04. A pin demo is built in. I2C devices do not answer yet.
+- LEDs show the colour in their value, such as `green`, on the board and when lit.
+
 ## [1.29.0] - 2026-12-22
 
 ### Added

@@ -21,6 +21,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `src/core/` | The logic. Plain JavaScript modules with no browser code, tested in Node |
 | `src/ui/` | The page: markup, styles, events |
 | `src/catalog/` | Part data |
+| `firmware/` | Small test programs for the emulated Arduino |
 | `sim/` | The circuit simulator, Rust compiled to WebAssembly |
 | `src-tauri/` | The desktop window: menus and file dialogs |
 | `scripts/` | Build, development server, catalogue generator, version bump |
@@ -33,6 +34,7 @@ Inside `src/core/`:
 | `engine` | Document, geometry, router, DRC, ERC, LVS, placement, text recipes, exports, project validation |
 | `smart` | Snapping, Auto wiring, one-click fixes |
 | `sim` | Turns a document into the simulator's netlist |
+| `mcu` | Emulated Arduino Nano, coupled to the simulator pin by pin |
 | `bench` | Expected voltages, test plan, fault finder |
 | `kicad` | Netlist import |
 | `parts` | Parts the user describes |
@@ -47,7 +49,7 @@ Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Buil
 
 `scripts/build.mjs` joins the modules, fonts, icons, catalogue and simulator into `dist/index.html`. The files in `src/ui/` share one scope. Each core module is wrapped so that only its exports are visible.
 
-There is no framework. `render()` redraws the panel and the board from the document.
+`mcu` is the only module with a runtime dependency, [avr8js](https://github.com/wokwi/avr8js), and goes through esbuild. There is no framework. `render()` redraws the panel and the board from the document.
 
 ## The simulator
 
