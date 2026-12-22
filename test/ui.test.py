@@ -940,6 +940,10 @@ with sync_playwright() as p:
     )
     said = pg.inner_text("#cserial").split()
     check("an encoder counts up and down", said == ["1", "2", "3", "2"], said)
+    simulate("WS2812B with Arduino")
+    pg.wait_for_function("window.__pw.displays[0]?.device.colours.every(Boolean)", timeout=30000)
+    check("a light strip shows the colours of the sketch", True)
+    pg.screenshot(path=str(root / "dist" / "strip.png"))
     # one digit made of LEDs, without a sketch
     pg.click("#clear")
     pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None

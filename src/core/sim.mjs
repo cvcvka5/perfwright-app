@@ -4,7 +4,7 @@ import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.m
 import { i2cModel } from './i2c.mjs';
 import { chipOf } from './chips.mjs';
 import { moduleOf } from './modules.mjs';
-import { panelModel } from './screens.mjs';
+import { listenerModel } from './listeners.mjs';
 import { wireModel } from './onewire.mjs';
 import { INA219_OHMS } from './sensors.mjs';
 
@@ -326,7 +326,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       powered.add(at('OUT'));
       notes.push(`${ref} is treated as ideal: OUT stays 1.25 V above ADJ. Its input is not checked.`);
     } else if (withMcu && id === 'arduino-nano' && !mcu)
-      mcu = { ref, def, pins: [], sonars: [], i2c: [], lines: [], panels: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
+      mcu = { ref, def, pins: [], sonars: [], i2c: [], lines: [], listeners: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
     else if (chipOf(id)) addChip(p, at);
     else if (/^(sa|sc)56-11$|^(ca|cc)56-12$|^sevenseg-/.test(id)) {
       // one LED per segment; a display with four digits has them once per common pin
@@ -348,8 +348,8 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       }
     } else if (moduleOf(id)) addModule(p, moduleOf(id), at);
     else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
-    else if (withMcu && (i2cModel(id) || wireModel(id) || panelModel(id) || id === 'servo-sg90'))
-      extras.push({ ref, id, def });
+    else if (withMcu && (i2cModel(id) || wireModel(id) || listenerModel(id) || id === 'servo-sg90'))
+      extras.push({ ref, id, def, value: p.value });
     else if (withMcu && id === 'buzzer-passive') {
       two('buzzer', `R ${pin(0)} ${pin(1)} 100`);
       extras.push({ ref, id, def });
@@ -361,10 +361,34 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     Object.fromEntries(def.pins.filter(q => nm.has(ref + '.' + q.n)).map(q => [q.name, pinNode(ref + '.' + q.n)]));
   // an I2C part with the nodes of its pins
   const i2cPart = ({ ref, id, def }, nodesOfBus) => {
-    const { knobs, address } = i2cModel(id),
+    const { knobs, address, driven = [] } = i2cModel(id),
       picks = address.pin && def.pins.find(q => address.pin.test(q.name));
-    const wired = connected({ ref, def });
-    return { ref, id, knobs, pins: wired, select: (picks && wired[picks.name]) ?? null, ...nodesOfBus };
+    const wired = connected({ ref, def }),
+      drives = {};
+    for (const name of driven) {
+      // also without a net: a pull-up decides what a loose pin reads
+      wired[name] ??= pinNode(`${ref}.${def.pins.find(q => q.name === name).n}`);
+      drives[name] = lines.length;
+      add(ref, 'wire', `P ${wired[name]} ${nodesOfBus.gnd ?? 0}`);
+    }
+    return { ref, id, knobs, pins: wired, drives, select: (picks && wired[picks.name]) ?? null, ...nodesOfBus };
+  };
+  // the Arduino pins on the data input of a light strip, straight or through a resistor
+  const feeders = ref => {
+    const net = doc.nets.find(n =>
+        n.pins.some(
+          pin =>
+            pin.split('.')[0] === ref &&
+            /^DIN$/.test(cat.get(doc.parts.find(p => p.ref === ref).id).pins[pin.split('.')[1] - 1].name),
+        ),
+      ),
+      nets = new Set([net?.name]);
+    for (const pin of net?.pins || []) {
+      const [r, k] = pin.split('.');
+      if (isResistor(doc.parts.find(p => p.ref === r)?.id)) nets.add(nm.get(`${r}.${3 - k}`));
+    }
+    nets.delete(undefined);
+    return mcu.def.pins.filter(q => nets.has(nm.get(`${mcu.ref}.${q.n}`))).map(q => q.name);
   };
   if (mcu) {
     const pinsNamed = name => mcu.def.pins.filter(q => q.name === name).map(q => pinNode(mcu.ref + '.' + q.n)),
@@ -411,19 +435,21 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
           ...power,
         });
         add(x.ref, 'wire', `P ${wire} ${power.gnd}`);
-      } else if (panelModel(x.id)) {
-        const { supply, held } = panelModel(x.id),
+      } else if (listenerModel(x.id)) {
+        const { supply, ground, held, driven, knobs } = listenerModel(x.id),
           pins = connected(x),
           drives = {};
-        for (const name of held)
+        for (const name of driven)
           if (pins[name] !== undefined) {
             drives[name] = lines.length;
-            add(x.ref, 'wire', `P ${pins[name]} ${pins.GND ?? 0}`);
-            if (pins[supply] !== undefined) lines.push(`R ${pins[supply]} ${pins[name]} 10000`);
+            add(x.ref, 'wire', `P ${pins[name]} ${pins[ground] ?? 0}`);
           }
+        for (const name of held)
+          if (pins[name] !== undefined && pins[supply] !== undefined)
+            lines.push(`R ${pins[supply]} ${pins[name]} 10000`);
         // the light behind the letters: two LEDs in a row
         if (pins.A !== undefined && pins.K !== undefined) lines.push(`D ${pins.A} ${pins.K} 3`);
-        mcu.panels.push({ ref: x.ref, id: x.id, pins, drives });
+        mcu.listeners.push({ ref: x.ref, id: x.id, value: x.value, knobs, pins, drives, fedBy: feeders(x.ref) });
       } else mcu.i2c.push(i2cPart(x, { sda: named(/^SD[AI]/), scl: named(/^SC[LK]/), ...power }));
     }
   } else skipped.push(...[...sonars, ...extras].map(s => s.ref));

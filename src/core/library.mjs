@@ -52,6 +52,10 @@ export const CONSTANTS = {
   CONTINUOUS_HIGH_RES_MODE_2: [0x11, 'i16'],
   CONTINUOUS_LOW_RES_MODE: [0x13, 'i16'],
   ONE_TIME_HIGH_RES_MODE: [0x20, 'i16'],
+  NEO_GRB: [0x52, 'i16'],
+  NEO_RGB: [0x06, 'i16'],
+  NEO_KHZ800: [0, 'i16'],
+  NEO_KHZ400: [0x100, 'i16'],
   SSD1306_SWITCHCAPVCC: [2, 'i16'],
   SSD1306_EXTERNALVCC: [1, 'i16'],
   SSD1306_WHITE: [1, 'i16'],
@@ -416,6 +420,8 @@ const bcd = n => (Math.floor(n / 10) << 4) | (n % 10),
 const ago = (y, m, d, h, i, s) => Date.UTC(y, m - 1, d, h, i, s),
   date = ms => ({ ms }),
   months = 'JanFebMarAprMayJunJulAugSepOctNovDec';
+const scale = (colour, bright) =>
+  [16, 8, 0].reduce((sum, shift) => sum | (Math.round((((colour >> shift) & 255) * bright) / 255) << shift), 0);
 // one I2C transfer: sends bytes and reads some back; null when nothing answers
 function i2c(vm, address, out = [], count = 0) {
   vm.cycles += (out.length + count + 2) * 9 * 160;
@@ -953,6 +959,51 @@ export const CLASSES = {
   RTC_DS1307: {
     make: { params: [], run: () => ({}) },
     methods: { ...clock, isrunning: F([], 'b', vm => +!!i2c(vm, 0x68)) },
+  },
+  Adafruit_NeoPixel: {
+    make: {
+      params: ['u16', 'i16', 'u16?'],
+      run: (_, [count, pin]) => ({ pin, colours: Array(Math.min(500, count)).fill(0), bright: 255 }),
+    },
+    methods: (() => {
+      const set = (o, i, colour) => {
+        if (i < o.colours.length) o.colours[i] = colour & 0xffffff;
+      };
+      const mix = (r, g, b) => (((r & 255) << 16) | ((g & 255) << 8) | (b & 255)) >>> 0;
+      return {
+        begin: F([], 'v', noop),
+        show: F([], 'v', (vm, [o]) =>
+          vm.lights(
+            o.pin,
+            o.colours.map(colour => scale(colour, o.bright)),
+          ),
+        ),
+        clear: F([], 'v', (_, [o]) => o.colours.fill(0)),
+        setBrightness: F(['u8'], 'v', (_, [o, bright]) => (o.bright = bright)),
+        getBrightness: F([], 'u8', (_, [o]) => o.bright),
+        numPixels: F([], 'u16', (_, [o]) => o.colours.length),
+        setPin: F(['i16'], 'v', (_, [o, pin]) => (o.pin = pin)),
+        setPixelColor: F(['u16', 'u32', 'u8?', 'u8?', 'u8?'], 'v', (_, [o, i, r, g, b]) =>
+          set(o, i, b === undefined ? r : mix(r, g, b)),
+        ),
+        getPixelColor: F(['u16'], 'u32', (_, [o, i]) => o.colours[i] || 0),
+        fill: F(['u32?', 'u16?', 'u16?'], 'v', (_, [o, colour = 0, first = 0, count = 0]) => {
+          for (let i = first; i < (count ? first + count : o.colours.length); i++) set(o, i, colour);
+        }),
+        Color: F(['u8', 'u8', 'u8', 'u8?'], 'u32', (_, [, r, g, b]) => mix(r, g, b)),
+        ColorHSV: F(['u16', 'u8?', 'u8?'], 'u32', (_, [, hue, s = 255, v = 255]) => {
+          const part = n => {
+            const k = (n + (hue / 65536) * 6) % 6;
+            return Math.round(v * (1 - (s / 255) * Math.max(0, Math.min(k, 4 - k, 1))));
+          };
+          return mix(part(5), part(3), part(1));
+        }),
+        gamma32: F(['u32'], 'u32', (_, [, colour]) => {
+          const bend = shift => Math.round(((colour >> shift) & 255) ** 2.6 / 255 ** 1.6) << shift;
+          return (bend(16) | bend(8) | bend(0)) >>> 0;
+        }),
+      };
+    })(),
   },
   BH1750: {
     make: { params: ['u8?'], run: (_, [address = 0x23]) => ({ address }) },

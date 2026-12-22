@@ -514,6 +514,127 @@ public:
   }
   int version() { return 5; }
 };`,
+  'PCF8574.h': `
+class PCF8574 {
+  uint8_t address; uint8_t out;
+public:
+  PCF8574(uint8_t a = 0x20) { address = a; out = 255; }
+  bool begin(uint8_t v = 255) { Wire.begin(); write8(v); return isConnected(); }
+  bool isConnected() { Wire.beginTransmission(address); return Wire.endTransmission() == 0; }
+  uint8_t read8() { return busRead(address, 1) ? busBuffer[0] : 0; }
+  uint8_t read(uint8_t pin) { return (read8() >> pin) & 1; }
+  uint8_t value() { return out; }
+  void write8(uint8_t v) { out = v; Wire.beginTransmission(address); Wire.write(v); Wire.endTransmission(); }
+  void write(uint8_t pin, uint8_t v) { write8(v ? out | (1 << pin) : out & ~(1 << pin)); }
+  void toggle(uint8_t pin) { write8(out ^ (1 << pin)); }
+};`,
+  'Adafruit_MCP23X17.h': `
+class Adafruit_MCP23X17 {
+  uint8_t address;
+  void change(uint8_t base, uint8_t pin, bool on) {
+    uint8_t at = base + pin / 8; busReadAt(address, at, 1);
+    busWrite(address, at, on ? busBuffer[0] | (1 << pin % 8) : busBuffer[0] & ~(1 << pin % 8));
+  }
+public:
+  Adafruit_MCP23X17() { address = 0x20; }
+  bool begin_I2C(uint8_t a = 0x20) { address = a; Wire.begin(); return busWrite(address, 0, 255) && busWrite(address, 1, 255); }
+  void pinMode(uint8_t pin, uint8_t mode) { change(0x00, pin, mode != OUTPUT); change(0x0C, pin, mode == INPUT_PULLUP); }
+  void digitalWrite(uint8_t pin, uint8_t v) { change(0x14, pin, v); }
+  uint8_t digitalRead(uint8_t pin) { busReadAt(address, 0x12 + pin / 8, 1); return (busBuffer[0] >> pin % 8) & 1; }
+  void writeGPIOAB(uint16_t v) { busWrite(address, 0x14, v & 255); busWrite(address, 0x15, v >> 8); }
+  uint16_t readGPIOAB() { busReadAt(address, 0x12, 2); return busWordLow(0); }
+};`,
+  'Adafruit_MCP4725.h': `
+class Adafruit_MCP4725 {
+  uint8_t address;
+public:
+  Adafruit_MCP4725() { address = 0x62; }
+  bool begin(uint8_t a) { address = a; Wire.begin(); Wire.beginTransmission(address); return Wire.endTransmission() == 0; }
+  bool setVoltage(uint16_t v, bool keep, uint32_t speed = 100000) {
+    Wire.beginTransmission(address); Wire.write(keep ? 0x60 : 0x40); Wire.write(v >> 4); Wire.write((v & 15) << 4);
+    return Wire.endTransmission() == 0;
+  }
+};`,
+  'Adafruit_MCP3008.h': `
+class Adafruit_MCP3008 {
+  uint8_t clk; uint8_t din; uint8_t dout; uint8_t cs;
+  int transfer(uint8_t command) {
+    digitalWrite(cs, LOW);
+    for (int8_t i = 4; i >= 0; i--) { digitalWrite(din, (command >> i) & 1); digitalWrite(clk, HIGH); digitalWrite(clk, LOW); }
+    digitalWrite(clk, HIGH); digitalWrite(clk, LOW);
+    int v = 0;
+    for (uint8_t i = 0; i < 10; i++) { digitalWrite(clk, HIGH); digitalWrite(clk, LOW); v = (v << 1) | digitalRead(dout); }
+    digitalWrite(cs, HIGH);
+    return v;
+  }
+public:
+  bool begin(uint8_t s, uint8_t mosi, uint8_t miso, uint8_t c) {
+    clk = s; din = mosi; dout = miso; cs = c;
+    pinMode(cs, OUTPUT); digitalWrite(cs, HIGH); pinMode(clk, OUTPUT); digitalWrite(clk, LOW); pinMode(din, OUTPUT); pinMode(dout, INPUT);
+    return true;
+  }
+  bool begin(uint8_t c = 10) { return begin(13, 11, 12, c); }
+  int readADC(uint8_t channel) { return transfer(0x18 | channel); }
+  int readADCDifference(uint8_t pair) { return transfer(0x10 | pair); }
+};`,
+  'max6675.h': `
+class MAX6675 {
+  int8_t sck; int8_t cs; int8_t so;
+public:
+  MAX6675(int8_t a, int8_t b, int8_t c) { sck = a; cs = b; so = c; pinMode(b, OUTPUT); pinMode(a, OUTPUT); pinMode(c, INPUT); digitalWrite(b, HIGH); }
+  float readCelsius() {
+    uint16_t v = 0;
+    digitalWrite(cs, LOW); delayMicroseconds(10);
+    for (uint8_t i = 0; i < 16; i++) { digitalWrite(sck, LOW); delayMicroseconds(10); v = (v << 1) | digitalRead(so); digitalWrite(sck, HIGH); delayMicroseconds(10); }
+    digitalWrite(cs, HIGH);
+    if (v & 4) return NAN;
+    return (v >> 3) * 0.25;
+  }
+  float readFahrenheit() { return readCelsius() * 1.8 + 32; }
+};`,
+  'Adafruit_MAX31855.h': `
+class Adafruit_MAX31855 {
+  int8_t sck; int8_t cs; int8_t so;
+  unsigned long transfer() {
+    unsigned long v = 0;
+    digitalWrite(sck, LOW); digitalWrite(cs, LOW); delayMicroseconds(10);
+    for (uint8_t i = 0; i < 32; i++) { digitalWrite(sck, LOW); delayMicroseconds(10); v = (v << 1) | digitalRead(so); digitalWrite(sck, HIGH); delayMicroseconds(10); }
+    digitalWrite(cs, HIGH);
+    return v;
+  }
+public:
+  Adafruit_MAX31855(int8_t a, int8_t b, int8_t c) { sck = a; cs = b; so = c; }
+  bool begin() { pinMode(cs, OUTPUT); pinMode(sck, OUTPUT); pinMode(so, INPUT); digitalWrite(cs, HIGH); return true; }
+  double readCelsius() { long v = transfer(); if (v & 7) return NAN; return (v >> 18) * 0.25; }
+  double readInternal() { long v = transfer(); v = (v >> 4) & 0x0FFF; if (v & 0x0800) v -= 4096; return v * 0.0625; }
+  double readFahrenheit() { return readCelsius() * 1.8 + 32; }
+};`,
+  'HX711.h': `
+class HX711 {
+  byte dout; byte sck; long zero; float scale;
+public:
+  HX711() { zero = 0; scale = 1; }
+  void begin(byte d, byte s, byte gain = 128) { dout = d; sck = s; pinMode(s, OUTPUT); pinMode(d, INPUT_PULLUP); digitalWrite(s, LOW); }
+  bool is_ready() { return digitalRead(dout) == LOW; }
+  void wait_ready(unsigned long ms = 0) { while (!is_ready()) delay(ms); }
+  bool wait_ready_timeout(unsigned long limit = 1000, unsigned long ms = 0) { unsigned long from = millis(); while (millis() - from < limit) { if (is_ready()) return true; delay(ms); } return false; }
+  long read() {
+    wait_ready(1);
+    unsigned long v = 0;
+    for (byte i = 0; i < 24; i++) { digitalWrite(sck, HIGH); delayMicroseconds(1); v = (v << 1) | digitalRead(dout); digitalWrite(sck, LOW); delayMicroseconds(1); }
+    digitalWrite(sck, HIGH); delayMicroseconds(1); digitalWrite(sck, LOW);
+    if (v & 0x800000UL) v |= 0xFF000000UL;
+    return (long)v;
+  }
+  long read_average(byte n = 10) { long sum = 0; for (byte i = 0; i < n; i++) sum += read(); return sum / n; }
+  double get_value(byte n = 1) { return read_average(n) - zero; }
+  float get_units(byte n = 1) { return get_value(n) / scale; }
+  void tare(byte n = 10) { zero = read_average(n); }
+  void set_scale(float s = 1) { scale = s; }
+  float get_scale() { return scale; }
+  void set_offset(long o = 0) { zero = o; }
+  long get_offset() { return zero; }
+};`,
 };
 // macros of the libraries: name to text
 export const DRIVER_MACROS = { makeKeymap: '(char*)' };

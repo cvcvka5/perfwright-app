@@ -110,6 +110,21 @@ const DRAW_DISPLAY = {
       drawDigits(g, w, h, device.segments(), device.colon);
     },
   },
+  strip: {
+    size: ({ count }) => [24 * Math.min(count, 16), 24 * Math.ceil(count / 16)],
+    draw(g, w, h, device) {
+      g.fillStyle = '#14181e';
+      g.fillRect(0, 0, w, h);
+      device.colours.forEach((colour, i) => {
+        // even a dim LED is easy to see, so the picture is brighter than the numbers
+        const channel = shift => Math.round(255 * (((colour >> shift) & 255) / 255) ** 0.45);
+        g.fillStyle = colour ? `rgb(${channel(16)} ${channel(8)} ${channel(0)})` : '#2a2f37';
+        g.beginPath();
+        g.arc(12 + 24 * (i % 16), 12 + 24 * Math.floor(i / 16), 9, 0, 7);
+        g.fill();
+      });
+    },
+  },
   dots: {
     size: () => [160, 160],
     draw(g, w, h, device) {

@@ -38,9 +38,9 @@ class ParallelLcd extends CharacterDisplay {
 
 // Four digits. Two wires that look like I2C without addresses; it answers each byte by pulling DIO down.
 class Tm1637 {
-  constructor(_, { level, pull }) {
+  constructor(_, { level, drive }) {
     this.level = level;
-    this.pull = pull;
+    this.drive = drive;
     this.digits = [0, 0, 0, 0];
     this.bright = -1;
     this.colon = true;
@@ -65,9 +65,9 @@ class Tm1637 {
       this.bits++;
     } else if (this.bits === 8) {
       this.take(this.byte);
-      this.pull('DIO', true);
+      this.drive('DIO', false);
     } else if (this.bits > 8) {
-      this.pull('DIO', false);
+      this.drive('DIO', null);
       this.bits = 0;
       this.byte = 0;
     }
@@ -125,10 +125,45 @@ class Max7219 {
   }
 }
 
-const PANELS = [
+// WS2812B LEDs in a row: 24 bits for each, green first. A long high is a 1, and a pause shows what has come.
+class Strip {
+  constructor(_, { value }) {
+    this.count = Math.max(1, Math.min(144, parseInt(value) || 8));
+    this.colours = Array(this.count).fill(0);
+    this.version = 0;
+    this.bits = [];
+  }
+  edge(_, high, now) {
+    if (high) {
+      if (now - this.fell > 4e-5) this.bits = [];
+      this.rose = now;
+      return;
+    }
+    this.bits.push(now - this.rose > 5.5e-7 ? 1 : 0);
+    this.fell = now;
+  }
+  look(now) {
+    if (this.bits.length < 24 || now - this.fell < 4e-5) return;
+    const colours = [];
+    for (let i = 0; i + 24 <= this.bits.length; i += 24) {
+      const [green, red, blue] = [0, 8, 16].map(at =>
+        this.bits.slice(i + at, i + at + 8).reduce((n, bit) => n * 2 + bit, 0),
+      );
+      colours.push((red << 16) | (green << 8) | blue);
+    }
+    this.bits = [];
+    this.show(colours);
+  }
+  // colours: 0xRRGGBB for each LED; those beyond the end of the data keep theirs
+  show(colours) {
+    colours.slice(0, this.count).forEach((colour, i) => (this.colours[i] = colour));
+    this.version++;
+  }
+}
+
+export const SCREENS = [
   { test: /^lcd-(1602|2004)$/, kind: 'lcd', Make: ParallelLcd, supply: 'VDD', ground: 'VSS', held: [] },
   { test: /^tm1637-display$/, kind: 'digits', Make: Tm1637, supply: 'VCC', ground: 'GND', held: ['CLK', 'DIO'] },
   { test: /^max7219-matrix$/, kind: 'dots', Make: Max7219, supply: 'VCC', ground: 'GND', held: [] },
-];
-// { kind, Make, supply, ground, held } for a part; held: pins with a pull-up resistor on the module
-export const panelModel = id => PANELS.find(({ test }) => test.test(id));
+  { test: /^ws2812b-strip$/, kind: 'strip', Make: Strip, supply: '+5V', ground: 'GND', held: [] },
+].map(model => ({ driven: ['DIO'], knobs: [], ...model }));

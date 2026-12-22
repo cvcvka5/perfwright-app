@@ -51,6 +51,7 @@ export const LIBRARY = {
   'Adafruit_SSD1306.h': ['Adafruit_SSD1306'],
   'RTClib.h': ['RTC_DS3231', 'RTC_DS1307', 'DateTime'],
   'BH1750.h': ['BH1750'],
+  'Adafruit_NeoPixel.h': ['Adafruit_NeoPixel'],
   'avr/pgmspace.h': [],
   'math.h': [],
   'string.h': [],

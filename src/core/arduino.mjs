@@ -59,6 +59,13 @@ export class Sketch extends Board {
   hint(text) {
     if (!this.hints.has(text)) this.hints.set(text, this.line);
   }
+  // colours for the light strip on a pin; its bits are too short to put on the pin one by one
+  lights(pin, colours) {
+    this.cycles += colours.length * 30 * 16 + 300 * 16;
+    const strips = this.listeners.filter(({ kind, fedBy }) => kind === 'strip' && fedBy.includes(NAMES[pin]));
+    if (!strips.length) return this.hint(`No light strip is wired to ${NAMES[pin] || 'pin ' + pin} with its DIN pin.`);
+    for (const { device, ready, ref } of strips) ready() ? device.show(colours) : this.hint(`${ref} has no power.`);
+  }
   // A sketch that tries one or two addresses means a certain part. One that tries many is looking around.
   silent(address) {
     this.tried.add(address);

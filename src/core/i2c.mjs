@@ -1,6 +1,7 @@
 // I2C for the emulated Arduino: the bus, displays and clocks.
 // A device has write(byte) and read(), and optionally start(write) and stop(). It is addressed only when wired and powered.
 import { isGround } from './names.mjs';
+import { EXPANDERS } from './expanders.mjs';
 import { CharacterDisplay } from './lcd.mjs';
 import { SENSORS } from './sensors.mjs';
 
@@ -195,7 +196,7 @@ class Clock {
   }
 }
 
-// Displays and clocks; the sensors are in sensors.mjs. Address: the usual one of the module, or how a pin of it decides.
+// Displays and clocks; the rest is in sensors.mjs and expanders.mjs. Address: the usual one of the module, or how a pin of it decides.
 const MODELS = [
   [/^ssd1306-i2c/, 0x3c, 'oled', () => new Oled(false)],
   [/^sh1106-oled$/, 0x3c, 'oled', () => new Oled(true)],
@@ -203,7 +204,7 @@ const MODELS = [
   [/^(ds1307|ds3231)(-|$)/, 0x68, 'clock', (_, now) => new Clock(now)],
 ].map(([test, address, kind, make]) => ({ test, address, kind, make, knobs: [] }));
 // { address, kind, make(see, now), knobs } for a part, or undefined
-export const i2cModel = id => [...MODELS, ...SENSORS].find(({ test }) => test.test(id));
+export const i2cModel = id => [...MODELS, ...SENSORS, ...EXPANDERS].find(({ test }) => test.test(id));
 
 // Is this pin of a part its I2C data or clock? 'SDA', 'SCL' or null. Displays and card readers on SPI use the same
 // letters for other things, and the sensors that can do both print SDI and SCK.
@@ -217,6 +218,10 @@ export function busPin(def, name) {
 // the address a part has in a finished circuit. netOf(pattern): the net of its pin with a name like that
 export function addressOn({ address }, netOf) {
   if (typeof address === 'number') return address;
+  if (address.pins)
+    return (
+      address.base + address.pins.reduce((sum, pin, i) => sum + (netOf(pin) && !isGround(netOf(pin)) ? 1 << i : 0), 0)
+    );
   const net = netOf(address.pin);
   if (!net) return address.open;
   if (net === netOf(/^SD[AI]/)) return address.sda;

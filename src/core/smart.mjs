@@ -224,11 +224,14 @@ export function complete(doc, cat, ref) {
       }
       const spare = q => q.role === 'io' && !/^(D0|D1|D13|A4|A5|GP0|GP1|GP4|GP5)$/.test(q.name);
       for (const [name, to] of Object.entries(board && (!strict || board.id === 'arduino-nano') ? signals : {})) {
-        const p = pins.find(x => x.name === name),
-          q = bpin(x => x.name === to) || (strict ? null : bpin(spare));
+        const [wanted, ohms] = [to].flat(),
+          p = pins.find(x => x.name === name),
+          q = bpin(x => x.name === wanted) || (strict ? null : bpin(spare));
         if (p && q && !netMap(d).has(p.id)) {
-          d = connect(d, q.id, p.id);
-          added.push(`${name} to ${q.name}`);
+          const r = ohms && helper('res-quarter', ohms, p.pin - 1);
+          if (r) d = connect(connect(d, q.id, r + '.1'), r + '.2', p.id);
+          else d = connect(d, q.id, p.id);
+          added.push(`${name} to ${q.name}${r ? ` through ${r} ${ohms} Ω` : ''}`);
         }
       }
       for (const p of pins) {

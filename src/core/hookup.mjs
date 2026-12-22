@@ -1,5 +1,5 @@
 // How parts are usually connected to an Arduino Nano. Auto follows it, and the pins fit the examples of their libraries.
-// pins: signal pin to Arduino pin. When that one is taken, any free one is used, except with `strict`.
+// pins: signal pin to Arduino pin, or [Arduino pin, resistor in between]. When that one is taken, any free one is used, except with `strict`.
 // ties: pins that go straight to the supply or to ground. through: [part, value, net] in between.
 // trim: a pin that gets a voltage from a trimmer across the supply.
 const character = data => ({
@@ -22,6 +22,20 @@ const HOOKUP = {
   'ky-040-encoder': { ties: { '+': 'VCC' }, pins: { CLK: 'D2', DT: 'D3', SW: 'D4' } },
   'ec11-encoder': { ties: { C: 'GND' }, pins: { A: 'D2', B: 'D3' } },
   'uln2003-board': { ties: { '+': 'VCC', '-': 'GND' }, pins: { IN1: 'D8', IN2: 'D9', IN3: 'D10', IN4: 'D11' } },
+  pcf8574: { ties: { A0: 'GND', A1: 'GND', A2: 'GND' } },
+  mcp23017: { ties: { A0: 'GND', A1: 'GND', A2: 'GND', nRESET: 'VCC' } },
+  '24lc256': { ties: { A0: 'GND', A1: 'GND', A2: 'GND', WP: 'GND' } },
+  '24lc64': { ties: { A0: 'GND', A1: 'GND', A2: 'GND', WP: 'GND' } },
+  // the resistor protects the first LED from spikes on the data wire
+  'ws2812b-strip': { ties: { '+5V': 'VCC' }, pins: { DIN: ['D6', '330'] } },
+  mcp3008: {
+    ties: { VREF: 'VCC', AGND: 'GND' },
+    pins: { nCS: 'D10', DIN: 'D11', DOUT: 'D12', CLK: 'D13' },
+    strict: true,
+  },
+  max6675: { pins: { SCK: 'D6', CS: 'D5', SO: 'D4' } },
+  'adafruit-max31855': { pins: { CLK: 'D6', CS: 'D5', DO: 'D4' } },
+  hx711: { pins: { DT: 'D2', SCK: 'D3' } },
   'relay-module-1ch': { pins: { IN: 'D7' } },
 };
 export const hookupOf = id => HOOKUP[id] || {};
