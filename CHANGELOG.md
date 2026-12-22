@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0
+
+- Fixed: part names with commas no longer split into extra columns in the BOM CSV.
+
 ## 1.12.0
 
 - Export > Check report: board rules, electrical checks and the wiring result as plain text.
