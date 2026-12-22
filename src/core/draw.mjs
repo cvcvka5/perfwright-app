@@ -82,9 +82,10 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
         `<polyline points="${pts}" fill="none" stroke="#7d8791" stroke-width="${cell * 0.46}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="#e9eef3" stroke-width="${cell * 0.26}" stroke-linecap="round" stroke-linejoin="round"/>`,
       );
     }
+  // drawn over the parts, but a click there is meant for the part
   const wires = () => {
     for (const w of doc.routes.wires) {
-      const l = `x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke-linecap="round"`;
+      const l = `x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke-linecap="round" pointer-events="none"`;
       o.push(
         `<line ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><line ${l} stroke="${colour(w.net)}" stroke-width="${cell * 0.19}"/>`,
       );

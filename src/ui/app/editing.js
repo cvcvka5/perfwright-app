@@ -207,11 +207,14 @@ let press = null,
   swallow = false;
 $('plist').onpointerdown = e => {
   const el = e.target.closest('.part');
-  if (el && e.button === 0) press = { id: el.dataset.id, x: e.clientX, y: e.clientY, on: false };
+  if (el && e.button === 0)
+    press = { id: el.dataset.id, x: e.clientX, y: e.clientY, on: false, finger: e.pointerType === 'touch' };
 };
 addEventListener('pointermove', e => {
   if (!press) return;
-  if (!press.on && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+  const dx = Math.abs(e.clientX - press.x),
+    dy = Math.abs(e.clientY - press.y);
+  if (!press.on && (press.finger ? dx < 10 || dx < dy : Math.hypot(dx, dy) < 6)) return; // up and down scrolls the list
   if (!press.on) {
     press.on = true;
     leaveModes();
@@ -230,6 +233,13 @@ addEventListener('pointermove', e => {
     mouse = holeAt(s, e);
     ghost(s);
   }
+});
+addEventListener('pointercancel', () => {
+  if (press?.on) {
+    armed = null;
+    render();
+  }
+  press = null;
 });
 addEventListener('pointerup', e => {
   if (!press) return;

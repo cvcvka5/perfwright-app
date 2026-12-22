@@ -1,5 +1,21 @@
 // The menu on a right click.
 
+// what can be done with a part that is on the board: [action, icon, name, key]
+const PART_ACTIONS = [
+  ['r', 'rotate-cw', 'Rotate', 'R'],
+  ['d', 'copy', 'Duplicate', 'Ctrl D'],
+  ['info', 'microchip', 'Pinout and value', ''],
+  ['Delete', 'trash-2', 'Remove', 'Del'],
+];
+function partAction(act, ref) {
+  selected = ref;
+  if (act === 'info') {
+    panelFor = doc.parts.find(p => p.ref === ref)?.id;
+    return setTab('part');
+  }
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: act, ctrlKey: act === 'd' }));
+  render();
+}
 function closeMenus() {
   $('ctx').hidden = true;
 }
@@ -8,12 +24,12 @@ function partMenu(ev, ref) {
   armed = null;
   pinA = null;
   render();
-  const item = (act, icon, text, key) =>
+  const item = ([act, icon, text, key]) =>
     `<button role="menuitem" data-act="${act}">${ic(icon)}<span>${text}</span><kbd>${key}</kbd></button>`;
   const m = $('ctx');
   m.dataset.ref = ref;
   multi = [];
-  m.innerHTML = `<small>${ref}</small>${item('r', 'rotate-cw', 'Rotate', 'R')}${item('d', 'copy', 'Duplicate', 'Ctrl D')}${item('info', 'microchip', 'Pinout and value', '')}${item('Delete', 'trash-2', 'Remove', 'Del')}`;
+  m.innerHTML = `<small>${ref}</small>${PART_ACTIONS.map(item).join('')}`;
   m.hidden = false;
   m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';
@@ -23,13 +39,7 @@ $('ctx').onclick = e => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   closeMenus();
-  selected = $('ctx').dataset.ref;
-  if (act === 'info') {
-    panelFor = doc.parts.find(p => p.ref === selected)?.id;
-    return setTab('part');
-  }
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: act, ctrlKey: act === 'd' }));
-  render();
+  partAction(act, $('ctx').dataset.ref);
 };
 $('ctx').onkeydown = e => {
   if (e.key === 'Escape') {

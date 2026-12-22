@@ -23,6 +23,20 @@
 
 Above the board are six stages: Parts, Wiring, Checks, Simulate, Solder and Test. The highlighted one is next, with a hint beside it. A red one needs attention. Click a stage to go to the right place. Changing the circuit after simulating it puts Simulate back on the list.
 
+## On a phone or tablet
+
+On a small screen the board is on top and one panel at a time opens below it. The tabs are at the bottom. Tap the open tab again to give the board all the room. Swipe the toolbar sideways for the buttons that do not fit.
+
+| To | Do |
+|---|---|
+| Zoom | Pinch |
+| Place a part | Tap it in **Library**, then tap the board |
+| Move a part | Tap it, then drag it |
+| Join two pins | Zoom in until the pins are easy to hit, then tap one and the other |
+| Rotate, duplicate or remove a part | Tap it and open **Part** |
+
+Build a board on the computer, then open the project file on the phone and follow **Build** at the bench.
+
 ## Finding things
 
 `Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts.

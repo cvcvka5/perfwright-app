@@ -12,7 +12,10 @@ function render() {
     b.classList.toggle('on', b.dataset.tool === tool);
     b.setAttribute('aria-pressed', b.dataset.tool === tool);
   });
-  [...$('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  [...$('tabs').children].forEach(b => {
+    b.classList.toggle('on', b.dataset.t === tab);
+    b.setAttribute('aria-pressed', b.dataset.t === tab);
+  });
   if (!zoomed) fit();
   $('tools').hidden = modeOn() || view === 'schematic';
   $('zoom').hidden = view === 'schematic';
@@ -32,7 +35,7 @@ function render() {
     l = lvs(doc, cat),
     de = d.filter(x => x.sev === 'error').length;
   $('foot').innerHTML =
-    `<span>${ic('microchip')}${doc.parts.length} parts</span><span>${ic('cable')}${doc.nets.length} nets</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${(doc.board.cols * PITCH).toFixed(0)} × ${(doc.board.rows * PITCH).toFixed(0)} mm</span><span>${ic(doc.board.strip ? 'scissors' : 'spline')}${doc.board.strip ? st.cuts + ' cuts' : st.bridges + ' bridges'}, ${st.wires} jumpers</span><span class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${de} errors</span><span class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint">v__VERSION__ · ${tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there. Click it again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw. Click it again to undo.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
+    `<span>${ic('microchip')}${doc.parts.length} parts</span><span>${ic('cable')}${doc.nets.length} nets</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${(doc.board.cols * PITCH).toFixed(0)} × ${(doc.board.rows * PITCH).toFixed(0)} mm</span><span>${ic(doc.board.strip ? 'scissors' : 'spline')}${doc.board.strip ? st.cuts + ' cuts' : st.bridges + ' bridges'}, ${st.wires} jumpers</span><span class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${de} errors</span><span class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint"><i>v__VERSION__ ·</i> ${tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there. Click it again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw, or to undo that.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
   $('cols').value = doc.board.cols;
   $('rows').value = doc.board.rows;
   drawFlow();

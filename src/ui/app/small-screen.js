@@ -1,0 +1,114 @@
+// On a phone or a small tablet: one panel at a time under the board, and fingers on the board.
+
+// 'parts', 'panel' or '' when the board has all the room. Wide screens show everything and ignore this.
+const showSheet = name => {
+  document.body.dataset.sheet = name;
+};
+function toggleSheet(name) {
+  showSheet(document.body.dataset.sheet === name ? '' : name);
+  render();
+}
+showSheet('');
+// the code editor opens under the board, where the panel is
+$('panel').addEventListener('click', e => {
+  if (!e.target.closest('[data-code="edit"]')) return;
+  showSheet('');
+  render();
+});
+
+// Two fingers zoom. One finger drags the part that is selected, and scrolls the board anywhere else.
+// The board is drawn anew while a part moves, so the listeners sit on what was touched: it keeps getting the events.
+const between = ([a, b]) => ({
+  x: (a.clientX + b.clientX) / 2,
+  y: (a.clientY + b.clientY) / 2,
+  apart: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+});
+function pinch(e) {
+  const stage = $('stage'),
+    board = S(),
+    start = between(e.touches),
+    at = board.getBoundingClientRect(),
+    touched = [...e.touches].map(touch => touch.target);
+  const fx = (start.x - at.left) / at.width, // the spot between the fingers stays between them
+    fy = (start.y - at.top) / at.height;
+  let scale = 1;
+  board.style.transformOrigin = `${fx * 100}% ${fy * 100}%`;
+  const move = m => {
+    if (m.touches.length < 2) return;
+    m.preventDefault();
+    scale = Math.max(CELL_MIN / CELL, Math.min(CELL_MAX / CELL, between(m.touches).apart / start.apart));
+    board.style.transform = `scale(${scale})`;
+  };
+  const end = () => {
+    for (const el of touched) {
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    }
+    CELL = Math.max(CELL_MIN, Math.min(CELL_MAX, Math.round(CELL * scale)));
+    zoomed = true;
+    render();
+    const now = S().getBoundingClientRect();
+    stage.scrollLeft += now.left + fx * now.width - start.x;
+    stage.scrollTop += now.top + fy * now.height - start.y;
+  };
+  for (const el of touched) {
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+  }
+}
+function dragByFinger(e) {
+  const el = e.target,
+    part = el.closest('[data-ref]'), // also when the finger is on one of its pins
+    stage = $('stage');
+  const like = ({ clientX, clientY }) => ({ clientX, clientY, target: part, button: 0 });
+  let moved = false;
+  const move = m => {
+    if (m.touches.length > 1) return;
+    m.preventDefault();
+    if (!moved) stage.onmousedown(like(e.touches[0]));
+    moved = true;
+    stage.onmousemove(like(m.touches[0]));
+  };
+  const end = m => {
+    el.removeEventListener('touchmove', move);
+    el.removeEventListener('touchend', end);
+    el.removeEventListener('touchcancel', end);
+    if (!moved) return; // a tap: the click follows
+    m.preventDefault();
+    stage.onmouseup();
+    render();
+  };
+  el.addEventListener('touchmove', move, { passive: false });
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', end);
+}
+$('stage').addEventListener(
+  'touchstart',
+  e => {
+    if (view === 'schematic' || !S()) return;
+    if (e.touches.length === 2) return pinch(e);
+    const ref = e.target.closest('[data-ref]')?.dataset.ref;
+    if (
+      e.touches.length === 1 &&
+      ref &&
+      (ref === selected || picked().includes(ref)) &&
+      tool === 'select' &&
+      !armed &&
+      !modeOn()
+    )
+      dragByFinger(e);
+  },
+  { passive: true },
+);
+// Zoomed in, the holes of the step may be off the screen.
+function bringMarksIntoView() {
+  const marks = [...$('stage').querySelectorAll('#ov > circle, #ov > polyline')].map(el => el.getBoundingClientRect());
+  if (!zoomed || !marks.length) return;
+  const stage = $('stage'),
+    room = stage.getBoundingClientRect(),
+    middle = (low, high) => (Math.min(...marks.map(r => r[low])) + Math.max(...marks.map(r => r[high]))) / 2;
+  stage.scrollLeft += middle('left', 'right') - room.left - room.width / 2;
+  stage.scrollTop += middle('top', 'bottom') - room.top - room.height / 2;
+}
