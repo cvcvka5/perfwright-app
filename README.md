@@ -62,7 +62,7 @@ The installers are not signed with a paid certificate yet, so Windows and macOS 
 
 ## Before you solder
 
-Part pins and sizes come from script rules and an existing catalogue, **not from datasheets**. Each part shows how well it was checked. Compare the pinout with the datasheet of the part in your hand. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not for mains wiring.
+Part data is **not taken from datasheets**. 138 chips, transistors, diodes and regulators were compared pin by pin with the KiCad library, the rest passed script rules or come from an existing catalogue. Each part shows how well it was checked. Compare the pinout with the datasheet of the part in your hand. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not for mains wiring.
 
 ## Contribute
 

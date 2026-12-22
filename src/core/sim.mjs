@@ -1,5 +1,6 @@
 // Turns a document into the line format read by the Rust simulator in sim/.
 import { netMap, railVolts, parseValue } from './engine.mjs';
+import { i2cModel } from './i2c.mjs';
 
 export { parseValue };
 
@@ -14,7 +15,7 @@ const LED_VF = { red: 2, yellow: 2.1, green: 2.2, blue: 3, white: 3 };
 // Returns { text, nodes: {net: n}, holes: {pinId: n}, items: [{ref, kind, index}], skipped: [refs], notes: [] }.
 // With { mcu: true } an Arduino Nano is wired in: its pins become `P` elements listed in `mcu`, and it powers the board from USB.
 export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) {
-  const nm = netMap(doc), nodes = {}, holes = {}, lines = [], items = [], skipped = [], notes = [], sonars = []; let mcu = null;
+  const nm = netMap(doc), nodes = {}, holes = {}, lines = [], items = [], skipped = [], notes = [], sonars = [], extras = []; let mcu = null;
   const isGround = n => /^(GND|0V|VSS)$/i.test(n);
   let count = 0;
   const batteries = doc.parts.filter(p => BATTERY[p.id]);
@@ -78,8 +79,10 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       const volts = /33/.test(id) ? 3.3 : Number(id.slice(-2)); const out = at('OUT') ?? at('VOUT');
       add(ref, 'regulator', `V ${out} ${at('GND')} ${volts}`); powered.add(out); notes.push(`${ref} is treated as an ideal ${volts} V output; its input is not checked.`);
     }
-    else if (withMcu && id === 'arduino-nano' && !mcu) mcu = { ref, def, pins: [], sonars: [] }; // wired in below, when it is known what else supplies the board
+    else if (withMcu && id === 'arduino-nano' && !mcu) mcu = { ref, def, pins: [], sonars: [], i2c: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
     else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
+    else if (withMcu && (i2cModel(id) || id === 'servo-sg90')) extras.push({ ref, id, def });
+    else if (withMcu && id === 'buzzer-passive') { two('buzzer', `R ${pin(0)} ${pin(1)} 100`); extras.push({ ref, id, def }); }
     else skipped.push(ref);
   }
 
@@ -89,7 +92,12 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     for (const [name, volts] of [['5V', 5], ['3V3', 3.3]]) for (const n of pinsNamed(name)) if (!powered.has(n)) { add(mcu.ref, 'source', `V ${n} ${gnd} ${volts}`); powered.add(n); }
     for (const q of mcu.def.pins) if (/^[DA]\d+$/.test(q.name)) { const node = pinNode(mcu.ref + '.' + q.n); mcu.pins.push({ name: q.name, node, index: lines.length }); add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name }); }
     for (const s of sonars) { mcu.sonars.push({ ref: s.ref, trig: s.trig, index: lines.length }); add(s.ref, 'sonar', `P ${s.echo} ${s.gnd}`); }
-  } else skipped.push(...sonars.map(s => s.ref));
+    for (const x of extras) {
+      const node = test => { const q = x.def.pins.find(test); return q ? pinNode(x.ref + '.' + q.n) : null; }, named = re => node(q => re.test(q.name)), power = { vcc: named(/^(VCC|VIN|VDD)$/i), gnd: node(q => q.role === 'ground') };
+      if (x.id === 'servo-sg90') mcu.servos.push({ ref: x.ref, signal: named(/^SIG$/), ...power }); else if (x.id === 'buzzer-passive') mcu.tones.push({ ref: x.ref, a: node(q => q.n === 1), b: node(q => q.n === 2) });
+      else mcu.i2c.push({ ref: x.ref, id: x.id, sda: named(/^SDA/), scl: named(/^SCL/), ...power });
+    }
+  } else skipped.push(...[...sonars, ...extras].map(s => s.ref));
 
   // nets named after a rail (+5V, 3V3) get a bench supply when nothing else drives them
   for (const n of doc.nets) { const v = railVolts(n.name); if (v == null || !(n.name in nodes)) continue; if (!powered.has(nodes[n.name]) && nodes[n.name] !== 0) { lines.push(`V ${nodes[n.name]} 0 ${v}`); notes.push(`A ${v} V bench supply is added on net ${n.name}.`); } }

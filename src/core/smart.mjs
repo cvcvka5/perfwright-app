@@ -102,7 +102,7 @@ export function complete(doc, cat, ref) {
     const pins = pinHoles(part, cat); let rail = null;
     pins.forEach(p => {
       const tie = TIE[part.id]?.[p.name];
-      if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|5V|\+5V|V\+)$/i.test(p.name)) { rail = is33(def, p) ? '3V3' : 'VCC'; supply(rail); join(rail, p.id); }
+      if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|3\.3V|5V|\+5V|V\+)$/i.test(p.name)) { rail = is33(def, p) ? '3V3' : 'VCC'; supply(rail); join(rail, p.id); }
       else if (p.role === 'ground' || (p.role === 'power-neg' && /^(V-|VEE|VSS)$/i.test(p.name))) join('GND', p.id); // single supply
       else if (tie) join(tie, p.id);
     });

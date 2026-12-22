@@ -106,7 +106,16 @@ The circuit runs in real time. Click switches and buttons on the board, move the
 
 With an Arduino Nano on the board, **Load .hex** runs your compiled sketch on it. In the Arduino IDE choose **Sketch > Export compiled binary** and pick the `.ino.hex` file. **Run pin demo** needs no sketch: it switches every pin on in turn.
 
-Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial and SPI work, and so does a distance sensor. What the sketch prints appears in the panel, and you can send text back. I2C devices do not answer. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
+Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial and SPI work, and so do a distance sensor, a servo, a passive buzzer and these I2C devices:
+
+| Device | Address |
+|---|---|
+| SSD1306 and SH1106 displays, 128 x 64 | `0x3C` |
+| 1602 LCD with I2C backpack | `0x27` |
+| DS1307 and DS3231 clocks | `0x68` |
+| BH1750 light sensor | `0x23` |
+
+A device answers only when it is wired to A4 and A5 and has power, so this also tests your wiring. Other I2C devices do not answer. What the sketch prints appears in the panel, and you can send text back. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
 
 ### What to expect
 

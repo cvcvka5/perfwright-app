@@ -36,6 +36,7 @@ Inside `src/core/`:
 | `smart` | Snapping, Auto wiring, one-click fixes |
 | `sim` | Turns a document into the simulator's netlist |
 | `mcu` | Emulated Arduino Nano, coupled to the simulator pin by pin |
+| `i2c` | Displays, clocks and sensors for the emulated Arduino |
 | `bench` | Expected voltages, test plan, fault finder |
 | `kicad` | Netlist import |
 | `parts` | Parts the user describes |

@@ -4,8 +4,8 @@ What is planned next, most useful first. The full ranked list, with what testing
 
 **Next**
 
-1. Check the 30 most used parts against their datasheets.
-2. I2C devices that answer in the simulator, starting with displays.
+1. Check the most used modules against their datasheets. Chips are compared with the KiCad library, modules are not.
+2. More I2C sensors in the simulator.
 
 **Later**
 

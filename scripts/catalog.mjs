@@ -200,6 +200,14 @@ for (const p of parts) {
   p.xref = same ? 'match' : NAMING_ONLY.has(p.id) ? 'names-differ' : NUMBERING.has(p.id) ? 'numbering-differs' : 'DIFFERS';
   if (p.xref === 'DIFFERS') errors.push(p.id + ': pins disagree with the original catalogue: ' + p.pins.map(x => x.name).join(' ') + ' vs ' + rp.join(' '));
 }
+// modules the old catalogue files under connectors, and supply pins it does not mark
+const MODULES = /^(ds3231-rtc|ds1307-tiny-rtc|micro-sd-module|sdcard-bo|pca9685-servo-driver|adafruit-max98357|adafruit-tmc2209|hc-12|max485-module|uln2003-board|adafruit-rfm9x-lora|adafruit-drv8871)$/;
+for (const p of parts) {
+  if (p.cat === 'connector' && MODULES.test(p.id)) p.cat = 'module';
+  if (['module', 'sensor', 'display', 'motor'].includes(p.cat) && p.pins.length > 2 && !p.pins.some(q => q.role === 'power')) for (const q of p.pins) if (/^(VCC|VDD|VIN|3\.3V)$/i.test(q.name)) q.role = 'power';
+}
+const kicad = new Set(JSON.parse(fs.readFileSync(root + 'src/catalog/kicad-checked.json', 'utf8')).ids);
+for (const p of parts) if (kicad.has(p.id)) p.verified = 'agrees-with-kicad';
 for (const p of parts) if (!p.verified) p.verified = (p.xref === 'match' || p.xref === 'names-differ') ? 'cross-checked' : p.flag === 'varies' ? 'varies-by-seller' : p.flag === 'plain' ? 'package-only' : 'invariants';
 for (const p of parts) { if (p.g) continue; const f = footprint(p.fp); p.g = { pins: f.pins.map(q => [q.dx, q.dy]), body: f.body, h: f.h, dims: f.note }; }
 p_verified_fix();
