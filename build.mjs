@@ -2,7 +2,7 @@ import fs from 'node:fs';
 const here = new URL('.', import.meta.url).pathname, deps = here + 'node_modules/';
 const read = f => fs.readFileSync(f, 'utf8');
 const strip = s => s.replace(/^import .*$/gm, '').replace(/^export /gm, '');
-const art = `const { artBody, artBox, thumb, kindOf } = (() => {\n${strip(read(here + 'src/art.mjs'))}\nreturn { artBody, artBox, thumb, kindOf };\n})();\n`;
+const art = `const { artBody, artBox, thumb, kindOf, bandNames } = (() => {\n${strip(read(here + 'src/art.mjs'))}\nreturn { artBody, artBox, thumb, kindOf, bandNames };\n})();\n`;
 const eng = strip(read(here + 'src/engine.mjs')) + `const { schematic, printSheet } = (() => {\n${strip(read(here + 'src/schematic.mjs'))}\nreturn { schematic, printSheet };\n})();\n` + `const { snap, links, drop, rewire, removeWithHelpers } = (() => {\n${strip(read(here + 'src/smart.mjs'))}\nreturn { snap, links, drop, rewire, removeWithHelpers };\n})();\n`;
 const modes = strip(read(here + 'src/sim.mjs')) + read(here + 'src/modes.js').replace('/*SIMWASM*/', () => fs.readFileSync(here + 'sim/target/wasm32-unknown-unknown/release/perfsim.wasm').toString('base64'));
 const slim = JSON.stringify(JSON.parse(read(here + 'src/catalog.json')).parts.map(p => ({ id: p.id, name: p.name, cat: p.cat, desc: p.desc, fp: p.fp, flag: p.flag, pins: p.pins.map(q => ({ n: q.n, name: q.name, role: q.role })), g: p.g, verified: p.verified })));

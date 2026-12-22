@@ -1,4 +1,4 @@
-import { artBody } from './art.mjs';
+import { artBody, bandNames } from './art.mjs';
 // Perfwright engine: pure functions, no DOM. Units are board holes (2.54 mm pitch).
 // A document is { board:{cols,rows,maxH}, parts:[{ref,id,x,y,rot,value?}], nets:[{name,pins:["U1.3",..]}], routes:{traces,wires} }.
 
@@ -484,6 +484,7 @@ export function fitBoard(doc, cat, sizes) {
 
 // ---- build guide ----
 const PHASE = def => def.g.h <= 3.5 ? [1, 'Low parts'] : /^dip|sip/.test(def.fp) && def.g.h < 6 ? [2, 'ICs and sockets'] : def.g.h <= 12 ? [3, 'Medium parts'] : [4, 'Tall parts'];
+const bandText = (def, value) => { const b = /^res-(eighth|quarter|half|1w|2w)$/.test(def.id) && bandNames(value); return b ? ', bands ' + b : ''; };
 export function guide(doc, cat) {
   const steps = [];
   steps.push({ phase: 'Prepare', key: 'prepare', side: 'parts', text: `Take a ${doc.board.cols} x ${doc.board.rows} hole perfboard (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side.` });
@@ -491,7 +492,7 @@ export function guide(doc, cat) {
   for (const { p, def } of items) {
     const holes = pinHoles(p, cat); const ph = PHASE(def)[1];
     const polar = def.pins.some(q => ['+', 'A', 'K', 'C', 'E', 'B', 'D', 'S', 'G'].includes(q.name) || /VCC|GND/.test(q.name));
-    steps.push({ phase: ph, ref: p.ref, key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`, side: 'parts', text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}.${polar ? ' Check the orientation before soldering.' : ''} Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.` });
+    steps.push({ phase: ph, ref: p.ref, key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`, side: 'parts', text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}.${polar ? ' Check the orientation before soldering.' : ''} Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.` });
   }
   for (const t of doc.routes.traces) steps.push({ phase: 'Solder bridges', key: 'trace:' + t.cells.join(';'), side: 'solder', cells: t.cells, text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${t.cells.length > 3 ? ' or a bare wire' : ''}.` });
   for (const w of doc.routes.wires) steps.push({ phase: 'Jumper wires', key: `wire:${w.a};${w.b}`, side: 'solder', cells: [w.a, w.b], text: `${w.net ? 'Net ' + w.net : 'Unconnected'}: solder a jumper wire from (${w.a}) to (${w.b}), ${Math.abs(w.a[0] - w.b[0]) + Math.abs(w.a[1] - w.b[1])} holes long, on the solder side.` });
