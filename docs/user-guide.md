@@ -285,6 +285,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Build guide with pictures | a page to print or open on a phone at the bench: parts, wires, both sides of the board, and every step with a picture and a box to tick |
 | Check report | text you can print or send |
 | Arduino sketch | a program with your pin numbers that tests each connection |
+| Python program | the same for a Raspberry Pi Pico in MicroPython, or for a Raspberry Pi in Python |
 | BOM, shopping list, jumper list | CSV |
 | Wire cut sheet 1:1 | cutting the jumpers to length |
 | Netlist, SPICE | other tools |

@@ -40,6 +40,11 @@ test('a 7805 gives 5 V from 9 V, less from 6 V, and takes the current from its i
   near(low.v('OUT'), 4);
   assert.match(low.text, /input of 6 V is too low, it must be 2 V above/);
 });
+test('a 7905 stands 25 V at its input, the larger ones 35 V', () => {
+  assert.match(regulatorState(regulatorOf('7905'), -30, -5, 0).text, /too much, 25 V/);
+  assert.equal(regulatorState(regulatorOf('7912'), -30, -12, 0).bad, false);
+});
+
 test('heat, the current limit and an input that is too high are pointed out', () => {
   // 7 V at half an ampere is 3.5 W
   assert.match(supply('7805', '12V', '10').text, /3\.5 W of heat: needs a heat sink/);

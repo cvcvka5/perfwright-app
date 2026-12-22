@@ -7,6 +7,7 @@
 // AMS1117 (Advanced Monolithic Systems) and MCP1700 (Microchip), typical values.
 const REGULATORS = [
   [/^78\d\d$/, { drop: 2, amps: 2.4, idle: 0.005, most: 35, warms: 60 }],
+  [/^7905$/, { drop: 1.1, amps: 2.2, idle: 0.001, most: 25, warms: 60 }],
   [/^79\d\d$/, { drop: 1.1, amps: 2.2, idle: 0.001, most: 35, warms: 60 }],
   // the limit of this one is not in the data sheet: it is made for 100 mA
   [/^78l\d\d$/, { drop: 1.7, amps: 0.14, idle: 0.0036, most: 30, warms: 144 }],

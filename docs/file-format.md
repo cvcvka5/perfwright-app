@@ -38,7 +38,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `done` | Build steps ticked off |
 | `ran` | Fingerprint of the circuit that was last simulated |
 | `readings` | Meter readings by net: a voltage, or `"moving"` |
-| `sketch` | Arduino code, as text |
+| `sketch` | The program, as text: an Arduino sketch or Python, as the board needs it |
 | `own` | Parts described by the user, in the form `makeOwn` in `src/core/parts.mjs` takes |
 
 A block is saved in the same form.

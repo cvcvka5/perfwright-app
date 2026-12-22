@@ -455,7 +455,7 @@ export function erc(doc, cat) {
       if (v && v > 3.6)
         W(
           'level-mismatch',
-          `${o.id} is powered from ${v} V and drives ${low[0].id}, a 3.3 V pin; add a divider or level shifter`,
+          `${o.id} is powered from ${v} V and drives ${low[0].id}, a 3.3 V pin; add a ${busPin(cat.get(idOf(o)), o.name) ? 'level shifter for I2C' : 'divider or level shifter'}`,
           [o.ref, low[0].ref],
         );
     }

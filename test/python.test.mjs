@@ -271,8 +271,17 @@ test('a Pico measures with its converter, and says when a pin gets too much', ()
   const over = boot(wrong, 'from hcsr04 import HCSR04\nprint(round(HCSR04(2, 3).distance_cm()))');
   over.vm.run(0.1);
   assert.equal(over.out(), '20\n');
-  assert.match([...over.vm.hints.keys()].join(), /GP3 gets 5\.0 V, but it only stands 3\.3 V/);
+  assert.match([...over.vm.hints.keys()].join(), /GP3 gets 5\.0 V, but it only stands 3\.6 V/);
   assert.ok(erc(wrong, cat).some(({ code }) => code === 'level-mismatch'));
+});
+
+test('a Pico 2 stands 5 V on most pins, a Pico does not', () => {
+  const hints = id => {
+    const { vm } = alone('x = 1', { board: id });
+    vm.input('GP3', 5);
+    return vm.hints.size;
+  };
+  assert.deepEqual([hints('rpi-pico'), hints('rpi-pico-2')], [1, 0]);
 });
 
 test('Auto lowers the echo of a distance sensor for a 3.3 V board', () => {

@@ -1,4 +1,5 @@
 // Runs a Python program on the simulated board: MicroPython on a Pico, ordinary Python on the larger Raspberry Pi models.
+import { standsVolts } from './boards.mjs';
 import { builtinsFor } from './pybuiltins.mjs';
 import { compilePython } from './pycompile.mjs';
 import { Files, os, select, streams } from './pyfiles.mjs';
@@ -124,10 +125,11 @@ export class Python extends Interpreter {
     return this.pulls[n] & PULL_UP ? PULL : this.pulls[n] & PULL_DOWN ? SINK : OPEN;
   }
   input(name, volts) {
-    if (volts > this.board.high + 0.4 && !this.strained.has(name)) {
+    const most = standsVolts(this.board, name);
+    if (volts > most + 0.1 && !this.strained.has(name)) {
       this.strained.add(name);
       this.hint(
-        `${name} gets ${volts.toFixed(1)} V, but it only stands ${this.board.high} V. Lower it with two resistors or a level shifter.`,
+        `${name} gets ${volts.toFixed(1)} V, but it only stands ${most} V. Lower it with two resistors or a level shifter.`,
       );
     }
     super.input(name, volts);
