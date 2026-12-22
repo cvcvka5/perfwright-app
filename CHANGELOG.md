@@ -4,6 +4,13 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.41.0] - 2026-12-22
+
+### Added
+
+- **Parts drawer** under Smart > Bench. Say what you have at home and it shows what this board still needs, offers a close value from the drawer, and takes the parts out when the board is built.
+- Shopping list export.
+
 ## [1.40.1] - 2026-12-22
 
 ### Changed

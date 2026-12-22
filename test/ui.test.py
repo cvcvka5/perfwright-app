@@ -825,6 +825,44 @@ with sync_playwright() as p:
     pg.screenshot(path=str(root / "dist" / "scope2.png"))
     pg.select_option("[data-scope-span]", "2")
     pg.click('#tabs button[data-t="checks"]')
+    # the parts drawer
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="drawer"]')
+    check("an empty drawer means buying everything", "9 parts to buy" in pg.inner_text("#panel"))
+
+    def own(part, value, count):
+        box = f'[data-stock="{part}"][data-stock-value="{value}"]'
+        pg.fill(box, str(count))
+        pg.press(box, "Tab")
+
+    own("res-quarter", "1k", 10)
+    check("what is there need not be bought", "8 parts to buy" in pg.inner_text("#panel"))
+    pg.fill("#q", "resistor 1/4")
+    pg.click('#plist .part[data-id="res-quarter"]')
+    pg.fill("[data-stock-type]", "4.7k")
+    pg.press("[data-stock-type]", "Tab")
+    own("res-quarter", "4.7k", 25)
+    pg.evaluate(
+        "window.__pw.doc = (d => { d.parts.find(p => p.value === '470').value = '1.05k'; return d; })(structuredClone(window.__pw.doc))"
+    )
+    pg.keyboard.press("Escape")
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="drawer"]')
+    pg.click("[data-near]")
+    check("a close value can be used", pg.evaluate("window.__pw.doc.parts.filter(p => p.value === '1k').length") == 2)
+    pg.screenshot(path=str(root / "dist" / "drawer.png"))
+    pg.click("[data-built]")
+    check("building uses the parts up", pg.input_value('[data-stock-value="1k"]') == "8")
+    pg.click("[data-unbuilt]")
+    pg.reload()
+    pg.wait_for_selector("#stage svg")
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="drawer"]')
+    check("any value can go in the drawer", pg.input_value('[data-stock-value="4.7k"]') == "25")
+    check("the drawer survives a reload", pg.input_value('[data-stock-value="1k"]') == "10")
+    pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

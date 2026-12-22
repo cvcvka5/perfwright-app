@@ -1,5 +1,6 @@
 // Text exports: netlist, SPICE, parts list, jumper list and check report.
 import { partList } from './bom.mjs';
+import { compareStock } from './stock.mjs';
 import { netMap, refPrefix } from './doc.mjs';
 import { cutOf, span } from './cutlist.mjs';
 import { lvs, drc, erc } from './checks.mjs';
@@ -38,6 +39,16 @@ export function exportBom(doc, cat) {
     'qty,refs,part,value,package',
     ...partList(doc, cat).map(({ def, value, refs }) =>
       [refs.length, csv(refs.join(' ')), csv(def.name), csv(value), csv(def.fp)].join(','),
+    ),
+  ].join('\n');
+}
+// what the drawer does not cover
+export function exportShopping(doc, cat, stock) {
+  const missing = compareStock(partList(doc, cat), stock).lines.filter(line => line.missing);
+  return [
+    'buy,part,value,package,for',
+    ...missing.map(({ missing: n, def, value, refs }) =>
+      [n, csv(def.name), csv(value), csv(def.fp), csv(refs.join(' '))].join(','),
     ),
   ].join('\n');
 }

@@ -32,6 +32,7 @@ export const APP = [
   'code-editor',
   'photo',
   'wires',
+  'drawer',
   'projects',
   'imports',
   'commands',

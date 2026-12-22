@@ -2029,3 +2029,31 @@ small.bad {
 #cplot[hidden] {
   display: none;
 }
+.need {
+  display: grid;
+  grid-template-columns: 1fr 64px 52px;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.need small {
+  display: block;
+  color: var(--m);
+}
+.need input {
+  width: 64px;
+  height: 28px;
+}
+.need .i {
+  color: var(--ok);
+}
+.need .buy {
+  color: var(--a);
+  white-space: nowrap;
+}
+.need .near {
+  grid-column: 1 / -1;
+  color: var(--m);
+  font-size: 12px;
+}

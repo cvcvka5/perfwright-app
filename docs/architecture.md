@@ -95,6 +95,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `draw` | Draws the board as SVG |
 | `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
 | `bom` | The parts a board needs, with equal ones on one line |
+| `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
 | `guidebook` | The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
@@ -153,6 +154,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `code-editor` | The Arduino code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
+| `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
 | `imports` | Everything that comes into the app as a file: projects, KiCad netlists and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |

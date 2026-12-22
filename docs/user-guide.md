@@ -13,6 +13,7 @@
 - [Simulate](#simulate)
 - [Build](#build)
 - [Real part values](#real-part-values)
+- [Parts drawer](#parts-drawer)
 - [Fault finder](#fault-finder)
 - [Import and export](#import-and-export)
 - [Shortcuts](#shortcuts)
@@ -174,6 +175,12 @@ A resistor marked 1k may measure 950 or 1050 ohm, and a cheap electrolytic is of
 
 It assumes 5 % for resistors and supplies and 20 % for capacitors. Chips, transistors and LEDs are not varied, so real spread can be wider.
 
+## Parts drawer
+
+**Smart > Parts drawer** compares the board with the parts you own. Type how many you have, and it lists what is missing. **Shopping list** saves that as a CSV file. If you have no 1k resistor but some 1.1k, it offers those. It suggests values within 10 %, and never a capacitor rated for a lower voltage.
+
+To add parts that are not on this board, click one in the library and fill in **In my drawer**. When the board is finished, **I built it** takes its parts out. The drawer is stored on this computer and shared by all projects.
+
 ## Fault finder
 
 **Smart > Fault finder** lists each net, where to put the red probe and what a good board reads. Type what you measure, or tick **moves** when the reading keeps changing.
@@ -202,7 +209,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | Build guide with pictures | a page to print or open on a phone at the bench: parts, wires, both sides of the board, and every step with a picture and a box to tick |
 | Check report | text you can print or send |
 | Arduino sketch | a program with your pin numbers that tests each connection |
-| BOM, jumper list | CSV |
+| BOM, shopping list, jumper list | CSV |
 | Wire cut sheet 1:1 | cutting the jumpers to length |
 | Netlist, SPICE | other tools |
 | Board SVG or PNG, schematic SVG | pictures |

@@ -9,6 +9,10 @@ const EXPORTS = {
   net: { title: 'Netlist', make: () => ({ name: 'netlist.txt', text: exportNetlist(doc, cat) }) },
   spice: { title: 'SPICE', make: () => ({ name: 'circuit.cir', text: exportSpice(doc, cat) }) },
   bom: { title: 'BOM (csv)', make: () => ({ name: 'bom.csv', text: exportBom(doc, cat) }) },
+  shopping: {
+    title: 'Shopping list (csv)',
+    make: () => ({ name: 'shopping-list.csv', text: exportShopping(doc, cat, stock) }),
+  },
   wires: { title: 'Jumper list (csv)', make: () => ({ name: 'jumpers.csv', text: exportWires(doc) }) },
   cuts: {
     title: 'Wire cut sheet 1:1 (SVG)',
