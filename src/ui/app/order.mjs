@@ -28,6 +28,7 @@ export const APP = [
   'trace',
   'live-voltages',
   'chart',
+  'scope',
   'code-editor',
   'photo',
   'wires',

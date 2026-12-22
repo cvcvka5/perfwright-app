@@ -82,6 +82,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
 | `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
+| `measure` | Reads a curve like a meter with a frequency range: mean, lowest, highest, period and duty |
 | `bench` | At the bench: what each net should read, and which fault explains readings that differ |
 | `tolerance` | What real parts do to a circuit: resistors, capacitors and supplies are never exactly their printed value |
 | `photo` | Straightens a photo of the soldered board so it can be laid over the plan, and lists the places worth a close look |
@@ -137,7 +138,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `view` | Which side of the board is shown, and drawing on top of it |
 | `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
 | `build` | Build: the soldering and test steps, one at a time |
-| `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and plots a net |
+| `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and feeds the scope |
 | `meter` | What a good board reads on each net, and what the user has measured |
 | `fault-finder` | The fault finder: names the fault that explains the readings |
 | `real-parts` | Test with real parts: how far each net can drift when values are off by their tolerance |
@@ -148,6 +149,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `trace` | Pointing at a pin or a net name lights up everything on that net |
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
+| `scope` | The scope of the simulator: up to four nets over time, with their readings |
 | `code-editor` | The Arduino code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |

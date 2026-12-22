@@ -4,6 +4,13 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.40.1] - 2026-12-22
+
+### Changed
+
+- The simulator has a proper scope: up to four nets with a time axis, lowest, highest and mean voltage, frequency and duty. A repeating signal stands still, and pointing at a paused curve reads one moment. When a signal is too fast for the chosen time, it says so instead of showing a wrong frequency.
+- With a short time on the scope the simulator takes finer steps, so fast oscillators run at the right frequency.
+
 ## [1.40.0] - 2026-12-22
 
 ### Added

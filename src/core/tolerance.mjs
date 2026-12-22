@@ -1,5 +1,6 @@
 // What real parts do to a circuit: resistors, capacitors and supplies are never exactly their printed value.
 import { nodeCount } from './bench.mjs';
+import { MOVES } from './measure.mjs';
 import { isGround } from './names.mjs';
 import { simNetlist } from './sim.mjs';
 
@@ -48,7 +49,7 @@ export function* tolerances(doc, cat, run) {
   let usual = solve(none);
   if (!usual) return { error: 'This circuit cannot be simulated.' };
   const fastest = result => Math.min(...nets.map(name => result[net.nodes[name]].period || Infinity));
-  if (nets.some(name => usual[net.nodes[name]].max - usual[net.nodes[name]].min >= 0.3)) {
+  if (nets.some(name => usual[net.nodes[name]].max - usual[net.nodes[name]].min >= MOVES)) {
     options = FAST;
     const close = solve(none);
     if (close && fastest(close) < 0.02) usual = close;
@@ -57,7 +58,7 @@ export function* tolerances(doc, cat, run) {
 
   const rows = nets.map(name => {
     const at = net.nodes[name],
-      moves = usual[at].max - usual[at].min >= 0.3,
+      moves = usual[at].max - usual[at].min >= MOVES,
       read = moves ? result => (result[at].period ? 1 / result[at].period : null) : result => result[at].mean;
     const value = read(usual);
     return {

@@ -1,4 +1,4 @@
-// Simulate: runs the circuit, draws what lights, moves and sounds, and plots a net.
+// Simulate: runs the circuit, draws what lights, moves and sounds, and feeds the scope.
 
 let simx = null,
   simNet = null,
@@ -7,8 +7,6 @@ let simx = null,
   simOn = true,
   simSpeed = 1,
   simError = '',
-  simWatch = null,
-  simTrace = [],
   simFrame = 0;
 const DT = 1e-4;
 // Arduino code on the Nano
@@ -41,7 +39,6 @@ function resetSim() {
   serial = '';
   simKey = circuitKey();
   simError = '';
-  simTrace = [];
   const bytes = new TextEncoder().encode(simNet.text),
     at = simx.sim_buffer(bytes.length);
   new Uint8Array(simx.memory.buffer, at, bytes.length).set(bytes);
@@ -53,6 +50,7 @@ function resetSim() {
     const step = s => {
       const bad = simx.sim_step(1, s);
       if (bad) throw new Error(simText(bad));
+      scopeSample();
     };
     const Run = code.sketch ? MCU.Sketch : MCU.Nano;
     nano = new Run(
@@ -65,7 +63,7 @@ function resetSim() {
     );
     if (code.sketch) nano.breaks = breaks;
   }
-  if (!(simWatch in simNet.nodes)) simWatch = Object.keys(simNet.nodes).find(k => simNet.nodes[k] !== 0) ?? null;
+  scopeReset();
 }
 const simVolts = () =>
   new Float64Array(
@@ -79,16 +77,15 @@ function simRun() {
   let last = performance.now();
   const frame = now => {
     if (tab !== 'sim' || !simx) return playTone(0);
-    const wanted = Math.round(((Math.min(now - last, 50) / 1000) * simSpeed) / DT);
+    const wanted = (Math.min(now - last, 50) / 1000) * simSpeed; // seconds
     last = now;
     if (simOn && !simError && wanted > 0) {
       const t0 = performance.now();
       const mark = simx.sim_time();
       if (nano)
         try {
-          for (let left = wanted * DT; left > 1e-9 && !nano.paused && performance.now() - t0 < 14; left -= 1e-3) {
+          for (let left = wanted; left > 1e-9 && !nano.paused && performance.now() - t0 < 14; left -= 1e-3) {
             nano.run(Math.min(1e-3, left), t0 + 14);
-            if (simWatch != null) simTrace.push(simVolts()[simNet.nodes[simWatch]]);
           }
         } catch (e) {
           if (e.line) {
@@ -100,16 +97,15 @@ function simRun() {
           } else simError = e.message;
         }
       else
-        for (let done = 0; done < wanted && performance.now() - t0 < 14; done += 10) {
-          const n = simx.sim_step(Math.min(10, wanted - done), DT);
+        for (let left = wanted, step = scopeStep(); left > step / 2 && performance.now() - t0 < 14; left -= step) {
+          const n = simx.sim_step(1, step);
           if (n) {
             simError = simText(n);
             break;
           }
-          if (simWatch != null) simTrace.push(simVolts()[simNet.nodes[simWatch]]);
+          scopeSample();
         }
-      if (!nano?.paused) simPace += ((simx.sim_time() - mark) / (wanted * DT) - simPace) * 0.05;
-      if (simTrace.length > 1200) simTrace = simTrace.slice(-1200);
+      if (!nano?.paused) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
     }
     if (simx.sim_time() > 1.5 && !simError) markRan();
     paintSim();
@@ -258,35 +254,13 @@ function paintSim() {
   const live = $('simlive');
   if (!live) return;
   live.innerHTML = `<h4>${ic('activity')}Parts</h4>${states.map(([r, t, bad]) => `<div class="pinrow"><span>${r}</span><small class="${bad ? 'bad' : ''}">${t}</small></div>`).join('') || '<small>Nothing to show.</small>'}
-    <h4>${ic('cable')}Net voltages <small>(click to plot)</small></h4>${Object.entries(simNet.nodes)
+    <h4>${ic('cable')}Net voltages <small>(click to add to the scope)</small></h4>${Object.entries(simNet.nodes)
       .map(
         ([n, k]) =>
-          `<button class="pinrow net${n === simWatch ? ' on' : ''}" data-watch="${esc(n)}"><span>${esc(n)}</span><small>${(v[k] ?? 0).toFixed(2)} V</small></button>`,
+          `<button class="pinrow net${scopeNets.includes(n) ? ' on' : ''}" data-watch="${esc(n)}"><span>${esc(n)}</span><small>${(v[k] ?? 0).toFixed(2)} V</small></button>`,
       )
       .join('')}`;
-  const c = $('scope');
-  if (c) {
-    const g = c.getContext('2d'),
-      w = c.width,
-      h = c.height,
-      hi = Math.max(1, ...simTrace) * 1.32,
-      lo = Math.min(0, ...simTrace) * 1.1;
-    g.clearRect(0, 0, w, h);
-    g.strokeStyle = '#2b3542';
-    g.beginPath();
-    const zero = h - ((0 - lo) / (hi - lo)) * h;
-    g.moveTo(0, zero);
-    g.lineTo(w, zero);
-    g.stroke();
-    g.strokeStyle = '#4cc38a';
-    g.lineWidth = 2;
-    g.beginPath();
-    simTrace.forEach((y, k) => g[k ? 'lineTo' : 'moveTo']((k / 1200) * w, h - ((y - lo) / (hi - lo)) * h));
-    g.stroke();
-    g.fillStyle = '#9aa9bc';
-    g.font = '11px monospace';
-    g.fillText(`${simWatch ?? ''}  peak ${Math.max(0, ...simTrace).toFixed(2)} V`, 6, 13);
-  }
+  drawScope();
   const t = $('simt');
   if (t)
     t.textContent =
@@ -364,7 +338,7 @@ function simPanel() {
           )
         : '') +
     knobs +
-    `<label class="knob"><input type="checkbox" data-volts ${showVolts ? 'checked' : ''} style="flex:none;height:auto">Colour the copper by voltage</label>${showVolts ? '<div class="scale"></div><p class="fine" style="margin:0">Grey is ground, red is the highest supply. Point at a pin to probe it, click it to plot it.</p>' : ''}<canvas id="scope" width="340" height="110"></canvas><div id="simlive"></div><p class="fine">Buttons and switches on the board are clickable. Generic part models: use it to check logic and rough currents, not exact values.</p>`
+    `<label class="knob"><input type="checkbox" data-volts ${showVolts ? 'checked' : ''} style="flex:none;height:auto">Colour the copper by voltage</label>${showVolts ? '<div class="scale"></div><p class="fine" style="margin:0">Grey is ground, red is the highest supply. Point at a pin to probe it, click it to see it on the scope.</p>' : ''}${scopeHtml()}<div id="simlive"></div><p class="fine">Buttons and switches on the board are clickable. Generic part models: use it to check logic and rough currents, not exact values.</p>`
   );
 }
 function simToggle(ref) {
@@ -445,10 +419,6 @@ const SKETCH_ACTIONS = {
     $('serialin').value = '';
   },
 };
-function watchNet(net) {
-  simWatch = net;
-  simTrace = [];
-}
 function toggleRun() {
   simOn = !simOn;
   render();
@@ -471,17 +441,17 @@ addPanel('sim', {
       simState = {};
       resetSim();
       render();
-    } else if (watch !== undefined) watchNet(watch);
+    } else if (watch !== undefined) scopeToggle(watch);
     else if (action) SKETCH_ACTIONS[action]();
     else return false;
     return true;
   },
-  // a switch is pressed, any other pin is plotted
+  // a switch is pressed, any other pin goes on the scope
   boardClick(e) {
     const ref = e.target.closest('[data-ref]')?.dataset.ref,
       net = netMap(doc).get(e.target.closest('[data-pin]')?.dataset.pin);
     if (!ref || !simNet) return;
-    if (net in simNet.nodes && !simNet.items.some(item => item.ref === ref && isSwitch(item))) watchNet(net);
+    if (net in simNet.nodes && !simNet.items.some(item => item.ref === ref && isSwitch(item))) scopeToggle(net);
     else simToggle(ref);
   },
   key(e) {

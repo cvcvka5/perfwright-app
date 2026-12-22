@@ -801,7 +801,8 @@ td button {
   font-size: 11px;
   margin: 6px 0;
 }
-.legend i {
+.legend i,
+#scoperead i {
   display: inline-block;
   width: 9px;
   height: 9px;
@@ -1909,8 +1910,14 @@ small.bad {
   color: var(--bad);
   font-weight: 600;
 }
+#scoperead small {
+  text-align: right;
+}
 #scope {
+  display: block;
   width: 100%;
+  height: 150px;
+  cursor: crosshair;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 8px;

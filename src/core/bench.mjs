@@ -1,10 +1,11 @@
 // At the bench: what each net should read, and which fault explains readings that differ.
+import { MOVES, measure } from './measure.mjs';
 import { allPins, netMap } from './doc.mjs';
 import { isGround, isSupply, isResistor } from './names.mjs';
 import { simNetlist } from './sim.mjs';
 import { segments } from './copper.mjs';
 
-// Wraps one simulator instance. run() returns { mean, min, max, period } per node, or null when it cannot be solved.
+// Wraps one simulator instance. run() returns what measure() finds per node, or null when it cannot be solved.
 export function makeRunner(x) {
   return (text, nodeCount, { dt = 1e-4, seconds = 2.5 } = {}) => {
     const bytes = new TextEncoder().encode(text),
@@ -15,46 +16,16 @@ export function makeRunner(x) {
       skip = Math.floor(steps * 0.45),
       n = nodeCount + 1;
     if (x.sim_step(skip, dt)) return null;
-    const sum = new Float64Array(n),
-      min = new Float64Array(n).fill(1e9),
-      max = new Float64Array(n).fill(-1e9),
-      keep = [];
-    const stride = Math.max(1, Math.floor((steps - skip) / 2500));
-    let count = 0;
+    const stride = Math.max(1, Math.floor((steps - skip) / 2500)),
+      times = [],
+      curves = Array.from({ length: n }, () => []);
     for (let k = skip; k < steps; k += stride) {
       if (x.sim_step(stride, dt)) return null;
-      const v = new Float64Array(x.memory.buffer, x.sim_voltages(), n);
-      keep.push(v.slice());
-      count++;
-      for (let i = 0; i < n; i++) {
-        sum[i] += v[i];
-        if (v[i] < min[i]) min[i] = v[i];
-        if (v[i] > max[i]) max[i] = v[i];
-      }
+      const volts = new Float64Array(x.memory.buffer, x.sim_voltages(), n);
+      times.push(times.length * stride * dt);
+      curves.forEach((curve, i) => curve.push(volts[i]));
     }
-    return Array.from({ length: n }, (_, i) => {
-      const mean = sum[i] / count,
-        lo = min[i],
-        hi = max[i];
-      if (hi - lo < 0.3) return { mean, min: lo, max: hi, period: 0 };
-      // rising crossings of the middle, with a band so ripple is not counted
-      const up = (lo + hi) / 2 + (hi - lo) * 0.1,
-        down = (lo + hi) / 2 - (hi - lo) * 0.1;
-      let low = false,
-        first = -1,
-        last = -1,
-        turns = 0;
-      keep.forEach((v, k) => {
-        if (v[i] < down) low = true;
-        else if (low && v[i] > up) {
-          low = false;
-          if (first < 0) first = k;
-          else turns++;
-          last = k;
-        }
-      });
-      return { mean, min: lo, max: hi, period: turns ? ((last - first) / turns) * stride * dt : 0 };
-    });
+    return curves.map(curve => measure(curve, times));
   };
 }
 export const nodeCount = net => Math.max(0, ...Object.values(net.nodes), ...Object.values(net.holes));
@@ -68,7 +39,7 @@ export function expected(doc, cat, run) {
   return { volts: Object.fromEntries(Object.entries(net.nodes).map(([n, k]) => [n, s[k]])), skipped: net.skipped };
 }
 export const sayVolts = e =>
-  e.max - e.min < 0.3
+  e.max - e.min < MOVES
     ? `${Math.abs(e.mean) < 0.005 ? '0.00' : e.mean.toFixed(2)} V`
     : e.period && e.period < 0.2
       ? `about ${e.mean.toFixed(1)} V, it switches too fast for a meter`

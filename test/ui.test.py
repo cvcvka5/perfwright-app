@@ -789,6 +789,42 @@ with sync_playwright() as p:
     drift = pg.inner_text("#panel .tw")
     check("real part values give a range for the blink rate", "1.69 Hz to 2.80 Hz" in drift and "C1" in drift, drift)
     pg.screenshot(path=str(root / "dist" / "real.png"))
+    # the scope
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('[data-watch="OUT"]')
+    while pg.locator("#simlive .net.on").count():
+        pg.locator("#simlive .net.on").first.dispatch_event("click")
+        pg.wait_for_timeout(60)
+    for net in ("OUT", "THR"):
+        pg.locator(f'[data-watch="{net}"]').dispatch_event("click")
+    pg.select_option("[data-sim-speed]", "5")
+    pg.wait_for_function("document.querySelector('#scoperead')?.textContent.includes('Hz')", timeout=20000)
+    reading = pg.inner_text("#scoperead")
+    check("the scope reads frequency and duty", "2.1" in reading and "high 5" in reading, reading)
+    check("two nets are on the scope", pg.locator("#scoperead .pinrow").count() == 2)
+    pg.screenshot(path=str(root / "dist" / "scope.png"))
+    pg.click('[data-sim="run"]')
+    pg.hover("#scope")
+    pg.wait_for_timeout(100)
+    check("pointing at the curve reads a moment", " at -" in pg.inner_text("#scoperead"), pg.inner_text("#scoperead"))
+    pg.click('[data-sim="run"]')
+    pg.select_option("[data-sim-speed]", "1")
+    # a fast signal is never given a wrong frequency
+    pg.fill("#gen", "555 blinker 500 Hz")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('[data-watch="OUT"]')
+    pg.locator('[data-watch="OUT"]').dispatch_event("click")
+    pg.wait_for_function(
+        "document.querySelector('#scoperead')?.textContent.includes('Choose a shorter time')", timeout=9000
+    )
+    pg.select_option("[data-scope-span]", "0.02")
+    pg.wait_for_function("document.querySelector('#scoperead')?.textContent.includes('Hz')", timeout=9000)
+    reading = pg.inner_text("#scoperead")
+    check("a fast signal is read on a shorter screen", "45" in reading and "Choose" not in reading, reading)
+    pg.screenshot(path=str(root / "dist" / "scope2.png"))
+    pg.select_option("[data-scope-span]", "2")
+    pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

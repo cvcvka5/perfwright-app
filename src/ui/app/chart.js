@@ -1,6 +1,8 @@
 // Draws curves with a scale, for the scope and for numbers from the serial port.
 
 const CURVE_COLOURS = ['#4cc38a', '#f0b94b', '#67b0ff', '#ff8fa3', '#c79bff', '#67d3d9'];
+const CHART_LEFT = 34, // room for the numbers on the left, and on the right
+  CHART_RIGHT = 4;
 // a round step that gives at most `most` lines
 function niceStep(range, most) {
   const raw = range / most || 1,
@@ -8,7 +10,7 @@ function niceStep(range, most) {
   return [1, 2, 5, 10].map(k => k * power).find(step => step >= raw);
 }
 // curves: [{ colour, points: [[x, y], ...] }], x in x0..x1. A null y leaves a gap. sayX(x) labels the time axis.
-function drawChart(canvas, curves, { x0, x1, sayX, floor = null }) {
+function drawChart(canvas, curves, { x0, x1, sayX, floor = null, cursor = null }) {
   const scale = devicePixelRatio || 1,
     w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -32,9 +34,9 @@ function drawChart(canvas, curves, { x0, x1, sayX, floor = null }) {
   const pad = (high - low) * 0.08 || 1;
   low -= pad;
   high += pad;
-  const left = 34,
+  const left = CHART_LEFT,
     bottom = 16,
-    X = x => left + ((x - x0) / (x1 - x0 || 1)) * (w - left - 4),
+    X = x => left + ((x - x0) / (x1 - x0 || 1)) * (w - left - CHART_RIGHT),
     Y = y => 4 + (1 - (y - low) / (high - low)) * (h - bottom - 4);
   g.font = "10px 'Plex Mono', monospace";
   g.fillStyle = '#9aa9bc';
@@ -72,6 +74,19 @@ function drawChart(canvas, curves, { x0, x1, sayX, floor = null }) {
     }
     g.stroke();
   }
+  if (cursor === null) return;
+  g.strokeStyle = '#e9eef3';
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(X(cursor), 4);
+  g.lineTo(X(cursor), h - bottom);
+  g.stroke();
+}
+// the x under the mouse, between 0 and 1 across the chart
+function chartShare(canvas, e) {
+  const box = canvas.getBoundingClientRect(),
+    share = (e.clientX - box.left - CHART_LEFT) / (box.width - CHART_LEFT - CHART_RIGHT);
+  return share >= 0 && share <= 1 ? share : null;
 }
 const legend = (names, values) =>
   names
