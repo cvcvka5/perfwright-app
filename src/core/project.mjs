@@ -1,4 +1,5 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
+import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
 import { unusedNet } from './doc.mjs';
 
@@ -59,6 +60,13 @@ export function parseProject(text, cat) {
     d.readings = {};
     for (const [n, v] of Object.entries(j.readings).slice(0, 2000))
       if (v === 'moving' || (Number.isFinite(v) && Math.abs(v) < 1000)) d.readings[cleanText(n)] = v;
+  }
+  if (j.pinouts && typeof j.pinouts === 'object') {
+    const valid = Object.entries(j.pinouts).filter(([id, order]) => {
+      const def = cat.byId.get(id);
+      return def && canReorder(def) && isOrder(order, def.pins.length);
+    });
+    if (valid.length) d.pinouts = Object.fromEntries(valid);
   }
   if (typeof j.sketch === 'string' && j.sketch.length <= 100000) d.sketch = j.sketch;
   if (j.done != null)

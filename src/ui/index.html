@@ -40,14 +40,15 @@
         </button>
         <div class="grp">
           <select id="exp" aria-label="Export"></select
-          ><button class="sq" id="imp" title="Import a project file or a KiCad netlist" aria-label="Import">
+          ><button class="sq" id="imp" title="Import a project, a KiCad netlist or a Wokwi project" aria-label="Import">
             <s data-ic="upload"></s></button
           ><button class="sq" id="clear" title="New project" aria-label="New project">
             <s data-ic="file-plus-2"></s></button
           ><input id="hexfile" type="file" accept=".hex" hidden /><input
             id="file"
             type="file"
-            accept=".json,.net"
+            multiple
+            accept=".json,.net,.zip,.ino"
             hidden
           /><button class="sq" id="keysbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
             <s data-ic="keyboard"></s>
@@ -165,9 +166,14 @@
             </div>
             <div class="cside">
               <div class="ctabs">
-                <button data-side="serial">Serial</button><button data-side="vars">Variables</button>
+                <button data-side="serial">Serial</button><button data-side="plot">Plot</button
+                ><button data-side="vars">Variables</button>
               </div>
               <pre id="cserial" tabindex="0" aria-label="Serial output"></pre>
+              <div id="cplot" hidden>
+                <canvas id="cplotview" role="img" aria-label="Serial numbers as curves"></canvas>
+                <div id="cplotkey" class="legendline"></div>
+              </div>
               <div id="cvars" hidden></div>
               <form id="cin">
                 <input id="csend" placeholder="Send over serial" aria-label="Send over serial" /><button>Send</button>

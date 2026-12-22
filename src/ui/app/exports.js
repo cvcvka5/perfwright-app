@@ -4,16 +4,20 @@ const fileName = () =>
   projectName()
     .replace(/[^\p{L}\p{N}._ -]+/gu, '')
     .trim() || 'project';
-const buildGuide = () =>
-  steps()
-    .map((step, i) => `${i + 1}. [${step.phase}] ${step.text}`)
-    .join('\n');
 // make() returns { name, text }, { name, blob } or { error }
 const EXPORTS = {
   net: { title: 'Netlist', make: () => ({ name: 'netlist.txt', text: exportNetlist(doc, cat) }) },
   spice: { title: 'SPICE', make: () => ({ name: 'circuit.cir', text: exportSpice(doc, cat) }) },
   bom: { title: 'BOM (csv)', make: () => ({ name: 'bom.csv', text: exportBom(doc, cat) }) },
+  shopping: {
+    title: 'Shopping list (csv)',
+    make: () => ({ name: 'shopping-list.csv', text: exportShopping(doc, cat, stock) }),
+  },
   wires: { title: 'Jumper list (csv)', make: () => ({ name: 'jumpers.csv', text: exportWires(doc) }) },
+  cuts: {
+    title: 'Wire cut sheet 1:1 (SVG)',
+    make: () => ({ name: 'wires-1to1.svg', text: cutSheet(doc, projectName()) }),
+  },
   svg: { title: 'Board SVG', make: () => ({ name: 'board.svg', text: svg(doc, cat, { view: boardSide() }) }) },
   png: {
     title: 'Board PNG',
@@ -21,7 +25,10 @@ const EXPORTS = {
   },
   json: { title: 'Project JSON', make: () => ({ name: fileName() + '.json', text: projectText() }) },
   sketch: { title: 'Arduino sketch', make: () => exportSketch(doc, cat, projectName()) },
-  guide: { title: 'Build guide', make: () => ({ name: 'build-guide.txt', text: buildGuide() }) },
+  guide: {
+    title: 'Build guide with pictures (HTML)',
+    make: () => ({ name: 'build-guide.html', text: guidebook(doc, cat, steps(), projectName()) }),
+  },
   report: { title: 'Check report', make: () => ({ name: 'checks.txt', text: exportReport(doc, cat) }) },
   schem: { title: 'Schematic SVG', make: () => ({ name: 'schematic.svg', text: schematic(doc, cat) }) },
   print: { title: 'Print sheet 1:1 (SVG)', make: () => ({ name: 'print-1to1.svg', text: printSheet(doc, cat) }) },

@@ -1,5 +1,8 @@
 // Text exports: netlist, SPICE, parts list, jumper list and check report.
-import { netMap, refPrefix, PITCH } from './doc.mjs';
+import { partList } from './bom.mjs';
+import { compareStock } from './stock.mjs';
+import { netMap, refPrefix } from './doc.mjs';
+import { cutOf, span } from './cutlist.mjs';
 import { lvs, drc, erc } from './checks.mjs';
 
 // always quoted, and a leading formula character is defused for spreadsheets
@@ -32,29 +35,31 @@ export function exportSpice(doc, cat) {
   return L.join('\n') + '\n.end';
 }
 export function exportBom(doc, cat) {
-  const g = new Map();
-  for (const p of doc.parts) {
-    const k = p.id + '|' + (p.value || '');
-    (g.get(k) || g.set(k, []).get(k)).push(p.ref);
-  }
-  return (
-    'qty,refs,part,value,package\n' +
-    [...g]
-      .map(([k, refs]) => {
-        const [id, v] = k.split('|');
-        const def = cat.get(id);
-        return [refs.length, csv(refs.join(' ')), csv(def.name), csv(v), csv(def.fp)].join(',');
-      })
-      .join('\n')
-  );
+  return [
+    'qty,refs,part,value,package',
+    ...partList(doc, cat).map(({ def, value, refs }) =>
+      [refs.length, csv(refs.join(' ')), csv(def.name), csv(value), csv(def.fp)].join(','),
+    ),
+  ].join('\n');
 }
-// one row per jumper, straight-line distance between its holes; cut a little longer
+// what the drawer does not cover
+export function exportShopping(doc, cat, stock) {
+  const missing = compareStock(partList(doc, cat), stock).lines.filter(line => line.missing);
+  return [
+    'buy,part,value,package,for',
+    ...missing.map(({ missing: n, def, value, refs }) =>
+      [n, csv(def.name), csv(value), csv(def.fp), csv(refs.join(' '))].join(','),
+    ),
+  ].join('\n');
+}
+// one row per jumper: the straight distance between its holes, and how to cut it
 export function exportWires(doc) {
   return [
-    'net,from_x,from_y,to_x,to_y,span_mm',
-    ...doc.routes.wires.map(w =>
-      [csv(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','),
-    ),
+    'net,from_x,from_y,to_x,to_y,span_mm,cut_mm,colour',
+    ...doc.routes.wires.map(w => {
+      const { cut, colour } = cutOf(doc, w);
+      return [csv(w.net), ...w.a, ...w.b, span(w.a, w.b).toFixed(1), cut, colour.name].join(',');
+    }),
   ].join('\n');
 }
 // the Checks tab as plain text, to keep or send with a question

@@ -4,6 +4,75 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.41.1] - 2026-12-22
+
+### Added
+
+- Six more circuits from a sentence: MOSFET switch, op amp amplifier, night light, LED strings, LM317 supply for any voltage from 1.25 to 37 V, and high-pass filter. Two of them are also ready-made blocks.
+- The simulator knows the LM317.
+
+### Fixed
+
+- LEDs in a row with one shared resistor are no longer reported as having none.
+
+## [1.41.0] - 2026-12-22
+
+### Added
+
+- **Parts drawer** under Smart > Bench. Say what you have at home and it shows what this board still needs, offers a close value from the drawer, and takes the parts out when the board is built.
+- Shopping list export.
+
+## [1.40.1] - 2026-12-22
+
+### Changed
+
+- The simulator has a proper scope: up to four nets with a time axis, lowest, highest and mean voltage, frequency and duty. A repeating signal stands still, and pointing at a paused curve reads one moment. When a signal is too fast for the chosen time, it says so instead of showing a wrong frequency.
+- With a short time on the scope the simulator takes finer steps, so fast oscillators run at the right frequency.
+
+## [1.40.0] - 2026-12-22
+
+### Added
+
+- **Real part values** under Smart > Check. It simulates the circuit with resistors, capacitors and supplies off by their tolerance, shows the range each voltage and frequency can end up in, and names the part that matters most.
+
+## [1.39.1] - 2026-12-22
+
+### Changed
+
+- The build guide export is now a page with pictures. It lists the parts and wires, shows both sides of the board, and gives every step a cut-out of the board with the holes marked and a box to tick. It prints on A4 and opens on a phone.
+
+## [1.39.0] - 2026-12-22
+
+### Added
+
+- **My module differs** in the Part panel. Modules with the same name come with different pin orders. Set the names as they are printed on yours and the nets follow them. The order is saved in the project, and new boards start with it.
+
+## [1.38.1] - 2026-12-22
+
+### Changed
+
+- The code editor draws printed numbers as curves, beside the serial text. Labels such as `temp:21.5` name them.
+
+## [1.38.0] - 2026-12-22
+
+### Added
+
+- Import a Wokwi project, as a zip or as its `diagram.json` and sketch. Breadboard connections become nets, the parts are placed and routed on perfboard, and the sketch runs in Simulate.
+- Files can be dropped onto the window to open them.
+
+## [1.37.1] - 2026-12-22
+
+### Changed
+
+- Build can read each step aloud, and a foot pedal or presentation remote moves through the steps.
+
+## [1.37.0] - 2026-12-22
+
+### Added
+
+- Smart > Wires to cut lists every jumper with its length and colour, and prints a sheet in true size to lay the wires on and cut. Supplies are red or orange, ground is black, and signals never use those colours.
+- Build steps and the jumper list say how long to cut each wire and which colour to use.
+
 ## [1.36.0] - 2026-12-22
 
 ### Changed

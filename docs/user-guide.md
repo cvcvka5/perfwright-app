@@ -7,10 +7,13 @@
 - [Stripboard](#stripboard)
 - [Working on several parts](#working-on-several-parts)
 - [Describing a circuit](#describing-a-circuit)
+- [Modules with another pin order](#modules-with-another-pin-order)
 - [Your own parts](#your-own-parts)
 - [Checks](#checks)
 - [Simulate](#simulate)
 - [Build](#build)
+- [Real part values](#real-part-values)
+- [Parts drawer](#parts-drawer)
 - [Fault finder](#fault-finder)
 - [Import and export](#import-and-export)
 - [Shortcuts](#shortcuts)
@@ -70,21 +73,30 @@ Double-row headers cannot sit on stripboard, because their two rows would be joi
 
 Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.
 
-**Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to three ready-made ones.
+**Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to a few ready-made ones.
 
 ## Describing a circuit
 
 The box at the top right understands:
 
 - `555 blinker 2 Hz`
-- `LED from 5 V 10 mA`
-- `5 V regulator`, `3.3 V supply`
+- `LED from 5 V 10 mA`, `6 white LEDs on 12 V`
+- `night light`: an LED that lights in the dark
+- `MOSFET switch for a 12 V motor`
+- `op amp gain 11`
+- `5 V regulator`, `3.3 V supply`, `LM317 7.5 V`
 - `divider 9 to 3.3`
-- `low pass 1 kHz`
+- `low pass 1 kHz`, `high pass 1 kHz`
 - `traffic light`
 - a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`
 
 It is a set of recipes, not a language model. It says so when it does not understand.
+
+## Modules with another pin order
+
+Cheap modules come with the same name and different pins. An OLED may start with GND or with VCC. Before you solder one, compare the names printed on it with **Pinout** in the Part panel. If they differ, choose **My module differs** and set the names as printed.
+
+The nets follow the names, so VCC stays on the supply. The copper is laid again for the new places. The order is saved in the project, and new boards start with it. It works for parts with all pins in one row.
 
 ## Your own parts
 
@@ -104,9 +116,11 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 
 ## Simulate
 
-The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click a net to plot it.
+The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click nets to put them on the scope.
 
-The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage, click it to plot it.
+The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage, click it to put it on the scope.
+
+The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment.
 
 ### Arduino code
 
@@ -118,6 +132,7 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 | Stop at a line | Click its line number. Click again to remove the mark |
 | Go on, or run one line | **Continue**, **Step** |
 | Look at values | **Variables**, beside **Serial** |
+| See printed numbers as curves | **Plot**. `Serial.print("temp:")` before a number names its curve |
 | Turn lines into comments | `Ctrl` `/` |
 
 While a sketch is stopped the circuit stands still, so you can point at pins and read their voltages.
@@ -149,7 +164,25 @@ Models are generic. Digital parts react one time step late. Parts without a mode
 
 Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.
 
+Tick **Read each step aloud** to keep your eyes on the board. A foot pedal or a presentation remote works too: Page Down marks a step done and goes on, Page Up goes back.
+
 The last steps are measurements. Type what your meter shows. A right reading ticks the step. After a wrong one, **Find the fault** takes your readings to the fault finder.
+
+## Wires to cut
+
+**Smart > Wires to cut** lists every jumper with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
+
+## Real part values
+
+A resistor marked 1k may measure 950 or 1050 ohm, and a cheap electrolytic is often further off. **Smart > Real part values** simulates your circuit with values off by the usual tolerance, first one at a time and then all in the worst direction for each net. The table gives the range each net can end up in and names the part that matters most. If the range is too wide, buy that part with a tighter tolerance.
+
+It assumes 5 % for resistors and supplies and 20 % for capacitors. Chips, transistors and LEDs are not varied, so real spread can be wider.
+
+## Parts drawer
+
+**Smart > Parts drawer** compares the board with the parts you own. Type how many you have, and it lists what is missing. **Shopping list** saves that as a CSV file. If you have no 1k resistor but some 1.1k, it offers those. It suggests values within 10 %, and never a capacitor rated for a lower voltage.
+
+To add parts that are not on this board, click one in the library and fill in **In my drawer**. When the board is finished, **I built it** takes its parts out. The drawer is stored on this computer and shared by all projects.
 
 ## Fault finder
 
@@ -171,12 +204,16 @@ The app does not judge the solder, it shows you where to look. The photo stays o
 
 **Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
 
+It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip` or as `diagram.json` together with `sketch.ino`. Breadboards disappear: whatever they connect becomes a net. An Arduino Uno becomes a Nano, which has the same chip and fits on a perfboard. The sketch comes along and runs in Simulate. Files can also be dropped onto the window.
+
 | Export | For |
 |---|---|
 | Project JSON | backup, sharing |
-| Build guide, check report | text you can print or send |
+| Build guide with pictures | a page to print or open on a phone at the bench: parts, wires, both sides of the board, and every step with a picture and a box to tick |
+| Check report | text you can print or send |
 | Arduino sketch | a program with your pin numbers that tests each connection |
-| BOM, jumper list | CSV |
+| BOM, shopping list, jumper list | CSV |
+| Wire cut sheet 1:1 | cutting the jumpers to length |
 | Netlist, SPICE | other tools |
 | Board SVG or PNG, schematic SVG | pictures |
 | Print sheet 1:1 | both sides at true size. Print at 100 % and lay it on the board |

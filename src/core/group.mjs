@@ -3,6 +3,7 @@
 import { newDoc, nextRef, bodyRect, removePart } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
+import { sharePinouts } from './pinout.mjs';
 import { fits } from './smart.mjs';
 
 const shared = n => isGround(n) || isSupply(n); // nets a copy joins instead of duplicating
@@ -28,13 +29,17 @@ export function extract(doc, cat, refs) {
   d.nets = doc.nets
     .map(n => ({ name: n.name, pins: n.pins.filter(p => set.has(p.split('.')[0])) }))
     .filter(n => n.pins.length > 1 || (n.pins.length && shared(n.name)));
+  const orders = Object.entries(doc.pinouts || {}).filter(([id]) => d.parts.some(p => p.id === id));
+  if (orders.length) d.pinouts = Object.fromEntries(orders);
   return d;
 }
 
 // Drops a block near (x, y), at the closest place where every part fits; the board grows when there is none.
 // Rails join by name, other nets get names of their own. Returns { doc, refs, grown } or null.
 export function insertBlock(doc, cat, block, x, y) {
-  let base = clone(doc),
+  const both = sharePinouts(doc, block, cat);
+  block = both.block;
+  let base = clone(both.doc),
     grown = false;
   for (;;) {
     const at = nearest(base, cat, block, x, y);

@@ -64,25 +64,9 @@ addTool('fault', {
     faultOut = null;
     faultBusy = 0.01;
     render();
-    const key = circuitKey(),
-      work = findFault(doc, cat, readings, benchRun);
-    let r,
-      t = performance.now();
-    do {
-      r = work.next();
-      if (!r.done && performance.now() - t > 40) {
-        faultBusy = r.value;
-        render();
-        await new Promise(ok => setTimeout(ok));
-        t = performance.now();
-        if (key !== circuitKey()) {
-          faultBusy = 0;
-          return render();
-        }
-      }
-    } while (!r.done);
+    const found = await patiently(findFault(doc, cat, readings, benchRun), done => (faultBusy = done));
     faultBusy = 0;
-    faultOut = this.answer(r.value);
+    if (found) faultOut = this.answer(found);
     render();
   },
   answer(r) {

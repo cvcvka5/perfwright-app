@@ -689,6 +689,181 @@ with sync_playwright() as p:
     pg.press("#gen", "Enter")
     check("a sentence it does not know gets an explanation", pg.locator("#panel .item.error").count() == 1)
     pg.click('#tabs button[data-t="checks"]')
+    # serial numbers as curves
+    pg.fill("#gen", "traffic light")
+    pg.press("#gen", "Enter")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.click('[data-code="edit"]')
+    wave = 'void setup() { Serial.begin(115200); }\nvoid loop() { Serial.print("sin:"); Serial.print(sin(millis() / 100.0)); Serial.print(" ramp:"); Serial.println(millis() % 500 / 500.0); delay(10); }\n'
+    pg.fill("#csrc", wave)
+    pg.press("#csrc", "Control+Enter")
+    pg.click('[data-side="plot"]')
+    pg.wait_for_function("document.querySelector('#cplotkey').textContent.includes('ramp')", timeout=10000)
+    pg.wait_for_timeout(1500)
+    inked = "(() => { const c = document.querySelector('#cplotview'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; })()"
+    pixels = pg.evaluate(inked)
+    check("serial numbers are drawn as curves", pixels > 1500, pixels)
+    pg.screenshot(path=str(root / "dist" / "plot.png"))
+    pg.click('[data-side="serial"]')
+    pg.click('#tabs button[data-t="checks"]')
+    # wires to cut, and steps read aloud
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="wires"]')
+    jumpers = pg.evaluate("window.__pw.doc.routes.wires.length")
+    check("every jumper is on the cut list", pg.locator(".cutwire").count() == jumpers)
+    pg.click(".cutwire")
+    check("a wire leads to its build step", "wire, strip 3 mm" in pg.inner_text(".nowcard"))
+    said = "() => { window.said = []; speechSynthesis.speak = u => window.said.push(u.text); }"
+    pg.evaluate(said)
+    pg.check("[data-aloud]")
+    pg.click('[data-b="next"]')
+    check("steps are read aloud", len(pg.evaluate("window.said")) == 2, pg.evaluate("window.said"))
+    done = pg.locator(".step.done").count()
+    pg.evaluate("document.activeElement.blur()")
+    pg.keyboard.press("PageDown")
+    check("a foot pedal marks a step done", pg.locator(".step.done").count() == done + 1)
+    pg.uncheck("[data-aloud]")
+    pg.click('#tabs button[data-t="checks"]')
+    # a Wokwi project as a zip, with its sketch
+    import zipfile
+
+    diagram = {
+        "version": 1,
+        "parts": [
+            {"type": "wokwi-arduino-nano", "id": "nano"},
+            {"type": "wokwi-led", "id": "led1", "attrs": {"color": "blue"}},
+            {"type": "wokwi-resistor", "id": "r1", "attrs": {"value": "220"}},
+            {"type": "wokwi-tv", "id": "tv"},
+        ],
+        "connections": [
+            ["nano:13", "r1:1", "green", []],
+            ["r1:2", "led1:A", "green", []],
+            ["led1:C", "nano:GND.1", "black", []],
+        ],
+    }
+    blink = 'void setup() { pinMode(13, OUTPUT); Serial.begin(9600); }\nvoid loop() { digitalWrite(13, HIGH); Serial.println("on"); delay(50); }\n'
+    f = root / "dist" / "blink.zip"
+    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("diagram.json", json.dumps(diagram))
+        z.writestr("sketch.ino", blink)
+    pg.set_input_files("#file", str(f))
+    pg.wait_for_selector('#panel h4:has-text("From Wokwi")')
+    check("a Wokwi project is placed and routed", "3 parts, 3 nets" in pg.inner_text("#panel"))
+    check("what is left out is said", "wokwi-tv" in pg.inner_text("#panel"))
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_function("document.querySelector('#simlive')?.textContent.includes('lit')", timeout=15000)
+    check("its sketch runs on the board", True)
+    pg.click('#tabs button[data-t="checks"]')
+    # a module with its pins in another order
+    oled = "ssd1306-i2c-gnd-vcc"
+    pg.fill("#gen", "SSD1306 OLED 0.96in I2C (GND VCC SCL SDA) with Arduino")
+    pg.click("#genbtn")
+    ref = pg.evaluate(f"window.__pw.doc.parts.find(p => p.id === '{oled}').ref")
+    supply = "(ref, n) => window.__pw.doc.nets.find(net => net.pins.includes(ref + '.' + n))?.name"
+    before = [pg.evaluate(f"({supply})('{ref}', {n})") for n in (1, 2)]
+    pg.click('#tabs button[data-t="part"]')
+    pg.fill("#q", "ssd1306")
+    pg.click(f'#plist .part[data-id="{oled}"]')
+    pg.click("[data-mypins]")
+    pg.select_option('[data-pinat="0"]', label="VCC")
+    check("choosing a pin swaps the two", pg.input_value('[data-pinat="1"]') == "1")
+    pg.click("[data-pins-save]")
+    after = [pg.evaluate(f"({supply})('{ref}', {n})") for n in (1, 2)]
+    check("nets follow the names on the module", before[0] != before[1] and after == before[::-1], (before, after))
+    check(
+        "and the board is routed again",
+        pg.evaluate("window.__pw.doc.routes.traces.length + window.__pw.doc.routes.wires.length") > 3,
+    )
+    pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
+    pg.click("#genbtn")
+    check("a new board starts with that order", pg.evaluate(f"window.__pw.doc.pinouts['{oled}'].join()") == "2,1,3,4")
+    pg.keyboard.press("Escape")
+    # what tolerances do
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="real"]')
+    pg.wait_for_selector("#panel .tw table", timeout=20000)
+    drift = pg.inner_text("#panel .tw")
+    check("real part values give a range for the blink rate", "1.69 Hz to 2.80 Hz" in drift and "C1" in drift, drift)
+    pg.screenshot(path=str(root / "dist" / "real.png"))
+    # the scope
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('[data-watch="OUT"]')
+    while pg.locator("#simlive .net.on").count():
+        pg.locator("#simlive .net.on").first.dispatch_event("click")
+        pg.wait_for_timeout(60)
+    for net in ("OUT", "THR"):
+        pg.locator(f'[data-watch="{net}"]').dispatch_event("click")
+    pg.select_option("[data-sim-speed]", "5")
+    # the first charge of the capacitor takes longer than the others, so let it leave the screen of 2 s
+    pg.wait_for_function("parseFloat(document.querySelector('#simt')?.textContent) > 4", timeout=60000)
+    reading = pg.inner_text("#scoperead")
+    check("the scope reads frequency and duty", reading.count("2.1") == 2 and reading.count("high 5") == 2, reading)
+    check("two nets are on the scope", pg.locator("#scoperead .pinrow").count() == 2)
+    pg.screenshot(path=str(root / "dist" / "scope.png"))
+    pg.click('[data-sim="run"]')
+    pg.hover("#scope")
+    pg.wait_for_timeout(100)
+    check("pointing at the curve reads a moment", " at -" in pg.inner_text("#scoperead"), pg.inner_text("#scoperead"))
+    pg.click('[data-sim="run"]')
+    pg.select_option("[data-sim-speed]", "1")
+    # a fast signal is never given a wrong frequency
+    pg.fill("#gen", "555 blinker 500 Hz")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('[data-watch="OUT"]')
+    pg.locator('[data-watch="OUT"]').dispatch_event("click")
+    pg.wait_for_function(
+        "document.querySelector('#scoperead')?.textContent.includes('Choose a shorter time')", timeout=9000
+    )
+    pg.select_option("[data-scope-span]", "0.02")
+    pg.wait_for_function("document.querySelector('#scoperead')?.textContent.includes('Hz')", timeout=9000)
+    reading = pg.inner_text("#scoperead")
+    check("a fast signal is read on a shorter screen", "45" in reading and "Choose" not in reading, reading)
+    pg.screenshot(path=str(root / "dist" / "scope2.png"))
+    pg.select_option("[data-scope-span]", "2")
+    pg.click('#tabs button[data-t="checks"]')
+    # the parts drawer
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="drawer"]')
+    check("an empty drawer means buying everything", "9 parts to buy" in pg.inner_text("#panel"))
+
+    def own(part, value, count):
+        box = f'[data-stock="{part}"][data-stock-value="{value}"]'
+        pg.fill(box, str(count))
+        pg.press(box, "Tab")
+
+    own("res-quarter", "1k", 10)
+    check("what is there need not be bought", "8 parts to buy" in pg.inner_text("#panel"))
+    pg.fill("#q", "resistor 1/4")
+    pg.click('#plist .part[data-id="res-quarter"]')
+    pg.fill("[data-stock-type]", "4.7k")
+    pg.press("[data-stock-type]", "Tab")
+    own("res-quarter", "4.7k", 25)
+    pg.evaluate(
+        "window.__pw.doc = (d => { d.parts.find(p => p.value === '470').value = '1.05k'; return d; })(structuredClone(window.__pw.doc))"
+    )
+    pg.keyboard.press("Escape")
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="drawer"]')
+    pg.click("[data-near]")
+    check("a close value can be used", pg.evaluate("window.__pw.doc.parts.filter(p => p.value === '1k').length") == 2)
+    pg.screenshot(path=str(root / "dist" / "drawer.png"))
+    pg.click("[data-built]")
+    check("building uses the parts up", pg.input_value('[data-stock-value="1k"]') == "8")
+    pg.click("[data-unbuilt]")
+    pg.reload()
+    pg.wait_for_selector("#stage svg")
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="drawer"]')
+    check("any value can go in the drawer", pg.input_value('[data-stock-value="4.7k"]') == "25")
+    check("the drawer survives a reload", pg.input_value('[data-stock-value="1k"]') == "10")
+    pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

@@ -1,6 +1,7 @@
 // The soldering order: low parts first, then bridges and wires.
 import { bandNames } from './art.mjs';
-import { PITCH, pinHoles } from './doc.mjs';
+import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
+import { PITCH, allPins, pinHoles } from './doc.mjs';
 import { isResistor } from './names.mjs';
 
 const PHASE = def =>
@@ -67,14 +68,16 @@ export function guide(doc, cat) {
       cells: t.cells,
       text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${t.cells.length > 3 ? ' or a bare wire' : ''}.`,
     });
-  for (const w of doc.routes.wires)
+  for (const w of doc.routes.wires) {
+    const { cut, colour } = cutOf(doc, w);
     steps.push({
       phase: 'Jumper wires',
-      key: `wire:${w.a};${w.b}`,
+      key: wireKey(w),
       side: 'solder',
       cells: [w.a, w.b],
-      text: `${w.net ? 'Net ' + w.net : 'Unconnected'}: solder a jumper wire from (${w.a}) to (${w.b}), ${Math.abs(w.a[0] - w.b[0]) + Math.abs(w.a[1] - w.b[1])} holes long, on the solder side.`,
+      text: `${w.net ? 'Net ' + w.net : 'Unconnected'}: cut ${cut} mm of ${colour.name} wire, strip ${BARE_ENDS} mm at both ends, and solder it from (${w.a}) to (${w.b}) on the solder side.`,
     });
+  }
   for (const n of doc.nets)
     steps.push({
       phase: 'Test',
@@ -86,3 +89,33 @@ export function guide(doc, cat) {
   const phases = [...new Set(steps.map(s => s.phase))];
   return { steps, phases, count: steps.length };
 }
+// What to point at on the board for a step: a line along holes, and single holes with a label. big: a hole to drill.
+export function marksOf(step, doc, cat) {
+  const hole = ([x, y]) => ({ x, y, text: `${x},${y}` });
+  if (step.ref) {
+    const [first, ...others] = pinHoles(
+      doc.parts.find(p => p.ref === step.ref),
+      cat,
+    );
+    return {
+      points: [
+        { x: first.x, y: first.y, text: `pin 1 (${first.x},${first.y})` },
+        ...others.map(({ x, y }) => ({ x, y, text: '' })),
+      ],
+    };
+  }
+  if (step.cells) return { line: step.cells, points: [step.cells[0], step.cells.at(-1)].map(hole) };
+  if (step.holes) return { points: step.holes.map(at => ({ ...hole(at), big: true })) };
+  const pins = step.pins ? allPins(doc, cat).filter(pin => step.pins.includes(pin.id)) : [];
+  return { points: pins.map(({ x, y, id }) => ({ x, y, text: id })) };
+}
+// A step as it should sound: holes as "5, 11", units and part names in words.
+export const spoken = step =>
+  step.text
+    .replace(/\((\d+),(\d+)\)( -> )?/g, (_, x, y, next) => `hole ${x}, ${y}${next ? ', then ' : ''}`)
+    .replace(/\((\d+),(\d+)/g, 'hole $1, $2')
+    .replace(/\b([A-Z]{1,3})(\d+)\.(\d+)\b/g, '$1 $2 pin $3')
+    .replace(/\b(R|C|D|Q|U|J|L|M|SW)(\d+)\b/g, '$1 $2')
+    .replace(/(\d) mm\b/g, '$1 millimetres')
+    .replace(/\bat hole hole\b/g, 'at hole')
+    .replace(/[()]/g, '');

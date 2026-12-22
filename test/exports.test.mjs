@@ -22,9 +22,9 @@ test('jumper list: one row per wire, span in millimetres, net names quoted', () 
     { a: [1, 1], b: [1, 5], net: '=a,"b"' },
   ];
   assert.deepEqual(exportWires(d).split('\n'), [
-    'net,from_x,from_y,to_x,to_y,span_mm',
-    '"+5V",0,0,3,4,12.7',
-    '"\'=a,""b""",1,1,1,5,10.2',
+    'net,from_x,from_y,to_x,to_y,span_mm,cut_mm,colour',
+    '"+5V",0,0,3,4,12.7,19,red',
+    '"\'=a,""b""",1,1,1,5,10.2,17,yellow',
   ]);
 });
 test('check report: lists every finding and the wiring result', () => {

@@ -147,6 +147,8 @@ function drawCode() {
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
   $('cserial').hidden = $('cin').hidden = codeSide !== 'serial';
   $('cvars').hidden = codeSide !== 'vars';
+  $('cplot').hidden = codeSide !== 'plot';
+  plotted = null;
   paintVars(true);
 }
 let codeShown = 0,
@@ -208,6 +210,22 @@ function paintVars(now) {
       (v.globals.length ? `<h4>Everywhere</h4>${rows(v.globals)}` : '') ||
     '<p class="fine">This sketch has no variables of its own.</p>';
 }
+// the numbers in the serial output as curves
+let plotted = null;
+function paintPlot() {
+  if (codeSide !== 'plot' || plotted === serial) return;
+  plotted = serial;
+  const { names, rows } = readPlot(serial),
+    last = rows.at(-1);
+  $('cplotkey').innerHTML = names.length
+    ? legend(
+        names,
+        last.map(value => value ?? ''),
+      )
+    : 'Print numbers, one line at a time, to see them as curves. Write Serial.print("temp:") first to name a curve.';
+  const curves = names.map((_, i) => ({ colour: CURVE_COLOURS[i], points: rows.map((row, x) => [x, row[i]]) }));
+  drawChart($('cplotview'), curves, { x0: 0, x1: Math.max(20, rows.length - 1) });
+}
 // called with every picture of the simulation
 let lastHalt = false;
 function tickCode() {
@@ -219,6 +237,7 @@ function tickCode() {
     if (end) log.scrollTop = log.scrollHeight;
   }
   paintVars(false);
+  paintPlot();
   const halted = !!nano?.paused;
   if (halted !== lastHalt || (nano?.hints?.size || 0) !== codeShown) {
     lastHalt = halted;

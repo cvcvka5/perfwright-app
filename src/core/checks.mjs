@@ -193,9 +193,20 @@ export function erc(doc, cat) {
       W('floating-input', `${p.id} (${p.name}) is an input and is not connected`, [p.ref]);
   }
   // LED across a supply with no resistor
+  const isPlainLed = def => def?.cat === 'led' && def.pins.length === 2;
+  // LEDs in a row share one resistor: follow the string away from `ref` until a resistor or a rail
+  const stringHasResistor = (net, ref, seen = new Set([ref])) => {
+    if (isSupply(net) || isMinus(net)) return false;
+    const others = netPins.get(net).filter(p => p.ref !== ref);
+    if (others.some(p => /^res-/.test(doc.parts.find(q => q.ref === p.ref).id))) return true;
+    const [next] = others;
+    if (others.length !== 1 || !isPlainLed(defOf(next.ref)) || seen.has(next.ref)) return false;
+    const onward = nm.get(`${next.ref}.${next.id.endsWith('.1') ? 2 : 1}`);
+    return !!onward && stringHasResistor(onward, next.ref, seen.add(next.ref));
+  };
   for (const part of doc.parts) {
     const def = cat.get(part.id);
-    if (!def || !(def.cat === 'led' && def.pins.length === 2 && def.pins[0].name === 'A')) continue;
+    if (!def || !(isPlainLed(def) && def.pins[0].name === 'A')) continue;
     const a = nm.get(part.ref + '.1'),
       k = nm.get(part.ref + '.2');
     if (!a || !k) continue;
@@ -211,6 +222,8 @@ export function erc(doc, cat) {
     else if (
       !touchesPart(a, /^res-/) &&
       !touchesPart(k, /^res-/) &&
+      !stringHasResistor(a, part.ref) &&
+      !stringHasResistor(k, part.ref) &&
       !netPins.get(a).some(p => p.role === 'out' || p.role === 'io') &&
       !netPins
         .get(k)

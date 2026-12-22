@@ -22,7 +22,10 @@ function nudge(dx, dy) {
   commitMoved(d);
 }
 // With Auto on, a change is wired up again at once.
-const commitWired = d => commit(auto ? rewire(d, cat, $('profile').value).doc : d);
+const commitWired = d => {
+  usePinouts(cat, d.pinouts);
+  commit(auto ? rewire(d, cat, $('profile').value).doc : d);
+};
 // Parts have moved, so only copper laid by hand can stay.
 function commitMoved(d) {
   d.routes = handOnly(d);
@@ -150,8 +153,13 @@ $('auto').onclick = () => {
 };
 showAuto();
 function place(id, x, y) {
-  const r = (auto ? dropGrow : drop)(doc, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
-  if (r.error) return toast(r.error, true);
+  const board = doc.parts.some(part => part.id === id) ? doc : withMyPins(doc, [id]);
+  usePinouts(cat, board.pinouts);
+  const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
+  if (r.error) {
+    usePinouts(cat, doc.pinouts);
+    return toast(r.error, true);
+  }
   if (r.doc.board.cols !== doc.board.cols || r.doc.board.rows !== doc.board.rows) {
     zoomed = false;
     $('cols').value = r.doc.board.cols;

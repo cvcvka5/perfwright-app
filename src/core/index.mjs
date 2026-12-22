@@ -12,6 +12,8 @@ export {
 } from './appstate.mjs';
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
+export { cutList, cutSheet, BARE_ENDS } from './cutlist.mjs';
+export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
 export {
@@ -31,12 +33,16 @@ export {
 } from './doc.mjs';
 export { svg } from './draw.mjs';
 export { sayAmps, explain, working } from './explain.mjs';
-export { exportNetlist, exportSpice, exportBom, exportWires, exportReport } from './exports.mjs';
+export { exportNetlist, exportSpice, exportBom, exportShopping, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';
 export { extract, insertBlock, moveGroup, removeGroup, partsInside } from './group.mjs';
-export { guide } from './guide.mjs';
+export { guide, marksOf, spoken } from './guide.mjs';
+export { guidebook } from './guidebook.mjs';
 export { hpwl } from './layout.mjs';
 export { isKicad, importKicad } from './kicad.mjs';
+export { isWokwi, importWokwi } from './wokwi.mjs';
+export { isZip, readZip } from './zip.mjs';
+export { MOVES, measure } from './measure.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';
 export {
   PIN_ROLES,
@@ -51,6 +57,8 @@ export {
 } from './parts.mjs';
 export { perspective, spans, straighten, lookAt } from './photo.mjs';
 export { autoPlace, fitBoard } from './place.mjs';
+export { canReorder, orderOf, setPinout, usePinouts } from './pinout.mjs';
+export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';
 export { generate } from './recipes.mjs';
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
@@ -70,7 +78,9 @@ export {
   drop,
   withBoard,
 } from './smart.mjs';
+export { compareStock, readStock, setStock, stockOf, useUp } from './stock.mjs';
 export { toStrip, toggleCut } from './strip.mjs';
+export { TOLERANCE, tolerances } from './tolerance.mjs';
 export { clone, cleanText, esc } from './util.mjs';
 // running code on the Arduino Nano
 export * as MCU from './mcu.mjs';

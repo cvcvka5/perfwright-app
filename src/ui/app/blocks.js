@@ -18,6 +18,8 @@ const STARTERS = [
   ['5 V supply', '5 V regulator'],
   ['3.3 V supply', '3.3 V supply'],
   ['555 clock, 2 Hz', '555 blinker 2 Hz'],
+  ['MOSFET switch', 'MOSFET switch for a 12 V motor'],
+  ['Op amp, gain 11', 'op amp gain 11'],
 ];
 const saveBlocks = () => {
   try {
@@ -74,7 +76,7 @@ function saveBlock(name) {
   toast('Saved. You find it under Yours, for any project.');
 }
 const starter = text => {
-  const d = generate(text, cat).doc;
+  const d = plainly(() => generate(text, cat).doc);
   return extract(
     d,
     cat,

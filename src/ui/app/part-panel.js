@@ -50,7 +50,7 @@ function partFacts({ fp, g }) {
     ${fact('Body, mm', `${mm(g.body.w)} × ${mm(g.body.h)}`)}${fact('Height, mm', g.h)}</div>`;
 }
 const PART_WARNING = {
-  'varies-by-seller': 'Pin order varies by seller. Check the print on your board.',
+  'varies-by-seller': 'Sellers put the pins in different orders. Compare with the print on your board.',
   'imported-approx-footprint': 'Hole positions for this package are approximate.',
 };
 
@@ -68,20 +68,23 @@ addPanel('part', {
       <button data-own-del="${def.id}">${ic('trash-2')}Delete</button></div>`;
     return `<div class="hero">${thumb(def, 320, 190, part?.value)}</div>
       <h3>${part ? part.ref + ' · ' : ''}${esc(def.name)}</h3><p class="muted">${esc(kind)}</p>${checkedBadge(def)}
-      ${part ? placedPart(def, part) : ''}${partFacts(def)}
+      ${part ? placedPart(def, part) : ''}${partFacts(def)}${drawerField(def.id, part)}
       ${PART_WARNING[def.verified] ? note('warning', PART_WARNING[def.verified]) : ''}${def.cat === 'own' ? ownButtons : ''}
-      <h4>${ic('list')}Pinout</h4>${pinout(def)}
+      <h4>${ic('list')}Pinout</h4>${pinout(def)}${canReorder(def) ? myPinsButton(def) : ''}
       <p class="fine">Pins are numbered by position on the package, which can differ from the maker's numbering.</p>`;
   },
   click(e) {
     if (groupPanelClick(e)) return true;
     const edit = e.target.closest('[data-own-edit]'),
       remove = e.target.closest('[data-own-del]');
+    const pins = e.target.closest('[data-mypins]');
+    if (pins) editPins(pins.dataset.mypins);
     if (edit) editOwn(edit.dataset.ownEdit);
     if (remove) removeOwn(remove.dataset.ownDel);
-    return !!(edit || remove);
+    return !!(edit || remove || pins);
   },
   change(e) {
+    if (drawerChange(e)) return;
     const ref = e.target.dataset.v;
     if (!ref) return;
     const next = clone(doc);

@@ -801,7 +801,8 @@ td button {
   font-size: 11px;
   margin: 6px 0;
 }
-.legend i {
+.legend i,
+#scoperead i {
   display: inline-block;
   width: 9px;
   height: 9px;
@@ -1909,8 +1910,14 @@ small.bad {
   color: var(--bad);
   font-weight: 600;
 }
+#scoperead small {
+  text-align: right;
+}
 #scope {
+  display: block;
   width: 100%;
+  height: 150px;
+  cursor: crosshair;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -1957,4 +1964,96 @@ small.bad {
   font:
     11px 'Plex Mono',
     monospace;
+}
+.cutwire {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 6px 8px;
+  margin-top: 4px;
+  text-align: left;
+}
+.cutwire b {
+  width: 28px;
+}
+.cutwire span {
+  flex: 1;
+  min-width: 0;
+}
+.cutwire i {
+  display: block;
+  box-shadow: 0 0 0 1px #ffffff40;
+  height: 5px;
+  border-radius: 3px;
+  margin-bottom: 4px;
+}
+.cutwire em {
+  font:
+    500 12px 'Plex Mono',
+    monospace;
+}
+#cplot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+#cplotview {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.legendline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 11.5px;
+  color: var(--m);
+}
+.legendline i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.legendline b {
+  font:
+    500 11.5px 'Plex Mono',
+    monospace;
+  color: var(--t);
+}
+#cplot[hidden] {
+  display: none;
+}
+.need {
+  display: grid;
+  grid-template-columns: 1fr 64px 52px;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.need small {
+  display: block;
+  color: var(--m);
+}
+.need input {
+  width: 64px;
+  height: 28px;
+}
+.need .i {
+  color: var(--ok);
+}
+.need .buy {
+  color: var(--a);
+  white-space: nowrap;
+}
+.need .near {
+  grid-column: 1 / -1;
+  color: var(--m);
+  font-size: 12px;
 }

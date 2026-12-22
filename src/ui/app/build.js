@@ -14,6 +14,7 @@ function goStep(i) {
   buildAt = Math.max(0, Math.min(all.length - 1, i));
   setView(all[buildAt].side === 'solder' ? 'bottom' : 'top');
   render();
+  sayStep(all[buildAt]);
 }
 function finishStep() {
   const all = steps();
@@ -50,7 +51,7 @@ function buildPanel() {
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
       ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' ? `<p><button class="link" data-s="photo">Compare your board with the plan</button></p>` : ''}
       <div class="row"><button data-b="prev" aria-label="Previous step">${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" aria-label="Next step">${ic('arrow-right')}</button></div>
-      <small><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. ${n} of ${all.length} done.${n ? ' <button class="link" data-b="reset">Reset</button>' : ''}</small></div>` +
+      <small><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. ${n} of ${all.length} done.${n ? ' <button class="link" data-b="reset">Reset</button>' : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
     all
       .map((s, i) => {
         const h = s.phase !== phase ? `<h4>${(phase = s.phase)}</h4>` : '';
@@ -85,21 +86,9 @@ function decorateBuild(s) {
   };
   const line = pts =>
     `<polyline points="${pts.map(c => cx(c[0]) + ',' + cy(c[1])).join(' ')}" fill="none" stroke="${amber}" stroke-width="${CELL * 0.34}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (cur.ref) {
-    const hs = pinHoles(
-      doc.parts.find(p => p.ref === cur.ref),
-      cat,
-    );
-    hs.forEach(h => o.push(ring(h.x, h.y)));
-    o.push(tag(hs[0].x, hs[0].y, `pin 1 (${hs[0].x},${hs[0].y})`));
-  }
-  if (cur.cells) {
-    o.push(line(cur.cells));
-    for (const c of [cur.cells[0], cur.cells.at(-1)]) o.push(ring(c[0], c[1]), tag(c[0], c[1], `${c[0]},${c[1]}`));
-  }
-  if (cur.holes) for (const c of cur.holes) o.push(ring(c[0], c[1], 0.55), tag(c[0], c[1], `${c[0]},${c[1]}`));
-  if (cur.pins)
-    for (const h of allPins(doc, cat).filter(p => cur.pins.includes(p.id))) o.push(ring(h.x, h.y), tag(h.x, h.y, h.id));
+  const marks = marksOf(cur, doc, cat);
+  if (marks.line) o.push(line(marks.line));
+  for (const { x, y, text, big } of marks.points) o.push(ring(x, y, big ? 0.55 : 0.42), text ? tag(x, y, text) : '');
   overlay(s).innerHTML = o.join('');
 }
 
@@ -110,8 +99,15 @@ addPanel('guide', {
   html: buildPanel,
   drawOnBoard: decorateBuild,
   open: () => (doc.parts.length ? openBuild() : render()),
-  close: () => setView('top'),
+  close() {
+    hush();
+    setView('top');
+  },
   click(e) {
+    if (e.target.dataset.aloud !== undefined) {
+      setAloud(e.target.checked);
+      return true;
+    }
     const box = e.target.dataset.g,
       action = e.target.closest('[data-b]')?.dataset.b,
       at = e.target.closest('[data-at]')?.dataset.at;
@@ -135,8 +131,10 @@ addPanel('guide', {
     if (i >= 0) goStep(i);
   },
   key(e) {
+    // a foot pedal or a presentation remote sends Page Down and Page Up
     if (e.key === 'ArrowRight') goStep(buildAt + 1);
-    else if (e.key === 'ArrowLeft') goStep(buildAt - 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') goStep(buildAt - 1);
+    else if (e.key === 'PageDown') finishStep();
     else if (e.key === 'Enter' && !e.target.closest?.('.row, .link')) finishStep();
     else return false;
     e.preventDefault();

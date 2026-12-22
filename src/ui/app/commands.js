@@ -29,7 +29,12 @@ function commands(q) {
     },
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
-    { group: 'Project', title: 'Import a project file or KiCad netlist', icon: 'upload', run: () => $('file').click() },
+    {
+      group: 'Project',
+      title: 'Import a project, KiCad netlist or Wokwi project',
+      icon: 'upload',
+      run: () => $('file').click(),
+    },
     {
       group: 'Project',
       title: 'Demo circuits',

@@ -35,8 +35,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 
 ## The core, `src/core/`
 
-`index` lists what the page may use. Everything else is internal to the core.
+`index` lists what the page may use. Everything else is internal to the core. The lists are written by `npm run docs` from the first line of each file.
 
+<!-- core files -->
 **Basics**
 
 | File | Its job |
@@ -44,6 +45,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `util` | Small helpers without any knowledge of boards or parts |
 | `names` | What names and values mean: supply and ground nets, resistor and capacitor values |
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
+| `pinout` | The same module comes with its pins in different orders |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
@@ -60,7 +62,10 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `strip` | Stripboard: every row is one copper strip from left to right, broken where a track is cut |
 | `parts` | Parts the user describes: pins, row spacing and body size |
 | `group` | Working on several parts at once: move, copy, and keep a group as a reusable block |
+| `arrange` | Puts imported parts on a board that only has nets so far: starts small and grows until everything is placed and routed |
 | `kicad` | Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard |
+| `wokwi` | Reads a Wokwi project (diagram.json, with its sketch) and lays it out on perfboard |
+| `zip` | Reads the text files in a zip archive |
 
 **Judge**
 
@@ -76,7 +81,10 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
+| `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
+| `measure` | Reads a curve like a meter with a frequency range: mean, lowest, highest, period and duty |
 | `bench` | At the bench: what each net should read, and which fault explains readings that differ |
+| `tolerance` | What real parts do to a circuit: resistors, capacitors and supplies are never exactly their printed value |
 | `photo` | Straightens a photo of the soldered board so it can be laid over the plan, and lists the places worth a close look |
 
 **Show and export**
@@ -86,7 +94,10 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
 | `draw` | Draws the board as SVG |
 | `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
+| `bom` | The parts a board needs, with equal ones on one line |
+| `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
+| `guidebook` | The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
 
 **Simulate**
@@ -101,11 +112,14 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `cparse` | Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs |
 | `library` | The Arduino functions and libraries a sketch can use in the simulator |
 | `i2c` | I2C devices for the emulated Arduino: displays, clocks and a light sensor |
+| `plot` | Finds the numbers in serial output, so they can be drawn as curves |
+<!-- end -->
 
 ## The page, `src/ui/`
 
 `index.html` is the markup, `app.css` the styles. The code is in `app/`:
 
+<!-- page files -->
 | File | Its job |
 |---|---|
 | `state` | What the page works with: the open document, its history, and which panel, tool and part are active |
@@ -123,22 +137,31 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
 | `render` | Draws the whole page from the document |
 | `view` | Which side of the board is shown, and drawing on top of it |
+| `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
 | `build` | Build: the soldering and test steps, one at a time |
-| `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and plots a net |
+| `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and feeds the scope |
 | `meter` | What a good board reads on each net, and what the user has measured |
 | `fault-finder` | The fault finder: names the fault that explains the readings |
+| `real-parts` | Test with real parts: how far each net can drift when values are off by their tolerance |
 | `own-parts` | Parts the user describes |
+| `my-pins` | Your module has its pins in another order than the catalogue: say so once, and boards follow |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
 | `progress` | The progress bar above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
+| `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
+| `scope` | The scope of the simulator: up to four nets over time, with their readings |
 | `code-editor` | The Arduino code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
+| `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
+| `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
+| `imports` | Everything that comes into the app as a file: projects, KiCad netlists and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click |
 | `start` | Opens the last board and draws the page for the first time |
+<!-- end -->
 
 A panel, a Smart tool and an export are each described in one object, next to their code. The tabs, the menus, the command search and the clicks all read that description:
 

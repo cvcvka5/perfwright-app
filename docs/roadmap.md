@@ -9,7 +9,7 @@ What is planned next, most useful first. The full ranked list, with what testing
 
 **Later**
 
-- More circuits from a description, without a microcontroller board
+- Compare a photo of a finished board with the plan by itself. Today you do the comparing.
 - A layout for phones and touch
 - Signed installers for Windows and macOS
 
