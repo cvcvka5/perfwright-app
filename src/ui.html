@@ -227,8 +227,8 @@ function duplicate() {
 // one hole at a time; stays put if the part would leave the board or overlap
 function nudge(dx, dy) {
   const d = clone(doc), p = d.parts.find(q => q.ref === selected), x = p.x + dx, y = p.y + dy;
-  const to = snap({ ...d, parts: d.parts.filter(q => q !== p) }, cat, p.id, x, y, p.rot || 0, p.ref); if (!to || to.x !== x || to.y !== y) return;
-  Object.assign(p, { x, y }); d.routes = handOnly(d); commit(auto ? rewire(d, cat, $('profile').value).doc : d);
+  Object.assign(p, { x, y }); if (!fits(d, cat, p)) return;
+  d.routes = handOnly(d); commit(auto ? rewire(d, cat, $('profile').value).doc : d);
 }
 const handOnly = d => ({ traces: d.routes.traces.filter(t => t.manual), wires: d.routes.wires.filter(w => w.manual) });
 function undo() { if (past.length) { future.push(doc); doc = past.pop(); save(); render(); } } function redo() { if (future.length) { past.push(doc); doc = future.pop(); save(); render(); } }

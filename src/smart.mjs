@@ -3,7 +3,7 @@ import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoute
 
 const hit = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
-const fits = (doc, cat, part) => {
+export const fits = (doc, cat, part) => {
   const pins = pinHoles(part, cat), body = bodyRect(part, cat);
   if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
   return doc.parts.every(o => o.ref === part.ref || (!hit(body, bodyRect(o, cat)) &&
@@ -30,7 +30,8 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?') {
     const dist = Math.hypot(dx, dy); if (dist - 2 >= score) continue;
     const part = { ref, id, x: x + dx, y: y + dy, rot };
     if (!fits(doc, cat, part)) continue;
-    const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0);
+    const b = bodyRect(part, cat), out = b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > doc.board.cols - 0.49 || b.y1 > doc.board.rows - 0.49;
+    const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0) + (out ? 30 : 0); // overhang only when nothing else fits
     if (s < score) { score = s; best = part; }
   }
   return best;
