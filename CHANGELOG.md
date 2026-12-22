@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.0
+
+- Warnings for a missing decoupling capacitor, I2C pull-up or gate resistor have an "Add the part" button.
+- Fixed: the I2C check no longer warns when the pull-up goes to VCC.
+
 ## 1.19.0
 
 - Text to circuit understands "traffic light": an Arduino Nano with three LEDs.
