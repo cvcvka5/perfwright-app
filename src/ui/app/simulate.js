@@ -32,6 +32,8 @@ async function loadSim() {
   const bytes = Uint8Array.from(atob(SIMWASM), c => c.charCodeAt(0));
   simx = (await WebAssembly.instantiate(bytes, {})).instance.exports;
 }
+// parts whose measured values are set with sliders
+const withKnobs = () => (simNet?.mcu ? [...simNet.mcu.i2c, ...simNet.mcu.lines, ...simNet.mcu.listeners] : []);
 const simText = n => new TextDecoder().decode(new Uint8Array(simx.memory.buffer, simx.sim_text(), n));
 function resetSim() {
   simNet = simNetlist(doc, cat, simState, { mcu: !!code });
@@ -46,7 +48,7 @@ function resetSim() {
   if (n) simError = simText(n);
   if (code && simNet.mcu && !simError) {
     for (const s of simNet.mcu.sonars) s.cm = () => simState[s.ref + ':cm'] ?? 20;
-    for (const d of [...simNet.mcu.i2c, ...simNet.mcu.lines]) d.see = name => simState[`${d.ref}:${name}`];
+    for (const d of withKnobs()) d.see = name => simState[`${d.ref}:${name}`];
     const step = s => {
       const bad = simx.sim_step(1, s);
       if (bad) throw new Error(simText(bad));
@@ -295,7 +297,7 @@ function simPanel() {
         `<label class="knob">${s.ref} cm<input type="range" min="2" max="300" value="${simState[s.ref + ':cm'] ?? 20}" data-sonar="${s.ref}"></label>`,
     )
     .join('');
-  const senses = [...(simNet?.mcu?.i2c || []), ...(simNet?.mcu?.lines || [])]
+  const senses = withKnobs()
     .flatMap(({ ref, knobs }) =>
       knobs.map(({ name, label, min, max, step, usual }) => {
         const value = simState[`${ref}:${name}`] ?? usual;

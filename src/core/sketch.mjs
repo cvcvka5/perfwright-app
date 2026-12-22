@@ -144,6 +144,72 @@ const wireSensor = ({ ref, name: pin, type }) =>
 // Displays, keys and motors on plain pins. at(name): the Arduino pin a pin of the part is wired to.
 const ON_PINS = [
   {
+    test: /^ws2812b-strip$/,
+    name: 'strip',
+    needs: ['DIN'],
+    write: (it, at, { value }) => ({
+      headers: ['Adafruit_NeoPixel'],
+      declare: [`Adafruit_NeoPixel ${it}(${parseInt(value) || 8}, ${at('DIN')}, NEO_GRB + NEO_KHZ800);`],
+      setup: [`${it}.begin();`, `${it}.setBrightness(40); // the whole strip at full power needs 60 mA per LED`],
+      loop: [
+        `for (int i = 0; i < ${it}.numPixels(); i++)`,
+        `  ${it}.setPixelColor(i, ${it}.ColorHSV((count * 2000 + i * 6000) % 65536));`,
+        `${it}.show();`,
+      ],
+    }),
+  },
+  {
+    test: /^mcp3008$/,
+    name: 'converter',
+    needs: ['nCS', 'DIN', 'DOUT', 'CLK'],
+    write: (it, at) => ({
+      headers: ['Adafruit_MCP3008'],
+      declare: [`Adafruit_MCP3008 ${it};`],
+      setup: [`${it}.begin(${['CLK', 'DIN', 'DOUT', 'nCS'].map(at).join(', ')});`],
+      values: [0, 1, 2, 3, 4, 5, 6, 7].map(n => [`CH${n}`, `${it}.readADC(${n})`]),
+      loop: [],
+    }),
+  },
+  {
+    test: /^max6675$/,
+    name: 'thermo',
+    needs: ['SCK', 'CS', 'SO'],
+    write: (it, at) => ({
+      headers: ['max6675'],
+      declare: [`MAX6675 ${it}(${['SCK', 'CS', 'SO'].map(at).join(', ')});`],
+      setup: [],
+      values: [['temperature', `${it}.readCelsius()`]],
+      loop: [],
+    }),
+  },
+  {
+    test: /^adafruit-max31855$/,
+    name: 'thermo',
+    needs: ['CLK', 'CS', 'DO'],
+    write: (it, at) => ({
+      headers: ['Adafruit_MAX31855'],
+      declare: [`Adafruit_MAX31855 ${it}(${['CLK', 'CS', 'DO'].map(at).join(', ')});`],
+      setup: [`${it}.begin();`],
+      values: [['temperature', `${it}.readCelsius()`]],
+      loop: [],
+    }),
+  },
+  {
+    test: /^hx711$/,
+    name: 'scale',
+    needs: ['DT', 'SCK'],
+    write: (it, at) => ({
+      headers: ['HX711'],
+      declare: [`HX711 ${it};`],
+      setup: [
+        `${it}.begin(${at('DT')}, ${at('SCK')});`,
+        `${it}.set_scale(420); // counts per gram, different for every load cell`,
+      ],
+      values: [['g', `${it}.get_units()`]],
+      loop: [],
+    }),
+  },
+  {
     test: /^lcd-(1602|2004)$/,
     needs: ['RS', 'E', 'D4', 'D5', 'D6', 'D7'],
     write: (it, at, { id }) => ({
@@ -227,11 +293,19 @@ const ON_PINS = [
     }),
   },
 ];
+// the net on the other side of a resistor, for data wires that have one
+function behindResistor(doc, nm, net) {
+  for (const pin of doc.nets.find(n => n.name === net)?.pins || []) {
+    const [ref, k] = pin.split('.');
+    if (isResistor(doc.parts.find(p => p.ref === ref)?.id)) return nm.get(`${ref}.${3 - k}`);
+  }
+}
 function onPins(doc, cat, nm, used) {
   const codeOn = new Map(used.map(({ id, code }) => [nm.get(id), code]));
   return doc.parts.flatMap(part => {
     const known = ON_PINS.find(({ test }) => test.test(part.id)),
-      at = name => codeOn.get(nm.get(`${part.ref}.${cat.get(part.id).pins.find(q => q.name === name)?.n}`));
+      netOf = name => nm.get(`${part.ref}.${cat.get(part.id).pins.find(q => q.name === name)?.n}`),
+      at = name => codeOn.get(netOf(name)) ?? codeOn.get(behindResistor(doc, nm, netOf(name)));
     if (!known || !known.needs.every(at)) return [];
     return { ref: part.ref, before: [], values: [], ...known.write((known.name || 'display') + part.ref, at, part) };
   });
@@ -363,7 +437,7 @@ export function exportSketch(doc, cat, title = 'board') {
   for (const header of new Set(sensors.flatMap(sensor => sensor.headers))) L.push(`#include <${header}.h>`);
   if (servos.length) L.push('#include <Servo.h>');
   if (i2c || servos.length || sensors.length) L.push('');
-  const inDisplays = new Set(sensors.filter(sensor => sensor.loop).map(sensor => sensor.ref));
+  const inDisplays = new Set(sensors.filter(sensor => sensor.loop || sensor.always).map(sensor => sensor.ref));
   for (const r of roles.filter(
     x => x.kind !== 'i2c' && !(x.kind === 'other' && x.refs?.some(ref => inDisplays.has(ref))),
   ))

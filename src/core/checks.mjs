@@ -383,7 +383,10 @@ export function erc(doc, cat) {
     if (!bus) continue;
     const address = addressOn(model, netOf),
       place = `${bus} ${address}`;
-    atAddress.set(place, [...(atAddress.get(place) || []), { ref: part.ref, address, pin: model.address.pin }]);
+    atAddress.set(place, [
+      ...(atAddress.get(place) || []),
+      { ref: part.ref, address, pin: model.address.pin || model.address.pins?.[0] },
+    ]);
   }
   for (const same of atAddress.values()) {
     if (same.length < 2) continue;

@@ -139,7 +139,7 @@ While a sketch is stopped the circuit stands still, so you can point at pins and
 
 Problems are listed under the code with their line. Click one to go there. Some are about the wiring, such as a pin that is used in the code but not connected on the board.
 
-The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display, LedControl, Keypad and Stepper. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
+The editor understands the C++ that most sketches use, including functions, arrays, structs, classes, pointers and `String`. Numbers have the same size as on a real Nano, so an `int` overflows at 32,767 here too. These libraries are included: Wire, Servo, EEPROM, SPI, LiquidCrystal_I2C, Adafruit_SSD1306, RTClib, BH1750, and the Adafruit libraries for BME280, BMP280, AHTX0, SHT31, MPU6050, INA219 and ADS1X15, plus DHT, OneWire, DallasTemperature, LiquidCrystal, TM1637Display, LedControl, Keypad, Stepper, Adafruit_NeoPixel, HX711, max6675, Adafruit_MAX31855, Adafruit_MCP3008, Adafruit_MCP23X17, Adafruit_MCP4725 and PCF8574. Templates, inheritance, `long long`, timer interrupts and direct register access are not.
 
 For other libraries, compile in the Arduino IDE with **Sketch > Export compiled binary** and load the `.ino.hex` file. That runs the real machine code.
 
@@ -155,11 +155,16 @@ Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial a
 | AHT20 and SHT31: temperature and humidity | `0x38`, `0x44` |
 | MPU6050: tilt and turning | `0x68` |
 | INA219: current and voltage | `0x40` |
-| ADS1115: four analog inputs | `0x48` |
+| ADS1115 and PCF8591: analog inputs | `0x48` |
+| PCF8574 and MCP23017: more pins | `0x20` |
+| 24LC64 and 24LC256: memory | `0x50` |
+| MCP4725: a voltage output | `0x62` |
 
 A device answers only when it is wired to A4 and A5 and has power, so this also tests your wiring. Many modules have a pin that changes the address, such as ADDR, SDO or AD0. That works here too, and the checks warn when two devices share one address. Other I2C devices do not answer.
 
 Displays work on any pins as well: character LCDs with four or eight data wires, the TM1637 clock display, an 8 x 8 matrix with a MAX7219, and seven-segment digits driven directly or one after the other. If the letters of an LCD do not appear, turn the trimmer on its contrast pin, as on a real one.
+
+WS2812B strips show their colours. Give the strip a value to set the number of LEDs, 8 without one. The MCP3008 measures the board, thermocouple amplifiers (MAX6675, MAX31855) and the HX711 scale have a slider.
 
 Keypads and rotary encoders have buttons in the panel, joysticks have two sliders and are pressed with a click on the board. A 28BYJ-48 stepper motor shows its angle, and says when the steps come faster than it can follow. The ULN2003 driver board has that motor plugged in. ULN2003, ULN2803, L293D and SN754410 work as single chips too.
 

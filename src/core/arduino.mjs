@@ -36,6 +36,7 @@ export class Sketch extends Board {
     this.breaks = new Set();
     this.stepping = null;
     this.hints = new Map();
+    this.tried = new Set(); // I2C addresses nothing answered at
     this.mode = new Uint8Array(22);
     this.out = new Uint8Array(22);
     this.level = new Uint8Array(22);
@@ -57,6 +58,19 @@ export class Sketch extends Board {
   // ---- what library.mjs uses ----
   hint(text) {
     if (!this.hints.has(text)) this.hints.set(text, this.line);
+  }
+  // colours for the light strip on a pin; its bits are too short to put on the pin one by one
+  lights(pin, colours) {
+    this.cycles += colours.length * 30 * 16 + 300 * 16;
+    const strips = this.listeners.filter(({ kind, fedBy }) => kind === 'strip' && fedBy.includes(NAMES[pin]));
+    if (!strips.length) return this.hint(`No light strip is wired to ${NAMES[pin] || 'pin ' + pin} with its DIN pin.`);
+    for (const { device, ready, ref } of strips) ready() ? device.show(colours) : this.hint(`${ref} has no power.`);
+  }
+  // A sketch that tries one or two addresses means a certain part. One that tries many is looking around.
+  silent(address) {
+    this.tried.add(address);
+    if (this.tried.size <= 2) this.hint(this.explainSilence(address));
+    else for (const text of this.hints.keys()) if (text.startsWith('Nothing answers at')) this.hints.delete(text);
   }
   stop(text) {
     throw new SketchStop(text, this.line);

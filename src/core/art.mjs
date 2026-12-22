@@ -162,6 +162,8 @@ export function screenBox(d) {
     const body = { x: b.x - 1, y: b.y - 5, w: b.w + 2, h: 5.5 };
     return { x: body.x + 0.4, y: body.y + 0.4, w: body.w - 0.8, h: 4.3, body };
   }
+  // a row of lights along the upper edge of the module
+  if (/ws2812/.test(d.id)) return { x: b.x + b.w / 2 - 3, y: b.y - 3.8, w: 6, h: 0.75, body: b };
   if (kindOf(d) === 'sevenseg') {
     // The pins sit in rows above and below the digits, pin 1 at the bottom left. In the part frame the rows are columns.
     const [w, h] = [b.h, b.w];

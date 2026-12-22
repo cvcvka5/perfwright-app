@@ -4,6 +4,21 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.47.0] - 2026-12-22
+
+### Added
+
+- WS2812B light strips show their colours, with the Adafruit_NeoPixel library or a compiled program.
+- Port expanders PCF8574 and MCP23017, 24LC64 and 24LC256 memory, and the converters MCP3008, MCP4725 and PCF8591.
+- Thermocouple amplifiers MAX6675 and MAX31855, and the HX711 for scales, each with a slider.
+- Their libraries in the code editor. Auto wires them, including the resistor in the data wire of a light strip.
+
+## [1.46.1] - 2026-12-22
+
+### Changed
+
+- When a sketch talks to an I2C address where nothing answers, the editor says why: another address on the bus, SDA and SCL the wrong way round, a missing wire or no power. A sketch that scans the bus is left alone.
+
 ## [1.46.0] - 2026-12-22
 
 ### Added
