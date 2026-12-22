@@ -935,6 +935,9 @@ with sync_playwright() as p:
     for way in ("1", "1", "1", "-1"):
         pg.locator(f'[data-turn="{way}"]').dispatch_event("pointerdown")
         pg.wait_for_timeout(250)
+    pg.wait_for_function(
+        "document.querySelector('#cserial').textContent.trim().split(/\\s+/).length >= 4", timeout=30000
+    )
     said = pg.inner_text("#cserial").split()
     check("an encoder counts up and down", said == ["1", "2", "3", "2"], said)
     # one digit made of LEDs, without a sketch
