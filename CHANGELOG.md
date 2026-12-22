@@ -4,6 +4,24 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.36.0] - 2026-12-22
+
+### Changed
+
+- Every Smart tool opens a page of its own with a way back. Results used to appear above the list, sometimes out of sight.
+- The router comparison uses the same names as the routing menu.
+- A net called `VBUS` counts as a supply everywhere. The fault finder, the simulator and copied blocks used to miss it.
+
+### Fixed
+
+- Taking a pin off a net on stripboard could leave the project without its list of track cuts.
+
+### For contributors
+
+- The project follows one principle, "one job, one place", and a test checks it. The large files are split, and shared rules exist once.
+- All code is formatted with Prettier and checked with ESLint: `npm run format`, `npm run lint`.
+- Node.js 22 or later is needed.
+
 ## [1.35.0] - 2026-12-22
 
 ### Added

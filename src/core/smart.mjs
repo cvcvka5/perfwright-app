@@ -1,53 +1,97 @@
 // Snapping and auto-completion: drop a part and it arrives placed, powered and supported.
-import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart, newDoc, partMatches } from './engine.mjs';
+import {
+  addPart,
+  allPins,
+  pinHoles,
+  bodyRect,
+  netMap,
+  connect,
+  withRoutes,
+  removePart,
+  newDoc,
+  partMatches,
+  overlap,
+} from './doc.mjs';
+import { route } from './route.mjs';
 import { artBox } from './art.mjs';
 import { stripRot } from './strip.mjs';
+import { isGround } from './names.mjs';
 
-const hit = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
 export const fits = (doc, cat, part) => {
-  const pins = pinHoles(part, cat), body = bodyRect(part, cat);
+  const pins = pinHoles(part, cat),
+    body = bodyRect(part, cat);
   if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
-  if (doc.board.strip && doc.parts.some(o => o.ref !== part.ref && pinHoles(o, cat).some(q => pins.some(p => p.y === q.y && Math.abs(p.x - q.x) === 1)))) return false; // no room for a cut
-  return doc.parts.every(o => o.ref === part.ref || (!hit(body, bodyRect(o, cat)) &&
-    !pinHoles(o, cat).some(q => inHole(body, q) || pins.some(p => p.x === q.x && p.y === q.y)) && !pins.some(p => inHole(bodyRect(o, cat), p))));
+  if (
+    doc.board.strip &&
+    doc.parts.some(
+      o => o.ref !== part.ref && pinHoles(o, cat).some(q => pins.some(p => p.y === q.y && Math.abs(p.x - q.x) === 1)),
+    )
+  )
+    return false; // no room for a cut
+  return doc.parts.every(
+    o =>
+      o.ref === part.ref ||
+      (!overlap(body, bodyRect(o, cat)) &&
+        !pinHoles(o, cat).some(q => inHole(body, q) || pins.some(p => p.x === q.x && p.y === q.y)) &&
+        !pins.some(p => inHole(bodyRect(o, cat), p))),
+  );
 };
-const kind = r => !r ? '' : r.startsWith('power') && r !== 'power-neg' ? 'P' : r === 'ground' || r === 'power-neg' ? 'G' : r === 'out' ? 'O' : '';
+const kind = r =>
+  !r
+    ? ''
+    : r.startsWith('power') && r !== 'power-neg'
+      ? 'P'
+      : r === 'ground' || r === 'power-neg'
+        ? 'G'
+        : r === 'out'
+          ? 'O'
+          : '';
 // never two outputs, an output to a rail, or power to ground
-const clash = (a, b) => { const k = kind(a) + kind(b); return ['OO', 'OP', 'PO', 'OG', 'GO', 'PG', 'GP'].includes(k); };
+const clash = (a, b) => {
+  const k = kind(a) + kind(b);
+  return ['OO', 'OP', 'PO', 'OG', 'GO', 'PG', 'GP'].includes(k);
+};
 // pins one hole apart are joined, unless that would fight or short the new part
 export function links(doc, cat, part) {
   if (doc.board.strip) return []; // neighbours along a strip are never placed that close
-  const others = allPins({ parts: doc.parts.filter(p => p.ref !== part.ref) }, cat), out = [];
-  const nets = netMap(doc), used = new Set(); // one lead per net, or a two-lead part ends up shorted
-  for (const a of pinHoles(part, cat)) for (const b of others) {
-    if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
-    const to = nets.get(b.id) || b.id; if (clash(a.role, b.role) || used.has(to)) continue;
-    if (!out.some(l => l.a === a.id)) { out.push({ a: a.id, b: b.id, from: [a.x, a.y], to: [b.x, b.y] }); used.add(to); }
-  }
+  const others = allPins({ parts: doc.parts.filter(p => p.ref !== part.ref) }, cat),
+    out = [];
+  const nets = netMap(doc),
+    used = new Set(); // one lead per net, or a two-lead part ends up shorted
+  for (const a of pinHoles(part, cat))
+    for (const b of others) {
+      if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
+      const to = nets.get(b.id) || b.id;
+      if (clash(a.role, b.role) || used.has(to)) continue;
+      if (!out.some(l => l.a === a.id)) {
+        out.push({ a: a.id, b: b.id, from: [a.x, a.y], to: [b.x, b.y] });
+        used.add(to);
+      }
+    }
   return out;
 }
 // nearest free position to (x, y); within two holes, a position that touches another pin wins
 export function snap(doc, cat, id, x, y, rot = 0, ref = '?') {
-  let best = null, score = 1e9;
-  for (let dy = -30; dy <= 30; dy++) for (let dx = -30; dx <= 30; dx++) {
-    const dist = Math.hypot(dx, dy); if (dist - 2 >= score) continue;
-    const part = { ref, id, x: x + dx, y: y + dy, rot };
-    if (!fits(doc, cat, part)) continue;
-    const b = bodyRect(part, cat), out = b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > doc.board.cols - 0.49 || b.y1 > doc.board.rows - 0.49;
-    const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0) + (out ? 30 : 0); // overhang only when nothing else fits
-    if (s < score) { score = s; best = part; }
-  }
+  let best = null,
+    score = 1e9;
+  for (let dy = -30; dy <= 30; dy++)
+    for (let dx = -30; dx <= 30; dx++) {
+      const dist = Math.hypot(dx, dy);
+      if (dist - 2 >= score) continue;
+      const part = { ref, id, x: x + dx, y: y + dy, rot };
+      if (!fits(doc, cat, part)) continue;
+      const b = bodyRect(part, cat),
+        out = b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > doc.board.cols - 0.49 || b.y1 > doc.board.rows - 0.49;
+      const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0) + (out ? 30 : 0); // overhang only when nothing else fits
+      if (s < score) {
+        score = s;
+        best = part;
+      }
+    }
   return best;
 }
 
-const net = (doc, name, pins) => {
-  let d = doc;
-  const n = d.nets.find(q => q.name === name);
-  const free = pins.filter(p => !netMap(d).has(p));
-  if (n) n.pins.push(...free); else if (free.length > 1) d.nets.push({ name, pins: free });
-  return d;
-};
 const is33 = (def, pin) => /3V3|3\.3/i.test(pin.name) || /3v3/i.test(def.id);
 const DIGITAL = ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adc', 'analog', 'driver', 'display-driver'];
 const TIE = { ne555: { RESET: 'VCC' }, '74hc595': { nOE: 'GND', nSRCLR: 'VCC' } };
@@ -58,69 +102,135 @@ const I2C = { 'arduino-nano': { SDA: 'A4', SCL: 'A5' }, 'rpi-pico': { SDA: 'GP4'
 
 // Adds what the part needs to work. Returns { doc, added: [plain-language notes] }.
 export function complete(doc, cat, ref) {
-  let d = structuredClone(doc); const added = [];
-  const part = d.parts.find(p => p.ref === ref), def = cat.get(part.id);
+  let d = structuredClone(doc);
+  const added = [];
+  const part = d.parts.find(p => p.ref === ref),
+    def = cat.get(part.id);
   const board = d.parts.find(p => cat.get(p.id).cat === 'board');
   const bpin = test => board && pinHoles(board, cat).find(p => test(p) && !netMap(d).has(p.id));
   const helper = (id, value, near) => {
-    const at = pinHoles(d.parts.find(p => p.ref === ref), cat)[near] || pinHoles(part, cat)[0];
-    let spot = null; for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot);
+    const at =
+      pinHoles(
+        d.parts.find(p => p.ref === ref),
+        cat,
+      )[near] || pinHoles(part, cat)[0];
+    let spot = null;
+    for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot);
     if (!spot) return null;
-    d = addPart(d, cat, id, spot.x, spot.y, spot.rot, value); const h = d.parts.at(-1); h.for = ref; return h.ref;
+    d = addPart(d, cat, id, spot.x, spot.y, spot.rot, value);
+    const h = d.parts.at(-1);
+    h.for = ref;
+    return h.ref;
   };
   const supply = rail => {
     const n = d.nets.find(q => q.name === rail);
     // a board on the canvas is the supply; otherwise a two-pin header
     const b = board && pinHoles(board, cat);
     if (b) {
-      const out = b.find(p => p.name === (rail === '3V3' ? '3V3' : '5V')) || (rail === 'VCC' && b.find(p => p.name === 'VBUS'));
+      const out =
+        b.find(p => p.name === (rail === '3V3' ? '3V3' : '5V')) || (rail === 'VCC' && b.find(p => p.name === 'VBUS'));
       const gnd = b.find(p => p.role === 'ground' && !netMap(d).has(p.id));
       if (out && !netMap(d).has(out.id)) n ? n.pins.push(out.id) : d.nets.push({ name: rail, pins: [out.id] });
-      const g = d.nets.find(q => q.name === 'GND'); if (gnd && !g?.pins.some(p => p.startsWith(board.ref + '.'))) g ? g.pins.push(gnd.id) : d.nets.push({ name: 'GND', pins: [gnd.id] });
+      const g = d.nets.find(q => q.name === 'GND');
+      if (gnd && !g?.pins.some(p => p.startsWith(board.ref + '.')))
+        g ? g.pins.push(gnd.id) : d.nets.push({ name: 'GND', pins: [gnd.id] });
     } else if (!d.parts.some(p => p.supply === rail)) {
-      const spot = snap(d, cat, 'hdr-1x2', 1, rail === '3V3' ? 4 : 1, 1); if (!spot) return;
-      d = addPart(d, cat, 'hdr-1x2', spot.x, spot.y, 1); const j = d.parts.at(-1); j.supply = rail;
-      for (const [name, pin] of [[rail, j.ref + '.1'], ['GND', j.ref + '.2']]) { const q = d.nets.find(x => x.name === name); q ? q.pins.push(pin) : d.nets.push({ name, pins: [pin] }); }
+      const spot = snap(d, cat, 'hdr-1x2', 1, rail === '3V3' ? 4 : 1, 1);
+      if (!spot) return;
+      d = addPart(d, cat, 'hdr-1x2', spot.x, spot.y, 1);
+      const j = d.parts.at(-1);
+      j.supply = rail;
+      for (const [name, pin] of [
+        [rail, j.ref + '.1'],
+        ['GND', j.ref + '.2'],
+      ]) {
+        const q = d.nets.find(x => x.name === name);
+        q ? q.pins.push(pin) : d.nets.push({ name, pins: [pin] });
+      }
       added.push(`${rail === '3V3' ? '3.3 V' : '5 V'} supply header ${j.ref}`);
     }
   };
   const join = (name, pin) => {
-    const cur = netMap(d).get(pin); if (cur === name || (cur && !/^N\d+$/.test(cur))) return;
-    const pins = cur ? d.nets.find(q => q.name === cur).pins : [pin]; if (cur) d.nets = d.nets.filter(q => q.name !== cur);
-    const n = d.nets.find(q => q.name === name); n ? n.pins.push(...pins) : d.nets.push({ name, pins: [...pins] });
+    const cur = netMap(d).get(pin);
+    if (cur === name || (cur && !/^N\d+$/.test(cur))) return;
+    const pins = cur ? d.nets.find(q => q.name === cur).pins : [pin];
+    if (cur) d.nets = d.nets.filter(q => q.name !== cur);
+    const n = d.nets.find(q => q.name === name);
+    n ? n.pins.push(...pins) : d.nets.push({ name, pins: [...pins] });
   };
 
   if (def.cat === 'led' && def.pins.length === 2) {
     const r = helper('res-quarter', '330', 0);
     if (r) {
       const gpio = bpin(p => p.role === 'io' && !/^(D0|D1|GP0|GP1)$/.test(p.name));
-      if (gpio) { d = connect(d, gpio.id, r + '.1'); added.push(`${r} 330 Ω to ${gpio.name}`); }
-      else { supply('VCC'); join('VCC', r + '.1'); added.push(`${r} 330 Ω to 5 V`); }
-      d = connect(d, r + '.2', ref + '.1'); supply('VCC'); join('GND', ref + '.2');
+      if (gpio) {
+        d = connect(d, gpio.id, r + '.1');
+        added.push(`${r} 330 Ω to ${gpio.name}`);
+      } else {
+        supply('VCC');
+        join('VCC', r + '.1');
+        added.push(`${r} 330 Ω to 5 V`);
+      }
+      d = connect(d, r + '.2', ref + '.1');
+      supply('VCC');
+      join('GND', ref + '.2');
     }
-  } else if (def.cat !== 'board' && !['passive', 'connector', 'regulator', 'power', 'transistor', 'mosfet', 'diode', 'switch'].includes(def.cat)) {
-    const pins = pinHoles(part, cat); let rail = null;
+  } else if (
+    def.cat !== 'board' &&
+    !['passive', 'connector', 'regulator', 'power', 'transistor', 'mosfet', 'diode', 'switch'].includes(def.cat)
+  ) {
+    const pins = pinHoles(part, cat);
+    let rail = null;
     pins.forEach(p => {
       const tie = TIE[part.id]?.[p.name];
-      if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|3\.3V|5V|\+5V|V\+)$/i.test(p.name)) { rail = is33(def, p) ? '3V3' : 'VCC'; supply(rail); join(rail, p.id); }
-      else if (p.role === 'ground' || (p.role === 'power-neg' && /^(V-|VEE|VSS)$/i.test(p.name))) join('GND', p.id); // single supply
+      if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|3\.3V|5V|\+5V|V\+)$/i.test(p.name)) {
+        rail = is33(def, p) ? '3V3' : 'VCC';
+        supply(rail);
+        join(rail, p.id);
+      } else if (p.role === 'ground' || (p.role === 'power-neg' && /^(V-|VEE|VSS)$/i.test(p.name)))
+        join('GND', p.id); // single supply
       else if (tie) join(tie, p.id);
     });
     if (rail) {
-      if (DIGITAL.includes(def.cat)) { const i = pins.findIndex(p => p.role === 'power'); const c = helper('cap-disc', '100n', i); if (c) { join(rail, c + '.1'); join('GND', c + '.2'); added.push(`${c} 100 nF across the supply`); } }
-      if (board?.id === 'arduino-nano') for (const [name, to] of Object.entries(WIRED[part.id] || {})) {
-        const p = pins.find(x => x.name === name), q = bpin(x => x.name === to);
-        if (p && q && !netMap(d).has(p.id)) { d = connect(d, q.id, p.id); added.push(`${name} to ${to}`); }
+      if (DIGITAL.includes(def.cat)) {
+        const i = pins.findIndex(p => p.role === 'power');
+        const c = helper('cap-disc', '100n', i);
+        if (c) {
+          join(rail, c + '.1');
+          join('GND', c + '.2');
+          added.push(`${c} 100 nF across the supply`);
+        }
       }
+      if (board?.id === 'arduino-nano')
+        for (const [name, to] of Object.entries(WIRED[part.id] || {})) {
+          const p = pins.find(x => x.name === name),
+            q = bpin(x => x.name === to);
+          if (p && q && !netMap(d).has(p.id)) {
+            d = connect(d, q.id, p.id);
+            added.push(`${name} to ${to}`);
+          }
+        }
       for (const p of pins) {
         const bus = /SDA/i.test(p.name) ? 'SDA' : /SCL/i.test(p.name) ? 'SCL' : null;
         if (bus && !netMap(d).has(p.id)) {
-          if (!d.nets.some(n => n.name === bus)) { const r = helper('res-quarter', '4.7k', p.pin - 1); if (r) { join(bus, r + '.1'); join(rail, r + '.2'); added.push(`${r} 4.7 kΩ pull-up on ${bus}`); } }
+          if (!d.nets.some(n => n.name === bus)) {
+            const r = helper('res-quarter', '4.7k', p.pin - 1);
+            if (r) {
+              join(bus, r + '.1');
+              join(rail, r + '.2');
+              added.push(`${r} 4.7 kΩ pull-up on ${bus}`);
+            }
+          }
           join(bus, p.id);
-          const m = board && I2C[board.id]?.[bus], q = m && bpin(x => x.name === m); if (q) join(bus, q.id);
+          const m = board && I2C[board.id]?.[bus],
+            q = m && bpin(x => x.name === m);
+          if (q) join(bus, q.id);
         } else if (def.cat === 'sensor' && SIGNAL.test(p.name)) {
           const q = bpin(x => x.role === 'io' && !/^(D0|D1|GP0|GP1|GP4|GP5)$/.test(x.name));
-          if (q) { d = connect(d, q.id, p.id); added.push(`${p.name} to ${q.name}`); }
+          if (q) {
+            d = connect(d, q.id, p.id);
+            added.push(`${p.name} to ${q.name}`);
+          }
         }
       }
     }
@@ -132,18 +242,39 @@ export function complete(doc, cat, ref) {
 export const FIXABLE = ['no-decoupling', 'decoupling-far', 'i2c-no-pullup', 'floating-gate'];
 // Adds the part a warning asks for, beside the pin. Returns { doc, note } or null when it cannot.
 export function applyFix(doc, cat, issue) {
-  const d = structuredClone(doc), nm = netMap(d), ref = issue.refs[0], part = d.parts.find(p => p.ref === ref); if (!part) return null;
-  const pins = pinHoles(part, cat), pin = name => pins.find(p => p.name === name);
-  const gnd = d.nets.find(n => /^(GND|0V|VSS)$/i.test(n.name))?.name || 'GND';
+  const d = structuredClone(doc),
+    nm = netMap(d),
+    ref = issue.refs[0],
+    part = d.parts.find(p => p.ref === ref);
+  if (!part) return null;
+  const pins = pinHoles(part, cat),
+    pin = name => pins.find(p => p.name === name);
+  const gnd = d.nets.find(n => isGround(n.name))?.name || 'GND';
   const add = (id, value, at, a, b) => {
-    let spot = null; for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot);
+    let spot = null;
+    for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot);
     if (!spot || Math.hypot(spot.x - at.x, spot.y - at.y) > 7) return null;
-    const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value), h = next.parts.at(-1); h.for = ref;
-    for (const [net, leg] of [[a, '.1'], [b, '.2']]) { const n = next.nets.find(q => q.name === net); n ? n.pins.push(h.ref + leg) : next.nets.push({ name: net, pins: [h.ref + leg] }); }
+    const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value),
+      h = next.parts.at(-1);
+    h.for = ref;
+    for (const [net, leg] of [
+      [a, '.1'],
+      [b, '.2'],
+    ]) {
+      const n = next.nets.find(q => q.name === net);
+      n ? n.pins.push(h.ref + leg) : next.nets.push({ name: net, pins: [h.ref + leg] });
+    }
     return { doc: next, note: `added ${h.ref} ${value}` };
   };
-  if (/decoupling/.test(issue.code)) { const p = pins.find(x => x.role === 'power'); return p && nm.get(p.id) ? add('cap-disc', '100n', p, nm.get(p.id), gnd) : null; }
-  if (issue.code === 'floating-gate') { const g = pin('G'), s = pin('S'); return g && s && nm.get(g.id) && nm.get(s.id) ? add('res-quarter', '100k', g, nm.get(g.id), nm.get(s.id)) : null; }
+  if (/decoupling/.test(issue.code)) {
+    const p = pins.find(x => x.role === 'power');
+    return p && nm.get(p.id) ? add('cap-disc', '100n', p, nm.get(p.id), gnd) : null;
+  }
+  if (issue.code === 'floating-gate') {
+    const g = pin('G'),
+      s = pin('S');
+    return g && s && nm.get(g.id) && nm.get(s.id) ? add('res-quarter', '100k', g, nm.get(g.id), nm.get(s.id)) : null;
+  }
   const rail = d.nets.find(n => /^(3V3|3\.3V)$/i.test(n.name)) || d.nets.find(n => /^(VCC|VDD|5V|\+5V)$/i.test(n.name));
   const at = allPins(d, cat).find(p => nm.get(p.id) === issue.net);
   return issue.code === 'i2c-no-pullup' && rail && at ? add('res-quarter', '4.7k', at, issue.net, rail.name) : null;
@@ -154,11 +285,15 @@ export function removeWithHelpers(doc, ref) {
   return doc.parts.filter(p => p.for === ref).reduce((d, p) => removePart(d, p.ref), removePart(doc, ref));
 }
 
-export function rewire(doc, cat, profile) { const r = route(doc, cat, { profile }); return { doc: withRoutes(doc, r.routes), failed: r.failed }; }
+export function rewire(doc, cat, profile) {
+  const r = route(doc, cat, { profile });
+  return { doc: withRoutes(doc, r.routes), failed: r.failed };
+}
 
 // drop, enlarging the board in steps when the part does not fit
 export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
-  let d = doc, r = drop(d, cat, id, x, y, rot, opts);
+  let d = doc,
+    r = drop(d, cat, id, x, y, rot, opts);
   while (r.error && (d.board.cols < 120 || d.board.rows < 80)) {
     d = { ...d, board: { ...d.board, cols: Math.min(120, d.board.cols + 10), rows: Math.min(80, d.board.rows + 6) } };
     r = drop(d, cat, id, x, y, rot, opts);
@@ -170,31 +305,53 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
 // the whole drop: snap, place, connect touching pins, complete, route
 export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile } = {}) {
   if (doc.board.strip) rot = stripRot(cat.get(id), rot);
-  const spot = snap(doc, cat, id, x, y, rot); if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
-  let d = addPart(doc, cat, id, spot.x, spot.y, rot, value); const ref = d.parts.at(-1).ref, added = [];
-  for (const l of links(d, cat, d.parts.at(-1))) { d = connect(d, l.a.replace('?', ref), l.b); added.push(`${l.a.replace('?', ref)} joined to ${l.b}`); }
+  const spot = snap(doc, cat, id, x, y, rot);
+  if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
+  let d = addPart(doc, cat, id, spot.x, spot.y, rot, value);
+  const ref = d.parts.at(-1).ref,
+    added = [];
+  for (const l of links(d, cat, d.parts.at(-1))) {
+    d = connect(d, l.a.replace('?', ref), l.b);
+    added.push(`${l.a.replace('?', ref)} joined to ${l.b}`);
+  }
   if (!auto) return { doc: d, ref, added, failed: [] };
-  const c = complete(d, cat, ref), w = rewire(c.doc, cat, profile);
+  const c = complete(d, cat, ref),
+    w = rewire(c.doc, cat, profile);
   return { doc: w.doc, ref, added: [...added, ...c.added], failed: w.failed };
 }
 
 // "<part> with an Arduino (or Pico)": place the board, then drop the part beside it so it is wired like any drop.
-const FILLER = /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|sensor|module|board|circuit)$/;
+const FILLER =
+  /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|sensor|module|board|circuit)$/;
 export function withBoard(text, cat) {
-  const t = text.toLowerCase(), boardId = /\bpico\b/.test(t) ? 'rpi-pico' : /\b(arduino|nano)\b/.test(t) ? 'arduino-nano' : null;
+  const t = text.toLowerCase(),
+    boardId = /\bpico\b/.test(t) ? 'rpi-pico' : /\b(arduino|nano)\b/.test(t) ? 'arduino-nano' : null;
   const words = t.split(/[^a-z0-9.+-]+/).filter(w => w && !FILLER.test(w));
   if (!boardId || !words.length || /traffic/.test(t)) return null;
-  const query = words.join(' '), starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);
-  const def = cat.parts.filter(p => p.cat !== 'board' && partMatches(p, query)).sort((a, b) => starts(b) - starts(a) || (b.id === 'led-5mm') - (a.id === 'led-5mm') || a.id.length - b.id.length)[0]; // 5 mm is the everyday LED
+  const query = words.join(' '),
+    starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);
+  const def = cat.parts
+    .filter(p => p.cat !== 'board' && partMatches(p, query))
+    .sort(
+      (a, b) => starts(b) - starts(a) || (b.id === 'led-5mm') - (a.id === 'led-5mm') || a.id.length - b.id.length,
+    )[0]; // 5 mm is the everyday LED
   if (!def) return null;
   // room for the whole drawing: some modules reach far above or left of their pins
-  const art = artBox(def), base = addPart(newDoc(44, 30), cat, boardId, 2, 2), r = dropGrow(base, cat, def.id, 16 - Math.min(0, Math.floor(art.x0)), 1 - Math.min(0, Math.floor(art.y0)));
+  const art = artBox(def),
+    base = addPart(newDoc(44, 30), cat, boardId, 2, 2),
+    r = dropGrow(base, cat, def.id, 16 - Math.min(0, Math.floor(art.x0)), 1 - Math.min(0, Math.floor(art.y0)));
   if (r.error) return null;
-  const nm = netMap(r.doc), open = def.pins.filter(p => p.role !== 'nc' && !nm.has(r.ref + '.' + p.n)).map(p => p.name);
+  const nm = netMap(r.doc),
+    open = def.pins.filter(p => p.role !== 'nc' && !nm.has(r.ref + '.' + p.n)).map(p => p.name);
   const board = cat.get(boardId).name;
-  return { ok: true, kind: `${def.name} with ${board}`, doc: r.doc, notes: [
-    `Used ${def.name}. If yours is different, pick it from the library instead.`,
-    r.added.length ? `Added: ${r.added.join(', ')}.` : 'Nothing could be wired automatically.',
-    ...(open.length ? [`Left for you to wire: ${open.join(', ')}.`] : []),
-  ] };
+  return {
+    ok: true,
+    kind: `${def.name} with ${board}`,
+    doc: r.doc,
+    notes: [
+      `Used ${def.name}. If yours is different, pick it from the library instead.`,
+      r.added.length ? `Added: ${r.added.join(', ')}.` : 'Nothing could be wired automatically.',
+      ...(open.length ? [`Left for you to wire: ${open.join(', ')}.`] : []),
+    ],
+  };
 }

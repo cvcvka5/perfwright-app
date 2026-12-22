@@ -1,78 +1,208 @@
 // Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them.
-import { netMap, railVolts } from './engine.mjs';
+import { netMap } from './doc.mjs';
+import { isGround, isSupply, isResistor } from './names.mjs';
 
-const BOARDS = { 'arduino-nano': 'Arduino Nano', 'pro-mini': 'Arduino Pro Mini', 'pro-micro': 'Arduino Pro Micro', 'rpi-pico': 'Raspberry Pi Pico', 'rpi-pico-w': 'Raspberry Pi Pico W' };
+const BOARDS = {
+  'arduino-nano': 'Arduino Nano',
+  'pro-mini': 'Arduino Pro Mini',
+  'pro-micro': 'Arduino Pro Micro',
+  'rpi-pico': 'Raspberry Pi Pico',
+  'rpi-pico-w': 'Raspberry Pi Pico W',
+};
 // catalogue pin name -> how a sketch writes it, or null for power and the like
 export function pinCode(board, name) {
-  if (/pico/.test(board)) { const m = /^GP(\d+)$/.exec(name); return !m ? null : +m[1] >= 26 && +m[1] <= 28 ? 'A' + (m[1] - 26) : m[1]; }
+  if (/pico/.test(board)) {
+    const m = /^GP(\d+)$/.exec(name);
+    return !m ? null : +m[1] >= 26 && +m[1] <= 28 ? 'A' + (m[1] - 26) : m[1];
+  }
   if (board === 'pro-micro' && /^(SDA|SCL)$/.test(name)) return name === 'SDA' ? '2' : '3';
-  const m = /^(?:D(\d+)|(A\d))$/.exec(name); return m ? m[1] ?? m[2] : null;
+  const m = /^(?:D(\d+)|(A\d))$/.exec(name);
+  return m ? (m[1] ?? m[2]) : null;
 }
-const isGround = n => /^(GND|0V|VSS)$/i.test(n || ''), isRail = n => !!n && (railVolts(n) != null || /^(VCC|VDD|V\+|VIN|VBUS)$/i.test(n));
-const SERIES = /^res-(eighth|quarter|half|1w|2w)$/;
 
 // what one board pin does: { kind, name, pin, note, low } where low means "on" is LOW
 function roleOf(doc, cat, nm, board, pinId, code) {
-  const seen = new Set([board.ref]), near = [], look = (net, viaResistor) => {
-    for (const id of doc.nets.find(n => n.name === net)?.pins || []) {
-      const [ref, k] = id.split('.'), p = doc.parts.find(q => q.ref === ref); if (!p || seen.has(ref)) continue; const def = cat.get(p.id);
-      if (SERIES.test(p.id)) { if (viaResistor) continue; seen.add(ref); const other = nm.get(ref + '.' + (k === '1' ? 2 : 1)); if (other && !isGround(other) && !isRail(other)) look(other, ref); continue; }
-      near.push({ p, def, name: def.pins.find(q => q.n === +k).name, net, via: viaResistor });
-    }
-  };
+  const seen = new Set([board.ref]),
+    near = [],
+    look = (net, viaResistor) => {
+      for (const id of doc.nets.find(n => n.name === net)?.pins || []) {
+        const [ref, k] = id.split('.'),
+          p = doc.parts.find(q => q.ref === ref);
+        if (!p || seen.has(ref)) continue;
+        const def = cat.get(p.id);
+        if (isResistor(p.id)) {
+          if (viaResistor) continue;
+          seen.add(ref);
+          const other = nm.get(ref + '.' + (k === '1' ? 2 : 1));
+          if (other && !isGround(other) && !isSupply(other)) look(other, ref);
+          continue;
+        }
+        near.push({ p, def, name: def.pins.find(q => q.n === +k).name, net, via: viaResistor });
+      }
+    };
   look(nm.get(pinId), null);
-  const other = (x, leg) => nm.get(x.p.ref + '.' + x.def.pins.find(q => q.name === leg)?.n), make = (kind, x, name, more = {}) => ({ kind, name: name + x.p.ref, pin: code, ref: x.p.ref, note: `${x.p.ref} ${x.def.name}${x.via ? ' through ' + x.via : ''}`, ...more });
+  const other = (x, leg) => nm.get(x.p.ref + '.' + x.def.pins.find(q => q.name === leg)?.n),
+    make = (kind, x, name, more = {}) => ({
+      kind,
+      name: name + x.p.ref,
+      pin: code,
+      ref: x.p.ref,
+      note: `${x.p.ref} ${x.def.name}${x.via ? ' through ' + x.via : ''}`,
+      ...more,
+    });
   for (const x of near) {
-    const { p, def, name } = x, id = p.id;
+    const { p, def, name } = x,
+      id = p.id;
     if (def.cat === 'led' && def.pins.length === 2) return make('led', x, 'led', { low: name === 'K' });
-    if (/^tact-/.test(id)) { const far = other(x, name[0] === 'A' ? 'B1' : 'A1') || other(x, name[0] === 'A' ? 'B2' : 'A2'); return make('button', x, 'button', { low: !isRail(far) }); }
+    if (/^tact-/.test(id)) {
+      const far = other(x, name[0] === 'A' ? 'B1' : 'A1') || other(x, name[0] === 'A' ? 'B2' : 'A2');
+      return make('button', x, 'button', { low: !isSupply(far) });
+    }
     if (/^(slide|toggle|ss-12)/.test(id)) return make('button', x, 'switch', { low: true });
-    if (id === '74hc595' && { SER: 1, SRCLK: 1, RCLK: 1 }[name]) return make('shift', x, { SER: 'data', SRCLK: 'clock', RCLK: 'latch' }[name], { leg: name });
-    if (name === 'TRIG' && def.cat === 'sensor') return make('trig', x, 'trig'); if (name === 'ECHO') return make('echo', x, 'echo');
+    if (id === '74hc595' && { SER: 1, SRCLK: 1, RCLK: 1 }[name])
+      return make('shift', x, { SER: 'data', SRCLK: 'clock', RCLK: 'latch' }[name], { leg: name });
+    if (name === 'TRIG' && def.cat === 'sensor') return make('trig', x, 'trig');
+    if (name === 'ECHO') return make('echo', x, 'echo');
     if (/^buzzer|^speaker|^piezo/.test(id)) return make(id === 'buzzer-active' ? 'out' : 'tone', x, 'buzzer');
     if (/servo/.test(id) && name === 'SIG') return make('servo', x, 'servo');
-    if (/SDA|SDI/i.test(name) && nm.get(pinId) && /SDA/i.test(name)) return make('i2c', x, 'sda'); if (/^SCL/i.test(name)) return make('i2c', x, 'scl');
-    if (def.cat === 'transistor' && name === 'B' || def.cat === 'mosfet' && name === 'G') return make('out', x, 'drive');
+    if (/SDA|SDI/i.test(name) && nm.get(pinId) && /SDA/i.test(name)) return make('i2c', x, 'sda');
+    if (/^SCL/i.test(name)) return make('i2c', x, 'scl');
+    if ((def.cat === 'transistor' && name === 'B') || (def.cat === 'mosfet' && name === 'G'))
+      return make('out', x, 'drive');
     if (/^relay-module/.test(id) && name === 'IN') return make('out', x, 'relay');
-    if (/^(dht|ds18b20)/.test(id)) return make('library', x, 'sensor', { need: /^dht/.test(id) ? 'DHT sensor library (Adafruit)' : 'OneWire and DallasTemperature' });
-    if (code[0] === 'A' && (/^(pot|rv09|bourns-3296)/.test(id) || /ldr|gl5528|thermistor|ntc/.test(id) || (def.cat === 'sensor' && /^(AO|A0|VOUT|OUT|SIG|S)$/.test(name)))) return make('analog', x, 'level');
+    if (/^(dht|ds18b20)/.test(id))
+      return make('library', x, 'sensor', {
+        need: /^dht/.test(id) ? 'DHT sensor library (Adafruit)' : 'OneWire and DallasTemperature',
+      });
+    if (
+      code[0] === 'A' &&
+      (/^(pot|rv09|bourns-3296)/.test(id) ||
+        /ldr|gl5528|thermistor|ntc/.test(id) ||
+        (def.cat === 'sensor' && /^(AO|A0|VOUT|OUT|SIG|S)$/.test(name)))
+    )
+      return make('analog', x, 'level');
     if (def.cat === 'sensor' && /^(OUT|DO|D0|SIG|S)$/.test(name)) return make('in', x, 'sensor');
   }
-  return { kind: 'other', name: 'pin' + code, pin: code, note: near.map(x => `${x.p.ref}.${x.name}`).join(', ') || 'nothing yet' };
+  return {
+    kind: 'other',
+    name: 'pin' + code,
+    pin: code,
+    note: near.map(x => `${x.p.ref}.${x.name}`).join(', ') || 'nothing yet',
+  };
 }
 
 // Returns { name, text } or { error }
 export function exportSketch(doc, cat, title = 'board') {
-  const board = doc.parts.find(p => BOARDS[p.id]); if (!board) return { error: 'Add an Arduino Nano, Pro Mini, Pro Micro or Raspberry Pi Pico first.' };
-  const nm = netMap(doc), used = cat.get(board.id).pins.filter(q => nm.has(board.ref + '.' + q.n) && pinCode(board.id, q.name) != null).map(q => ({ code: pinCode(board.id, q.name), id: board.ref + '.' + q.n }));
+  const board = doc.parts.find(p => BOARDS[p.id]);
+  if (!board) return { error: 'Add an Arduino Nano, Pro Mini, Pro Micro or Raspberry Pi Pico first.' };
+  const nm = netMap(doc),
+    used = cat
+      .get(board.id)
+      .pins.filter(q => nm.has(board.ref + '.' + q.n) && pinCode(board.id, q.name) != null)
+      .map(q => ({ code: pinCode(board.id, q.name), id: board.ref + '.' + q.n }));
   if (!used.length) return { error: `Nothing is wired to a signal pin of ${board.ref} yet.` };
-  const roles = used.map(u => roleOf(doc, cat, nm, board, u.id, u.code)), all = k => roles.filter(r => r.kind === k), seen = new Set();
-  for (const r of roles) { let n = r.name; for (let i = 2; seen.has(n); i++) n = r.name + '_' + i; r.name = n; seen.add(n); }
-  const leds = all('led'), buttons = all('button'), analog = all('analog'), inputs = all('in'), outs = all('out'), tones = all('tone'), servos = all('servo'), i2c = all('i2c').length > 0, libs = all('library');
-  const pair = (kind, ref) => roles.find(r => r.kind === kind && r.ref === ref), sonar = all('trig').map(t => [t, pair('echo', t.ref)]).filter(x => x[1]);
-  const chips = [...new Set(all('shift').map(r => r.ref))].map(ref => ['SER', 'SRCLK', 'RCLK'].map(leg => roles.find(r => r.ref === ref && r.leg === leg))).filter(c => c.every(Boolean));
-  const L = [], loop = [], setup = [], on = r => r.low ? 'LOW' : 'HIGH', off = r => r.low ? 'HIGH' : 'LOW';
-  L.push(`// ${title.replace(/[^\w .,+-]/g, '')}: pins for ${board.ref}, ${BOARDS[board.id]}`, '// Written from the wiring in Perfwright. It tests each connection; replace loop() with your own code.', '');
-  if (i2c) L.push('#include <Wire.h>'); if (servos.length) L.push('#include <Servo.h>'); if (i2c || servos.length) L.push('');
-  for (const r of roles.filter(x => x.kind !== 'i2c')) L.push(`const int ${r.name} = ${r.pin}; // ${r.note}${r.need ? ', needs the library ' + r.need : ''}${/^[01]$/.test(r.pin) && !/pico|pro-micro/.test(board.id) ? '. Shared with USB serial, so unplug it while uploading' : ''}`);
+  const roles = used.map(u => roleOf(doc, cat, nm, board, u.id, u.code)),
+    all = k => roles.filter(r => r.kind === k),
+    seen = new Set();
+  for (const r of roles) {
+    let n = r.name;
+    for (let i = 2; seen.has(n); i++) n = r.name + '_' + i;
+    r.name = n;
+    seen.add(n);
+  }
+  const leds = all('led'),
+    buttons = all('button'),
+    analog = all('analog'),
+    inputs = all('in'),
+    outs = all('out'),
+    tones = all('tone'),
+    servos = all('servo'),
+    i2c = all('i2c').length > 0;
+  const pair = (kind, ref) => roles.find(r => r.kind === kind && r.ref === ref),
+    sonar = all('trig')
+      .map(t => [t, pair('echo', t.ref)])
+      .filter(x => x[1]);
+  const chips = [...new Set(all('shift').map(r => r.ref))]
+    .map(ref => ['SER', 'SRCLK', 'RCLK'].map(leg => roles.find(r => r.ref === ref && r.leg === leg)))
+    .filter(c => c.every(Boolean));
+  const L = [],
+    loop = [],
+    setup = [],
+    on = r => (r.low ? 'LOW' : 'HIGH'),
+    off = r => (r.low ? 'HIGH' : 'LOW');
+  L.push(
+    `// ${title.replace(/[^\w .,+-]/g, '')}: pins for ${board.ref}, ${BOARDS[board.id]}`,
+    '// Written from the wiring in Perfwright. It tests each connection; replace loop() with your own code.',
+    '',
+  );
+  if (i2c) L.push('#include <Wire.h>');
+  if (servos.length) L.push('#include <Servo.h>');
+  if (i2c || servos.length) L.push('');
+  for (const r of roles.filter(x => x.kind !== 'i2c'))
+    L.push(
+      `const int ${r.name} = ${r.pin}; // ${r.note}${r.need ? ', needs the library ' + r.need : ''}${/^[01]$/.test(r.pin) && !/pico|pro-micro/.test(board.id) ? '. Shared with USB serial, so unplug it while uploading' : ''}`,
+    );
   for (const r of servos) L.push(`Servo motor${r.ref};`);
   L.push('', 'unsigned long lastStep = 0;', 'unsigned int count = 0;', '');
-  for (const [t, e] of sonar) L.push(`// distance in cm, or -1 when nothing answers`, `long distance${t.ref}() {`, `  digitalWrite(${t.name}, LOW);`, '  delayMicroseconds(2);', `  digitalWrite(${t.name}, HIGH);`, '  delayMicroseconds(10);', `  digitalWrite(${t.name}, LOW);`, `  unsigned long us = pulseIn(${e.name}, HIGH, 30000);`, '  return us ? us / 58 : -1;', '}', '');
+  for (const [t, e] of sonar)
+    L.push(
+      `// distance in cm, or -1 when nothing answers`,
+      `long distance${t.ref}() {`,
+      `  digitalWrite(${t.name}, LOW);`,
+      '  delayMicroseconds(2);',
+      `  digitalWrite(${t.name}, HIGH);`,
+      '  delayMicroseconds(10);',
+      `  digitalWrite(${t.name}, LOW);`,
+      `  unsigned long us = pulseIn(${e.name}, HIGH, 30000);`,
+      '  return us ? us / 58 : -1;',
+      '}',
+      '',
+    );
   setup.push('Serial.begin(9600);');
-  for (const r of [...leds, ...outs]) setup.push(`pinMode(${r.name}, OUTPUT);`); for (const r of outs) setup.push(`digitalWrite(${r.name}, LOW); // stays off until your code turns it on`);
+  for (const r of [...leds, ...outs]) setup.push(`pinMode(${r.name}, OUTPUT);`);
+  for (const r of outs) setup.push(`digitalWrite(${r.name}, LOW); // stays off until your code turns it on`);
   for (const r of tones) setup.push(`pinMode(${r.name}, OUTPUT);`, `tone(${r.name}, 880, 150);`);
-  for (const r of buttons) setup.push(`pinMode(${r.name}, ${r.low ? 'INPUT_PULLUP' : 'INPUT'}); // reads ${on(r)} when closed`);
+  for (const r of buttons)
+    setup.push(`pinMode(${r.name}, ${r.low ? 'INPUT_PULLUP' : 'INPUT'}); // reads ${on(r)} when closed`);
   for (const r of inputs) setup.push(`pinMode(${r.name}, INPUT);`);
   for (const [t, e] of sonar) setup.push(`pinMode(${t.name}, OUTPUT);`, `pinMode(${e.name}, INPUT);`);
   for (const c of chips) for (const r of c) setup.push(`pinMode(${r.name}, OUTPUT);`);
   for (const r of servos) setup.push(`motor${r.ref}.attach(${r.name});`, `motor${r.ref}.write(90);`);
-  if (i2c) setup.push('Wire.begin();', 'for (byte a = 8; a < 120; a++) {', '  Wire.beginTransmission(a);', '  if (Wire.endTransmission() == 0) {', '    Serial.print("I2C device at 0x");', '    Serial.println(a, HEX);', '  }', '}');
+  if (i2c)
+    setup.push(
+      'Wire.begin();',
+      'for (byte a = 8; a < 120; a++) {',
+      '  Wire.beginTransmission(a);',
+      '  if (Wire.endTransmission() == 0) {',
+      '    Serial.print("I2C device at 0x");',
+      '    Serial.println(a, HEX);',
+      '  }',
+      '}',
+    );
   loop.push('if (millis() - lastStep < 500) return;', 'lastStep = millis();', 'count++;');
-  leds.forEach((r, i) => loop.push(`digitalWrite(${r.name}, ${leds.length > 1 ? `count % ${leds.length} == ${i}` : 'count % 2'} ? ${on(r)} : ${off(r)});`));
-  for (const [d, c, l] of chips) loop.push(`digitalWrite(${l.name}, LOW);`, `shiftOut(${d.name}, ${c.name}, MSBFIRST, 1 << (count % 8)); // one output at a time`, `digitalWrite(${l.name}, HIGH);`);
+  leds.forEach((r, i) =>
+    loop.push(
+      `digitalWrite(${r.name}, ${leds.length > 1 ? `count % ${leds.length} == ${i}` : 'count % 2'} ? ${on(r)} : ${off(r)});`,
+    ),
+  );
+  for (const [d, c, l] of chips)
+    loop.push(
+      `digitalWrite(${l.name}, LOW);`,
+      `shiftOut(${d.name}, ${c.name}, MSBFIRST, 1 << (count % 8)); // one output at a time`,
+      `digitalWrite(${l.name}, HIGH);`,
+    );
   for (const r of buttons) loop.push(`if (digitalRead(${r.name}) == ${on(r)}) Serial.println("${r.ref} is closed");`);
   const show = (label, expr) => loop.push(`Serial.print("${label} ");`, `Serial.println(${expr});`);
-  for (const r of analog) show(r.ref, `analogRead(${r.name})`); for (const r of inputs) show(r.ref, `digitalRead(${r.name})`); for (const [t] of sonar) show(t.ref + ' cm', `distance${t.ref}()`);
+  for (const r of analog) show(r.ref, `analogRead(${r.name})`);
+  for (const r of inputs) show(r.ref, `digitalRead(${r.name})`);
+  for (const [t] of sonar) show(t.ref + ' cm', `distance${t.ref}()`);
   L.push('void setup() {', ...setup.map(s => '  ' + s), '}', '', 'void loop() {', ...loop.map(s => '  ' + s), '}', '');
-  return { name: (title.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'board') + '.ino', text: L.join('\n') };
+  return {
+    name:
+      (title
+        .replace(/[^A-Za-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 40) || 'board') + '.ino',
+    text: L.join('\n'),
+  };
 }

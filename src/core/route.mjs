@@ -1,0 +1,208 @@
+// The router: joins every net with solder bridges and jumpers. compareRouters and minimizeJumpers try several routes.
+import { stripRoute } from './strip.mjs';
+import { netMap, allPins, keepManual, withRoutes } from './doc.mjs';
+import { key } from './util.mjs';
+import { copperGroups, routeStats } from './copper.mjs';
+import { score } from './review.mjs';
+
+export const ROUTE_PROFILES = {
+  balanced: { wire: 6, bend: 0.15, maxJump: 12 },
+  traces: { wire: 40, bend: 0.05, maxJump: 12 },
+  fewbends: { wire: 12, bend: 1.2, maxJump: 10 },
+  wires: { wire: 1.2, bend: 0.1, maxJump: 30 },
+};
+class Heap {
+  constructor() {
+    this.a = [];
+  }
+  push(v, p) {
+    const a = this.a;
+    a.push([p, v]);
+    let i = a.length - 1;
+    while (i) {
+      const j = (i - 1) >> 1;
+      if (a[j][0] <= a[i][0]) break;
+      [a[i], a[j]] = [a[j], a[i]];
+      i = j;
+    }
+  }
+  pop() {
+    const a = this.a,
+      t = a[0],
+      l = a.pop();
+    if (a.length) {
+      a[0] = l;
+      let i = 0;
+      for (;;) {
+        let m = i;
+        const L = 2 * i + 1,
+          R = L + 1;
+        if (L < a.length && a[L][0] < a[m][0]) m = L;
+        if (R < a.length && a[R][0] < a[m][0]) m = R;
+        if (m === i) break;
+        [a[i], a[m]] = [a[m], a[i]];
+        i = m;
+      }
+    }
+    return t[1];
+  }
+  get size() {
+    return this.a.length;
+  }
+}
+export function route(doc, cat, opts = {}) {
+  if (doc.board.strip) return stripRoute(doc, cat);
+  const prof = { ...ROUTE_PROFILES[opts.profile || 'balanced'], ...opts };
+  const { cols, rows } = doc.board;
+  const nm = netMap(doc);
+  const owner = new Map(); // cell -> net name | '#' for unconnected pin holes
+  const pinCells = new Map();
+  for (const p of allPins(doc, cat)) {
+    const k = key(p.x, p.y);
+    owner.set(k, nm.get(p.id) || '#');
+    pinCells.set(p.id, [p.x, p.y]);
+  }
+  const hand = keepManual(doc.routes),
+    find = copperGroups(hand),
+    group = new Map();
+  for (const c of [...hand.traces, ...hand.wires])
+    for (const q of c.cells || [c.a, c.b]) {
+      const k = key(...q);
+      if (!owner.has(k)) owner.set(k, c.net || '#');
+    }
+  for (const k of new Set(
+    [...hand.traces.flatMap(t => t.cells), ...hand.wires.flatMap(w => [w.a, w.b])].map(q => key(...q)),
+  )) {
+    const g = find(k);
+    (group.get(g) || group.set(g, []).get(g)).push(k);
+  }
+  const joined = k => group.get(find(k)) || [k]; // holes already connected to k by hand
+  const traces = [...hand.traces],
+    wires = [...hand.wires],
+    failed = [];
+  const order = doc.nets
+    .filter(n => n.pins.length > 1)
+    .map(n => {
+      const c = n.pins.map(p => pinCells.get(p)).filter(Boolean);
+      const xs = c.map(q => q[0]),
+        ys = c.map(q => q[1]);
+      return { n, span: Math.max(...xs) - Math.min(...xs) + (Math.max(...ys) - Math.min(...ys)), cells: c };
+    })
+    .sort((a, b) => a.span - b.span || a.n.name.localeCompare(b.n.name));
+  const free = (x, y, net) =>
+    x >= 0 && y >= 0 && x < cols && y < rows && (!owner.has(key(x, y)) || owner.get(key(x, y)) === net);
+  const D4 = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  for (const { n, cells } of order) {
+    if (cells.length < 2) continue;
+    const mine = new Set(joined(key(...cells[0])));
+    let ok = true;
+    // Connect the nearest remaining pin each round (Prim order).
+    const targets = new Set(
+      cells
+        .slice(1)
+        .flatMap(c => joined(key(...c)))
+        .filter(k => !mine.has(k)),
+    );
+    while (targets.size) {
+      const start = [...mine].map(k => k.split(',').map(Number));
+      const dist = new Map(),
+        prev = new Map(),
+        h = new Heap();
+      for (const s of start) {
+        const k = key(...s);
+        dist.set(k, 0);
+        h.push([s[0], s[1], -1], 0);
+      }
+      let hit = null;
+      while (h.size) {
+        const [x, y, dir] = h.pop();
+        const k = key(x, y),
+          g = dist.get(k);
+        if (targets.has(k)) {
+          hit = k;
+          break;
+        }
+        const tryTo = (nx, ny, cost, nd, mode) => {
+          if (!free(nx, ny, n.name)) return;
+          const nk = key(nx, ny),
+            ng = g + cost;
+          if (ng < (dist.get(nk) ?? 1e9)) {
+            dist.set(nk, ng);
+            prev.set(nk, [k, mode]);
+            h.push([nx, ny, nd], ng);
+          }
+        };
+        D4.forEach(([dx, dy], i) => tryTo(x + dx, y + dy, 1 + (dir >= 0 && dir !== i ? prof.bend : 0), i, 't'));
+        if (!opts.noWire)
+          D4.forEach(([dx, dy], i) => {
+            for (let L = 2; L <= prof.maxJump; L++) tryTo(x + dx * L, y + dy * L, prof.wire + L * 0.4, i, 'w');
+          });
+      }
+      if (!hit) {
+        ok = false;
+        break;
+      }
+      let cur = hit;
+      const path = [];
+      while (!mine.has(cur)) {
+        const [pk, mode] = prev.get(cur);
+        path.push([pk, cur, mode]);
+        cur = pk;
+      }
+      path.reverse();
+      let run = null;
+      for (const [a, b, mode] of path) {
+        const A = a.split(',').map(Number),
+          B = b.split(',').map(Number);
+        if (mode === 'w') {
+          run = null;
+          wires.push({ net: n.name, a: A, b: B });
+        } else {
+          if (!run) {
+            run = { net: n.name, cells: [A] };
+            traces.push(run);
+          }
+          run.cells.push(B);
+        }
+        for (const q of [a, b]) {
+          mine.add(q);
+          if (!owner.has(q)) owner.set(q, n.name);
+        }
+      }
+      for (const k of joined(hit)) {
+        mine.add(k);
+        targets.delete(k);
+      }
+    }
+    if (!ok) failed.push(n.name);
+  }
+  return { routes: { traces, wires }, failed, stats: routeStats({ traces, wires }, failed) };
+}
+export function compareRouters(doc, cat) {
+  return Object.keys(ROUTE_PROFILES)
+    .map(profile => {
+      const r = route(doc, cat, { profile });
+      const d = withRoutes(doc, r.routes);
+      const sc = score(d, cat);
+      return { profile, ...r.stats, score: sc.total, routes: r.routes };
+    })
+    .sort((a, b) => a.failed - b.failed || b.score - a.score);
+}
+export function minimizeJumpers(doc, cat) {
+  let best = route(doc, cat, { profile: 'traces' });
+  const first = compareRouters(doc, cat)[0];
+  const cand = [best, route(doc, cat, { profile: 'traces', noWire: true })].filter(r => !r.failed.length);
+  if (!cand.length) cand.push(best);
+  cand.sort((a, b) => a.stats.wires - b.stats.wires || a.stats.bridges - b.stats.bridges);
+  return {
+    before: first ? { wires: first.wires, bridges: first.bridges } : null,
+    after: cand[0].stats,
+    routes: cand[0].routes,
+    failed: cand[0].failed,
+  };
+}

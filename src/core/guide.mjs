@@ -1,0 +1,88 @@
+// The soldering order: low parts first, then bridges and wires.
+import { bandNames } from './art.mjs';
+import { PITCH, pinHoles } from './doc.mjs';
+import { isResistor } from './names.mjs';
+
+const PHASE = def =>
+  def.g.h <= 3.5
+    ? [1, 'Low parts']
+    : /^dip|sip/.test(def.fp) && def.g.h < 6
+      ? [2, 'ICs and sockets']
+      : def.g.h <= 12
+        ? [3, 'Medium parts']
+        : [4, 'Tall parts'];
+const bandText = (def, value) => {
+  const b = isResistor(def.id) && bandNames(value);
+  return b ? ', bands ' + b : '';
+};
+export function guide(doc, cat) {
+  const steps = [];
+  steps.push({
+    phase: 'Prepare',
+    key: 'prepare',
+    side: 'parts',
+    text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side.`,
+  });
+  const items = doc.parts
+    .map(p => ({ p, def: cat.get(p.id) }))
+    .filter(x => x.def)
+    .sort((a, b) => PHASE(a.def)[0] - PHASE(b.def)[0] || a.p.ref.localeCompare(b.p.ref, undefined, { numeric: true }));
+  for (const { p, def } of items) {
+    const holes = pinHoles(p, cat);
+    const ph = PHASE(def)[1];
+    const polar = def.pins.some(
+      q => ['+', 'A', 'K', 'C', 'E', 'B', 'D', 'S', 'G'].includes(q.name) || /VCC|GND/.test(q.name),
+    );
+    steps.push({
+      phase: ph,
+      ref: p.ref,
+      key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`,
+      side: 'parts',
+      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}.${polar ? ' Check the orientation before soldering.' : ''} Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.`,
+    });
+  }
+  if (doc.board.strip) {
+    // cut before anything is in the way; one step per row
+    const rows = new Map();
+    for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c.x);
+    steps.splice(
+      1,
+      0,
+      ...[...rows]
+        .sort((a, b) => a[0] - b[0])
+        .map(([y, xs]) => ({
+          phase: 'Track cuts',
+          key: `cut:${y}:${xs.sort((a, b) => a - b)}`,
+          side: 'solder',
+          holes: xs.map(x => [x, y]),
+          text: `Row ${y}: cut the strip at hole${xs.length > 1 ? 's' : ''} ${xs.map(x => `(${x},${y})`).join(', ')}. Turn a 4 mm drill bit in the hole by hand until no copper joins the two sides.`,
+        })),
+    );
+  }
+  for (const t of doc.routes.traces)
+    steps.push({
+      phase: 'Solder bridges',
+      key: 'trace:' + t.cells.join(';'),
+      side: 'solder',
+      cells: t.cells,
+      text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${t.cells.length > 3 ? ' or a bare wire' : ''}.`,
+    });
+  for (const w of doc.routes.wires)
+    steps.push({
+      phase: 'Jumper wires',
+      key: `wire:${w.a};${w.b}`,
+      side: 'solder',
+      cells: [w.a, w.b],
+      text: `${w.net ? 'Net ' + w.net : 'Unconnected'}: solder a jumper wire from (${w.a}) to (${w.b}), ${Math.abs(w.a[0] - w.b[0]) + Math.abs(w.a[1] - w.b[1])} holes long, on the solder side.`,
+    });
+  for (const n of doc.nets)
+    steps.push({
+      phase: 'Test',
+      key: `test:${n.name}:${n.pins.join()}`,
+      side: 'solder',
+      pins: n.pins,
+      text: `Continuity: ${n.name} should beep between ${n.pins.join(', ')}. No beep to any other net.`,
+    });
+  const phases = [...new Set(steps.map(s => s.phase))];
+  return { steps, phases, count: steps.length };
+}

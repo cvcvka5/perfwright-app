@@ -1,0 +1,76 @@
+// What the page may use from the core, and where it comes from. The build turns this into one bundle.
+export {
+  UNTITLED,
+  emptyStore,
+  readStore,
+  newId,
+  projectList,
+  freeName,
+  duplicateProject,
+  removeProject,
+  findCommands,
+} from './appstate.mjs';
+export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
+export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
+export { lvs, drc, erc } from './checks.mjs';
+export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
+export {
+  PITCH,
+  makeCatalog,
+  newDoc,
+  pinHoles,
+  bodyRect,
+  netMap,
+  allPins,
+  addPart,
+  keepManual,
+  connect,
+  renameNet,
+  withRoutes,
+  partMatches,
+} from './doc.mjs';
+export { svg } from './draw.mjs';
+export { sayAmps, explain, working } from './explain.mjs';
+export { exportNetlist, exportSpice, exportBom, exportWires, exportReport } from './exports.mjs';
+export { circuitHash, progress } from './flow.mjs';
+export { extract, insertBlock, moveGroup, removeGroup, partsInside } from './group.mjs';
+export { guide } from './guide.mjs';
+export { hpwl } from './layout.mjs';
+export { isKicad, importKicad } from './kicad.mjs';
+export { parseValue, isGround, isResistor } from './names.mjs';
+export {
+  PIN_ROLES,
+  guessRole,
+  makeOwn,
+  addOwn,
+  dropOwn,
+  freeOwnId,
+  ownParts,
+  ownUsed,
+  parseWithOwn,
+} from './parts.mjs';
+export { perspective, spans, straighten, lookAt } from './photo.mjs';
+export { autoPlace, fitBoard } from './place.mjs';
+export { parseProject } from './project.mjs';
+export { generate } from './recipes.mjs';
+export { powerBudget, mcuPinCheck, score } from './review.mjs';
+export { route, compareRouters, minimizeJumpers } from './route.mjs';
+export { schematic, printSheet } from './schematic.mjs';
+export { simNetlist } from './sim.mjs';
+export { exportSketch } from './sketch.mjs';
+export {
+  fits,
+  links,
+  snap,
+  FIXABLE,
+  applyFix,
+  removeWithHelpers,
+  rewire,
+  dropGrow,
+  drop,
+  withBoard,
+} from './smart.mjs';
+export { toStrip, toggleCut } from './strip.mjs';
+export { clone, cleanText, esc } from './util.mjs';
+// running code on the Arduino Nano
+export * as MCU from './mcu.mjs';
