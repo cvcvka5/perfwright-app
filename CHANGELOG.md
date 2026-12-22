@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.27.0
+
+- Select several parts with a box or Shift-click, then move, copy, cut, paste, duplicate or remove them together. Copying keeps their wiring and joins VCC, GND and other rails.
+- Save a selection as a block for any project. 5 V supply, 3.3 V supply and 555 clock are ready made.
+
 ## 1.26.0
 
 - Import a KiCad netlist (.net): parts are matched to the catalogue and to your own parts, then placed and routed. Parts it cannot match are listed, not guessed.
