@@ -1,5 +1,6 @@
 import fs from 'node:fs'; import assert from 'node:assert/strict';
 import * as E from '../src/engine.mjs';
+import { schematic, printSheet } from '../src/schematic.mjs';
 const json = JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))); const cat = E.makeCatalog(json);
 const ref = JSON.parse(fs.readFileSync(new URL('../src/imported-catalog.json', import.meta.url)));
 let n = 0; const t = (name, fn) => { try { fn(); n++; console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n    ', e.message); process.exitCode = 1; } };
@@ -131,6 +132,33 @@ t('guide steps: unique keys, a side for the board view, progress survives the pr
   const back = E.parseProject(JSON.stringify({ ...d, done: keys }), cat);
   assert.deepEqual(back.done, keys);
   assert.throws(() => E.parseProject(JSON.stringify({ ...d, done: [1] }), cat));
+});
+
+t('schematic: every part drawn once, net names shown, text escaped', () => {
+  const d = gen('555 blinker 2 Hz').doc, out = schematic(d, cat);
+  assert.equal((out.match(/data-ref=/g) || []).length, d.parts.length);
+  assert.ok(out.includes('THR'));
+  assert.ok(!schematic({ ...d, parts: [{ ...d.parts[0], value: '<x>' }] }, cat).includes('<x>'));
+});
+
+t('print sheet: true size in millimetres, both sides', () => {
+  const d = gen('555 blinker 2 Hz').doc, out = printSheet(d, cat);
+  assert.ok(out.includes(`width="${d.board.cols * E.PITCH + 20}mm"`));
+  assert.equal((out.match(/<svg/g) || []).length, 3);
+});
+
+t('flyback and gate checks fire when missing and clear when fitted', () => {
+  let d = E.newDoc(30, 20);
+  d = E.addPart(d, cat, 'motor-dc', 2, 2); d = E.addPart(d, cat, 'irlz44n', 10, 2);
+  d = E.connect(d, 'M1.2', 'Q1.2'); d = E.connect(d, 'M1.1', 'Q1.3'); d = E.connect(d, 'Q1.1', 'Q1.1');
+  const ref = id => d.parts.find(p => p.id === id).ref, m = ref('motor-dc'), q = ref('irlz44n');
+  d.nets = [{ name: 'MOT', pins: [m + '.2', q + '.2'] }, { name: '12V', pins: [m + '.1'] }, { name: 'IN', pins: [q + '.1'] }, { name: 'GND', pins: [q + '.3'] }];
+  const codes = x => E.erc(x, cat).map(i => i.code);
+  assert.ok(codes(d).includes('no-flyback') && codes(d).includes('floating-gate'));
+  d = E.addPart(d, cat, '1n4007', 2, 10); d = E.addPart(d, cat, 'res-quarter', 2, 14, 0, '100k');
+  const D = ref('1n4007'), R = ref('res-quarter');
+  d.nets[0].pins.push(D + '.1'); d.nets[1].pins.push(D + '.2'); d.nets[2].pins.push(R + '.1'); d.nets[3].pins.push(R + '.2');
+  assert.ok(!codes(d).includes('no-flyback') && !codes(d).includes('floating-gate'));
 });
 
 console.log(`${n} tests passed`);

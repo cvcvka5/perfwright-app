@@ -2,7 +2,7 @@
 const NS = 'http://www.w3.org/2000/svg';
 const modeOn = () => tab === 'sim' || tab === 'guide';
 const cx = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, cy = y => y * CELL + CELL / 2;
-function setView(v) { view = v; $('vtop').classList.toggle('on', v === 'top'); $('vbot').classList.toggle('on', v === 'bottom'); }
+function setView(v) { view = v; $('vtop').classList.toggle('on', v === 'top'); $('vbot').classList.toggle('on', v === 'bottom'); $('vsch').classList.toggle('on', v === 'schematic'); }
 function overlay(s) { let g = s.querySelector('#ov'); if (!g) { g = document.createElementNS(NS, 'g'); g.id = 'ov'; g.setAttribute('pointer-events', 'none'); s.appendChild(g); } return g; }
 
 // ---- build mode ----
@@ -122,7 +122,7 @@ function modeKey(e) {
   if (tab === 'sim' && e.key === ' ') { e.preventDefault(); simOn = !simOn; render(); return true; }
   return false;
 }
-function setTab(t) { const was = tab; tab = t; lastOut = null; if (t === 'sim' || t === 'guide') { tool = 'select'; armed = null; pinA = null; selected = null; hl = []; $('gallery').hidden = true; renderList(); } else if (was === 'guide') setView('top'); if (t === 'sim') openSim(); else if (t === 'guide' && doc.parts.length) openBuild(); else render(); }
+function setTab(t) { if (view === 'schematic' && (t === 'sim' || t === 'guide')) setView('top'); const was = tab; tab = t; lastOut = null; if (t === 'sim' || t === 'guide') { tool = 'select'; armed = null; pinA = null; selected = null; hl = []; $('gallery').hidden = true; renderList(); } else if (was === 'guide') setView('top'); if (t === 'sim') openSim(); else if (t === 'guide' && doc.parts.length) openBuild(); else render(); }
 function leaveModes() { if (modeOn()) { if (tab === 'guide') setView('top'); tab = 'checks'; } }
 function modePanelClick(e) {
   const b = e.target.closest('[data-b]')?.dataset.b, sim = e.target.closest('[data-sim]')?.dataset.sim, watch = e.target.closest('[data-watch]')?.dataset.watch, at = e.target.closest('[data-at]');
