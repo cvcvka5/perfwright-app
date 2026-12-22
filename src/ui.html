@@ -253,8 +253,9 @@ const showAuto = () => { $('auto').classList.toggle('on', auto); $('auto').setAt
 $('auto').onclick = () => { auto = !auto; try { localStorage.setItem('perfwright-auto', auto ? '1' : '0'); } catch {} showAuto(); };
 showAuto();
 function place(id, x, y) {
-  const r = drop(doc, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
+  const r = (auto ? dropGrow : drop)(doc, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
   if (r.error) return toast(r.error, true);
+  if (r.doc.board.cols !== doc.board.cols || r.doc.board.rows !== doc.board.rows) { zoomed = false; $('cols').value = r.doc.board.cols; $('rows').value = r.doc.board.rows; }
   commit(r.doc); selected = r.ref; $('gallery').hidden = true; renderList(); render();
   toast(`${r.ref} placed${r.added.length ? ': ' + r.added.join(', ') : ''}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}`, r.failed.length);
 }

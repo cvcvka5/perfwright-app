@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject } from '../src/engine.mjs';
-import { drop, snap, removeWithHelpers } from '../src/smart.mjs';
+import { drop, dropGrow, snap, removeWithHelpers } from '../src/smart.mjs';
 const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
 const clean = d => { assert.deepEqual(drc(d, cat).filter(x => x.sev === 'error'), []); if (d.nets.length) assert.ok(lvs(d, cat).ok, JSON.stringify(lvs(d, cat))); };
 
@@ -44,4 +44,9 @@ test('parts dropped side by side never short themselves or fight', () => {
     const codes = erc(d, cat).map(x => x.code);
     for (const c of ['part-shorted', 'output-contention', 'supply-contention']) assert.ok(!codes.includes(c), id + ' ' + c);
   }
+});
+
+test('a part too big for the board enlarges it', () => {
+  const r = dropGrow(newDoc(20, 14), cat, 'arduino-nano', 2, 2);
+  assert.ok(!r.error && r.doc.board.cols > 20 && r.added[0].startsWith('board enlarged')); clean(r.doc);
 });

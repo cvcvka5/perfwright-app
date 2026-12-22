@@ -125,6 +125,17 @@ export function removeWithHelpers(doc, ref) {
 
 export function rewire(doc, cat, profile) { const r = route(doc, cat, { profile }); return { doc: withRoutes(doc, r.routes), failed: r.failed }; }
 
+// drop, enlarging the board in steps when the part does not fit
+export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
+  let d = doc, r = drop(d, cat, id, x, y, rot, opts);
+  while (r.error && (d.board.cols < 120 || d.board.rows < 80)) {
+    d = { ...d, board: { ...d.board, cols: Math.min(120, d.board.cols + 10), rows: Math.min(80, d.board.rows + 6) } };
+    r = drop(d, cat, id, x, y, rot, opts);
+  }
+  if (!r.error && d !== doc) r.added.unshift(`board enlarged to ${d.board.cols} x ${d.board.rows}`);
+  return r;
+}
+
 // the whole drop: snap, place, connect touching pins, complete, route
 export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile } = {}) {
   const spot = snap(doc, cat, id, x, y, rot); if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
