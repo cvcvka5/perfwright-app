@@ -587,6 +587,15 @@ export function exportReport(doc, cat) {
 
 // keep printed markings readable: flip any text that would end up upside down or reading top-to-bottom
 const upright = (art, rot) => art.replace(/<text [^>]*>[^<]*<\/text>/g, t => { const own = /rotate\((-?\d+)/.exec(t); const a = (rot * 90 + (own ? +own[1] : 0) + 360) % 360; return a === 180 || a === 270 ? `<g style="transform-box:fill-box;transform-origin:center;transform:rotate(180deg)">${t}</g>` : t; });
+// first spot around the part that hides no other label or part: above, below, right, left, on the body.
+// r and the avoided boxes are {x0, y0, x1, y1} in pixels; the chosen box is added to `taken`.
+export function placeLabel(r, w, h, taken, bodies, W, H) {
+  const spots = [[r.x0, r.y0 - h], [r.x0, r.y1], [r.x1, r.y0], [r.x0 - w, r.y0], [r.x0, r.y0]].map(([x, y]) => ({ x0: x, y0: y, x1: x + w, y1: y + h }));
+  const clear = (a, list) => !list.some(b => b !== r && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1);
+  const inside = a => a.x0 >= 0 && a.y0 >= 0 && a.x1 <= W && a.y1 <= H;
+  const spot = spots.find(a => inside(a) && clear(a, taken) && clear(a, bodies)) || spots.find(a => inside(a) && clear(a, taken)) || spots[0];
+  taken.push(spot); return spot;
+}
 export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = false } = {}) {
   const W = doc.board.cols * cell, H = doc.board.rows * cell, bottom = view === 'bottom'; const X = x => (bottom ? doc.board.cols - 1 - x : x) * cell + cell / 2, Y = y => y * cell + cell / 2;
   const colour = n => { if (!n) return '#9aa9bc'; let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 72% 58%)`; };
@@ -605,7 +614,14 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
       o.push('</g>');
     }
     wires();
-    if (labels) for (const p of doc.parts) { const def = cat.get(p.id); if (!def) continue; const r = bodyRect(p, cat); const txt = p.ref + (p.value ? ' ' + p.value : ''); const fs = cell * 0.48, tw = txt.length * fs * 0.62 + 8; o.push(`<g pointer-events="none"><rect x="${(r.x0 + 0.5) * cell}" y="${(r.y0 + 0.5) * cell - fs - 5}" width="${tw}" height="${fs + 5}" rx="3" fill="#0b0f14" fill-opacity=".82"/><text x="${(r.x0 + 0.5) * cell + 4}" y="${(r.y0 + 0.5) * cell - 4}" font-size="${fs}" fill="#ffe9ad" font-family="Plex Mono, monospace">${txt}</text></g>`); }
+    if (labels) {
+      const known = doc.parts.filter(p => cat.get(p.id)), px = v => (v + 0.5) * cell, taken = [];
+      const boxes = known.map(p => { const r = bodyRect(p, cat); return { x0: px(r.x0), y0: px(r.y0), x1: px(r.x1), y1: px(r.y1) }; });
+      known.forEach((p, i) => {
+        const txt = p.ref + (p.value ? ' ' + p.value : ''), fs = cell * 0.48, at = placeLabel(boxes[i], txt.length * fs * 0.62 + 8, fs + 5, taken, boxes, W, H);
+        o.push(`<g class="lbl-ref" pointer-events="none"><rect x="${at.x0}" y="${at.y0}" width="${at.x1 - at.x0}" height="${at.y1 - at.y0}" rx="3" fill="#0b0f14" fill-opacity=".82"/><text x="${at.x0 + 4}" y="${at.y1 - 4}" font-size="${fs}" fill="#ffe9ad" font-family="Plex Mono, monospace">${txt}</text></g>`);
+      });
+    }
   }
   if (erase) { const hit = `fill="none" stroke="#ff6b5e" stroke-opacity="0" stroke-width="${cell * 0.7}" stroke-linecap="round" pointer-events="stroke"`;
     doc.routes.traces.forEach((t, i) => o.push(`<polyline class="cu" data-c="trace:${i}" points="${t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' ')}" ${hit}/>`));
