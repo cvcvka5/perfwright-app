@@ -5,6 +5,7 @@ import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.m
 import { i2cModel } from './i2c.mjs';
 import { chipOf } from './chips.mjs';
 import { moduleOf } from './modules.mjs';
+import { enoughFor, regulatorOf } from './regulators.mjs';
 import { listenerModel } from './listeners.mjs';
 import { wireModel } from './onewire.mjs';
 import { INA219_OHMS } from './sensors.mjs';
@@ -55,6 +56,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     notes = [],
     sonars = [],
     motors = [],
+    regulators = [],
     extras = [];
   let mcu = null;
   let count = 0;
@@ -196,6 +198,38 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     lines.push(`R ${input} ${base} 2700`, `Q ${output} ${base} ${ground} 1`, `D ${output} ${common} 0.7`);
   };
 
+  // What a regulator gets when nothing on the board drives its input: a supply that is high enough, if the power comes in
+  // through a connector or the net is called VIN or the like, otherwise nothing, and a note either way.
+  const feed = ({ ref, id, input, out, common }) => {
+    const nameOf = node => Object.keys(nodes).find(name => nodes[name] === node),
+      reached = [input],
+      model = regulatorOf(id);
+    let entry = null;
+    for (const node of reached) {
+      if (lines.some(line => line.startsWith(`V ${node} `)) || regulators.some(other => other.out === node)) return;
+      const net = doc.nets.find(n => n.name === nameOf(node)),
+        plug = net?.pins.some(
+          pin => cat.get(doc.parts.find(p => p.ref === pin.split('.')[0])?.id)?.cat === 'connector',
+        );
+      if (plug || isSupply(net?.name)) entry ??= node;
+      // on through fuses, diodes, coils, resistors, switches and transistors
+      for (const line of lines) {
+        const [kind, ...rest] = line.split(' '),
+          ends = { R: [0, 1], D: [0, 1], L: [0, 1], S: [0, 1], M: [0, 2], Q: [0, 2] }[kind]?.map(k => +rest[k]);
+        if (!ends?.includes(node)) continue;
+        for (const next of ends)
+          if (next !== 0 && next !== out && next !== common && !reached.includes(next)) reached.push(next);
+      }
+    }
+    if (entry === null) return void notes.push(`${ref} gets no input voltage: nothing on the board feeds its input.`);
+    const wanted = model.adjustable ? Math.sign(model.volts) * (railVolts(nameOf(out) || '') ?? 9) : model.volts,
+      volts = enoughFor(model, wanted);
+    lines.push(`V ${entry} 0 ${volts}`);
+    notes.push(
+      `${volts} V is assumed on net ${nameOf(entry)}, which feeds ${ref}. Name the net after its voltage, for example ${volts}V, or add a battery to change it.`,
+    );
+  };
+
   const powered = new Set();
   for (const p of batteries) {
     const a = pinNode(p.ref + '.1'),
@@ -312,20 +346,14 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         if (k) lines.push(line);
         else add(ref, 'ic', line);
       });
-    } else if (/^(7[89]l?\d\d|lm1117t33|ld1117v33|ams1117-33-module|mcp1700-3302|lm2940t5)$/.test(id)) {
-      const volts = /33/.test(id) ? 3.3 : id === 'lm2940t5' ? 5 : Number(id.slice(-2)) * (id.startsWith('79') ? -1 : 1);
-      const out = at('OUT') ?? at('VOUT');
-      add(ref, 'regulator', `V ${out} ${at('GND')} ${volts}`);
+    } else if (regulatorOf(id)) {
+      const { volts, adjustable, drop, amps, idle } = regulatorOf(id),
+        [input, out] = [at('IN') ?? at('VIN'), at('OUT')],
+        common = adjustable ? at('ADJ') : at('GND');
+      regulators.push({ ref, id, input, out, common });
+      add(ref, 'regulator', `U ${input} ${out} ${volts} ${common} ${drop} ${amps}`, { id, input, out });
+      if (idle) lines.push(`R ${input} ${common} ${(Math.abs(volts) + drop) / idle}`);
       powered.add(out);
-      notes.push(`${ref} is treated as an ideal ${volts} V output; its input is not checked.`);
-    } else if (id === 'lm317t') {
-      // holds OUT 1.25 V above ADJ; the current comes from an input that is always high enough
-      const wanted = fresh(),
-        input = fresh();
-      add(ref, 'regulator', `V ${wanted} ${at('ADJ')} 1.25`);
-      lines.push(`V ${input} 0 40`, `A ${at('OUT')} ${wanted} ${at('OUT')} 0 ${input} 0`);
-      powered.add(at('OUT'));
-      notes.push(`${ref} is treated as ideal: OUT stays 1.25 V above ADJ. Its input is not checked.`);
     } else if (ref === brain?.ref)
       mcu = {
         ref,
@@ -411,6 +439,10 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         if (!powered.has(n)) {
           add(mcu.ref, 'source', `V ${n} ${gnd} ${volts}`);
           powered.add(n);
+        } else if (regulators.some(({ out }) => out === n)) {
+          // USB takes over, behind the diode of the board, when the regulator gives nothing
+          const usb = fresh();
+          lines.push(`V ${usb} ${gnd} ${volts}`, `D ${usb} ${n} 0.3`);
         }
     for (const [from, to] of feeds) lines.push(`D ${pinsNamed(from)[0]} ${pinsNamed(to)[0]} 0.3`);
     for (const [name, to, ohms] of ties) lines.push(`R ${pinsNamed(to)[0]} ${pinsNamed(name)[0]} ${ohms}`);
@@ -474,6 +506,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       notes.push(`A ${v} V bench supply is added on net ${n.name}.`);
     }
   }
+  for (const regulator of regulators) feed(regulator);
   // a bare VCC fed through a header: assume 5 V and say so
   const vcc = Object.keys(nodes).find(n => isSupply(n));
   if (vcc && nodes[vcc] !== 0 && !lines.some(l => l.startsWith('V '))) {

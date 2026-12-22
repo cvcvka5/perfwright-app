@@ -58,6 +58,7 @@ const LAYERS = {
     'screens',
     'tft',
     'modules',
+    'regulators',
     'plot',
   ],
   Python: [

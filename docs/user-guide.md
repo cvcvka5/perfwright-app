@@ -182,6 +182,8 @@ A sketch from the editor runs at about the speed of a real Nano, but not exactly
 
 Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. The Part panel says **not simulated** for those. Logic chips follow their function tables, but not their delays or output currents. Use it to check logic and rough currents.
 
+Voltage regulators need a real input here. The list of parts shows what each one gives and how much heat it makes, and warns when the input is too low or too high, when it is at its current limit, and when it needs a heat sink. The numbers are typical ones from the data sheets, for a part in free air at 25 °C. When the power comes in through a connector and the net has no voltage in its name, a supply that is high enough is assumed and a note says which. Name the net `9V`, for example, to try your own.
+
 ## Build
 
 Steps go from low parts to tall ones, then bridges, wires and tests. The board flips by itself. Progress is saved with the project.

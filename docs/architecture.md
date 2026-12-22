@@ -130,6 +130,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `screens` | Displays that listen to plain signal pins of the Arduino |
 | `tft` | The controllers of colour displays on SPI: ST7735, ST7789 and ILI9341 |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
+| `regulators` | Voltage regulators: how much input they need, how much current they give and how warm they get |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
 
 **Python**

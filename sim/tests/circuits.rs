@@ -201,3 +201,44 @@ fn pin_with_a_level_from_the_start() {
     let s = run("P 1 0 2.5 100\nR 1 0 100", 1e-3, 1e-4);
     near(s.v[1], 1.25, 1e-6);
 }
+
+#[test]
+fn a_regulator_needs_more_than_it_gives() {
+    // 7805: 2 V of headroom, 2.4 A at most; 100 ohm load
+    let out = |input: f64, load: f64| {
+        let s = run(&format!("V 1 0 {input}\nU 1 2 5 0 2 2.4\nR 2 0 {load}"), 1e-3, 1e-4);
+        (s.v[2], s.i[0], s.i[1])
+    };
+    let (v, taken, given) = out(9.0, 100.0);
+    near(v, 5.0, 0.01);
+    near(given, 0.05, 1e-3);
+    near(taken, -0.05, 1e-3); // the input carries the same current
+    near(out(6.0, 100.0).0, 4.0, 0.01);
+    near(out(1.0, 100.0).0, 0.0, 1e-3);
+    near(out(9.0, 1.0).0, 2.4, 0.01); // the limit
+    // a voltage at the output does not go back
+    let s = run("V 1 0 0\nU 1 2 5 0 2 1\nV 3 0 5\nR 3 2 100", 1e-3, 1e-4);
+    near(s.v[2], 5.0, 0.01);
+}
+
+#[test]
+fn a_negative_and_an_adjustable_regulator() {
+    let s = run("V 1 0 -9\nU 1 2 -5 0 1.1 2.2\nR 2 0 100", 1e-3, 1e-4);
+    near(s.v[2], -5.0, 0.01);
+    near(s.i[0], 0.05, 1e-3);
+    // LM317 with 240 and 720 ohm: four times 1.25 V
+    let s = run("V 1 0 12\nU 1 2 1.25 3 2 2.2\nR 2 3 240\nR 3 0 720", 1e-3, 1e-4);
+    near(s.v[2], 5.0, 0.03);
+}
+
+#[test]
+fn an_adjustable_regulator_starts_into_a_capacitor() {
+    let s = run("V 1 0 12\nU 1 2 1.25 3 2 2.2\nR 2 3 220\nC 2 0 0.00001\nR 3 0 1100", 0.01, 1e-4);
+    near(s.v[2], 7.5, 0.03);
+}
+
+#[test]
+fn a_regulator_feeds_a_555_and_diodes() {
+    let s = run("V 1 0 9\nD 1 2 0.7\nU 2 3 5 0 2 2.4\nD 3 2 0.7\nC 3 0 0.0001\nR 3 4 330\nD 4 0 2\nQ 3 5 6 1\nR 3 5 10000\nR 6 0 100", 0.02, 1e-4);
+    near(s.v[3], 5.0, 0.02);
+}

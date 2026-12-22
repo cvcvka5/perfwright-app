@@ -957,6 +957,14 @@ with sync_playwright() as p:
     size = pg.evaluate("(({ naturalWidth: w, naturalHeight: h }) => [w, h])(document.querySelector('#panel img[data-screen]'))")
     check("a colour display shows the picture of the sketch", size == [320, 240], size)
     pg.screenshot(path=str(root / "dist" / "tft.png"))
+    pg.fill("#gen", "5 V regulator")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('#simlive:has-text("5 V, 0 mA")', timeout=15000)
+    pg.evaluate("(() => { const d = structuredClone(window.__pw.doc); d.nets.find(n => n.name === 'VIN').name = '6V'; window.__pw.doc = d; })()")
+    pg.wait_for_selector('#simlive .bad:has-text("is too low")', timeout=15000)
+    check("a regulator says when its input is too low", True)
+    pg.screenshot(path=str(root / "dist" / "regulator.png"))
     # one digit made of LEDs, without a sketch
     pg.click("#clear")
     pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
