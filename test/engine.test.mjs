@@ -179,4 +179,9 @@ t('ERC: a resistor across rails over its power rating is flagged', () => {
   assert.ok(!hit('res-2w', '100', '12V', 'GND')); assert.ok(!hit('res-quarter', '1k', '5V', 'GND')); assert.ok(!hit('res-quarter', '100', '12V', 'N1')); assert.ok(!hit('res-quarter', undefined, '12V', 'GND'));
 });
 
+t('jumper list: one row per wire, span in millimetres, net names quoted', () => {
+  const d = E.newDoc(20, 12); d.routes.wires = [{ a: [0, 0], b: [3, 4], net: '+5V' }, { a: [1, 1], b: [1, 5], net: '=a,"b"' }];
+  assert.deepEqual(E.exportWires(d).split('\n'), ['net,from_x,from_y,to_x,to_y,span_mm', '"+5V",0,0,3,4,12.7', '"\'=a,""b""",1,1,1,5,10.2']);
+});
+
 console.log(`${n} tests passed`);

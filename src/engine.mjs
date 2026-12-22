@@ -549,6 +549,12 @@ export function exportBom(doc, cat) {
   return 'qty,refs,part,value,package\n' + [...g].map(([k, refs]) => { const [id, v] = k.split('|'); const def = cat.get(id); return `${refs.length},"${refs.join(' ')}",${def.name},${v},${def.fp}`; }).join('\n');
 }
 
+// one row per jumper, straight-line distance between its holes; cut a little longer
+export function exportWires(doc) {
+  const q = s => `"${String(s || '').replace(/^(?=[=@]|[+-](?!\d))/, "'").replace(/"/g, '""')}"`;
+  return ['net,from_x,from_y,to_x,to_y,span_mm', ...doc.routes.wires.map(w => [q(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','))].join('\n');
+}
+
 // keep printed markings readable: flip any text that would end up upside down or reading top-to-bottom
 const upright = (art, rot) => art.replace(/<text [^>]*>[^<]*<\/text>/g, t => { const own = /rotate\((-?\d+)/.exec(t); const a = (rot * 90 + (own ? +own[1] : 0) + 360) % 360; return a === 180 || a === 270 ? `<g style="transform-box:fill-box;transform-origin:center;transform:rotate(180deg)">${t}</g>` : t; });
 export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = false } = {}) {

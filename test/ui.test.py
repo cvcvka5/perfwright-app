@@ -74,6 +74,8 @@ with sync_playwright() as p:
     pg.click('#tools [data-tool="erase"]'); pg.locator('#stage [data-c="wire:0"]').click(force=True); check('erase removes a jumper', pg.evaluate('window.__pw.doc.routes.wires.length') == 0)
     pg.click('#undo'); check('undo restores it', pg.evaluate('window.__pw.doc.routes.wires.length') == 1)
     pg.click('#route'); check('autoroute keeps hand wiring', pg.evaluate('window.__pw.doc.routes.traces.filter(t => t.manual).length') == 1)
+    pg.select_option('#exp', 'wires'); csv = pg.input_value('#panel textarea').split('\n'); check('jumper list export has one row per wire', csv[0].startswith('net,from_x') and len(csv) == 2, csv)
+    pg.screenshot(path=str(root / 'dist' / 'wires.png'))
     pg.click('#clearroute'); pg.reload(); pg.wait_for_selector('#stage svg'); check('hand wiring survives a reload', pg.evaluate('window.__pw.doc.routes.wires.length + window.__pw.doc.routes.traces.length') >= 1)
     bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
     b.close()
