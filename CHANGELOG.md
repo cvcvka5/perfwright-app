@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.24.0
+
+- Build mode ends with a test plan: shorts to rule out before power, then the voltage each net should read.
+- Fault finder: type your meter readings and it names the bad joints, reversed parts, wrong resistors or solder bridges that explain them, and what to measure next.
+
 ## 1.23.0
 
 - Describe a part with a board, such as "HC-SR04 with Arduino" or "BME280 with Pico", and both are placed and wired. It says which pins are left to you.
