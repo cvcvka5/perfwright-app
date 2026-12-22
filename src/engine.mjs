@@ -347,8 +347,8 @@ export function erc(doc, cat) {
   // I2C lines want pull-ups
   for (const [name, ps] of netPins) {
     if (!ps.some(p => /^(SDA|SCL)$/i.test(p.name)) || ps.length < 2) continue;
-    const hasPull = ps.some(p => { const q = doc.parts.find(z => z.ref === p.ref); if (!/^res-/.test(q.id)) return false; const other = nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1)); return other && railVolts(other) != null; });
-    if (!hasPull) W('i2c-no-pullup', `net ${name} carries I2C but has no pull-up resistor to a supply (most breakout boards already have one; check yours)`, ps.map(p => p.ref));
+    const hasPull = ps.some(p => { const q = doc.parts.find(z => z.ref === p.ref); if (!/^res-/.test(q.id)) return false; const other = nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1)); return other && (railVolts(other) != null || /^(VCC|VDD)$/i.test(other)); });
+    if (!hasPull) W('i2c-no-pullup', `net ${name} carries I2C but has no pull-up resistor to a supply (most breakout boards already have one; check yours)`, ps.map(p => p.ref)), out.at(-1).net = name;
   }
   // 5 V logic driving 3.3 V-only boards
   for (const [name, ps] of netPins) {

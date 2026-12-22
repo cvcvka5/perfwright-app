@@ -119,6 +119,26 @@ export function complete(doc, cat, ref) {
   return { doc: d, added };
 }
 
+export const FIXABLE = ['no-decoupling', 'decoupling-far', 'i2c-no-pullup', 'floating-gate'];
+// Adds the part a warning asks for, beside the pin. Returns { doc, note } or null when it cannot.
+export function applyFix(doc, cat, issue) {
+  const d = structuredClone(doc), nm = netMap(d), ref = issue.refs[0], part = d.parts.find(p => p.ref === ref); if (!part) return null;
+  const pins = pinHoles(part, cat), pin = name => pins.find(p => p.name === name);
+  const gnd = d.nets.find(n => /^(GND|0V|VSS)$/i.test(n.name))?.name || 'GND';
+  const add = (id, value, at, a, b) => {
+    let spot = null; for (const rot of [0, 1]) spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot);
+    if (!spot || Math.hypot(spot.x - at.x, spot.y - at.y) > 7) return null;
+    const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value), h = next.parts.at(-1); h.for = ref;
+    for (const [net, leg] of [[a, '.1'], [b, '.2']]) { const n = next.nets.find(q => q.name === net); n ? n.pins.push(h.ref + leg) : next.nets.push({ name: net, pins: [h.ref + leg] }); }
+    return { doc: next, note: `added ${h.ref} ${value}` };
+  };
+  if (/decoupling/.test(issue.code)) { const p = pins.find(x => x.role === 'power'); return p && nm.get(p.id) ? add('cap-disc', '100n', p, nm.get(p.id), gnd) : null; }
+  if (issue.code === 'floating-gate') { const g = pin('G'), s = pin('S'); return g && s && nm.get(g.id) && nm.get(s.id) ? add('res-quarter', '100k', g, nm.get(g.id), nm.get(s.id)) : null; }
+  const rail = d.nets.find(n => /^(3V3|3\.3V)$/i.test(n.name)) || d.nets.find(n => /^(VCC|VDD|5V|\+5V)$/i.test(n.name));
+  const at = allPins(d, cat).find(p => nm.get(p.id) === issue.net);
+  return issue.code === 'i2c-no-pullup' && rail && at ? add('res-quarter', '4.7k', at, issue.net, rail.name) : null;
+}
+
 // remove a part together with the parts that were added for it
 export function removeWithHelpers(doc, ref) {
   return doc.parts.filter(p => p.for === ref).reduce((d, p) => removePart(d, p.ref), removePart(doc, ref));

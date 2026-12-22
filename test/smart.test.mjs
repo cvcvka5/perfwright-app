@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject } from '../src/engine.mjs';
-import { drop, dropGrow, snap, removeWithHelpers } from '../src/smart.mjs';
+import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject, addPart } from '../src/engine.mjs';
+import { applyFix, drop, dropGrow, snap, removeWithHelpers } from '../src/smart.mjs';
 const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
 const clean = d => { assert.deepEqual(drc(d, cat).filter(x => x.sev === 'error'), []); if (d.nets.length) assert.ok(lvs(d, cat).ok, JSON.stringify(lvs(d, cat))); };
 
@@ -54,4 +54,12 @@ test('a part too big for the board enlarges it', () => {
 test('a dropped module keeps its body on the board', () => {
   const r = drop(newDoc(40, 24), cat, 'seeed-xiao-esp32c3', 0, 4, 1);
   assert.ok(!drc(r.doc, cat).some(x => x.code === 'body-overhang'));
+});
+
+test('each fixable warning goes away after its fix', () => {
+  const fixed = (d, code) => { const i = erc(d, cat).find(x => x.code === code); assert.ok(i, code + ' missing'); const r = applyFix(d, cat, i); assert.ok(r, code + ' not fixed'); assert.ok(!erc(r.doc, cat).some(x => x.code === code), code); assert.ok(!drc(r.doc, cat).some(x => x.sev === 'error')); };
+  let d = addPart(newDoc(30, 20), cat, 'ne555', 10, 8); d.nets = [{ name: 'VCC', pins: ['U1.8'] }, { name: 'GND', pins: ['U1.1'] }]; fixed(d, 'no-decoupling');
+  d = addPart(newDoc(30, 20), cat, 'irlz44n', 10, 8); const q = d.parts[0].ref, pin = n => q + '.' + cat.get('irlz44n').pins.find(p => p.name === n).n; d.nets = [{ name: 'IN', pins: [pin('G')] }, { name: 'GND', pins: [pin('S')] }]; fixed(d, 'floating-gate');
+  d = addPart(newDoc(30, 20), cat, 'sh1106-oled', 10, 8); const m = d.parts[0].ref, at = n => m + '.' + cat.get('sh1106-oled').pins.find(p => p.name === n).n; d = addPart(d, cat, 'hdr-1x2', 24, 8); const j = d.parts[1].ref;
+  d.nets = [{ name: 'SDA', pins: [at('SDA'), j + '.1'] }, { name: 'VCC', pins: [at('VCC'), j + '.2'] }]; fixed(d, 'i2c-no-pullup');
 });

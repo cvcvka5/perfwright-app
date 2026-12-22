@@ -321,7 +321,7 @@ if (window.__TAURI__) {
 
 // ---- panels ----
 const TABS = [['checks', 'Checks', 'shield-check'], ['smart', 'Smart', 'sparkles'], ['guide', 'Build', 'list-checks'], ['sim', 'Simulate', 'play'], ['part', 'Part', 'microchip'], ['nets', 'Nets', 'cable']];
-const sev = list => list.length ? list.map(x => `<div class="item ${x.sev}" data-refs="${(x.refs || []).join(',')}">${ic({ error: 'octagon-alert', warning: 'triangle-alert', info: 'info' }[x.sev] || 'info')}<div><b>${x.code.replace(/-/g, ' ')}</b>${esc(x.msg)}</div></div>`).join('') : note('ok', 'Nothing to report.');
+const sev = list => list.length ? list.map(x => `<div class="item ${x.sev}" data-refs="${(x.refs || []).join(',')}">${ic({ error: 'octagon-alert', warning: 'triangle-alert', info: 'info' }[x.sev] || 'info')}<div><b>${x.code.replace(/-/g, ' ')}</b>${esc(x.msg)}${FIXABLE.includes(x.code) ? `<br><button data-fix="${list.indexOf(x)}">Add the part</button>` : ''}</div></div>`).join('') : note('ok', 'Nothing to report.');
 const TOOLS = [['gen', 'Text to circuit', 'Describe it, get it built', 'wand-sparkles', '#f0b94b'], ['place', 'Auto-place', 'Shorter wires, no overlaps', 'move', '#67b0ff'], ['cmp', 'Compare routers', 'Four real routes, ranked', 'git-compare-arrows', '#c79bff'], ['erc', 'Electrical check', 'LED resistor, clashes, decoupling, levels', 'shield-check', '#4cc38a'], ['pwr', 'Power budget', 'Load per supply rail', 'zap', '#ff8a65'], ['mcu', 'MCU pin check', 'Boot and serial pin traps', 'microchip', '#5ad1a8'], ['fit', 'Smallest board', 'Which stock size still routes', 'minimize-2', '#67d3d9'], ['guide', 'Build order', 'Solder step by step', 'list-checks', '#b6c65a'], ['jum', 'Fewer jumpers', 'Trade wires for bridges', 'spline', '#f29ad0'], ['score', 'Design score', '0 to 100 with reasons', 'gauge', '#ffa94d']];
 function panelHTML() {
   if (tab === 'checks') { const d = drc(doc, cat), e = erc(doc, cat), l = lvs(doc, cat); return `${lastOut || ''}<h4>${ic('ruler')}Board rules (${d.length})</h4>${sev(d)}<h4>${ic('zap')}Electrical (${e.length})</h4>${sev(e)}<h4>${ic('cable')}Wiring matches the nets</h4>${note(!doc.nets.length ? 'info' : l.ok ? 'ok' : 'error', doc.nets.length ? `${l.matched}/${doc.nets.length} nets match, ${l.opens.length} open, ${l.shorts.length} short` : 'No nets yet. Click one pin, then another.')}`; }
@@ -342,6 +342,10 @@ function panelHTML() {
 $('tabs').innerHTML = TABS.map(([k, t, i]) => `<button data-t="${k}">${ic(i)}<span>${t}</span></button>`).join(''); $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { $('panel').scrollTop = 0; setTab(b.dataset.t); } };
 $('panel').onclick = e => {
   if (modeOn() && modePanelClick(e)) return;
+  const fix = e.target.closest('[data-fix]'); if (fix) {
+    const r = applyFix(doc, cat, erc(doc, cat)[+fix.dataset.fix]); if (!r) return toast('No room or no matching supply net next to the pin. Add the part by hand.', true);
+    r.doc.routes = handOnly(r.doc); commit(auto ? rewire(r.doc, cat, $('profile').value).doc : r.doc); return toast(r.note);
+  }
   const btn = e.target.closest('button'), s = btn?.dataset.s, it = e.target.closest('[data-refs]'); if (it && it.dataset.refs) { hl = it.dataset.refs.split(',').filter(Boolean); drawBoard(); return; }
   if (btn?.dataset.del) { const [n, p] = btn.dataset.del.split('|'); e.preventDefault(); const d = clone(doc); const net = d.nets.find(q => q.name === n); net.pins = net.pins.filter(q => q !== p); d.nets = d.nets.filter(q => q.pins.length > 1); d.routes = { traces: [], wires: [] }; commit(d, true); return; }
   if (!s) return; const rows = (h) => (lastOut = h, render());
