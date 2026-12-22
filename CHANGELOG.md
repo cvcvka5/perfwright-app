@@ -4,6 +4,19 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.37.1] - 2026-12-22
+
+### Changed
+
+- Build can read each step aloud, and a foot pedal or presentation remote moves through the steps.
+
+## [1.37.0] - 2026-12-22
+
+### Added
+
+- Smart > Wires to cut lists every jumper with its length and colour, and prints a sheet in true size to lay the wires on and cut. Supplies are red or orange, ground is black, and signals never use those colours.
+- Build steps and the jumper list say how long to cut each wire and which colour to use.
+
 ## [1.36.0] - 2026-12-22
 
 ### Changed

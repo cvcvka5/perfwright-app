@@ -55,6 +55,7 @@ const KEYS = [
     [
       ['← →', 'Previous or next step'],
       ['Enter', 'Mark the step done'],
+      ['Page Down', 'The same, for a foot pedal'],
     ],
   ],
 ];

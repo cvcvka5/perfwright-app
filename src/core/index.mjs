@@ -12,6 +12,7 @@ export {
 } from './appstate.mjs';
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
+export { cutList, cutSheet, BARE_ENDS } from './cutlist.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
 export {
@@ -34,7 +35,7 @@ export { sayAmps, explain, working } from './explain.mjs';
 export { exportNetlist, exportSpice, exportBom, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';
 export { extract, insertBlock, moveGroup, removeGroup, partsInside } from './group.mjs';
-export { guide } from './guide.mjs';
+export { guide, spoken } from './guide.mjs';
 export { hpwl } from './layout.mjs';
 export { isKicad, importKicad } from './kicad.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';

@@ -1,5 +1,6 @@
 // Text exports: netlist, SPICE, parts list, jumper list and check report.
-import { netMap, refPrefix, PITCH } from './doc.mjs';
+import { netMap, refPrefix } from './doc.mjs';
+import { cutOf, span } from './cutlist.mjs';
 import { lvs, drc, erc } from './checks.mjs';
 
 // always quoted, and a leading formula character is defused for spreadsheets
@@ -48,13 +49,14 @@ export function exportBom(doc, cat) {
       .join('\n')
   );
 }
-// one row per jumper, straight-line distance between its holes; cut a little longer
+// one row per jumper: the straight distance between its holes, and how to cut it
 export function exportWires(doc) {
   return [
-    'net,from_x,from_y,to_x,to_y,span_mm',
-    ...doc.routes.wires.map(w =>
-      [csv(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','),
-    ),
+    'net,from_x,from_y,to_x,to_y,span_mm,cut_mm,colour',
+    ...doc.routes.wires.map(w => {
+      const { cut, colour } = cutOf(doc, w);
+      return [csv(w.net), ...w.a, ...w.b, span(w.a, w.b).toFixed(1), cut, colour.name].join(',');
+    }),
   ].join('\n');
 }
 // the Checks tab as plain text, to keep or send with a question

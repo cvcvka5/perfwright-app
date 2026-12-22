@@ -48,6 +48,7 @@ For the desktop app, install the [system packages Tauri needs](https://v2.tauri.
 | `npm run format` | Formats the code, so nobody has to think about it |
 | `npm run lint` | Finds unused and unknown names, and unformatted files |
 | `npm run check` | Lint and all tests. Run this before a pull request |
+| `npm run docs` | Updates the list of files in the architecture page |
 | `npm run catalog` | Regenerates the part catalogue |
 | `npm run app` | Builds the desktop app for your system |
 

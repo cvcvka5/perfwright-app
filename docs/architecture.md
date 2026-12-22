@@ -35,8 +35,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 
 ## The core, `src/core/`
 
-`index` lists what the page may use. Everything else is internal to the core.
+`index` lists what the page may use. Everything else is internal to the core. The lists are written by `npm run docs` from the first line of each file.
 
+<!-- core files -->
 **Basics**
 
 | File | Its job |
@@ -76,6 +77,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
+| `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
 | `bench` | At the bench: what each net should read, and which fault explains readings that differ |
 | `photo` | Straightens a photo of the soldered board so it can be laid over the plan, and lists the places worth a close look |
 
@@ -101,11 +103,13 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `cparse` | Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs |
 | `library` | The Arduino functions and libraries a sketch can use in the simulator |
 | `i2c` | I2C devices for the emulated Arduino: displays, clocks and a light sensor |
+<!-- end -->
 
 ## The page, `src/ui/`
 
 `index.html` is the markup, `app.css` the styles. The code is in `app/`:
 
+<!-- page files -->
 | File | Its job |
 |---|---|
 | `state` | What the page works with: the open document, its history, and which panel, tool and part are active |
@@ -123,6 +127,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
 | `render` | Draws the whole page from the document |
 | `view` | Which side of the board is shown, and drawing on top of it |
+| `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
 | `build` | Build: the soldering and test steps, one at a time |
 | `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and plots a net |
 | `meter` | What a good board reads on each net, and what the user has measured |
@@ -134,11 +139,13 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `code-editor` | The Arduino code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
+| `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
 | `projects` | Saved projects, opening files, and the projects dialog |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click |
 | `start` | Opens the last board and draws the page for the first time |
+<!-- end -->
 
 A panel, a Smart tool and an export are each described in one object, next to their code. The tabs, the menus, the command search and the clicks all read that description:
 

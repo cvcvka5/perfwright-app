@@ -14,6 +14,10 @@ const EXPORTS = {
   spice: { title: 'SPICE', make: () => ({ name: 'circuit.cir', text: exportSpice(doc, cat) }) },
   bom: { title: 'BOM (csv)', make: () => ({ name: 'bom.csv', text: exportBom(doc, cat) }) },
   wires: { title: 'Jumper list (csv)', make: () => ({ name: 'jumpers.csv', text: exportWires(doc) }) },
+  cuts: {
+    title: 'Wire cut sheet 1:1 (SVG)',
+    make: () => ({ name: 'wires-1to1.svg', text: cutSheet(doc, projectName()) }),
+  },
   svg: { title: 'Board SVG', make: () => ({ name: 'board.svg', text: svg(doc, cat, { view: boardSide() }) }) },
   png: {
     title: 'Board PNG',

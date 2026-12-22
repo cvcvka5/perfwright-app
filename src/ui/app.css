@@ -1958,3 +1958,32 @@ small.bad {
     11px 'Plex Mono',
     monospace;
 }
+.cutwire {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  padding: 6px 8px;
+  margin-top: 4px;
+  text-align: left;
+}
+.cutwire b {
+  width: 28px;
+}
+.cutwire span {
+  flex: 1;
+  min-width: 0;
+}
+.cutwire i {
+  display: block;
+  box-shadow: 0 0 0 1px #ffffff40;
+  height: 5px;
+  border-radius: 3px;
+  margin-bottom: 4px;
+}
+.cutwire em {
+  font:
+    500 12px 'Plex Mono',
+    monospace;
+}

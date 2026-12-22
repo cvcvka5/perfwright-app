@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { withRoutes, addPart, newDoc } from '../src/core/doc.mjs';
-import { guide } from '../src/core/guide.mjs';
+import { guide, spoken } from '../src/core/guide.mjs';
 import { parseProject } from '../src/core/project.mjs';
 import { route } from '../src/core/route.mjs';
 import { cat, gen } from './helpers.mjs';
@@ -36,4 +36,17 @@ test('resistor colour bands: in the guide, exact values only', () => {
   ])
     assert.ok(step(v).includes('bands ' + b), v + ' ' + step(v));
   for (const v of ['4.75k', '', undefined]) assert.ok(!step(v).includes('bands'), String(v));
+});
+test('steps read well aloud', () => {
+  const say = text => spoken({ text });
+  assert.equal(
+    say('Insert R1 (Resistor, 330) from the top: pin 1 (1) at hole (5,11).'),
+    'Insert R 1 Resistor, 330 from the top: pin 1 1 at hole 5, 11.',
+  );
+  assert.equal(
+    say('Net A: bridge the pads (9,11) -> (9,10) -> (9,9) with solder.'),
+    'Net A: bridge the pads hole 9, 11, then hole 9, 10, then hole 9, 9 with solder.',
+  );
+  assert.equal(say('cut 19 mm of red wire, strip 3 mm'), 'cut 19 millimetres of red wire, strip 3 millimetres');
+  assert.equal(say('between R1.2, U3.14'), 'between R 1 pin 2, U 3 pin 14');
 });

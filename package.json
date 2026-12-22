@@ -1,6 +1,6 @@
 {
   "name": "perfwright",
-  "version": "1.36.0",
+  "version": "1.37.1",
   "description": "Perfboard layout studio that runs in the browser: place parts, wire them, route, check and build.",
   "type": "module",
   "private": true,
@@ -19,6 +19,7 @@
     "lint": "node scripts/lint.mjs && prettier --check .",
     "format": "prettier --write .",
     "check": "npm run lint && npm run test:sim && npm test && npm run test:ui",
+    "docs": "node scripts/docs.mjs",
     "catalog": "node scripts/catalog.mjs",
     "app": "tauri build",
     "app:dev": "tauri dev",

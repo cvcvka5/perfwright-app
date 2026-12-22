@@ -1,0 +1,30 @@
+// Writes the lists of files in docs/architecture.md. Each file's job is taken from its own first line.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { APP } from '../src/ui/app/order.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const LAYERS = {
+  Basics: ['util', 'names', 'doc', 'copper', 'layout', 'project', 'appstate'],
+  Design: ['smart', 'recipes', 'place', 'route', 'strip', 'parts', 'group', 'kicad'],
+  Judge: ['checks', 'review', 'explain', 'flow'],
+  'Build and test': ['guide', 'cutlist', 'bench', 'photo'],
+  'Show and export': ['art', 'draw', 'schematic', 'exports', 'sketch'],
+  Simulate: ['sim', 'board', 'mcu', 'arduino', 'compile', 'cparse', 'library', 'i2c'],
+};
+const job = file => {
+  const line = fs.readFileSync(root + file, 'utf8').split('\n')[0];
+  return line.slice(3).split('. ')[0].replace(/\.$/, '');
+};
+const table = (names, path) =>
+  ['| File | Its job |', '|---|---|', ...names.map(name => `| \`${name}\` | ${job(path(name))} |`)].join('\n');
+const core = Object.entries(LAYERS)
+  .map(([layer, names]) => `**${layer}**\n\n${table(names, name => `src/core/${name}.mjs`)}`)
+  .join('\n\n');
+const page = table(APP, name => `src/ui/app/${name}.js`);
+
+const file = root + 'docs/architecture.md';
+const fill = (text, name, body) =>
+  text.replace(new RegExp(`(<!-- ${name} -->\\n)[\\s\\S]*?(\\n<!-- end -->)`), (_, open, end) => open + body + end);
+fs.writeFileSync(file, fill(fill(fs.readFileSync(file, 'utf8'), 'core files', core), 'page files', page));
+console.log('docs/architecture.md is up to date');
