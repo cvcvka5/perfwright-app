@@ -58,7 +58,7 @@ function tickCode() {
 function codeAct(k) {
   if (k === 'run') return runSketch(); if (k === 'close') return closeCode(); if (k === 'open') return $('inofile').click();
   if (k === 'pause') { if (nano.paused) { nano.breaks = breaks; nano.resume(); } else { nano.pause(); } simOn = true; } if (k === 'step') { if (nano.paused) nano.step(); else nano.pause(); simOn = true; }
-  if (k === 'save') { const a = document.createElement('a'); a.download = sketchName() + '.ino'; a.href = URL.createObjectURL(new Blob([doc.sketch || ''], { type: 'text/plain' })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+  if (k === 'save') { if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name: sketchName() + '.ino', text: doc.sketch || '' }).catch(e => toast(String(e), true)); const a = document.createElement('a'); a.download = sketchName() + '.ino'; a.href = URL.createObjectURL(new Blob([doc.sketch || ''], { type: 'text/plain' })); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
   if (k === 'starter') { const s = exportSketch(doc, cat, projectName()); if (s.error) return toast(s.error, true); typeCode(s.text, true); runSketch(); return; } lastHalt = null;
 }
 // goes through the browser's own editing, so Ctrl+Z works

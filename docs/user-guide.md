@@ -157,6 +157,16 @@ The last steps are measurements. Type what your meter shows. A right reading tic
 
 It then tries every bad joint, reversed diode, wrong resistor and solder bridge in the simulator. It lists the ones that give your readings and says which net to measure next. It assumes one fault at a time. **Redo** beside a result takes you back to the soldering step of that part.
 
+## Compare with a photo
+
+**Smart > Compare with a photo** lays a picture of your board over the plan.
+
+1. Take the photo from straight above, in even light, with all four corners visible.
+2. Say which side it shows and drag the four marks onto the corner holes. **Turn** moves the labels round if the photo is rotated.
+3. Fade between plan and photo with the slider, and go through the list. It cuts out every place where solder has to join holes and every place where two nets are close.
+
+The app does not judge the solder, it shows you where to look. The photo stays on your computer and is gone when you close the app.
+
 ## Import and export
 
 **Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.

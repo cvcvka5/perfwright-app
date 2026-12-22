@@ -22,7 +22,7 @@ function buildPanel() {
   let phase = '';
   return `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${n}"><i style="width:${n / all.length * 100}%"></i></div>
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
-      ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : ''}
+      ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' ? `<p><button class="link" data-photo>Compare your board with the plan</button></p>` : ''}
       <div class="row"><button data-b="prev" aria-label="Previous step">${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" aria-label="Next step">${ic('arrow-right')}</button></div>
       <small><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. ${n} of ${all.length} done.${n ? ' <button class="link" data-b="reset">Reset</button>' : ''}</small></div>` +
     all.map((s, i) => { const h = s.phase !== phase ? `<h4>${(phase = s.phase)}</h4>` : ''; const p = s.ref && doc.parts.find(q => q.ref === s.ref); return h + `<div class="step${i === buildAt ? ' now' : ''}${isDone(s) ? ' done' : ''}" data-at="${i}" role="button" tabindex="0"><input type="checkbox" data-g="${i}" ${isDone(s) ? 'checked' : ''} aria-label="Step ${i + 1} done"><span class="art">${p ? thumb(cat.get(p.id), 54, 38, p.value) : ic(STEP_IC[s.phase] || 'wrench')}</span><span>${esc(s.text)}</span></div>`; }).join('');
@@ -159,7 +159,7 @@ function simToggle(ref) {
 }
 
 // ---- shared hooks ----
-function decorate(s) { if (tab === 'guide') decorateBuild(s); else if (tab === 'sim') { if (simx && simKey !== JSON.stringify([doc.parts, doc.nets])) resetSim(); paintSim(); } }
+function decorate(s) { if (photoOn()) decoratePhoto(s); if (tab === 'guide') decorateBuild(s); else if (tab === 'sim') { if (simx && simKey !== JSON.stringify([doc.parts, doc.nets])) resetSim(); paintSim(); } }
 function modeClick(ev) {
   const ref = ev.target.closest('[data-ref]')?.dataset.ref; if (!ref) return;
   const pin = ev.target.closest('[data-pin]')?.dataset.pin, net = tab === 'sim' && pin && netMap(doc).get(pin); if (net in (simNet?.nodes || {}) && !simNet.items.some(i => i.ref === ref && /button|spdt|dip/.test(i.kind))) { simWatch = net; simTrace = []; return; }

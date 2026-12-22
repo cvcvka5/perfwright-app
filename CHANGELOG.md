@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-22
+
+### Added
+
+- Compare with a photo: take a picture of your soldered board, mark its corner holes, and it is straightened and laid over the plan. A list shows each bridge that has to join and each spot where solder must not touch, cut out of your photo. The photo is not uploaded or saved.
+
 ## [1.34.0] - 2026-12-22
 
 ### Added

@@ -44,6 +44,7 @@ Inside `src/core/`:
 | `bench` | Expected voltages, test plan, fault finder |
 | `flow` | Which stage a project has reached |
 | `explain` | What a part does in the circuit, in words |
+| `photo` | Straightens a photo of the board, lists the places to look at |
 | `kicad` | Netlist import |
 | `parts` | Parts the user describes |
 | `group` | Copying, moving and saving several parts |
@@ -51,7 +52,7 @@ Inside `src/core/`:
 | `art`, `schematic` | Drawings |
 | `appstate` | Saved projects, command search |
 
-Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, `connect.js` the progress bar, live voltages and meter readings, `code.js` the Arduino editor, and `shell.js` projects, search and menus.
+Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, `connect.js` the progress bar, live voltages and meter readings, `code.js` the Arduino editor, `photo.js` the photo comparison, and `shell.js` projects, search and menus.
 
 ## How it is built
 
