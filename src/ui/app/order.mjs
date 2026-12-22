@@ -32,6 +32,7 @@ export const APP = [
   'displays',
   'fingers',
   'languages',
+  'code-complete',
   'code-editor',
   'photo',
   'wires',

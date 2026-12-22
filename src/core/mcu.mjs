@@ -30,6 +30,7 @@ export { Sketch } from './arduino.mjs';
 export { compile } from './compile.mjs';
 export { scan } from './cparse.mjs';
 export { Python, readPython } from './python.mjs';
+export { suggest } from './complete.mjs';
 export { PY_KEYWORDS, scanPython } from './pyparse.mjs';
 
 const FLASH = 32768;

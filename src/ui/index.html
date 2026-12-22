@@ -162,7 +162,13 @@
                 autocomplete="off"
                 wrap="off"
                 aria-label="Arduino sketch"
+                aria-autocomplete="list"
+                aria-controls="cofferlist"
               ></textarea>
+              <div id="coffer" hidden>
+                <div id="cofferlist" role="listbox" aria-label="Names that fit"></div>
+                <p id="cofferhelp" aria-live="polite"></p>
+              </div>
             </div>
             <div class="cside">
               <div class="ctabs">

@@ -3,21 +3,28 @@ import { STOP } from './pycompile.mjs';
 import {
   Bytes,
   Class,
+  DUNDER,
   Dict,
   Float,
+  Instance,
   Tuple,
   bytesOf,
+  errors,
   getItem,
   intOf,
   isInt,
   isNumber,
   isRunning,
+  items,
+  nameOfType,
   numberOf,
   raise,
+  same,
   setItem,
   small,
   textOf,
   types,
+  Wrapped,
 } from './pyvalues.mjs';
 import { reprOf } from './pytext.mjs';
 
@@ -33,8 +40,16 @@ export function take(args, named, names, usual = {}) {
   return names.map((name, i) => args[i] ?? named?.get(name) ?? usual[name] ?? null);
 }
 // a class with functions in JavaScript; they get the object as first argument
-export const native = (name, methods, bases = []) => new Class(name, bases, new Map(Object.entries(methods)));
+export const native = (name, methods, bases = []) =>
+  Object.assign(new Class(name, bases, new Map(Object.entries(methods))), { builtIn: true });
 
+const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+const choose = (n, k, ordered) => {
+  let [r, by] = [1n, 1n];
+  if (k > n) return 0n;
+  for (let i = 0n; i < k; i++) [r, by] = [r * (n - i), by * (i + 1n)];
+  return ordered ? r : r / by;
+};
 const math = vm => {
   const f = work => (_, args) => {
     const r = work(...args.map(numberOf));
@@ -71,6 +86,7 @@ const math = vm => {
     ...list,
     pi: vm.float(Math.PI),
     e: vm.float(Math.E),
+    tau: vm.float(2 * Math.PI),
     inf: new Float(Infinity),
     nan: new Float(NaN),
     log: (_, [v, base]) =>
@@ -106,12 +122,41 @@ const math = vm => {
       ? {}
       : {
           hypot: f(Math.hypot),
-          dist: (_, [a, b]) => vm.float(Math.hypot(...a.a.map((x, i) => numberOf(x) - numberOf(b.a[i])))),
-          gcd: (_, [a, b]) => {
-            let [x, y] = [Math.abs(a), Math.abs(b)];
-            while (y) [x, y] = [y, x % y];
-            return x;
+          cbrt: f(Math.cbrt),
+          log1p: f(Math.log1p),
+          exp2: f(x => 2 ** x),
+          comb: (_, [n, k]) => small(choose(BigInt(n), BigInt(k))),
+          perm: (_, [n, k = n]) => small(choose(BigInt(n), BigInt(k), true)),
+          isqrt: (_, [n]) => {
+            let r = BigInt(Math.floor(Math.sqrt(Number(n))));
+            while (r * r > BigInt(n)) r--;
+            while ((r + 1n) * (r + 1n) <= BigInt(n)) r++;
+            return small(r);
           },
+          *prod(_, [list, start = 1]) {
+            let v = start;
+            for (const x of yield* vm.listOf(list)) v = vm.binary('*', v, x);
+            return v;
+          },
+          // adds the small parts that a plain sum loses
+          *fsum(_, [list]) {
+            const parts = [];
+            for (let x of (yield* vm.listOf(list)).map(numberOf)) {
+              let n = 0;
+              for (let y of parts) {
+                if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
+                const sum = x + y,
+                  lost = y - (sum - x);
+                if (lost) parts[n++] = lost;
+                x = sum;
+              }
+              parts.splice(n, parts.length, x);
+            }
+            return vm.float(parts.reduceRight((a, b) => a + b, 0));
+          },
+          lcm: (_, list) => list.map(Number).reduce((a, b) => Math.abs(a * b) / (gcd(a, b) || 1), 1),
+          dist: (_, [a, b]) => vm.float(Math.hypot(...a.a.map((x, i) => numberOf(x) - numberOf(b.a[i])))),
+          gcd: (_, list) => list.map(Number).reduce(gcd, 0),
         }),
   };
 };
@@ -159,8 +204,21 @@ const random = vm => {
           shuffle: (_, [list]) => (shuffle(list), null),
           sample: (_, [list, n]) => shuffle([...(list.a ?? list)]).slice(0, intOf(n)),
           *choices(_, args, named) {
-            const [list, , k] = take(args, named, ['population', 'weights', 'k'], { k: 1 });
-            return Array.from({ length: intOf(k) }, () => pick(list));
+            const [list, weights, , k] = take(args, named, ['population', 'weights', 'cum_weights', 'k'], { k: 1 }),
+              shares = weights && [...(yield* vm.listOf(weights))].map(numberOf),
+              all = shares?.reduce((a, b) => a + b, 0);
+            return Array.from({ length: intOf(k) }, () => {
+              if (!shares) return pick(list);
+              let left = share() * all;
+              return getItem(
+                list,
+                shares.findIndex(w => (left -= w) < 0),
+              );
+            });
+          },
+          gauss: (_, args, named) => {
+            const [mu, sigma] = take(args, named, ['mu', 'sigma'], { mu: 0, sigma: 1 }).map(numberOf);
+            return vm.float(mu + sigma * Math.sqrt(-2 * Math.log(1 - share())) * Math.cos(2 * Math.PI * share()));
           },
         }),
   };
@@ -181,6 +239,14 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
     'November',
     'December',
   ];
+const STRUCT_TIME = Object.assign(
+  new Class('time.struct_time', [types.tuple], new Map(), (_, [list]) =>
+    Object.assign(new Tuple([...items(list)]), { cls: STRUCT_TIME }),
+  ),
+  {
+    fields: ['year', 'mon', 'mday', 'hour', 'min', 'sec', 'wday', 'yday', 'isdst'].map(name => 'tm_' + name),
+  },
+);
 const time = vm => {
   const us = () => Math.floor(vm.cycles / 16),
     wrap = n => ((n % 2 ** 30) + 2 ** 30) % 2 ** 30,
@@ -203,7 +269,7 @@ const time = vm => {
       (d.getUTCDay() + 6) % 7,
       day,
     ];
-    return new Tuple(vm.micro ? list : [...list, 0]);
+    return vm.micro ? new Tuple(list) : Object.assign(new Tuple([...list, 0]), { cls: STRUCT_TIME });
   };
   const common = {
     sleep: (_, [s]) => wait(numberOf(s) * 1e6),
@@ -227,46 +293,84 @@ const time = vm => {
       ticks_add: (_, [a, b]) => wrap(intOf(a) + intOf(b)),
       ticks_diff: (_, [a, b]) => wrap(intOf(a) - intOf(b) + 2 ** 29) - 2 ** 29,
     };
+  const now = () => vm.float(us() / 1e6),
+    ns = () => us() * 1000;
   return {
     ...common,
     time: () => vm.float((vm.now() + us() / 1000) / 1000),
-    monotonic: () => vm.float(us() / 1e6),
-    perf_counter: () => vm.float(us() / 1e6),
-    strftime(_, [pattern, t]) {
-      const [y, mo, d, h, mi, s, week, day] = (t ?? parts([])).a,
-        two = n => String(n).padStart(2, '0');
-      const field = {
-        Y: y,
-        y: two(y % 100),
-        m: two(mo),
-        d: two(d),
-        H: two(h),
-        I: two(h % 12 || 12),
-        M: two(mi),
-        S: two(s),
-        p: h < 12 ? 'AM' : 'PM',
-        A: DAYS[week],
-        a: DAYS[week].slice(0, 3),
-        B: MONTHS[mo - 1],
-        b: MONTHS[mo - 1].slice(0, 3),
-        j: String(day).padStart(3, '0'),
-        '%': '%',
-      };
-      return textOf(pattern).replace(/%(.)/g, (all, sign) => field[sign] ?? all);
-    },
+    time_ns: () => small(BigInt(vm.now()) * 1000000n + BigInt(us()) * 1000n),
+    monotonic: now,
+    perf_counter: now,
+    process_time: now,
+    monotonic_ns: ns,
+    perf_counter_ns: ns,
+    struct_time: STRUCT_TIME,
+    ctime: (_, args) => strftime(_, ['%a %b %e %H:%M:%S %Y', parts(args)]),
+    asctime: (_, args) => strftime(_, ['%a %b %e %H:%M:%S %Y', args[0] ?? parts([])]),
+    strftime,
   };
+  function strftime(_, [pattern, t]) {
+    const [y, mo, d, h, mi, s, week, day] = (t ?? parts([])).a,
+      two = n => String(n).padStart(2, '0');
+    const field = {
+      Y: y,
+      y: two(y % 100),
+      m: two(mo),
+      d: two(d),
+      e: String(d).padStart(2),
+      H: two(h),
+      I: two(h % 12 || 12),
+      M: two(mi),
+      S: two(s),
+      p: h < 12 ? 'AM' : 'PM',
+      A: DAYS[week],
+      a: DAYS[week].slice(0, 3),
+      B: MONTHS[mo - 1],
+      b: MONTHS[mo - 1].slice(0, 3),
+      j: String(day).padStart(3, '0'),
+      w: (week + 1) % 7,
+      f: '000000',
+      Z: 'UTC',
+      z: '+0000',
+      '%': '%',
+    };
+    field.x = `${field.m}/${field.d}/${field.y}`;
+    field.X = field.T = `${field.H}:${field.M}:${field.S}`;
+    field.F = `${y}-${field.m}-${field.d}`;
+    field.c = `${field.a} ${field.b} ${field.e} ${field.X} ${y}`;
+    return textOf(pattern).replace(/%-?(.)/g, (all, sign) =>
+      all[1] === '-' ? String(Number(field[sign])) : String(field[sign] ?? all),
+    );
+  }
 };
 
 const json = vm => {
-  const say = v => {
+  // between: the signs between two values and after a name; step: how far each level goes in
+  const say = (v, how, depth = 0) => {
+    const { between, after, step, ordered } = how,
+      wrap = ([open, close], list) => {
+        if (!step || !list.length) return open + list.join(between) + close;
+        const line = '\n' + step.repeat(depth);
+        return open + line + step + list.join(between.trimEnd() + line + step) + line + close;
+      };
     if (typeof v === 'string') return JSON.stringify(v);
     if (v === null) return 'null';
     if (typeof v === 'boolean') return String(v);
     if (isNumber(v)) return reprOf(vm, v);
-    if (Array.isArray(v) || v instanceof Tuple) return `[${(v.a ?? v).map(say).join(', ')}]`;
-    if (v instanceof Dict)
-      return `{${[...v.map.values()].map(([k, x]) => `${typeof k === 'string' ? say(k) : `"${say(k)}"`}: ${say(x)}`).join(', ')}}`;
-    return raise('TypeError', 'this value has no form in JSON');
+    if (Array.isArray(v) || v instanceof Tuple)
+      return wrap(
+        '[]',
+        (v.a ?? v).map(x => say(x, how, depth + 1)),
+      );
+    if (v instanceof Dict) {
+      const pairs = [...v.map.values()].map(([k, x]) => [typeof k === 'string' ? k : say(k, how), x]);
+      if (ordered) pairs.sort(([a], [b]) => (a < b ? -1 : 1));
+      return wrap(
+        '{}',
+        pairs.map(([k, x]) => JSON.stringify(k) + after + say(x, how, depth + 1)),
+      );
+    }
+    return raise('TypeError', `Object of type ${nameOfType(v)} is not JSON serializable`);
   };
   const read = text => {
     // numbers keep whether they are whole
@@ -311,9 +415,29 @@ const json = vm => {
     skip();
     return at < text.length ? bad() : back(v);
   };
+  const dumps = (_, [v], named) => {
+    const indent = named?.get('indent') ?? null,
+      signs = named?.get('separators') ?? null,
+      [between, after] = signs ? (signs.a ?? signs) : [', ', ': '];
+    return say(v, {
+      between,
+      after,
+      step: indent === null ? '' : isInt(indent) ? ' '.repeat(Number(indent)) : indent,
+      ordered: named?.get('sort_keys') === true,
+    });
+  };
+  const loads = (_, [s]) => read(typeof s === 'string' ? s : new TextDecoder().decode(bytesOf(s)));
   return {
-    dumps: (_, [v]) => say(v),
-    loads: (_, [s]) => read(typeof s === 'string' ? s : new TextDecoder().decode(bytesOf(s))),
+    dumps,
+    loads,
+    *dump(_, [v, file], named) {
+      yield* settle(vm.method(file, 'write', dumps(_, [v], named)));
+      return null;
+    },
+    *load(_, [file]) {
+      return loads(_, [yield* settle(vm.method(file, 'read'))]);
+    },
+    ...(vm.micro ? {} : { JSONDecodeError: errors.ValueError }),
   };
 };
 
@@ -398,7 +522,10 @@ const struct = vm => {
 
 const collections = vm => {
   const deque = native('deque', {
-    *__init__(_, [self, from = new Tuple([]), most = null]) {
+    *__init__(_, [self, ...args], named) {
+      if (vm.micro && args.length < 2)
+        raise('TypeError', `function missing ${2 - args.length} required positional arguments`);
+      const [from, most] = take(args.slice(0, 2), named, ['iterable', 'maxlen'], { iterable: new Tuple([]) });
       self.list = [];
       self.most = most === null ? Infinity : intOf(most);
       for (const v of yield* vm.listOf(from)) push(self, v);
@@ -416,12 +543,42 @@ const collections = vm => {
       for (const v of yield* vm.listOf(from)) push(self, v);
       return null;
     },
+    *extendleft(_, [self, from]) {
+      for (const v of yield* vm.listOf(from)) deque.dict.get('appendleft')(_, [self, v]);
+      return null;
+    },
+    rotate(_, [self, n = 1]) {
+      const size = self.list.length || 1,
+        by = ((intOf(n) % size) + size) % size;
+      self.list = [...self.list.slice(size - by), ...self.list.slice(0, size - by)];
+      return null;
+    },
+    *remove(_, [self, v]) {
+      const at = yield* vm.placeOf(self.list, v);
+      if (at < 0) raise('ValueError', 'deque.remove(x): x not in deque');
+      self.list.splice(at, 1);
+      return null;
+    },
+    *count(_, [self, v]) {
+      return yield* settle(vm.method(self.list, 'count', v));
+    },
+    *index(_, [self, v]) {
+      return yield* settle(vm.method(self.list, 'index', v));
+    },
+    copy: (_, [self]) => vm.call(deque, [self.list, self.most === Infinity ? null : self.most]),
+    reverse: (_, [self]) => (self.list.reverse(), null),
     clear: (_, [self]) => ((self.list = []), null),
     __len__: (_, [self]) => self.list.length,
     __getitem__: (_, [self, i]) => getItem(self.list, i),
     __setitem__: (_, [self, i, v]) => (setItem(self.list, i, v), null),
     __iter__: (_, [self]) => vm.iterator([...self.list]),
-    __repr__: (_, [self]) => vm.later(settle(reprOf(vm, self.list)), s => `deque(${s})`),
+    __repr__: (_, [self]) =>
+      vm.micro
+        ? '<deque>'
+        : vm.later(
+            settle(reprOf(vm, self.list)),
+            s => `deque(${s}${self.most === Infinity ? '' : `, maxlen=${self.most}`})`,
+          ),
   });
   const push = (self, v) => {
     self.list.push(v);
@@ -432,22 +589,67 @@ const collections = vm => {
     return Object.assign(yield* settle(types.dict.make(vm, args, named)), { cls: ordered });
   });
   const usual = new Class('defaultdict', [types.dict], new Map(), function* (_, [make = null, ...args], named) {
-    return Object.assign(yield* settle(types.dict.make(vm, args, named)), { usual: make });
+    return Object.assign(yield* settle(types.dict.make(vm, args, named)), { usual: make, cls: usual });
   });
+  const counts = new Class(
+    'Counter',
+    [types.dict],
+    new Map(
+      Object.entries({
+        most_common(_, [self, n = null]) {
+          const list = [...self.map.values()].sort(([, a], [, b]) => numberOf(b) - numberOf(a));
+          return list.slice(0, n === null ? undefined : intOf(n)).map(pair => new Tuple([...pair]));
+        },
+        elements: (_, [self]) => vm.iterator([...self.map.values()].flatMap(([k, n]) => new Array(n).fill(k))),
+        total: (_, [self]) => [...self.map.values()].reduce((sum, [, n]) => sum + n, 0),
+        *update(_, [self, from]) {
+          yield* count(self, from, 1);
+          return null;
+        },
+        *subtract(_, [self, from]) {
+          yield* count(self, from, -1);
+          return null;
+        },
+      }),
+    ),
+    function* (_, [from], named) {
+      const self = Object.assign(new Dict(), { cls: counts, missing: 0 });
+      if (from !== undefined) yield* count(self, from, 1);
+      for (const [k, n] of named || []) self.set(k, n);
+      return self;
+    },
+  );
+  function* count(self, from, sign) {
+    const pairs = from instanceof Dict ? from.map.values() : [...(yield* vm.listOf(from))].map(k => [k, 1]);
+    for (const [k, n] of pairs) self.set(k, (self.get(k) ?? 0) + sign * n);
+  }
   return {
     deque,
     OrderedDict: ordered,
-    ...(vm.micro ? {} : { defaultdict: usual }),
-    *namedtuple(_, [name, fields]) {
+    ...(vm.micro ? {} : { defaultdict: usual, Counter: counts }),
+    *namedtuple(_, [name, fields], more) {
       const names =
         typeof fields === 'string' ? fields.split(/[\s,]+/).filter(Boolean) : [...(yield* vm.listOf(fields))];
+      const given = [...(yield* vm.listOf(more?.get('defaults') ?? []))],
+        usuals = [...new Array(names.length - given.length), ...given];
       const cls = new Class(name, [types.tuple], new Map(), (__, args, named) => {
-        const list = names.map((field, i) => args[i] ?? named?.get(field));
+        const list = names.map((field, i) => args[i] ?? named?.get(field) ?? usuals[i]);
         if (args.length > names.length || list.includes(undefined))
           raise('TypeError', `function takes ${names.length} positional arguments but ${args.length} were given`);
         return Object.assign(new Tuple(list), { cls });
       });
       cls.fields = names;
+      if (!vm.micro) {
+        cls.dict.set('_fields', new Tuple(names));
+        cls.dict.set('_asdict', (__, [self]) => new Dict(names.map((field, i) => [field, self.a[i]])));
+        cls.dict.set('_replace', (__, [self], named) =>
+          vm.call(
+            cls,
+            names.map((field, i) => named?.get(field) ?? self.a[i]),
+          ),
+        );
+        cls.dict.set('_make', new Wrapped('static', (__, [list]) => vm.call(cls, [...items(list)])));
+      }
       return cls;
     },
   };
@@ -521,14 +723,131 @@ const sys = vm => {
     maxsize: vm.micro ? 0x7fffffff : small(2n ** 63n - 1n),
     ...(vm.micro
       ? {
-          implementation: new Tuple(['micropython', new Tuple([1, 29, 0, ''])]),
+          implementation: Object.assign(
+            new Tuple([
+              'micropython',
+              new Tuple([1, 29, 0, '']),
+              `${vm.board.name} with RP2${/2( W)?$/.test(vm.board.name) ? '350' : '040'}`,
+            ]),
+            { cls: Object.assign(new Class('', [types.tuple]), { fields: ['name', 'version', '_machine'] }) },
+          ),
           print_exception: (_, [e]) => vm.later(settle(vm.trace(e)), s => (vm.print(s), null)),
         }
-      : {}),
+      : { getsizeof: () => 56, modules: new Dict(), executable: '/usr/bin/python3' }),
+  };
+};
+
+// ---- a second program at the same time: the other core of a Pico, or a thread ----
+const thread = vm => ({
+  start_new_thread: (_, [fn, args, named]) => {
+    if (vm.micro && vm.strands.length > 1) raise('OSError', 'core1 in use');
+    vm.branch(fn, [...(args.a ?? args)], named && new Map(named.map.values()));
+    return vm.strands.length;
+  },
+  allocate_lock: (_, args) => vm.call(LOCK, args),
+  LockType: LOCK,
+  get_ident: () => vm.strands.findIndex(strand => strand.now) + 1,
+  stack_size: () => 0,
+  exit: () => {
+    throw vm.raised('SystemExit');
+  },
+  _branch: (_, [fn, args, named, daemon]) => vm.branch(fn, [...(args.a ?? args)], new Map(named.map.values()), daemon),
+});
+const LOCK = native('lock', {
+  __init__: (_, [self]) => ((self.taken = false), null),
+  *acquire(vm, [self, ...args], named) {
+    const [waits, limit] = take(args, named, ['blocking', 'timeout'], { blocking: true, timeout: -1 }),
+      seconds = numberOf(limit),
+      end = seconds < 0 ? Infinity : vm.cycles + seconds * 16e6;
+    if (self.taken && waits) {
+      vm.hold({ poll: () => (!self.taken || vm.cycles >= end ? null : undefined) });
+      yield;
+    }
+    if (self.taken) return false;
+    return (self.taken = true);
+  },
+  release(_, [self]) {
+    if (!self.taken) raise('RuntimeError', 'release unlocked lock');
+    self.taken = false;
+    return null;
+  },
+  locked: (_, [self]) => self.taken,
+  __enter__: (vm, [self]) => vm.method(self, 'acquire'),
+  __exit__: (vm, [self]) => vm.method(self, 'release'),
+});
+
+// answers a call it has seen before from memory
+const remember = fn => {
+  const known = new Dict();
+  return function* (vm, args) {
+    const key = new Tuple(args);
+    if (!known.has(key)) known.set(key, yield* settle(vm.call(fn, args)));
+    return known.get(key);
+  };
+};
+
+// ---- enum ----
+// The names a class like this gives values to become its members.
+const enums = vm => {
+  const AUTO = {},
+    valueOf = v => (v instanceof Instance && v.attrs.has('value') ? v.attrs.get('value') : v);
+  const born = cls => {
+    const members = [];
+    for (const [name, v] of cls.dict) {
+      if (name.startsWith('_') || typeof v === 'function' || v instanceof Class || v instanceof Wrapped || v?.code)
+        continue;
+      const value = v === AUTO ? members.reduce((most, m) => Math.max(most, Number(m.attrs.get('value'))), 0) + 1 : v,
+        there = members.find(m => same(m.attrs.get('value'), value)),
+        member = there ?? new Instance(cls);
+      if (!there) {
+        member.attrs.set('name', name).set('value', value).set('_value_', value);
+        members.push(member);
+      }
+      cls.dict.set(name, member);
+    }
+    if (!members.length) return;
+    cls.dict.set('__members__', new Dict(members.map(m => [m.attrs.get('name'), m])));
+    cls.each = () => members;
+    cls.size = members.length;
+    cls.item = name => cls.dict.get(name) ?? raise('KeyError', name);
+  };
+  const make = (_, [value], named, cls) =>
+    cls.each?.().find(m => same(m.attrs.get('value'), value)) ??
+    raise('ValueError', `${reprOf(vm, value)} is not a valid ${cls.name}`);
+  const shown = self => `${self.cls.name}.${self.attrs.get('name')}`;
+  const Enum = new Class(
+    'Enum',
+    [],
+    new Map([
+      ['__str__', (_, [self]) => shown(self)],
+      ['__repr__', (_, [self]) => `<${shown(self)}: ${reprOf(vm, self.attrs.get('value'))}>`],
+    ]),
+    make,
+  );
+  Enum.born = born;
+  // members that also work as numbers
+  const numbers = new Map(
+    ['+', '-', '*', '//', '%', '&', '|', '^', '<', '>', '<=', '>='].map(op => [
+      `__${DUNDER[op]}__`,
+      (_, [a, b]) => (/[<>]/.test(op) ? vm.compare(op, valueOf(a), valueOf(b)) : vm.binary(op, valueOf(a), valueOf(b))),
+    ]),
+  );
+  numbers
+    .set('__eq__', (_, [a, b]) => same(valueOf(a), valueOf(b)))
+    .set('__int__', (_, [a]) => valueOf(a))
+    .set('__str__', (_, [a]) => String(valueOf(a)));
+  return {
+    Enum,
+    IntEnum: new Class('IntEnum', [Enum], numbers),
+    IntFlag: new Class('IntFlag', [Enum], numbers),
+    Flag: new Class('Flag', [Enum], numbers),
+    auto: () => AUTO,
+    unique: (_, [cls]) => cls,
   };
 };
 
 export const MODULES = {
+  enum: enums,
   math,
   random,
   time,
@@ -537,12 +856,14 @@ export const MODULES = {
   collections,
   array,
   sys,
+  _thread: thread,
   gc: () => ({
     collect: vm => ((vm.cycles += 16000), vm.micro ? null : 0),
     enable: () => null,
     disable: () => null,
     mem_free: () => 170000,
     mem_alloc: () => 20000,
+    threshold: () => null,
   }),
   errno: () => ({ EIO: 5, ENODEV: 19, ETIMEDOUT: 110, ENOENT: 2, EINVAL: 22 }),
   binascii: () => ({
@@ -557,7 +878,7 @@ export const MODULES = {
     unhexlify: (_, [v]) =>
       new Bytes(Uint8Array.from((String.fromCharCode(...bytesOf(v)).match(/../g) || []).map(x => parseInt(x, 16)))),
   }),
-  functools: () => ({
+  functools: vm => ({
     *partial(vm, [fn, ...first], named) {
       return (_, args, more) => vm.call(fn, [...first, ...args], new Map([...(named || []), ...(more || [])]));
     },
@@ -570,6 +891,16 @@ export const MODULES = {
         v = v === undefined ? x : yield* settle(vm.call(fn, [v, x]));
       }
     },
+    ...(vm.micro
+      ? {}
+      : {
+          wraps:
+            () =>
+            (_, [fn]) =>
+              fn,
+          lru_cache: (_, [fn = null]) => (typeof fn === 'object' && fn?.code ? remember(fn) : (__, [f]) => remember(f)),
+          cache: (_, [fn]) => remember(fn),
+        }),
   }),
 };
 // micropython: hints for its compiler, which the simulator does not need

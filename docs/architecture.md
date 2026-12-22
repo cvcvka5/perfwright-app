@@ -141,9 +141,16 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `pyrun` | What a running Python program does with its values: calls, attributes, loops and operators, also on classes of its own |
 | `pybuiltins` | The functions and types every Python program has: print, len, range, the methods of str, list, dict and the like |
 | `pymodules` | The modules of Python that have nothing to do with the board: math, random, time, json, struct, collections and so on |
+| `pyfiles` | The files of the board, kept in memory: open, os, and the streams sys.stdin and sys.stdout |
+| `pyregex` | The module re: patterns for text, in the way Python writes them |
 | `machine` | The modules of MicroPython that reach the pins: machine, framebuf, and the inner parts of neopixel, dht and onewire |
 | `pylibraries` | Libraries for Python programs, written in Python: displays, sensors and strips for MicroPython, gpiozero and the like for a Raspberry Pi |
+| `pyzero` | The beginners' libraries gpiozero, for a Raspberry Pi, and picozero, for a Pico, written in Python for the simulator |
+| `pysensors` | Libraries for sensors, clocks and port expanders, written in Python: the ones people copy to a Pico, and those for a Raspberry Pi |
+| `pystandard` | Standard modules of Python, written in Python for the simulator: asyncio and threading, datetime, itertools, logging and so on |
 | `python` | Runs a Python program on the simulated board: MicroPython on a Pico, ordinary Python on the larger Raspberry Pi models |
+| `complete` | What the code editor offers while typing: names, pins of this board and short help, taken from the simulator itself |
+| `codehelp` | Short help for the functions and classes that beginners' programs use most, for the code editor |
 <!-- end -->
 
 ## The page, `src/ui/`
@@ -185,6 +192,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
 | `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
 | `languages` | What the code editor needs to know about each language a board can run |
+| `code-complete` | Offers names, pins and short help while you type in the code editor |
 | `code-editor` | The code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |

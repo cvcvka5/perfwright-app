@@ -66,9 +66,16 @@ const LAYERS = {
     'pyrun',
     'pybuiltins',
     'pymodules',
+    'pyfiles',
+    'pyregex',
     'machine',
     'pylibraries',
+    'pyzero',
+    'pysensors',
+    'pystandard',
     'python',
+    'complete',
+    'codehelp',
   ],
 };
 const job = file => {

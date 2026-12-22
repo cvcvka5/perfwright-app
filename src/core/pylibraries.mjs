@@ -2,139 +2,9 @@
 // They have the names and functions of the well-known ones, but are short versions of our own.
 // They may import machine, whatever Python the program is written for. micro, full: which Python has it.
 
-const asyncio = `
-import time
-_tasks = []
-_now = None
-class CancelledError(BaseException): pass
-class TimeoutError(Exception): pass
-class Task:
-    def __init__(self, coro):
-        self.coro = coro
-        self.at = 0
-        self.finished = False
-        self.result = None
-        self.error = None
-        self.stop = False
-        self.waits = None
-    def done(self): return self.finished
-    def cancel(self):
-        if self.finished: return False
-        self.stop = True
-        self.waits = None
-        self.at = 0
-        return True
-    def __await__(self):
-        while not self.finished:
-            yield self
-        if self.error is not None: raise self.error
-        return self.result
-class Event:
-    def __init__(self): self.flag = False
-    def is_set(self): return self.flag
-    def set(self): self.flag = True
-    def clear(self): self.flag = False
-    async def wait(self):
-        while not self.flag: await sleep(0)
-        return True
-class Lock:
-    def __init__(self): self.taken = False
-    def locked(self): return self.taken
-    async def acquire(self):
-        while self.taken: await sleep(0)
-        self.taken = True
-        return True
-    def release(self): self.taken = False
-    async def __aenter__(self): await self.acquire()
-    async def __aexit__(self, *e): self.release()
-def _ms(): return int(time.monotonic() * 1000) if hasattr(time, 'monotonic') else time.ticks_ms()
-def _sleep(ms):
-    yield _ms() + ms
-def sleep_ms(ms): return _sleep(ms)
-def sleep(s): return _sleep(int(s * 1000))
-def create_task(coro):
-    t = Task(coro)
-    _tasks.append(t)
-    return t
-ensure_future = create_task
-async def gather(*list, return_exceptions=False):
-    tasks = [x if isinstance(x, Task) else create_task(x) for x in list]
-    out = []
-    for t in tasks:
-        try:
-            out.append(await t)
-        except Exception as e:
-            if not return_exceptions: raise
-            out.append(e)
-    return out
-async def wait_for(coro, timeout):
-    t = coro if isinstance(coro, Task) else create_task(coro)
-    end = _ms() + int(timeout * 1000)
-    while not t.finished:
-        if _ms() >= end:
-            t.cancel()
-            raise TimeoutError()
-        await sleep(0)
-    return await t
-def wait_for_ms(coro, ms): return wait_for(coro, ms / 1000)
-def current_task(): return _now
-def _step(t):
-    global _now
-    _now = t
-    try:
-        if t.stop:
-            t.stop = False
-            x = t.coro.throw(CancelledError)
-        else:
-            x = next(t.coro)
-        if isinstance(x, Task): t.waits = x
-        elif x is None: t.at = 0
-        else: t.at = x
-    except StopIteration as e:
-        t.finished = True
-        t.result = e.value
-    except CancelledError as e:
-        t.finished = True
-        t.error = e
-    except Exception as e:
-        t.finished = True
-        t.error = e
-    if t.finished and t in _tasks: _tasks.remove(t)
-def run(coro):
-    main = create_task(coro)
-    while not main.finished:
-        now = _ms()
-        soon = None
-        for t in list(_tasks):
-            if t.waits is not None:
-                if not t.waits.finished: continue
-                t.waits = None
-                t.at = 0
-            if t.at <= now: 
-                _step(t)
-                if main.finished: break
-            if not t.finished and t.waits is None and (soon is None or t.at < soon): soon = t.at
-            elif t.waits is not None and t.waits.finished: soon = 0
-        if soon is None: soon = now + 1
-        if soon > now: time.sleep((soon - now) / 1000)
-        else: time.sleep(0.00002)
-    _tasks.clear()
-    if main.error is not None: raise main.error
-    return main.result
-class _Loop:
-    def create_task(self, coro): return create_task(coro)
-    def run_until_complete(self, coro): return run(coro)
-    def run_forever(self):
-        async def ever():
-            while True: await sleep(1)
-        run(ever())
-    def stop(self): pass
-    def close(self): pass
-def get_event_loop(): return _Loop()
-def new_event_loop():
-    _tasks.clear()
-    return _Loop()
-`;
+import { SENSORS, adafruitStrip } from './pysensors.mjs';
+import * as standard from './pystandard.mjs';
+import { gpiozero, gpiozeroTools, picozero } from './pyzero.mjs';
 
 const neopixel = `
 import machine
@@ -355,10 +225,10 @@ class LcdApi:
         self.cursor_x = 0
         self.cursor_y = 0
         self.backlight = True
-        time.sleep_ms(20)
+        time.sleep(0.02)
         for n in (3, 3, 3, 2):
             self.hal_write_nibble(n, 0)
-            time.sleep_ms(5)
+            time.sleep(0.005)
         self.hal_write_command(0x28)
         self.display_on()
         self.clear()
@@ -366,7 +236,7 @@ class LcdApi:
         self.hide_cursor()
     def clear(self):
         self.hal_write_command(1)
-        time.sleep_ms(2)
+        time.sleep(0.002)
         self.cursor_x = 0
         self.cursor_y = 0
     def show_cursor(self): self.hal_write_command(0x0e)
@@ -444,9 +314,9 @@ class GpioLcd(LcdApi):
         self.rs.value(rs)
         for i in range(4): self.data[i].value(n >> i & 1)
         self.e.value(1)
-        time.sleep_us(1)
+        time.sleep(0.000001)
         self.e.value(0)
-        time.sleep_us(50)
+        time.sleep(0.00005)
 `;
 const tm1637 = `
 import time
@@ -626,372 +496,6 @@ class BME280:
 `;
 
 // ---- a Raspberry Pi with Linux ----
-const gpiozero = `
-import machine, time
-Pin = machine.Pin
-_all = []
-class GPIOZeroError(Exception): pass
-class BadPinFactory(GPIOZeroError): pass
-class GPIODeviceError(GPIOZeroError): pass
-class OutputDeviceBadValue(GPIOZeroError, ValueError): pass
-def _number(pin):
-    if isinstance(pin, str):
-        s = pin.upper()
-        if s.startswith('GPIO') or s.startswith('BCM'): return int(s[4:] if s[0] == 'G' else s[3:])
-        if s.startswith('BOARD'): return machine._header(int(s[5:]))
-        if s.startswith('J8:'): return machine._header(int(s[3:]))
-        return int(s)
-    if pin is None: raise GPIODeviceError('No pin given')
-    return pin
-def _call(fn, device):
-    if fn is None: return
-    if machine._parameters(fn): fn(device)
-    else: fn()
-class Device:
-    def __init__(self):
-        self.closed = False
-        self._timer = None
-        _all.append(self)
-    def _every(self, seconds, fn):
-        self._still()
-        self._timer = machine.Timer(period=max(1, int(seconds * 1000)), callback=fn)
-    def _after(self, seconds, fn):
-        self._still()
-        self._timer = machine.Timer(mode=machine.Timer.ONE_SHOT, period=max(1, int(seconds * 1000)), callback=fn)
-    def _still(self):
-        if self._timer:
-            self._timer.deinit()
-            self._timer = None
-    def close(self):
-        self._still()
-        self.closed = True
-    def __enter__(self): return self
-    def __exit__(self, *e): self.close()
-    @property
-    def is_active(self): return bool(self.value)
-class DigitalOutputDevice(Device):
-    def __init__(self, pin=None, *, active_high=True, initial_value=False, pin_factory=None):
-        super().__init__()
-        self.pin = Pin(_number(pin), Pin.OUT, value=bool(initial_value) == active_high)
-        self.active_high = active_high
-    def _write(self, v): self.pin.value(bool(v) == self.active_high)
-    @property
-    def value(self): return int(bool(self.pin.value()) == self.active_high)
-    @value.setter
-    def value(self, v):
-        self._still()
-        self._write(v)
-    def on(self): self.value = 1
-    def off(self): self.value = 0
-    def toggle(self): self.value = not self.value
-    def blink(self, on_time=1, off_time=1, n=None, background=True):
-        self._still()
-        if not background:
-            k = 0
-            while n is None or k < n:
-                self._write(1)
-                time.sleep(on_time)
-                self._write(0)
-                time.sleep(off_time)
-                k += 1
-            return
-        self._left = n
-        self._write(1)
-        def low(t):
-            self._write(0)
-            if self._left is not None:
-                self._left -= 1
-                if self._left <= 0: return
-            self._after(off_time, high)
-        def high(t):
-            self._write(1)
-            self._after(on_time, low)
-        self._after(on_time, low)
-OutputDevice = DigitalOutputDevice
-class LED(DigitalOutputDevice):
-    @property
-    def is_lit(self): return self.is_active
-class Buzzer(DigitalOutputDevice):
-    def beep(self, on_time=1, off_time=1, n=None, background=True): self.blink(on_time, off_time, n, background)
-class PWMOutputDevice(Device):
-    def __init__(self, pin=None, *, active_high=True, initial_value=0, frequency=100, pin_factory=None):
-        super().__init__()
-        self.active_high = active_high
-        self._value = initial_value
-        self.pwm = machine.PWM(Pin(_number(pin)), freq=frequency)
-        self._write(initial_value)
-    def _write(self, v):
-        if not 0 <= v <= 1: raise OutputDeviceBadValue('PWM value must be between 0 and 1')
-        self._value = v
-        self.pwm.duty_u16(int((v if self.active_high else 1 - v) * 65535))
-    @property
-    def value(self): return self._value
-    @value.setter
-    def value(self, v):
-        self._still()
-        self._write(v)
-    @property
-    def frequency(self): return self.pwm.freq()
-    @frequency.setter
-    def frequency(self, v): self.pwm.freq(v)
-    @property
-    def is_active(self): return self._value > 0
-    def on(self): self.value = 1
-    def off(self): self.value = 0
-    def toggle(self): self.value = 1 - self._value
-    def blink(self, on_time=1, off_time=1, fade_in_time=0, fade_out_time=0, n=None, background=True):
-        steps = []
-        if fade_in_time: steps += [(i / (25 * fade_in_time), 0.04) for i in range(int(25 * fade_in_time))]
-        steps.append((1, on_time))
-        if fade_out_time: steps += [(1 - i / (25 * fade_out_time), 0.04) for i in range(int(25 * fade_out_time))]
-        steps.append((0, off_time))
-        steps = [s for s in steps if s[1]]
-        self._still()
-        if not background:
-            k = 0
-            while n is None or k < n:
-                for v, t in steps:
-                    self._write(v)
-                    time.sleep(t)
-                k += 1
-            return
-        self._at = 0
-        self._left = n
-        def go(t=None):
-            if self._at == len(steps):
-                self._at = 0
-                if self._left is not None:
-                    self._left -= 1
-                    if self._left <= 0: return
-            v, wait = steps[self._at]
-            self._at += 1
-            self._write(v)
-            self._after(wait, go)
-        go()
-    def pulse(self, fade_in_time=1, fade_out_time=1, n=None, background=True): self.blink(0, 0, fade_in_time, fade_out_time, n, background)
-class PWMLED(PWMOutputDevice):
-    @property
-    def is_lit(self): return self.is_active
-class RGBLED(Device):
-    def __init__(self, red=None, green=None, blue=None, *, active_high=True, initial_value=(0, 0, 0), pwm=True, pin_factory=None):
-        super().__init__()
-        self.leds = [PWMLED(p, active_high=active_high) for p in (red, green, blue)]
-        self.value = initial_value
-    @property
-    def value(self): return tuple(l.value for l in self.leds)
-    @value.setter
-    def value(self, v):
-        for led, x in zip(self.leds, v): led.value = x
-    color = value
-    @property
-    def red(self): return self.leds[0].value
-    @red.setter
-    def red(self, v): self.leds[0].value = v
-    @property
-    def green(self): return self.leds[1].value
-    @green.setter
-    def green(self, v): self.leds[1].value = v
-    @property
-    def blue(self): return self.leds[2].value
-    @blue.setter
-    def blue(self, v): self.leds[2].value = v
-    @property
-    def is_active(self): return any(self.value)
-    is_lit = is_active
-    def on(self): self.value = (1, 1, 1)
-    def off(self): self.value = (0, 0, 0)
-    def toggle(self): self.value = tuple(1 - x for x in self.value)
-class DigitalInputDevice(Device):
-    def __init__(self, pin=None, *, pull_up=False, active_state=None, bounce_time=None, pin_factory=None):
-        super().__init__()
-        self.pull_up = pull_up
-        pull = None if pull_up is None else Pin.PULL_UP if pull_up else Pin.PULL_DOWN
-        self.pin = Pin(_number(pin), Pin.IN, pull)
-        self._high = (not pull_up) if pull_up is not None else bool(active_state)
-        self._bounce = bounce_time or 0
-        self._since = -10
-        self.when_activated = None
-        self.when_deactivated = None
-        self._was = self.value
-        self.pin.irq(self._changed)
-    def _changed(self, pin):
-        now = time.monotonic()
-        v = self.value
-        if v == self._was or now - self._since < self._bounce: return
-        self._since = now
-        self._was = v
-        self._edge(v)
-    def _edge(self, v): _call(self.when_activated if v else self.when_deactivated, self)
-    @property
-    def value(self): return int(bool(self.pin.value()) == self._high)
-    def _wait(self, want, timeout):
-        end = None if timeout is None else time.monotonic() + timeout
-        while self.value != want:
-            if end is not None and time.monotonic() > end: return False
-            time.sleep(0.001)
-        return True
-    def wait_for_active(self, timeout=None): return self._wait(1, timeout)
-    def wait_for_inactive(self, timeout=None): return self._wait(0, timeout)
-InputDevice = DigitalInputDevice
-class Button(DigitalInputDevice):
-    def __init__(self, pin=None, *, pull_up=True, active_state=None, bounce_time=None, hold_time=1, hold_repeat=False, pin_factory=None):
-        self.hold_time = hold_time
-        self.hold_repeat = hold_repeat
-        self.when_held = None
-        self.is_held = False
-        super().__init__(pin, pull_up=pull_up, active_state=active_state, bounce_time=bounce_time)
-    def _edge(self, v):
-        if v: self._after(self.hold_time, self._hold)
-        else:
-            self._still()
-            self.is_held = False
-        _call(self.when_activated if v else self.when_deactivated, self)
-    def _hold(self, t):
-        self.is_held = True
-        _call(self.when_held, self)
-        if self.hold_repeat: self._after(self.hold_time, self._hold)
-    @property
-    def is_pressed(self): return self.is_active
-    @property
-    def when_pressed(self): return self.when_activated
-    @when_pressed.setter
-    def when_pressed(self, fn): self.when_activated = fn
-    @property
-    def when_released(self): return self.when_deactivated
-    @when_released.setter
-    def when_released(self, fn): self.when_deactivated = fn
-    def wait_for_press(self, timeout=None): return self._wait(1, timeout)
-    def wait_for_release(self, timeout=None): return self._wait(0, timeout)
-class MotionSensor(DigitalInputDevice):
-    def __init__(self, pin=None, *, pull_up=False, active_state=None, queue_len=1, sample_rate=10, threshold=0.5, partial=False, pin_factory=None):
-        super().__init__(pin, pull_up=pull_up, active_state=active_state)
-    @property
-    def motion_detected(self): return self.is_active
-    @property
-    def when_motion(self): return self.when_activated
-    @when_motion.setter
-    def when_motion(self, fn): self.when_activated = fn
-    @property
-    def when_no_motion(self): return self.when_deactivated
-    @when_no_motion.setter
-    def when_no_motion(self, fn): self.when_deactivated = fn
-    def wait_for_motion(self, timeout=None): return self._wait(1, timeout)
-    def wait_for_no_motion(self, timeout=None): return self._wait(0, timeout)
-class LineSensor(MotionSensor): pass
-class DistanceSensor(Device):
-    def __init__(self, echo=None, trigger=None, *, queue_len=9, max_distance=1, threshold_distance=0.3, partial=False, pin_factory=None):
-        super().__init__()
-        self.echo = Pin(_number(echo), Pin.IN)
-        self.trigger = Pin(_number(trigger), Pin.OUT, value=0)
-        self.max_distance = max_distance
-        self.threshold_distance = threshold_distance
-    @property
-    def distance(self):
-        self.trigger.value(1)
-        time.sleep(0.00001)
-        self.trigger.value(0)
-        us = machine.time_pulse_us(self.echo, 1, 40000)
-        time.sleep(0.06)
-        return self.max_distance if us < 0 else min(self.max_distance, us * 0.0001715)
-    @property
-    def value(self): return self.distance / self.max_distance
-class Servo(Device):
-    def __init__(self, pin=None, *, initial_value=0, min_pulse_width=0.001, max_pulse_width=0.002, frame_width=0.02, pin_factory=None):
-        super().__init__()
-        self.low = min_pulse_width
-        self.high = max_pulse_width
-        self.pwm = machine.PWM(Pin(_number(pin)), freq=round(1 / frame_width))
-        self._value = None
-        if initial_value is not None: self.value = initial_value
-    @property
-    def value(self): return self._value
-    @value.setter
-    def value(self, v):
-        if v is None:
-            self.detach()
-            return
-        if not -1 <= v <= 1: raise OutputDeviceBadValue('Servo value must be between -1 and 1, or None')
-        self._value = v
-        self.pwm.duty_ns(int((self.low + (v + 1) / 2 * (self.high - self.low)) * 1e9))
-    def min(self): self.value = -1
-    def mid(self): self.value = 0
-    def max(self): self.value = 1
-    def detach(self):
-        self._value = None
-        self.pwm.duty_ns(0)
-class AngularServo(Servo):
-    def __init__(self, pin=None, *, initial_angle=0, min_angle=-90, max_angle=90, min_pulse_width=0.001, max_pulse_width=0.002, frame_width=0.02, pin_factory=None):
-        self.min_angle = min_angle
-        self.max_angle = max_angle
-        super().__init__(pin, initial_value=None, min_pulse_width=min_pulse_width, max_pulse_width=max_pulse_width, frame_width=frame_width)
-        if initial_angle is not None: self.angle = initial_angle
-    @property
-    def angle(self): return None if self._value is None else (self._value + 1) / 2 * (self.max_angle - self.min_angle) + self.min_angle
-    @angle.setter
-    def angle(self, a): self.value = None if a is None else (a - self.min_angle) / (self.max_angle - self.min_angle) * 2 - 1
-class Motor(Device):
-    def __init__(self, forward=None, backward=None, *, enable=None, pwm=True, pin_factory=None):
-        super().__init__()
-        self.pins = [PWMOutputDevice(forward), PWMOutputDevice(backward)]
-        if enable is not None: self.enable = DigitalOutputDevice(enable, initial_value=True)
-    @property
-    def value(self): return self.pins[0].value - self.pins[1].value
-    @value.setter
-    def value(self, v):
-        self.pins[0].value = max(0, v)
-        self.pins[1].value = max(0, -v)
-    def forward(self, speed=1): self.value = speed
-    def backward(self, speed=1): self.value = -speed
-    def reverse(self): self.value = -self.value
-    def stop(self): self.value = 0
-class LEDBoard(Device):
-    def __init__(self, *pins, pwm=False, active_high=True, initial_value=False, pin_factory=None):
-        super().__init__()
-        self.leds = tuple((PWMLED if pwm else LED)(p, active_high=active_high, initial_value=initial_value) for p in pins)
-    def __len__(self): return len(self.leds)
-    def __getitem__(self, i): return self.leds[i]
-    def __iter__(self): return iter(self.leds)
-    @property
-    def value(self): return tuple(l.value for l in self.leds)
-    @value.setter
-    def value(self, v):
-        for led, x in zip(self.leds, v): led.value = x
-    @property
-    def is_active(self): return any(self.value)
-    def on(self, *which):
-        for i in which or range(len(self.leds)): self.leds[i].on()
-    def off(self, *which):
-        for i in which or range(len(self.leds)): self.leds[i].off()
-    def toggle(self, *which):
-        for i in which or range(len(self.leds)): self.leds[i].toggle()
-    def blink(self, on_time=1, off_time=1, n=None, background=True):
-        for led in self.leds: led.blink(on_time, off_time, n=n)
-class TrafficLights(LEDBoard):
-    def __init__(self, red=None, amber=None, green=None, *, pwm=False, initial_value=False, pin_factory=None):
-        super().__init__(red, amber, green, pwm=pwm, initial_value=initial_value)
-        self.red, self.amber, self.green = self.leds
-class _MCP(Device):
-    bits = 10
-    def __init__(self, channel=0, differential=False, max_voltage=3.3, **spi_args):
-        super().__init__()
-        self.channel = channel
-        self.max_voltage = max_voltage
-        self.cs = Pin(8, Pin.OUT, value=1)
-        self.spi = machine.SPI(0, baudrate=1000000)
-    @property
-    def raw_value(self):
-        b = bytearray(3)
-        self.cs.value(0)
-        self.spi.write_readinto(bytes((1, 0x80 | self.channel << 4, 0)), b)
-        self.cs.value(1)
-        return (b[1] & 3) << 8 | b[2]
-    @property
-    def value(self): return self.raw_value / 1023
-    @property
-    def voltage(self): return self.value * self.max_voltage
-class MCP3008(_MCP): pass
-class MCP3004(_MCP): pass
-`;
 const rpiGpio = `
 import machine, time
 BCM = 11
@@ -1160,21 +664,23 @@ SIGTERM = 15
 def pause(): machine.lightsleep()
 def signal(number, handler): pass
 `;
-const os = `
-name = 'rp2'
-def uname(): return ('rp2', 'rp2', '1.29.0', 'v1.29.0', 'Raspberry Pi Pico')
-def listdir(path='/'): return ['main.py']
-def getcwd(): return '/'
-`;
 const rp2 = `
 def bootsel_button(): return 0
-class PIO: pass
+class PIO:
+    IN_LOW = 0
+    IN_HIGH = 1
+    OUT_LOW = 2
+    OUT_HIGH = 3
+    SHIFT_LEFT = 0
+    SHIFT_RIGHT = 1
+    JOIN_NONE = 0
+    JOIN_TX = 1
+    JOIN_RX = 2
 def asm_pio(**more): raise NotImplementedError('the simulator does not run PIO programs')
 class StateMachine:
     def __init__(self, *args, **more): raise NotImplementedError('the simulator does not run PIO programs')
 `;
 
-const board = [...Array(28).keys()].map(n => `D${n} = ${n}`).join('\n') + '\nSDA = 2\nSCL = 3';
 const adafruitDht = `
 import machine, dht
 class _DHT:
@@ -1214,15 +720,17 @@ class W1ThermSensor:
         time.sleep(0.75)
         return self.bus.read_temp(self.rom)
 `;
-const micro = text => ({ text, micro: true }),
-  full = text => ({ text, full: true });
+// micro, full: the text for MicroPython and for a full-size Python; inner: for other libraries only
+const micro = text => ({ micro: text }),
+  full = text => ({ full: text });
 export const LIBRARIES = {
-  asyncio: { text: asyncio, micro: true, full: true },
-  neopixel: micro(neopixel),
+  ...SENSORS,
+  ...Object.fromEntries(Object.entries(standard).map(([name, text]) => [name, full(text)])),
+  asyncio: { micro: standard.asyncio, full: standard.asyncio },
+  neopixel: { micro: neopixel, full: adafruitStrip },
   dht: micro(dht),
   onewire: micro(onewire),
   ds18x20: micro(ds18x20),
-  os: micro(os),
   rp2: micro(rp2),
   ssd1306: micro(ssd1306),
   sh1106: micro(sh1106),
@@ -1234,27 +742,17 @@ export const LIBRARIES = {
   max7219: micro(max7219),
   hcsr04: micro(hcsr04),
   bme280: micro(bme280),
+  picozero: micro(picozero),
   gpiozero: full(gpiozero),
+  'gpiozero.tools': full(gpiozeroTools),
   RPi: full('import RPi.GPIO as GPIO'),
   'RPi.GPIO': full(rpiGpio),
   smbus: full(smbus),
   smbus2: full(smbus),
   spidev: full(spidev),
   signal: full(signal),
-  board: full(board),
   adafruit_dht: full(adafruitDht),
   w1thermsensor: full(w1thermsensor),
 };
-// the ones that do not come with MicroPython and have to be copied to the Pico
-export const NOT_BUILT_IN = [
-  'ssd1306',
-  'sh1106',
-  'lcd_api',
-  'i2c_lcd',
-  'pico_i2c_lcd',
-  'gpio_lcd',
-  'tm1637',
-  'max7219',
-  'hcsr04',
-  'bme280',
-];
+// the ones that come with MicroPython; every other one has to be copied to the Pico
+export const BUILT_IN = ['asyncio', 'neopixel', 'dht', 'onewire', 'ds18x20', 'rp2'];

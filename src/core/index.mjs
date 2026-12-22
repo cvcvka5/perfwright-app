@@ -67,6 +67,7 @@ export { route, compareRouters, minimizeJumpers } from './route.mjs';
 export { schematic, printSheet } from './schematic.mjs';
 export { isSimulated, simNetlist } from './sim.mjs';
 export { exportSketch } from './sketch.mjs';
+export { boardPins } from './roles.mjs';
 export { exportPython } from './pystarter.mjs';
 export {
   fits,

@@ -134,6 +134,9 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 | Look at values | **Variables**, beside **Serial** |
 | See printed numbers as curves | **Plot**. `Serial.print("temp:")` before a number names its curve |
 | Turn lines into comments | `Ctrl` `/` |
+| Get names and help while typing | Type two letters, a dot or `(`. `Enter` or `Tab` takes a name, `Esc` closes the list, `Ctrl` `Space` opens it |
+
+Where a function wants a pin, the list shows the pins you have wired and the part on each.
 
 While a sketch is stopped the circuit stands still, so you can point at pins and read their voltages.
 
@@ -173,6 +176,23 @@ DHT11, DHT22 and DS18B20 answer on any pin. A DS18B20 needs its 4.7k resistor to
 These modules work with and without a sketch: soil moisture, MQ-2 and MQ-135 gas, LM35, TMP36, light and magnet sensors have a slider. Click a motion sensor (HC-SR501), obstacle sensor (FC-51), touch pad (TTP223), Hall switch (A3144) or reed switch on the board to trigger it. SRD relays switch their contacts when the coil gets enough voltage.
 
 Sliders set what a sensor sees. The INA219 and the ADS1115 have none: they measure the simulated board itself. What the sketch prints appears in the panel, and you can send text back. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
+
+### Python
+
+A Raspberry Pi Pico runs MicroPython, a larger Raspberry Pi runs ordinary Python. **Write code** starts with a program that fits your wiring. Everything in the table above works here too.
+
+| On | These libraries are included |
+|---|---|
+| A Pico | `machine`, `picozero`, `neopixel`, `dht`, `onewire`, `ds18x20`, `framebuf`, `asyncio`, `_thread` for the second core, `re`, `json`, `os` and files |
+| A Pico, to copy to a real one as well | Displays: `ssd1306`, `sh1106`, `pico_i2c_lcd`, `gpio_lcd`, `tm1637`, `max7219`. Sensors: `bme280`, `ahtx0`, `sht31`, `bh1750`, `imu` (MPU6050), `ads1x15`, `ina219`, `hcsr04`, `hx711_gpio`. Others: `ds1307`, `pcf8574`, `mcp23017`, `rotary_irq_rp2`, `servo` |
+| A Raspberry Pi | `gpiozero`, `RPi.GPIO`, `smbus2`, `spidev`, `w1thermsensor`, `RPLCD`, `mpu6050`, `ina219`, and from Adafruit `board`, `busio`, `digitalio`, `neopixel`, `adafruit_dht`, `adafruit_bme280`, `adafruit_ahtx0`, `adafruit_sht31d`, `adafruit_bh1750`, `adafruit_mpu6050`, `adafruit_ads1x15`, `adafruit_ssd1306` |
+| A Raspberry Pi, from Python itself | `datetime`, `re`, `threading`, `asyncio`, `json`, `csv`, `logging`, `enum`, `dataclasses`, `itertools`, `statistics` and the usual small ones |
+
+They are short versions with the same names. A program can write and read files. They are gone when you press **Restart**.
+
+A program on a Raspberry Pi is over after its last line, and gpiozero lets go of its pins then. End it with `pause()` if buttons or lights should go on. On a Pico, timers and interrupts go on by themselves.
+
+Wi-Fi, Bluetooth, PIO programs, UART devices, the camera and `match` are not simulated.
 
 ### What to expect
 

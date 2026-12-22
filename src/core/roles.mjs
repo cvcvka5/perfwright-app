@@ -112,6 +112,12 @@ export function rolesOf(doc, cat, board, codeOf) {
     .filter(chip => chip.every(Boolean));
   return { nm, used, roles, all, onBus, sonar, chips };
 }
+// what is wired to the pins of a board with code: [{ code, note }], code as a program writes the pin
+export const boardPins = (doc, cat, board) =>
+  rolesOf(doc, cat, board, name => {
+    const m = /^(?:GP|D)(\d+)$|^(A\d+)$/.exec(name);
+    return m && { code: m[1] ?? m[2], measures: !!m[2] || /^GP2[678]$/.test(name) };
+  }).roles.map(({ pin, note }) => ({ code: pin, note }));
 // the pin of the board a pin of a part is wired to, straight or through a resistor
 export const reach = (doc, cat, nm, used) => {
   const codeOn = new Map(used.map(({ id, code }) => [nm.get(id), code]));

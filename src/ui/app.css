@@ -1545,6 +1545,63 @@ button:disabled {
 #cline.bad {
   background: #ff6b5e2e;
 }
+#coffer {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  min-width: 200px;
+  max-width: min(440px, calc(100% - 8px));
+  background: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0008;
+  overflow: hidden;
+}
+#cofferlist {
+  max-height: 132px;
+  overflow: auto;
+}
+#cofferlist div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  font:
+    500 12.5px/22px 'Plex Mono',
+    monospace;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#cofferlist small {
+  color: var(--m);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#cofferlist [aria-selected='true'] {
+  background: var(--a);
+  color: var(--a-ink);
+}
+#cofferlist [aria-selected='true'] small {
+  color: inherit;
+}
+#cofferhelp {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--m);
+  font-size: 12px;
+  line-height: 1.4;
+}
+#cofferhelp b {
+  color: var(--t);
+  font-family: 'Plex Mono', monospace;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#cofferlist:not(:empty) + #cofferhelp:not(:empty) {
+  border-top: 1px solid var(--line);
+}
 .cside {
   width: 34%;
   max-width: 340px;
