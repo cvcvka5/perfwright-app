@@ -244,6 +244,13 @@ export function drc(doc, cat) {
 
 const NUMV = s => { const m = /(\d+(?:[.,]\d+)?)\s*v/i.exec(s) || /^(?:\+)?(\d)v(\d)$/i.exec(s) && [0, RegExp.$1 + '.' + RegExp.$2]; return m ? parseFloat(String(m[1]).replace(',', '.')) : null; };
 export const railVolts = name => { const m = /^\+?(\d+)V(\d+)?$/i.exec(name); if (m) return parseFloat(m[1] + (m[2] ? '.' + m[2] : '')); return NUMV(name); };
+export function parseValue(text, fallback) {
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*([pnuµmkKMG]|R)?(\d*)/.exec(text || ''); if (!m) return fallback;
+  const scale = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, R: 1 }[m[2]] || 1;
+  const x = parseFloat(m[1].replace(',', '.') + (m[3] && !m[1].match(/[.,]/) ? '.' + m[3] : '')) * scale;
+  return x > 0 ? x : fallback;
+}
+
 const LOW_V = /^(rpi-pico|rpi-pico-w|esp32|esp-?01|esp32|seeed-xiao|nodemcu|wemos|esp32-|nrf24|adafruit-.*-3v3|sparkfun-pro-mini-3)/;
 
 export function erc(doc, cat) {
@@ -289,6 +296,15 @@ export function erc(doc, cat) {
     if (isGnd(net('+')) && isPos(net('-'))) E('reversed-polarity', `${part.ref} is in backwards: + is on ${net('+')} and - is on ${net('-')}; swap them before powering the board`, [part.ref]);
     else if (def.cat === 'led' && isGnd(net('A')) && isPos(net('K'))) W('reversed-polarity', `${part.ref} is in backwards and will not light: anode on ${net('A')}, cathode on ${net('K')}`, [part.ref]);
     else if (def.cat === 'diode' && isPos(net('A')) && isGnd(net('K'))) E('diode-across-supply', `${part.ref} conducts straight from ${net('A')} to ${net('K')} and shorts the supply; turn it round if it is there for protection`, [part.ref]);
+  }
+  // a resistor straight between two rails of known voltage burns V*V/R
+  const RATED_W = { 'res-eighth': 0.125, 'res-quarter': 0.25, 'res-half': 0.5, 'res-1w': 1, 'res-2w': 2 };
+  const rail = n => !n ? null : /^(GND|0V|VSS)$/i.test(n) ? 0 : railVolts(n) == null ? null : (n.startsWith('-') ? -1 : 1) * railVolts(n);
+  for (const part of doc.parts) {
+    const max = RATED_W[part.id], ohm = parseValue(part.value, null); if (!max || !ohm) continue;
+    const a = rail(nm.get(part.ref + '.1')), b = rail(nm.get(part.ref + '.2')); if (a == null || b == null) continue;
+    const w = (a - b) ** 2 / ohm;
+    if (w > max) W('resistor-overload', `${part.ref} (${part.value}) dissipates ${+w.toFixed(2)} W but is rated ${max} W; use a higher value or a bigger resistor`, [part.ref]);
   }
   // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
   for (const part of doc.parts) {
@@ -531,6 +547,12 @@ export function exportSpice(doc, cat) {
 export function exportBom(doc, cat) {
   const g = new Map(); for (const p of doc.parts) { const k = p.id + '|' + (p.value || ''); (g.get(k) || g.set(k, []).get(k)).push(p.ref); }
   return 'qty,refs,part,value,package\n' + [...g].map(([k, refs]) => { const [id, v] = k.split('|'); const def = cat.get(id); return `${refs.length},"${refs.join(' ')}",${def.name},${v},${def.fp}`; }).join('\n');
+}
+
+// one row per jumper, straight-line distance between its holes; cut a little longer
+export function exportWires(doc) {
+  const q = s => `"${String(s || '').replace(/^(?=[=@]|[+-](?!\d))/, "'").replace(/"/g, '""')}"`;
+  return ['net,from_x,from_y,to_x,to_y,span_mm', ...doc.routes.wires.map(w => [q(w.net), ...w.a, ...w.b, (Math.hypot(w.a[0] - w.b[0], w.a[1] - w.b[1]) * PITCH).toFixed(1)].join(','))].join('\n');
 }
 
 // keep printed markings readable: flip any text that would end up upside down or reading top-to-bottom

@@ -1,12 +1,7 @@
 // Turns a document into the line format read by the Rust simulator in sim/.
-import { netMap, railVolts } from './engine.mjs';
+import { netMap, railVolts, parseValue } from './engine.mjs';
 
-export function parseValue(text, fallback) {
-  const m = /^\s*(\d+(?:[.,]\d+)?)\s*([pnuµmkKMG]|R)?(\d*)/.exec(text || ''); if (!m) return fallback;
-  const scale = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, R: 1 }[m[2]] || 1;
-  const x = parseFloat(m[1].replace(',', '.') + (m[3] && !m[1].match(/[.,]/) ? '.' + m[3] : '')) * scale;
-  return x > 0 ? x : fallback;
-}
+export { parseValue };
 
 const BATTERY = { 'battery-9v': 9, 'battery-9v-clip': 9, 'battery-aa-2': 3, 'battery-aa-holder': 3, 'battery-18650': 3.7, 'coin-holder-keystone-1067': 3 };
 const PNP = /^(2n3906|s8550|2n5401|mpsa92|bc557|bc558|bc327|tip127|tip32c|bd140)$/;

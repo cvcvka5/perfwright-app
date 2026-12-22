@@ -71,7 +71,8 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     ])?;
     let export = Submenu::with_items(app, "Export", true, &[
         &item("export-net", "Netlist…", None)?, &item("export-spice", "SPICE…", None)?,
-        &item("export-bom", "Bill of materials…", None)?, &item("export-svg", "Board SVG…", None)?,
+        &item("export-bom", "Bill of materials…", None)?, &item("export-wires", "Jumper list…", None)?,
+        &item("export-svg", "Board SVG…", None)?,
         &item("export-guide", "Build guide…", None)?, &item("export-schem", "Schematic SVG…", None)?,
         &item("export-print", "Print sheet 1:1…", None)?,
     ])?;
