@@ -300,7 +300,7 @@ addEventListener('pointerup', e => {
 addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
 
 // ---- demos and generator ----
-function genText(t) { const g = generate(t, cat); if (!g.ok) { out(note('error', esc(g.error))); tab = 'smart'; render(); return; } const d = g.doc; d.board = { ...doc.board }; const rt = route(d, cat); startDoc(withRoutes(d, rt.routes), g.kind, true); tab = 'smart'; out(`<h4>${ic('wand-sparkles')}${esc(g.kind)}</h4>` + g.notes.map(n => note('info', esc(n))).join('') + note('ok', `Placed and routed: ${rt.stats.bridges} bridges, ${rt.stats.wires} jumpers.`)); }
+function genText(t) { const g = withBoard(t, cat) || generate(t, cat); if (!g.ok) { out(note('error', esc(g.error))); tab = 'smart'; render(); return; } const d = g.doc; if (d.board.cols <= 30) d.board = { ...doc.board }; const rt = route(d, cat); startDoc(withRoutes(d, rt.routes), g.kind, true); tab = 'smart'; out(`<h4>${ic('wand-sparkles')}${esc(g.kind)}</h4>` + g.notes.map(n => note('info', esc(n))).join('') + note('ok', `Placed and routed: ${rt.stats.bridges} bridges, ${rt.stats.wires} jumpers.`)); }
 $('genbtn').onclick = () => genText($('gen').value); $('gen').onkeydown = e => { if (e.key === 'Enter') genText($('gen').value); };
 const DEMOS = [['555 blinker 2 Hz', '555 LED blinker', 'timer'], ['LED from 5 V 10 mA', 'LED with resistor', 'lightbulb'], ['5 V regulator', '5 V regulator', 'battery-charging'], ['divider 9 to 3.3', 'Voltage divider', 'split'], ['low pass 1 kHz', 'RC low-pass', 'audio-waveform'], ['__nano', 'Nano + shift register', 'microchip'], ['__pico', 'Pico + I2C sensor', 'radar']];
 let previews = null;

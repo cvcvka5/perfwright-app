@@ -1,5 +1,5 @@
 // Snapping and auto-completion: drop a part and it arrives placed, powered and supported.
-import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart } from './engine.mjs';
+import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart, newDoc, partMatches } from './engine.mjs';
 
 const hit = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
@@ -171,4 +171,24 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile 
   if (!auto) return { doc: d, ref, added, failed: [] };
   const c = complete(d, cat, ref), w = rewire(c.doc, cat, profile);
   return { doc: w.doc, ref, added: [...added, ...c.added], failed: w.failed };
+}
+
+// "<part> with an Arduino (or Pico)": place the board, then drop the part beside it so it is wired like any drop.
+const FILLER = /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|sensor|module|board|circuit)$/;
+export function withBoard(text, cat) {
+  const t = text.toLowerCase(), boardId = /\bpico\b/.test(t) ? 'rpi-pico' : /\b(arduino|nano)\b/.test(t) ? 'arduino-nano' : null;
+  const words = t.split(/[^a-z0-9.+-]+/).filter(w => w && !FILLER.test(w));
+  if (!boardId || !words.length || /traffic/.test(t)) return null;
+  const query = words.join(' '), starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);
+  const def = cat.parts.filter(p => p.cat !== 'board' && partMatches(p, query)).sort((a, b) => starts(b) - starts(a) || a.id.length - b.id.length)[0];
+  if (!def) return null;
+  const base = addPart(newDoc(44, 30), cat, boardId, 2, 2), r = dropGrow(base, cat, def.id, 16, 4);
+  if (r.error) return null;
+  const nm = netMap(r.doc), open = def.pins.filter(p => p.role !== 'nc' && !nm.has(r.ref + '.' + p.n)).map(p => p.name);
+  const board = cat.get(boardId).name;
+  return { ok: true, kind: `${def.name} with ${board}`, doc: r.doc, notes: [
+    `Used ${def.name}. If yours is different, pick it from the library instead.`,
+    r.added.length ? `Added: ${r.added.join(', ')}.` : 'Nothing could be wired automatically.',
+    ...(open.length ? [`Left for you to wire: ${open.join(', ')}.`] : []),
+  ] };
 }

@@ -551,7 +551,7 @@ export function generate(text, cat) {
     kind = 'RC low-pass'; const fc = num(/(\d+(?:\.\d+)?)\s*(?:k?hz)/, 1000) * (/khz/.test(t) ? 1000 : 1); const C = 100e-9; const R = nearestE12(1 / (2 * Math.PI * fc * C)); const real = 1 / (2 * Math.PI * R * C);
     const r = P('res-quarter', 6, 5, 0, fmtOhm(R)), c = P('cap-disc', 12, 5, 0, '100n'), j = P('hdr-1x3', 3, 10);
     N('IN', j + '.1', r + '.1'); N('OUT', r + '.2', c + '.1', j + '.2'); N('GND', c + '.2', j + '.3'); notes.push(`fc = 1 / (2 pi R C) = ${real.toFixed(0)} Hz with R ${fmtOhm(R)}, C 100n (target ${fc} Hz).`);
-  } else return { ok: false, error: 'Try: "555 blinker 2 Hz", "LED from 5 V 10 mA", "5 V regulator", "divider 5 to 3.3", "low pass 1 kHz", "traffic light".' };
+  } else return { ok: false, error: 'Try: "555 blinker 2 Hz", "LED from 5 V 10 mA", "5 V regulator", "divider 5 to 3.3", "low pass 1 kHz", "traffic light", "HC-SR04 with Arduino".' };
   const placed = autoPlace(d, cat, { iters: 2500 }); return { ok: true, kind, notes, doc: placed };
 }
 
