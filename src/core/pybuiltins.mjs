@@ -87,12 +87,11 @@ const toInt = v => {
   return raise('TypeError', `can't convert ${nameOfType(v)} to int`);
 };
 const makers = {
-  int: (vm, [v = 0, base]) =>
-    base === undefined
-      ? vm.has(v, '__int__')
-        ? vm.method(v, '__int__')
-        : toInt(v)
-      : wholeFrom(textOf(v), intOf(base)),
+  int(vm, [v = 0, given], more) {
+    const base = given ?? named(more, 'base');
+    if (base !== undefined) return wholeFrom(textOf(v), intOf(base));
+    return vm.has(v, '__int__') ? vm.method(v, '__int__') : toInt(v);
+  },
   float(vm, [v = 0]) {
     if (typeof v === 'string') {
       const s = v.trim().replaceAll('_', '');
@@ -732,6 +731,9 @@ const FUNCTIONS = {
 for (const [name, methods] of Object.entries(METHODS))
   for (const [key, fn] of Object.entries(methods)) types[name].dict.set(key, fn);
 for (const [name, make] of Object.entries(makers)) types[name].make = make;
+types.object.dict
+  .set('__setattr__', (_, [o, name, v]) => (o.attrs.set(name, v), null))
+  .set('__new__', new Wrapped('static', (_, [cls]) => new Instance(cls)));
 types.dict.dict.set(
   'fromkeys',
   new Wrapped('static', function* (vm, [keys, v = null]) {

@@ -61,7 +61,7 @@ const made = text => {
 };
 
 // The .txt files are what the same programs print in Python 3.13.
-for (const name of ['numbers', 'text', 'data', 'classes', 'errors', 'standard'])
+for (const name of ['numbers', 'text', 'data', 'classes', 'errors', 'standard', 'modules'])
   test(`prints what a real Python prints: ${name}`, () => {
     const { out, error } = alone(String(read(`test/python/${name}.py`)), { board: 'rpi-5', seconds: 20 });
     assert.equal(error, null);
@@ -456,6 +456,240 @@ pin GPIO4 is already in use by <gpiozero.LED object on pin GPIO4, active_high=Tr
   assert.equal(run('import RPi.GPIO as G\nG.setmode(G.BCM)\nG.setup(4, G.OUT, initial=1)').vm.out[4], 1);
 });
 
+// the GPIO each pin of a part ended up on, as { 'M2.TRIG': 2 }
+const wired = doc => {
+  const out = {};
+  for (const { pins } of doc.nets) {
+    const ends = pins.map(p => {
+        const [ref, n] = p.split('.'),
+          { id } = doc.parts.find(part => part.ref === ref);
+        return [ref, cat.get(id).pins.find(q => q.n === +n).name];
+      }),
+      gpio = ends.find(([, name]) => /^GP\d+$/.test(name));
+    for (const [ref, name] of gpio ? ends : []) if (ref !== gpio[0]) out[`${ref}.${name}`] = +gpio[1].slice(2);
+  }
+  return out;
+};
+test('the sensor libraries people copy to a Pico answer what the part measures', () => {
+  const says = (what, source, wanted, state = {}, seconds = 1) => {
+    const b = boot(made(what), `from machine import Pin, I2C\ni2c = I2C(0, sda=Pin(4), scl=Pin(5))\n${source}`, state);
+    b.vm.run(seconds);
+    assert.equal(b.out(), wanted + '\n', what);
+    assert.deepEqual([...b.vm.hints.keys()], [], what);
+  };
+  const air = { 'M2:temperature': 18, 'M2:humidity': 70 };
+  says(
+    'MPU6050 with Pico',
+    'from imu import MPU6050\nm = MPU6050(i2c)\nm.accel_range = 2\nprint(m.accel.xyz, m.gyro.x, round(m.temperature))',
+    '(0.0, 0.0, 1.0) 0.0 21',
+    { 'M2:temperature': 21 },
+  );
+  says('BH1750 with Pico', 'from bh1750 import BH1750\nprint(round(BH1750(0x23, i2c).measurement))', '500', {
+    'M2:light': 500,
+  });
+  says(
+    'AHT20 with Pico',
+    'import ahtx0\ns = ahtx0.AHT20(i2c)\nprint(round(s.temperature, 1), round(s.relative_humidity))',
+    '18.0 70',
+    air,
+  );
+  says('SHT31 with Pico', 'import sht31\nprint([round(x) for x in sht31.SHT31(i2c).get_temp_humi()])', '[18, 70]', air);
+  says('ADS1115 with Pico', 'from ads1x15 import ADS1115\na = ADS1115(i2c)\nprint(a.raw_to_v(a.read(4, 0)))', '0.0');
+  says(
+    'INA219 with Pico',
+    'from ina219 import INA219\ni = INA219(0.1, i2c)\ni.configure()\nprint(i.voltage(), i.current())',
+    '0.0 0.0',
+  );
+  says(
+    'DS1307 with Pico',
+    'import ds1307\nd = ds1307.DS1307(i2c)\nd.datetime((2018, 3, 24, 6, 13, 45, 30, 0))\nprint(d.datetime()[:6], d.halt())',
+    '(2018, 3, 24, 6, 13, 45) False',
+  );
+  says(
+    'PCF8574 with Pico',
+    'import pcf8574\np = pcf8574.PCF8574(i2c, 0x20)\np.pin(3, 0)\nprint(p.port, p.pin(3), p.check())\np.toggle(3)\nprint(p.port)',
+    '247 0 True\n255',
+  );
+  says(
+    'MCP23017 with Pico',
+    'import mcp23017\nm = mcp23017.MCP23017(i2c)\nm[2].output(1)\nm.pin(9, mode=0, value=1)\nm[0].input(pull=1)\nprint(hex(m.gpio), hex(m.mode), m[0].value())',
+    '0x205 0xfdfb 1',
+  );
+});
+
+test('scales, encoders, servos and lights by their libraries', () => {
+  const start = (what, source, seconds = 0.3) => {
+    const doc = made(what),
+      b = boot(doc, source(wired(doc)));
+    b.vm.run(seconds);
+    return b;
+  };
+  const scale = start(
+    'HX711 with Pico',
+    w =>
+      `from hx711_gpio import HX711\nfrom machine import Pin\nh = HX711(Pin(${w['M2.SCK']}), Pin(${w['M2.DT']}))\nh.tare(1)\nprint(h.read() > 1000, h.get_value())`,
+    1,
+  );
+  assert.equal(scale.out(), 'True 0.0\n');
+  const turned = (b, seen) => {
+    const { index } = b.net.items.find(item => item.kind === 'encoder'),
+      right = [
+        [1, 0],
+        [1, 1],
+        [0, 1],
+        [0, 0],
+      ];
+    for (const steps of [right, right, right.map(([x1, y]) => [y, x1])])
+      for (const [first, second] of steps) {
+        x.sim_switch(index, first);
+        x.sim_switch(index + 1, second);
+        b.vm.run(0.01);
+      }
+    assert.equal(b.out(), seen);
+  };
+  turned(
+    start(
+      'KY-040 encoder with Pico',
+      w =>
+        `from rotary_irq_rp2 import RotaryIRQ\nr = RotaryIRQ(${w['SW1.CLK']}, ${w['SW1.DT']}, max_val=5, range_mode=RotaryIRQ.RANGE_WRAP)\nr.add_listener(lambda: print(r.value()))`,
+    ),
+    '1\n2\n1\n',
+  );
+  turned(
+    start(
+      'KY-040 encoder with Raspberry Pi 4',
+      w =>
+        `from gpiozero import RotaryEncoder\nfrom signal import pause\nr = RotaryEncoder(${w['SW1.CLK']}, ${w['SW1.DT']})\nr.when_rotated = lambda: print(r.steps)\npause()`,
+    ),
+    '1\n2\n1\n',
+  );
+  const strip = start(
+    'WS2812B strip with Raspberry Pi 4',
+    w =>
+      `import board, neopixel\np = neopixel.NeoPixel(board.D${w['R1.1']}, 8, brightness=0.5)\np.fill((255, 0, 0))\np[1] = 0x00ff00`,
+  );
+  assert.deepEqual(
+    [...strip.vm.listeners.find(({ kind }) => kind === 'strip').device.colours.slice(0, 2)],
+    [0x7f0000, 0x007f00],
+  );
+});
+
+test('the libraries of Adafruit and RPLCD on a Raspberry Pi', () => {
+  const says = (what, source, wanted, state = {}) => {
+    const b = boot(made(what), `import board\ni2c = board.I2C()\n${source}`, state);
+    b.vm.run(1);
+    assert.equal(b.out(), wanted, what);
+    return b;
+  };
+  const air = { 'M2:temperature': 18, 'M2:humidity': 70 };
+  says(
+    'BME280 with Raspberry Pi 4',
+    'from adafruit_bme280 import basic as adafruit_bme280\ns = adafruit_bme280.Adafruit_BME280_I2C(i2c, address=0x76)\nprint(round(s.temperature, 1), round(s.pressure), round(s.relative_humidity))\nprint(i2c.scan())',
+    '18.0 1013 70\n[118]\n',
+    air,
+  );
+  for (const [part, name] of [
+    ['AHT20', 'adafruit_ahtx0.AHTx0'],
+    ['SHT31', 'adafruit_sht31d.SHT31D'],
+  ])
+    says(
+      part + ' with Raspberry Pi 4',
+      `import ${name.split('.')[0]}\ns = ${name}(i2c)\nprint(round(s.temperature, 1), round(s.relative_humidity))`,
+      '18.0 70\n',
+      air,
+    );
+  says(
+    'MPU6050 with Raspberry Pi 4',
+    'import adafruit_mpu6050\nprint("%.2f %.2f %.2f" % adafruit_mpu6050.MPU6050(i2c).acceleration)\nfrom mpu6050 import mpu6050\nprint(mpu6050(0x68).get_accel_data(g=True))',
+    "0.00 0.00 9.81\n{'x': 0.0, 'y': 0.0, 'z': 1.0}\n",
+  );
+  says(
+    'ADS1115 with Raspberry Pi 4',
+    'import adafruit_ads1x15.ads1115 as ADS\nfrom adafruit_ads1x15.analog_in import AnalogIn\nprint(AnalogIn(ADS.ADS1115(i2c), ADS.P0).voltage)',
+    '0.0\n',
+  );
+  const lcd = says(
+    'lcd-1602-i2c with Raspberry Pi 4',
+    "from RPLCD.i2c import CharLCD\nlcd = CharLCD('PCF8574', 0x27, cols=16, rows=2)\nlcd.write_string('Hello')\nlcd.crlf()\nlcd.write_string('world!')\nlcd.cursor_pos = (0, 10)\nlcd.write_string('x')",
+    '',
+  );
+  assert.deepEqual(lcd.vm.displays[0].device.lines(), ['Hello     x     ', 'world!          ']);
+  const oled = says(
+    'SSD1306 with Raspberry Pi 4',
+    'import adafruit_ssd1306\nd = adafruit_ssd1306.SSD1306_I2C(128, 64, i2c)\nd.pixel(3, 4, 1)\nd.show()',
+    '',
+  );
+  assert.deepEqual([oled.vm.displays[0].device.lit(3, 4), oled.vm.displays[0].device.lit(4, 4)], [true, false]);
+});
+
+test('picozero: lights, a sensor, a stepper motor and tunes', () => {
+  const led = boot(
+    made('LED with Pico'),
+    `from picozero import LED, pico_led, pico_temp_sensor
+from time import sleep
+led = LED(2)
+led.brightness = 0.25
+print(led.value, led.is_lit, round(pico_temp_sensor.temp))
+led.blink(0.1, n=2, wait=True)
+print(led.value)
+led.on(t=0.1)
+sleep(0.05)
+print(led.is_active)
+sleep(0.1)
+print(led.is_active)
+pico_led.toggle()`,
+  );
+  led.vm.run(1);
+  assert.equal(led.out(), '0.25 True 21\n0.0\nTrue\nFalse\n');
+  assert.equal(led.vm.lamp, true);
+  const far = boot(
+    made('HC-SR04 with Pico'),
+    'from picozero import DistanceSensor\nprint(round(DistanceSensor(echo=3, trigger=2).distance, 2))',
+    { cm: 42 },
+  );
+  far.vm.run(0.3);
+  assert.equal(far.out(), '0.42\n');
+  const doc = made('uln2003-board with Pico'),
+    w = wired(doc),
+    turns = boot(
+      doc,
+      `from picozero import Stepper\ns = Stepper((${[1, 2, 3, 4].map(n => w['M2.IN' + n])}))\ns.turn(90, 'cw')\nprint(s.angle, s.step_count)\ns.turn_to(45, 'ccw')\nprint(s.angle)`,
+    );
+  turns.vm.run(2);
+  assert.equal(turns.out(), '90.0 512\n45.0\n');
+  assert.ok(Math.abs(turns.vm.steppers[0].angle - 45) < 0.5, String(turns.vm.steppers[0].angle));
+  const { out } = alone(
+    `from picozero import Speaker, RGBLED, Robot, Button, PWMLED, PWMChannelAlreadyInUse
+s = Speaker(5)
+s.play([['a4', 0.05], ['', 0.05], ['c5', 0.05]])
+print(s.value)
+s.play('d#5', 0.1, wait=False)
+print(s.freq, s.volume)
+rgb = RGBLED(red=2, green=1, blue=0)
+rgb.color = (255, 128, 0)
+print(rgb.color, rgb.is_lit)
+rgb.toggle()
+rgb.toggle()
+rgb.invert()
+print(rgb.red, rgb.value[2])
+robot = Robot(left=(14, 15), right=(12, 13))
+robot.left(0.5)
+print(robot.value)
+b = Button(18)
+b.when_pressed = robot.stop
+print(b.when_pressed == robot.stop or callable(b.when_pressed))
+try:
+    PWMLED(17)
+except PWMChannelAlreadyInUse as e:
+    print(e)
+`,
+  );
+  assert.equal(
+    out,
+    '(523, 0.0)\n622 1.0\n(255, 128, 0) True\n0 1.0\n(-0.5, 0.5)\nTrue\nPWM channel 0B is already in use by GP1\n',
+  );
+});
+
 test('the program written from the wiring runs, for every part Auto connects', () => {
   let written = 0;
   for (const board of ['rpi-pico', 'rpi-4-b'])
@@ -492,7 +726,8 @@ test('the program written from the wiring shows what the parts measure', () => {
 });
 
 test('every library can be read', () => {
-  for (const [name, { text }] of Object.entries(LIBRARIES)) assert.doesNotThrow(() => readPython(text, 'python'), name);
+  for (const [name, texts] of Object.entries(LIBRARIES))
+    for (const text of Object.values(texts)) assert.doesNotThrow(() => readPython(text, 'python'), name);
 });
 
 test('the pieces of a program are the program again', () => {

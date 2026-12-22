@@ -142,9 +142,12 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `pybuiltins` | The functions and types every Python program has: print, len, range, the methods of str, list, dict and the like |
 | `pymodules` | The modules of Python that have nothing to do with the board: math, random, time, json, struct, collections and so on |
 | `pyfiles` | The files of the board, kept in memory: open, os, and the streams sys.stdin and sys.stdout |
+| `pyregex` | The module re: patterns for text, in the way Python writes them |
 | `machine` | The modules of MicroPython that reach the pins: machine, framebuf, and the inner parts of neopixel, dht and onewire |
 | `pylibraries` | Libraries for Python programs, written in Python: displays, sensors and strips for MicroPython, gpiozero and the like for a Raspberry Pi |
-| `pyzero` | The beginners' library gpiozero, written in Python for the simulator |
+| `pyzero` | The beginners' libraries gpiozero, for a Raspberry Pi, and picozero, for a Pico, written in Python for the simulator |
+| `pysensors` | Libraries for sensors, clocks and port expanders, written in Python: the ones people copy to a Pico, and those for a Raspberry Pi |
+| `pystandard` | Standard modules of Python, written in Python for the simulator: asyncio and threading, datetime, itertools, logging and so on |
 | `python` | Runs a Python program on the simulated board: MicroPython on a Pico, ordinary Python on the larger Raspberry Pi models |
 <!-- end -->
 

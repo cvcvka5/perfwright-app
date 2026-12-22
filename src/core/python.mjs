@@ -4,6 +4,7 @@ import { compilePython } from './pycompile.mjs';
 import { Files, os, select, streams } from './pyfiles.mjs';
 import { framebuf, machine } from './machine.mjs';
 import { MODULES, settle } from './pymodules.mjs';
+import { re } from './pyregex.mjs';
 import { PySyntax } from './pyparse.mjs';
 import { Interpreter } from './pyrun.mjs';
 import { LIBRARIES } from './pylibraries.mjs';
@@ -302,12 +303,13 @@ export class Python extends Interpreter {
         ? BOARD[plain]
         : plain === 'micropython' && !this.micro
           ? null
-          : this.micro && plain === 'os.path'
+          : this.micro && (plain === 'os.path' || BIG.has(plain))
             ? null
             : (SYSTEM[plain] ?? MODULES[plain]);
     const known = this.modules.get(plain),
       library = LIBRARIES[plain],
-      allowed = make || (library && (inside || (this.micro ? library.micro : library.full)));
+      text = (this.micro ? library?.micro : library?.full) ?? (inside ? (library?.inner ?? library?.micro) : null),
+      allowed = make || text;
     if (known && allowed) return known;
     if (make) {
       const module = new Module(plain, new Map(Object.entries(make(this))));
@@ -323,15 +325,15 @@ export class Python extends Interpreter {
     const globals = new Map([['__name__', plain]]),
       module = new Module(plain, globals);
     this.modules.set(plain, module);
-    yield* compilePython(this, library.text, false)({ vars: globals, globals, up: null });
+    yield* compilePython(this, text, false)({ vars: globals, globals, up: null });
     return module;
   }
   knownModules() {
     const mine = Object.entries(LIBRARIES).filter(([, l]) => (this.micro ? l.micro : l.full));
     return [
       ...(this.micro ? ['machine', 'framebuf', 'micropython'] : ['os.path']),
-      ...['os', 'select'],
-      ...Object.keys(MODULES).filter(name => name !== 'micropython'),
+      ...['os', 're', 'select'],
+      ...Object.keys(MODULES).filter(name => name !== 'micropython' && !(this.micro && BIG.has(name))),
       ...mine.map(([name]) => name),
     ]
       .filter(name => !name.startsWith('_'))
@@ -380,6 +382,7 @@ export class Python extends Interpreter {
 }
 const RESTART = Symbol('restart'),
   RADIO = /^(network|socket|ssl|requests|urllib|bluetooth|aioble|umqtt|urequests|ntptime|mqtt|paho)/,
+  BIG = new Set(['enum']), // modules a Pico does not come with
   // what a strand has of its own
   PLACE = ['tasks', 'wait', 'given', 'line', 'frames', 'handled'],
   strand = (task, line) => ({
@@ -394,4 +397,4 @@ const RESTART = Symbol('restart'),
   TURN = 16000,
   BOARD = { machine, framebuf },
   // modules that need the files or the keyboard
-  SYSTEM = { os, 'os.path': os.path, select, sys: vm => ({ ...MODULES.sys(vm), ...streams(vm) }) };
+  SYSTEM = { re, os, 'os.path': os.path, select, sys: vm => ({ ...MODULES.sys(vm), ...streams(vm) }) };

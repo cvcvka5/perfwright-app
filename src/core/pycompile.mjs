@@ -976,6 +976,7 @@ class Compiler {
     inner.made = { cls: null };
     const row = this.row(bases, scope),
       run = this.block(body, inner),
+      noted = body.flatMap(s => s.noted ?? []),
       // each run of the class statement makes a new class; super() asks for the one its method belongs to
       make = function* (f) {
         const parents = yield* row(f),
@@ -983,12 +984,14 @@ class Compiler {
         for (const base of parents)
           if (!(base instanceof Class)) raise('TypeError', `a base is a ${nameOfType(base)}, not a class`);
         yield* run(frame);
+        if (noted.length && !vm.micro) frame.vars.set('__annotations__', new Dict(noted.map(n => [n, null])));
         const cls = new Class(
           name,
           parents.filter(base => base !== vm.object),
           frame.vars,
         );
         inner.made.cls = cls;
+        for (const base of cls.line) base.born?.(cls);
         return cls;
       };
     return this.decorate(make, decorators, this.store({ k: 'Name', name }, scope), scope);

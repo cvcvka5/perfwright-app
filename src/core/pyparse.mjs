@@ -632,8 +632,9 @@ export function parsePython(text) {
     if (is(':') && value.k !== 'Tuple') {
       next();
       test(); // the type is not used
-      if (!eat('=')) return make('pass');
-      return make('assign', { targets: [target(value)], value: is('yield') ? yielded() : expressions() });
+      const noted = value.k === 'Name' ? value.name : null;
+      if (!eat('=')) return make('pass', { noted });
+      return make('assign', { noted, targets: [target(value)], value: is('yield') ? yielded() : expressions() });
     }
     if (is('=')) {
       const chain = [value];

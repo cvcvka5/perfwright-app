@@ -190,6 +190,7 @@ function real(x, type, precision, alternate, single) {
 const SPEC = /^(?:(.)?([<>=^]))?([-+ ])?(#)?(0)?(\d+)?([,_])?(?:\.(\d+))?([bcdeEfFgGnosxX%])?$/su;
 // what stands after the : in {x:>5}
 export function format(vm, v, spec) {
+  if (v instanceof Instance && v.cls.find('__format__')) return vm.method(v, '__format__', spec);
   if (!spec) return strOf(vm, v);
   const parts = SPEC.exec(spec);
   if (!parts) raise('ValueError', 'invalid format specifier');

@@ -67,9 +67,12 @@ const LAYERS = {
     'pybuiltins',
     'pymodules',
     'pyfiles',
+    'pyregex',
     'machine',
     'pylibraries',
     'pyzero',
+    'pysensors',
+    'pystandard',
     'python',
   ],
 };

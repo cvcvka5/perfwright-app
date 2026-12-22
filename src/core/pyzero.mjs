@@ -1,5 +1,5 @@
-// The beginners' library gpiozero, written in Python for the simulator.
-// It has the names of the real one, after its documentation at gpiozero.readthedocs.io, but is a short version of our own.
+// The beginners' libraries gpiozero, for a Raspberry Pi, and picozero, for a Pico, written in Python for the simulator.
+// They have the names of the real ones, after the documentation at gpiozero.readthedocs.io and picozero.readthedocs.io, but are short versions of our own.
 
 export const gpiozero = `
 import machine, time, _thread
@@ -926,4 +926,505 @@ def ramping_values(period=360):
         yield min(1, max(0, v))
         v += step
         if v >= 1 or v <= 0: step = -step
+`;
+
+export const picozero = `
+from machine import Pin, PWM, ADC, Timer, time_pulse_us
+from time import sleep, sleep_us, ticks_ms, ticks_us, ticks_diff
+class PWMChannelAlreadyInUse(Exception): pass
+class EventFailedScheduleQueueFull(Exception): pass
+class PinMixin:
+    @property
+    def pin(self): return self._pin_num
+class PinsMixin:
+    @property
+    def pins(self): return self._pin_nums
+# plays pairs of a value and a time in seconds, waiting for the end or in the background
+class _Player:
+    def __init__(self, device, steps, n, wait):
+        self.device = device
+        self.steps = steps
+        self.n = n
+        self.timer = Timer()
+        self.running = True
+        self.work = self._all()
+        if wait:
+            while self.running:
+                seconds = self._next()
+                if seconds: sleep(seconds)
+        else: self._go(None)
+    def _all(self):
+        k = 0
+        while self.n is None or k < self.n:
+            for step in self.steps(): yield step
+            k += 1
+    def _next(self):
+        step = next(self.work, None)
+        if step is None:
+            self.running = False
+            self.device._write(self.device._nothing)
+            return 0
+        self.device._write(step[0])
+        return step[1]
+    def _go(self, t):
+        if not self.running: return
+        seconds = self._next()
+        while self.running and not seconds: seconds = self._next()
+        if self.running: self.timer.init(period=max(1, int(seconds * 1000)), mode=Timer.ONE_SHOT, callback=self._go)
+    def stop(self):
+        self.running = False
+        self.timer.deinit()
+class OutputDevice:
+    _nothing = 0
+    def __init__(self, active_high=True, initial_value=False):
+        self._player = None
+        self.active_high = active_high
+        if initial_value is not None: self._write(initial_value)
+    @property
+    def active_high(self): return self._active_high
+    @active_high.setter
+    def active_high(self, v): self._active_high = bool(v)
+    @property
+    def value(self): return self._read()
+    @value.setter
+    def value(self, v):
+        self._stop_change()
+        self._write(v)
+    def _stop_change(self):
+        if self._player:
+            self._player.stop()
+            self._player = None
+    def _start_change(self, steps, n, wait):
+        self._stop_change()
+        self._player = _Player(self, steps, n, wait)
+    def on(self, value=1, t=None, wait=False):
+        if t is None: self.value = value
+        else: self._start_change(lambda: iter([(value, t)]), 1, wait)
+    def off(self): self.value = 0
+    @property
+    def is_active(self): return bool(self.value)
+    def toggle(self):
+        if self.is_active: self.off()
+        else: self.on()
+    def blink(self, on_time=1, off_time=None, n=None, wait=False):
+        off_time = on_time if off_time is None else off_time
+        self._start_change(lambda: iter([(1, on_time), (0, off_time)]), n, wait)
+    def close(self): self.value = 0
+class DigitalOutputDevice(OutputDevice, PinMixin):
+    def __init__(self, pin, active_high=True, initial_value=False):
+        self._pin_num = pin
+        self._pin = Pin(pin, Pin.OUT)
+        super().__init__(active_high, initial_value)
+    def _write(self, v): self._pin.value(bool(v) == self._active_high)
+    def _read(self): return int(bool(self._pin.value()) == self._active_high)
+    def close(self):
+        super().close()
+        self._pin = None
+class DigitalLED(DigitalOutputDevice):
+    @property
+    def is_lit(self): return self.is_active
+class Buzzer(DigitalOutputDevice):
+    def beep(self, on_time=1, off_time=None, n=None, wait=False): self.blink(on_time, off_time, n, wait)
+class PWMOutputDevice(OutputDevice, PinMixin):
+    _used = {}
+    def __init__(self, pin, freq=100, duty_factor=65535, active_high=True, initial_value=False):
+        channel = (pin // 2 % 8, pin % 2)
+        if PWMOutputDevice._used.get(channel, pin) != pin:
+            raise PWMChannelAlreadyInUse('PWM channel ' + str(channel[0]) + 'AB'[channel[1]] + ' is already in use by GP' + str(PWMOutputDevice._used[channel]))
+        PWMOutputDevice._used[channel] = pin
+        self._channel = channel
+        self._pin_num = pin
+        self._duty_factor = duty_factor
+        self._value = 0
+        self._pwm = PWM(Pin(pin))
+        self._pwm.freq(freq)
+        super().__init__(active_high, initial_value)
+    def _write(self, v):
+        if not 0 <= v <= 1: raise ValueError('value must be between 0 and 1')
+        self._value = float(v)
+        self._pwm.duty_u16(int(self._duty_factor * (v if self._active_high else 1 - v)))
+    def _read(self): return self._value
+    @property
+    def freq(self): return self._pwm.freq()
+    @freq.setter
+    def freq(self, hz): self._pwm.freq(hz)
+    def blink(self, on_time=1, off_time=None, n=None, wait=False, fade_in_time=0, fade_out_time=None, fps=25):
+        off_time = on_time if off_time is None else off_time
+        fade_out_time = fade_in_time if fade_out_time is None else fade_out_time
+        def steps():
+            for i in range(int(fade_in_time * fps)): yield i / (fade_in_time * fps), 1 / fps
+            if on_time: yield 1, on_time
+            for i in range(int(fade_out_time * fps)): yield 1 - i / (fade_out_time * fps), 1 / fps
+            if off_time: yield 0, off_time
+        self._start_change(steps, n, wait)
+    def pulse(self, fade_in_time=1, fade_out_time=None, n=None, wait=False, fps=25): self.blink(0, 0, n, wait, fade_in_time, fade_out_time, fps)
+    def close(self):
+        super().close()
+        PWMOutputDevice._used.pop(self._channel, None)
+        self._pwm.deinit()
+class PWMLED(PWMOutputDevice): pass
+PWMLED.brightness = PWMLED.value
+PWMLED.is_lit = PWMLED.is_active
+def LED(pin, pwm=True, active_high=True, initial_value=False):
+    if pwm: return PWMLED(pin=pin, active_high=active_high, initial_value=initial_value)
+    return DigitalLED(pin=pin, active_high=active_high, initial_value=initial_value)
+pico_led = DigitalLED('LED')
+class PWMBuzzer(PWMOutputDevice):
+    def __init__(self, pin, freq=440, duty_factor=1023, active_high=True, initial_value=False): super().__init__(pin, freq, duty_factor, active_high, initial_value)
+PWMBuzzer.volume = PWMBuzzer.value
+PWMBuzzer.beep = PWMBuzzer.blink
+_NOTES = {'c': 0, 'd': 2, 'e': 4, 'f': 5, 'g': 7, 'a': 9, 'b': 11}
+def _hertz(note):
+    if note is None or note == '': return None
+    if isinstance(note, str):
+        n = _NOTES[note[0].lower()] + 12 * (int(note[-1]) + 1)
+        if note[1] in '#s': n += 1
+        elif len(note) > 2: n -= 1
+        return 440 * 2 ** ((n - 69) / 12)
+    return 440 * 2 ** ((note - 69) / 12) if 0 < note < 128 else note
+class Speaker(OutputDevice, PinMixin):
+    _nothing = (None, 0)
+    def __init__(self, pin, initial_freq=440, initial_volume=0, duty_factor=1023, active_high=True):
+        self._pin_num = pin
+        self._buzzer = PWMBuzzer(pin, freq=initial_freq, duty_factor=duty_factor, active_high=active_high, initial_value=False)
+        super().__init__(active_high, None)
+        self.volume = initial_volume
+    def _read(self): return (self.freq, self.volume)
+    def _write(self, v):
+        if v[0] is not None: self._buzzer.freq = round(v[0])
+        self._buzzer._write(v[1])
+    @property
+    def freq(self): return self._buzzer.freq
+    @freq.setter
+    def freq(self, hz): self._buzzer.freq = round(hz)
+    @property
+    def volume(self): return self._buzzer._value
+    @volume.setter
+    def volume(self, v): self.value = (self.freq, v)
+    @property
+    def is_active(self): return self.volume > 0
+    def on(self, volume=1): self.volume = volume
+    def off(self): self.volume = 0
+    def blink(self, on_time=1, off_time=None, n=None, wait=False):
+        off_time = on_time if off_time is None else off_time
+        hz = self.freq
+        self._start_change(lambda: iter([((hz, 1), on_time), ((hz, 0), off_time)]), n, wait)
+    def beep(self, on_time=1, off_time=None, n=None, wait=False, fade_in_time=0, fade_out_time=None, fps=25): self.blink(on_time, off_time, n, wait)
+    def play(self, tune=440, duration=1, volume=1, n=1, wait=True):
+        if not isinstance(tune, (list, tuple)): tune = [(tune, duration)]
+        elif not isinstance(tune[0], (list, tuple)): tune = [(tune[0], tune[1] if len(tune) > 1 else duration)]
+        def steps():
+            for note in tune:
+                hz = _hertz(note[0])
+                seconds = note[1] if len(note) > 1 else duration
+                yield (hz, volume if hz else 0), seconds * 0.9
+                yield (hz, 0), seconds * 0.1
+        self._start_change(steps, n, wait)
+    def close(self):
+        self._stop_change()
+        self._buzzer.close()
+class RGBLED(OutputDevice, PinsMixin):
+    _nothing = (0, 0, 0)
+    def __init__(self, red=None, green=None, blue=None, active_high=True, initial_value=(0, 0, 0), pwm=True):
+        self._pin_nums = (red, green, blue)
+        self._leds = tuple((PWMLED if pwm else DigitalLED)(p, active_high=active_high) for p in (red, green, blue))
+        self._last = initial_value
+        super().__init__(active_high, initial_value)
+    def _write(self, v):
+        if len(v) != 3: raise ValueError('RGB values must be an RGB 3-tuple')
+        for led, x in zip(self._leds, v): led._write(x)
+    def _read(self): return tuple(led.value for led in self._leds)
+    @property
+    def color(self): return tuple(round(x * 255) for x in self.value)
+    @color.setter
+    def color(self, v): self.value = tuple(x / 255 for x in v) if any(x > 1 for x in v) else tuple(v)
+    colour = color
+    def _one(self, i, x):
+        v = list(self.value)
+        v[i] = x / 255 if x > 1 else x
+        self.value = tuple(v)
+    @property
+    def red(self): return self.color[0]
+    @red.setter
+    def red(self, x): self._one(0, x)
+    @property
+    def green(self): return self.color[1]
+    @green.setter
+    def green(self, x): self._one(1, x)
+    @property
+    def blue(self): return self.color[2]
+    @blue.setter
+    def blue(self, x): self._one(2, x)
+    @property
+    def is_active(self): return any(self.value)
+    is_lit = is_active
+    def on(self): self.value = (1, 1, 1)
+    def off(self): self.value = (0, 0, 0)
+    def invert(self): self.value = tuple(1 - x for x in self.value)
+    def toggle(self):
+        if self.is_active:
+            self._last = self.value
+            self.off()
+        else: self.value = self._last if any(self._last) else (1, 1, 1)
+    def blink(self, on_times=1, fade_times=0, colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), n=None, wait=False, fps=25):
+        k = len(colors)
+        spread = lambda t: tuple(t) + (t[-1],) * (k - len(t)) if isinstance(t, (list, tuple)) else (t,) * k
+        ons, fades = spread(on_times), spread(fade_times)
+        colors = [tuple(x / 255 for x in c) if any(x > 1 for x in c) else c for c in colors]
+        def steps():
+            for i in range(k):
+                a, b = colors[i], colors[(i + 1) % k]
+                if ons[i]: yield a, ons[i]
+                parts = int(fades[i] * fps)
+                for p in range(parts): yield tuple(x + (y - x) * p / parts for x, y in zip(a, b)), 1 / fps
+        self._start_change(steps, n, wait)
+    def pulse(self, fade_times=1, colors=((0, 0, 0), (1, 0, 0), (0, 0, 0), (0, 1, 0), (0, 0, 0), (0, 0, 1)), n=None, wait=False, fps=25): self.blink(0, fade_times, colors, n, wait, fps)
+    def cycle(self, fade_times=1, colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), n=None, wait=False, fps=25): self.blink(0, fade_times, colors, n, wait, fps)
+    def close(self):
+        self._stop_change()
+        for led in self._leds: led.close()
+class Motor(PinsMixin):
+    def __init__(self, forward, backward, pwm=True):
+        self._pin_nums = (forward, backward)
+        kind = PWMOutputDevice if pwm else DigitalOutputDevice
+        self._forward, self._backward = kind(forward), kind(backward)
+    def on(self, speed=1, t=None, wait=False):
+        if speed > 0:
+            self._backward.off()
+            self._forward.on(speed, t, wait)
+        elif speed < 0:
+            self._forward.off()
+            self._backward.on(-speed, t, wait)
+        else: self.off()
+    start = on
+    def off(self):
+        self._forward.off()
+        self._backward.off()
+    stop = off
+    @property
+    def value(self): return self._forward.value - self._backward.value
+    @value.setter
+    def value(self, v): self.on(v)
+    def forward(self, speed=1, t=None, wait=False): self.on(speed, t, wait)
+    def backward(self, speed=1, t=None, wait=False): self.on(-speed, t, wait)
+    def close(self):
+        self._forward.close()
+        self._backward.close()
+class Robot:
+    def __init__(self, left, right, pwm=True): self._left, self._right = Motor(*left, pwm=pwm), Motor(*right, pwm=pwm)
+    @property
+    def left_motor(self): return self._left
+    @property
+    def right_motor(self): return self._right
+    @property
+    def value(self): return (self._left.value, self._right.value)
+    @value.setter
+    def value(self, v): self._left.value, self._right.value = v
+    def _go(self, left, right, t, wait):
+        self._left.on(left, t, False)
+        self._right.on(right, t, wait)
+    def forward(self, speed=1, t=None, wait=False): self._go(speed, speed, t, wait)
+    def backward(self, speed=1, t=None, wait=False): self._go(-speed, -speed, t, wait)
+    def left(self, speed=1, t=None, wait=False): self._go(-speed, speed, t, wait)
+    def right(self, speed=1, t=None, wait=False): self._go(speed, -speed, t, wait)
+    def stop(self):
+        self._left.stop()
+        self._right.stop()
+    def close(self):
+        self._left.close()
+        self._right.close()
+Rover = Robot
+class Servo(PWMOutputDevice):
+    _nothing = None
+    def __init__(self, pin, initial_value=None, min_pulse_width=0.001, max_pulse_width=0.002, frame_width=0.02, duty_factor=65535):
+        self._low = min_pulse_width / frame_width
+        self._range = (max_pulse_width - min_pulse_width) / frame_width
+        super().__init__(pin, freq=int(1 / frame_width), duty_factor=duty_factor, initial_value=None)
+        self._value = None
+        self._write(initial_value)
+    def _write(self, v):
+        if v is not None and not 0 <= v <= 1: raise ValueError('value must be between 0 and 1')
+        self._value = v
+        self._pwm.duty_u16(0 if v is None else int(self._duty_factor * (self._low + v * self._range)))
+    @property
+    def is_active(self): return self._value is not None
+    def min(self): self.value = 0
+    def mid(self): self.value = 0.5
+    def max(self): self.value = 1
+    def off(self): self.value = None
+    def close(self):
+        self.off()
+        PWMOutputDevice._used.pop(self._channel, None)
+        self._pwm.deinit()
+class Stepper(PinsMixin):
+    _WAVE = (8, 4, 2, 1)
+    _FULL = (12, 6, 3, 9)
+    _HALF = (8, 12, 4, 6, 2, 3, 1, 9)
+    def __init__(self, pins, step_sequence='full', step_delay=0.002, steps_per_rotation=2048):
+        if len(pins) != 4: raise ValueError('4 pins are required')
+        self._pin_nums = tuple(pins)
+        self._pins = [Pin(p, Pin.OUT, value=0) for p in pins]
+        if step_sequence not in ('wave', 'full', 'half'): raise ValueError("step_sequence must be 'wave', 'full' or 'half'")
+        self._patterns = {'wave': self._WAVE, 'full': self._FULL, 'half': self._HALF}[step_sequence]
+        self.step_delay = step_delay
+        self.steps_per_rotation = steps_per_rotation
+        self.step_count = 0
+        self._at = 0
+        self._timer = None
+    def _way(self, d):
+        if isinstance(d, str):
+            if d.lower() in ('cw', 'clockwise'): return 1
+            if d.lower() in ('ccw', 'counter-clockwise'): return -1
+            raise ValueError("direction must be 'cw' or 'ccw'")
+        return 1 if d > 0 else -1
+    def _one(self, way):
+        self._at = (self._at + way) % len(self._patterns)
+        shape = self._patterns[self._at]
+        for i in range(4): self._pins[i].value(shape >> (3 - i) & 1)
+        self.step_count += way
+    def _halt(self):
+        if self._timer: self._timer.deinit()
+        self._timer = None
+    def step(self, steps, direction=1):
+        if steps < 0: raise ValueError('steps must be positive')
+        self._halt()
+        way = self._way(direction)
+        for i in range(int(steps)):
+            self._one(way)
+            sleep(self.step_delay)
+    def turn(self, angle, direction): self.step(round(angle / 360 * self.steps_per_rotation), direction)
+    def rotate(self, rotations, direction): self.step(round(rotations * self.steps_per_rotation), direction)
+    def step_to(self, steps, direction):
+        if self._way(direction) > 0: steps -= self.step_count
+        self.step(abs(steps), direction)
+    def turn_to(self, angle, direction):
+        here = self.step_count % self.steps_per_rotation
+        there = round(angle % 360 / 360 * self.steps_per_rotation)
+        self.step((there - here if self._way(direction) > 0 else here - there) % self.steps_per_rotation, direction)
+    def set_speed(self, rpm):
+        if rpm <= 0: raise ValueError('rpm must be positive')
+        self.step_delay = 60 / (rpm * self.steps_per_rotation)
+    def run_continuous(self, seconds=None, direction=1):
+        way = self._way(direction)
+        if seconds is not None: return self.step(seconds / self.step_delay, way)
+        self._halt()
+        self._timer = Timer(freq=1 / self.step_delay, mode=Timer.PERIODIC, callback=lambda t: self._one(way))
+    @property
+    def angle(self): return self.step_count % self.steps_per_rotation * 360 / self.steps_per_rotation
+    def reset_position(self): self.step_count = 0
+    def off(self):
+        self._halt()
+        for p in self._pins: p.value(0)
+    close = off
+class InputDevice:
+    @property
+    def is_active(self): return bool(self.value)
+class DigitalInputDevice(InputDevice, PinMixin):
+    def __init__(self, pin, pull_up=False, active_state=None, bounce_time=None):
+        self._pin_num = pin
+        self._pin = Pin(pin, Pin.IN, Pin.PULL_UP if pull_up else Pin.PULL_DOWN)
+        self.active_state = (not pull_up) if active_state is None else bool(active_state)
+        self._bounce = (bounce_time or 0) * 1000
+        self._since = ticks_ms() - 100000
+        self._was = self.value
+        self.when_activated = None
+        self.when_deactivated = None
+        self._pin.irq(self._changed, Pin.IRQ_RISING | Pin.IRQ_FALLING)
+    @property
+    def value(self): return bool(self._pin.value()) == self.active_state
+    @property
+    def is_inactive(self): return not self.is_active
+    def _changed(self, p):
+        now = ticks_ms()
+        v = self.value
+        if v == self._was or ticks_diff(now, self._since) < self._bounce: return
+        self._since = now
+        self._was = v
+        fn = self.when_activated if v else self.when_deactivated
+        if fn: fn()
+    def close(self): self._pin.irq(None)
+class Switch(DigitalInputDevice):
+    def __init__(self, pin, pull_up=True, bounce_time=0.02): super().__init__(pin=pin, pull_up=pull_up, bounce_time=bounce_time)
+Switch.is_closed = Switch.is_active
+Switch.is_open = Switch.is_inactive
+class Button(Switch): pass
+Button.is_pressed = Button.is_active
+Button.is_released = Button.is_inactive
+class MotionSensor(DigitalInputDevice):
+    def __init__(self, pin, pull_up=False, bounce_time=1.0): super().__init__(pin=pin, pull_up=pull_up, bounce_time=bounce_time)
+MotionSensor.motion_detected = MotionSensor.is_active
+MotionSensor.motion_not_detected = MotionSensor.is_inactive
+class TouchSensor(Button):
+    def __init__(self, pin, pull_up=False, bounce_time=0.02): super().__init__(pin=pin, pull_up=pull_up, bounce_time=bounce_time)
+TouchSensor.is_touched = TouchSensor.is_active
+TouchSensor.is_not_touched = TouchSensor.is_inactive
+# the same callback under the name that suits the part
+def _also(cls, on, off):
+    def on_set(self, fn): self.when_activated = fn
+    def off_set(self, fn): self.when_deactivated = fn
+    setattr(cls, on, property(lambda self: self.when_activated, on_set))
+    setattr(cls, off, property(lambda self: self.when_deactivated, off_set))
+_also(Switch, 'when_closed', 'when_opened')
+_also(Button, 'when_pressed', 'when_released')
+_also(MotionSensor, 'when_motion', 'when_no_motion')
+_also(TouchSensor, 'when_touch_starts', 'when_touch_ends')
+class AnalogInputDevice(InputDevice, PinMixin):
+    def __init__(self, pin, active_state=True, threshold=0.5):
+        self._pin_num = pin
+        self._adc = ADC(pin)
+        self.active_state = active_state
+        self.threshold = threshold
+    @property
+    def value(self):
+        v = self._adc.read_u16() / 65535
+        return v if self.active_state else 1 - v
+    @property
+    def voltage(self): return self.value * 3.3
+    @property
+    def is_active(self): return self.value > self.threshold
+    def close(self): pass
+class Potentiometer(AnalogInputDevice): pass
+Pot = Potentiometer
+class TemperatureSensor(AnalogInputDevice):
+    def __init__(self, pin, active_state=True, threshold=0.5, conversion=None):
+        self.conversion = conversion
+        super().__init__(pin, active_state, threshold)
+    @property
+    def temp(self): return None if self.conversion is None else self.conversion(self.voltage)
+TempSensor = Thermistor = TemperatureSensor
+pico_temp_sensor = TemperatureSensor(4, True, 0.5, lambda volts: 27 - (volts - 0.706) / 0.001721)
+class DistanceSensor(PinsMixin):
+    def __init__(self, echo, trigger, max_distance=1):
+        self._pin_nums = (echo, trigger)
+        self._echo = Pin(echo, Pin.IN, Pin.PULL_DOWN)
+        self._trigger = Pin(trigger, Pin.OUT, value=0)
+        self._max = max_distance
+        self._last = None
+    @property
+    def max_distance(self): return self._max
+    @property
+    def value(self):
+        # it needs a moment between two measurements
+        if self._last is not None:
+            left = 60 - ticks_diff(ticks_ms(), self._last)
+            if left > 0: sleep(left / 1000)
+        self._trigger.on()
+        sleep_us(10)
+        self._trigger.off()
+        us = time_pulse_us(self._echo, 1, max(30000, int(self._max * 2 / 343 * 1000000)))
+        self._last = ticks_ms()
+        return None if us < 0 else min(1.0, us * 343 / 2000000 / self._max)
+    @property
+    def distance(self):
+        v = self.value
+        return None if v is None else v * self._max
+    def close(self): pass
+def pinout(output=True):
+    left = ('GP0', 'GP1', 'GND', 'GP2', 'GP3', 'GP4', 'GP5', 'GND', 'GP6', 'GP7', 'GP8', 'GP9', 'GND', 'GP10', 'GP11', 'GP12', 'GP13', 'GND', 'GP14', 'GP15')
+    right = ('VBUS', 'VSYS', 'GND', '3V3_EN', '3V3(OUT)', 'ADC_VREF', 'GP28 ADC2', 'GND AGND', 'GP27 ADC1', 'GP26 ADC0', 'RUN', 'GP22', 'GND', 'GP21', 'GP20', 'GP19', 'GP18', 'GND', 'GP17', 'GP16')
+    text = '        ---usb---\\n'
+    for i in range(20): text += '{:<5}{:<3}|o     o| {:<4}{}\\n'.format(left[i], i + 1, -(i + 1), right[i])
+    text += '        ---------'
+    if output: print(text)
+    return text
 `;

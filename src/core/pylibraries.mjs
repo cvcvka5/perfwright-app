@@ -2,141 +2,9 @@
 // They have the names and functions of the well-known ones, but are short versions of our own.
 // They may import machine, whatever Python the program is written for. micro, full: which Python has it.
 
-import { gpiozero, gpiozeroTools } from './pyzero.mjs';
-
-const asyncio = `
-import time
-_tasks = []
-_now = None
-class CancelledError(BaseException): pass
-class TimeoutError(Exception): pass
-class Task:
-    def __init__(self, coro):
-        self.coro = coro
-        self.at = 0
-        self.finished = False
-        self.result = None
-        self.error = None
-        self.stop = False
-        self.waits = None
-    def done(self): return self.finished
-    def cancel(self):
-        if self.finished: return False
-        self.stop = True
-        self.waits = None
-        self.at = 0
-        return True
-    def __await__(self):
-        while not self.finished:
-            yield self
-        if self.error is not None: raise self.error
-        return self.result
-class Event:
-    def __init__(self): self.flag = False
-    def is_set(self): return self.flag
-    def set(self): self.flag = True
-    def clear(self): self.flag = False
-    async def wait(self):
-        while not self.flag: await sleep(0)
-        return True
-class Lock:
-    def __init__(self): self.taken = False
-    def locked(self): return self.taken
-    async def acquire(self):
-        while self.taken: await sleep(0)
-        self.taken = True
-        return True
-    def release(self): self.taken = False
-    async def __aenter__(self): await self.acquire()
-    async def __aexit__(self, *e): self.release()
-def _ms(): return int(time.monotonic() * 1000) if hasattr(time, 'monotonic') else time.ticks_ms()
-def _sleep(ms):
-    yield _ms() + ms
-def sleep_ms(ms): return _sleep(ms)
-def sleep(s): return _sleep(int(s * 1000))
-def create_task(coro):
-    t = Task(coro)
-    _tasks.append(t)
-    return t
-ensure_future = create_task
-async def gather(*list, return_exceptions=False):
-    tasks = [x if isinstance(x, Task) else create_task(x) for x in list]
-    out = []
-    for t in tasks:
-        try:
-            out.append(await t)
-        except Exception as e:
-            if not return_exceptions: raise
-            out.append(e)
-    return out
-async def wait_for(coro, timeout):
-    t = coro if isinstance(coro, Task) else create_task(coro)
-    end = _ms() + int(timeout * 1000)
-    while not t.finished:
-        if _ms() >= end:
-            t.cancel()
-            raise TimeoutError()
-        await sleep(0)
-    return await t
-def wait_for_ms(coro, ms): return wait_for(coro, ms / 1000)
-def current_task(): return _now
-def _step(t):
-    global _now
-    _now = t
-    try:
-        if t.stop:
-            t.stop = False
-            x = t.coro.throw(CancelledError)
-        else:
-            x = next(t.coro)
-        if isinstance(x, Task): t.waits = x
-        elif x is None: t.at = 0
-        else: t.at = x
-    except StopIteration as e:
-        t.finished = True
-        t.result = e.value
-    except CancelledError as e:
-        t.finished = True
-        t.error = e
-    except Exception as e:
-        t.finished = True
-        t.error = e
-    if t.finished and t in _tasks: _tasks.remove(t)
-def run(coro):
-    main = create_task(coro)
-    while not main.finished:
-        now = _ms()
-        soon = None
-        for t in list(_tasks):
-            if t.waits is not None:
-                if not t.waits.finished: continue
-                t.waits = None
-                t.at = 0
-            if t.at <= now:
-                _step(t)
-                if main.finished: break
-            if not t.finished and t.waits is None and (soon is None or t.at < soon): soon = t.at
-            elif t.waits is not None and t.waits.finished: soon = 0
-        if soon is None: soon = now + 1
-        if soon > now: time.sleep((soon - now) / 1000)
-        else: time.sleep(0.00002)
-    _tasks.clear()
-    if main.error is not None: raise main.error
-    return main.result
-class _Loop:
-    def create_task(self, coro): return create_task(coro)
-    def run_until_complete(self, coro): return run(coro)
-    def run_forever(self):
-        async def ever():
-            while True: await sleep(1)
-        run(ever())
-    def stop(self): pass
-    def close(self): pass
-def get_event_loop(): return _Loop()
-def new_event_loop():
-    _tasks.clear()
-    return _Loop()
-`;
+import { SENSORS, adafruitStrip } from './pysensors.mjs';
+import * as standard from './pystandard.mjs';
+import { gpiozero, gpiozeroTools, picozero } from './pyzero.mjs';
 
 const neopixel = `
 import machine
@@ -357,10 +225,10 @@ class LcdApi:
         self.cursor_x = 0
         self.cursor_y = 0
         self.backlight = True
-        time.sleep_ms(20)
+        time.sleep(0.02)
         for n in (3, 3, 3, 2):
             self.hal_write_nibble(n, 0)
-            time.sleep_ms(5)
+            time.sleep(0.005)
         self.hal_write_command(0x28)
         self.display_on()
         self.clear()
@@ -368,7 +236,7 @@ class LcdApi:
         self.hide_cursor()
     def clear(self):
         self.hal_write_command(1)
-        time.sleep_ms(2)
+        time.sleep(0.002)
         self.cursor_x = 0
         self.cursor_y = 0
     def show_cursor(self): self.hal_write_command(0x0e)
@@ -446,9 +314,9 @@ class GpioLcd(LcdApi):
         self.rs.value(rs)
         for i in range(4): self.data[i].value(n >> i & 1)
         self.e.value(1)
-        time.sleep_us(1)
+        time.sleep(0.000001)
         self.e.value(0)
-        time.sleep_us(50)
+        time.sleep(0.00005)
 `;
 const tm1637 = `
 import time
@@ -789,77 +657,6 @@ class SpiDev:
     def readbytes(self, n): return self.xfer2([0] * n)
     def close(self): pass
 `;
-const threading = `
-import _thread, time
-Lock = _thread.allocate_lock
-_live = []
-class RLock:
-    def __init__(self):
-        self.lock = Lock()
-        self.owner = None
-        self.count = 0
-    def acquire(self, blocking=True, timeout=-1):
-        me = _thread.get_ident()
-        if self.owner != me and not self.lock.acquire(blocking, timeout): return False
-        self.owner = me
-        self.count += 1
-        return True
-    def release(self):
-        self.count -= 1
-        if not self.count:
-            self.owner = None
-            self.lock.release()
-    def __enter__(self): return self.acquire()
-    def __exit__(self, *e): self.release()
-class Thread:
-    made = 0
-    def __init__(self, group=None, target=None, name=None, args=(), kwargs=None, *, daemon=False):
-        Thread.made += 1
-        self.name = name or 'Thread-' + str(Thread.made)
-        self.daemon = daemon
-        self.ident = None
-        self._target = target
-        self._args = args
-        self._kwargs = kwargs or {}
-        self._alive = False
-    def start(self):
-        if self.ident is not None: raise RuntimeError('threads can only be started once')
-        self._alive = True
-        self.ident = id(self)
-        _live.append(self)
-        _thread._branch(self._go, (), {}, self.daemon)
-    def _go(self):
-        try: self.run()
-        finally:
-            self._alive = False
-            _live.remove(self)
-    def run(self):
-        if self._target: self._target(*self._args, **self._kwargs)
-    def is_alive(self): return self._alive
-    def join(self, timeout=None):
-        end = None if timeout is None else time.monotonic() + timeout
-        while self._alive and (end is None or time.monotonic() < end): time.sleep(0.001)
-class Event:
-    def __init__(self): self._flag = False
-    def is_set(self): return self._flag
-    def set(self): self._flag = True
-    def clear(self): self._flag = False
-    def wait(self, timeout=None):
-        end = None if timeout is None else time.monotonic() + timeout
-        while not self._flag:
-            if end is not None and time.monotonic() >= end: return False
-            time.sleep(0.001)
-        return True
-class Timer(Thread):
-    def __init__(self, interval, function, args=(), kwargs=None):
-        super().__init__(target=function, args=args, kwargs=kwargs)
-        self.interval = interval
-        self._stop = Event()
-    def cancel(self): self._stop.set()
-    def run(self):
-        if not self._stop.wait(self.interval): super().run()
-def active_count(): return len(_live) + 1
-`;
 const signal = `
 import machine
 SIGINT = 2
@@ -884,7 +681,6 @@ class StateMachine:
     def __init__(self, *args, **more): raise NotImplementedError('the simulator does not run PIO programs')
 `;
 
-const board = [...Array(28).keys()].map(n => `D${n} = ${n}`).join('\n') + '\nSDA = 2\nSCL = 3';
 const adafruitDht = `
 import machine, dht
 class _DHT:
@@ -924,11 +720,14 @@ class W1ThermSensor:
         time.sleep(0.75)
         return self.bus.read_temp(self.rom)
 `;
-const micro = text => ({ text, micro: true }),
-  full = text => ({ text, full: true });
+// micro, full: the text for MicroPython and for a full-size Python; inner: for other libraries only
+const micro = text => ({ micro: text }),
+  full = text => ({ full: text });
 export const LIBRARIES = {
-  asyncio: { text: asyncio, micro: true, full: true },
-  neopixel: micro(neopixel),
+  ...SENSORS,
+  ...Object.fromEntries(Object.entries(standard).map(([name, text]) => [name, full(text)])),
+  asyncio: { micro: standard.asyncio, full: standard.asyncio },
+  neopixel: { micro: neopixel, full: adafruitStrip },
   dht: micro(dht),
   onewire: micro(onewire),
   ds18x20: micro(ds18x20),
@@ -943,6 +742,7 @@ export const LIBRARIES = {
   max7219: micro(max7219),
   hcsr04: micro(hcsr04),
   bme280: micro(bme280),
+  picozero: micro(picozero),
   gpiozero: full(gpiozero),
   'gpiozero.tools': full(gpiozeroTools),
   RPi: full('import RPi.GPIO as GPIO'),
@@ -950,22 +750,9 @@ export const LIBRARIES = {
   smbus: full(smbus),
   smbus2: full(smbus),
   spidev: full(spidev),
-  threading: full(threading),
   signal: full(signal),
-  board: full(board),
   adafruit_dht: full(adafruitDht),
   w1thermsensor: full(w1thermsensor),
 };
-// the ones that do not come with MicroPython and have to be copied to the Pico
-export const NOT_BUILT_IN = [
-  'ssd1306',
-  'sh1106',
-  'lcd_api',
-  'i2c_lcd',
-  'pico_i2c_lcd',
-  'gpio_lcd',
-  'tm1637',
-  'max7219',
-  'hcsr04',
-  'bme280',
-];
+// the ones that come with MicroPython; every other one has to be copied to the Pico
+export const BUILT_IN = ['asyncio', 'neopixel', 'dht', 'onewire', 'ds18x20', 'rp2'];

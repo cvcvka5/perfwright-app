@@ -3,8 +3,10 @@ import { STOP } from './pycompile.mjs';
 import {
   Bytes,
   Class,
+  DUNDER,
   Dict,
   Float,
+  Instance,
   Tuple,
   bytesOf,
   errors,
@@ -17,6 +19,7 @@ import {
   nameOfType,
   numberOf,
   raise,
+  same,
   setItem,
   small,
   textOf,
@@ -236,9 +239,14 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
     'November',
     'December',
   ];
-const STRUCT_TIME = Object.assign(new Class('time.struct_time', [types.tuple]), {
-  fields: ['year', 'mon', 'mday', 'hour', 'min', 'sec', 'wday', 'yday', 'isdst'].map(name => 'tm_' + name),
-});
+const STRUCT_TIME = Object.assign(
+  new Class('time.struct_time', [types.tuple], new Map(), (_, [list]) =>
+    Object.assign(new Tuple([...items(list)]), { cls: STRUCT_TIME }),
+  ),
+  {
+    fields: ['year', 'mon', 'mday', 'hour', 'min', 'sec', 'wday', 'yday', 'isdst'].map(name => 'tm_' + name),
+  },
+);
 const time = vm => {
   const us = () => Math.floor(vm.cycles / 16),
     wrap = n => ((n % 2 ** 30) + 2 ** 30) % 2 ** 30,
@@ -768,7 +776,78 @@ const LOCK = native('lock', {
   __exit__: (vm, [self]) => vm.method(self, 'release'),
 });
 
+// answers a call it has seen before from memory
+const remember = fn => {
+  const known = new Dict();
+  return function* (vm, args) {
+    const key = new Tuple(args);
+    if (!known.has(key)) known.set(key, yield* settle(vm.call(fn, args)));
+    return known.get(key);
+  };
+};
+
+// ---- enum ----
+// The names a class like this gives values to become its members.
+const enums = vm => {
+  const AUTO = {},
+    valueOf = v => (v instanceof Instance && v.attrs.has('value') ? v.attrs.get('value') : v);
+  const born = cls => {
+    const members = [];
+    for (const [name, v] of cls.dict) {
+      if (name.startsWith('_') || typeof v === 'function' || v instanceof Class || v instanceof Wrapped || v?.code)
+        continue;
+      const value = v === AUTO ? members.reduce((most, m) => Math.max(most, Number(m.attrs.get('value'))), 0) + 1 : v,
+        there = members.find(m => same(m.attrs.get('value'), value)),
+        member = there ?? new Instance(cls);
+      if (!there) {
+        member.attrs.set('name', name).set('value', value).set('_value_', value);
+        members.push(member);
+      }
+      cls.dict.set(name, member);
+    }
+    if (!members.length) return;
+    cls.dict.set('__members__', new Dict(members.map(m => [m.attrs.get('name'), m])));
+    cls.each = () => members;
+    cls.size = members.length;
+    cls.item = name => cls.dict.get(name) ?? raise('KeyError', name);
+  };
+  const make = (_, [value], named, cls) =>
+    cls.each?.().find(m => same(m.attrs.get('value'), value)) ??
+    raise('ValueError', `${reprOf(vm, value)} is not a valid ${cls.name}`);
+  const shown = self => `${self.cls.name}.${self.attrs.get('name')}`;
+  const Enum = new Class(
+    'Enum',
+    [],
+    new Map([
+      ['__str__', (_, [self]) => shown(self)],
+      ['__repr__', (_, [self]) => `<${shown(self)}: ${reprOf(vm, self.attrs.get('value'))}>`],
+    ]),
+    make,
+  );
+  Enum.born = born;
+  // members that also work as numbers
+  const numbers = new Map(
+    ['+', '-', '*', '//', '%', '&', '|', '^', '<', '>', '<=', '>='].map(op => [
+      `__${DUNDER[op]}__`,
+      (_, [a, b]) => (/[<>]/.test(op) ? vm.compare(op, valueOf(a), valueOf(b)) : vm.binary(op, valueOf(a), valueOf(b))),
+    ]),
+  );
+  numbers
+    .set('__eq__', (_, [a, b]) => same(valueOf(a), valueOf(b)))
+    .set('__int__', (_, [a]) => valueOf(a))
+    .set('__str__', (_, [a]) => String(valueOf(a)));
+  return {
+    Enum,
+    IntEnum: new Class('IntEnum', [Enum], numbers),
+    IntFlag: new Class('IntFlag', [Enum], numbers),
+    Flag: new Class('Flag', [Enum], numbers),
+    auto: () => AUTO,
+    unique: (_, [cls]) => cls,
+  };
+};
+
 export const MODULES = {
+  enum: enums,
   math,
   random,
   time,
@@ -799,7 +878,7 @@ export const MODULES = {
     unhexlify: (_, [v]) =>
       new Bytes(Uint8Array.from((String.fromCharCode(...bytesOf(v)).match(/../g) || []).map(x => parseInt(x, 16)))),
   }),
-  functools: () => ({
+  functools: vm => ({
     *partial(vm, [fn, ...first], named) {
       return (_, args, more) => vm.call(fn, [...first, ...args], new Map([...(named || []), ...(more || [])]));
     },
@@ -812,6 +891,16 @@ export const MODULES = {
         v = v === undefined ? x : yield* settle(vm.call(fn, [v, x]));
       }
     },
+    ...(vm.micro
+      ? {}
+      : {
+          wraps:
+            () =>
+            (_, [fn]) =>
+              fn,
+          lru_cache: (_, [fn = null]) => (typeof fn === 'object' && fn?.code ? remember(fn) : (__, [f]) => remember(f)),
+          cache: (_, [fn]) => remember(fn),
+        }),
   }),
 };
 // micropython: hints for its compiler, which the simulator does not need

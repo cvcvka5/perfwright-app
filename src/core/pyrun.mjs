@@ -10,6 +10,7 @@ import {
   Instance,
   Module,
   Raise,
+  Slice,
   Tuple,
   Wrapped,
   contains,
@@ -264,11 +265,13 @@ export class Interpreter extends Runner {
     if (o instanceof Super) {
       for (const c of o.line) if (c.dict.has(name)) return this.fromClass(c.dict.get(name), o.self, o.self.cls);
       if (name === '__init__') return () => null;
-      return undefined;
+      const plain = types.object.dict.get(name);
+      return plain && new Bound(o.self, plain);
     }
     if (o instanceof Class) {
       if (name === '__name__') return o.name;
       if (name === '__bases__') return new Tuple(o.bases);
+      if (name === '__dict__') return new Dict([...o.dict]);
       const found = o.find(name);
       return found === undefined ? undefined : this.fromClass(found, null, o);
     }
@@ -280,6 +283,8 @@ export class Interpreter extends Runner {
     if (name === '__dict__' && o instanceof Instance) return new Dict([...o.attrs]);
     if (o instanceof Func && name === '__name__') return o.name;
     if (o instanceof Tuple && cls.fields?.includes(name)) return o.a[cls.fields.indexOf(name)];
+    if (o instanceof Slice && ['start', 'stop', 'step'].includes(name))
+      return { start: o.from, stop: o.to, step: o.step }[name];
     if (o instanceof Instance && name === 'args' && o.args) return new Tuple(o.args);
     if (o instanceof Instance && name === 'errno' && o.args) return o.args[0] ?? null;
     if (o instanceof Instance && name === 'value' && o.cls.is(errors.StopIteration)) return o.args[0] ?? null;
@@ -301,7 +306,8 @@ export class Interpreter extends Runner {
       if (!there.set) raise('AttributeError', this.lacks(o, name));
       return this.call(there.set, [o, v]);
     }
-    return void o.attrs.set(name, v);
+    const own = o.cls.find('__setattr__');
+    return own ? this.call(own, [o, name, v]) : void o.attrs.set(name, v);
   }
   deleteAttribute(o, name) {
     const there = o instanceof Instance && o.cls.find(name);
