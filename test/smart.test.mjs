@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { makeCatalog, newDoc, drc, lvs, netMap, parseProject } from '../src/engine.mjs';
+import { makeCatalog, newDoc, drc, erc, lvs, netMap, parseProject } from '../src/engine.mjs';
 import { drop, snap, removeWithHelpers } from '../src/smart.mjs';
 const cat = makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog.json', import.meta.url))));
 const clean = d => { assert.deepEqual(drc(d, cat).filter(x => x.sev === 'error'), []); if (d.nets.length) assert.ok(lvs(d, cat).ok, JSON.stringify(lvs(d, cat))); };
@@ -31,4 +31,17 @@ test('with a Nano on the board an LED goes to a free pin', () => {
 test('a 3.3 V module is never put on the 5 V rail', () => {
   const r = drop(newDoc(40, 24), cat, 'gy-bme280-3v3', 15, 8);
   assert.ok(!r.doc.nets.some(n => n.name === 'VCC')); assert.ok(r.doc.nets.some(n => n.name === '3V3')); clean(r.doc);
+});
+
+test('a dropped op-amp gets V- tied to ground', () => {
+  const r = drop(newDoc(30, 20), cat, 'lm358', 12, 8);
+  const v = cat.get('lm358').pins.find(p => p.name === 'V-').n;
+  assert.equal(netMap(r.doc).get(r.ref + '.' + v), 'GND'); clean(r.doc);
+});
+test('parts dropped side by side never short themselves or fight', () => {
+  for (const id of ['led-5mm', 'res-quarter', 'ne555', '74hc00', '7805']) {
+    let d = drop(newDoc(40, 24), cat, id, 10, 10).doc; d = drop(d, cat, id, 12, 10).doc;
+    const codes = erc(d, cat).map(x => x.code);
+    for (const c of ['part-shorted', 'output-contention', 'supply-contention']) assert.ok(!codes.includes(c), id + ' ' + c);
+  }
 });

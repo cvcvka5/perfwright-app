@@ -9,13 +9,17 @@ const fits = (doc, cat, part) => {
   return doc.parts.every(o => o.ref === part.ref || (!hit(body, bodyRect(o, cat)) &&
     !pinHoles(o, cat).some(q => inHole(body, q) || pins.some(p => p.x === q.x && p.y === q.y)) && !pins.some(p => inHole(bodyRect(o, cat), p))));
 };
-// pins one hole apart, never power against ground
+const kind = r => !r ? '' : r.startsWith('power') && r !== 'power-neg' ? 'P' : r === 'ground' || r === 'power-neg' ? 'G' : r === 'out' ? 'O' : '';
+// never two outputs, an output to a rail, or power to ground
+const clash = (a, b) => { const k = kind(a) + kind(b); return ['OO', 'OP', 'PO', 'OG', 'GO', 'PG', 'GP'].includes(k); };
+// pins one hole apart are joined, unless that would fight or short the new part
 export function links(doc, cat, part) {
   const others = allPins({ parts: doc.parts.filter(p => p.ref !== part.ref) }, cat), out = [];
+  const nets = netMap(doc), used = new Set(); // one lead per net, or a two-lead part ends up shorted
   for (const a of pinHoles(part, cat)) for (const b of others) {
     if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
-    const r = [a.role, b.role]; if (r.includes('ground') && r.some(x => x.startsWith('power'))) continue;
-    if (!out.some(l => l.a === a.id)) out.push({ a: a.id, b: b.id, from: [a.x, a.y], to: [b.x, b.y] });
+    const to = nets.get(b.id) || b.id; if (clash(a.role, b.role) || used.has(to)) continue;
+    if (!out.some(l => l.a === a.id)) { out.push({ a: a.id, b: b.id, from: [a.x, a.y], to: [b.x, b.y] }); used.add(to); }
   }
   return out;
 }
@@ -73,7 +77,11 @@ export function complete(doc, cat, ref) {
       added.push(`${rail === '3V3' ? '3.3 V' : '5 V'} supply header ${j.ref}`);
     }
   };
-  const join = (name, pin) => { if (netMap(d).has(pin)) return; const n = d.nets.find(q => q.name === name); n ? n.pins.push(pin) : d.nets.push({ name, pins: [pin] }); };
+  const join = (name, pin) => {
+    const cur = netMap(d).get(pin); if (cur === name || (cur && !/^N\d+$/.test(cur))) return;
+    const pins = cur ? d.nets.find(q => q.name === cur).pins : [pin]; if (cur) d.nets = d.nets.filter(q => q.name !== cur);
+    const n = d.nets.find(q => q.name === name); n ? n.pins.push(...pins) : d.nets.push({ name, pins: [...pins] });
+  };
 
   if (def.cat === 'led' && def.pins.length === 2) {
     const r = helper('res-quarter', '330', 0);
@@ -88,7 +96,7 @@ export function complete(doc, cat, ref) {
     pins.forEach(p => {
       const tie = TIE[part.id]?.[p.name];
       if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|5V|\+5V|V\+)$/i.test(p.name)) { rail = is33(def, p) ? '3V3' : 'VCC'; supply(rail); join(rail, p.id); }
-      else if (p.role === 'ground') join('GND', p.id);
+      else if (p.role === 'ground' || (p.role === 'power-neg' && /^(V-|VEE|VSS)$/i.test(p.name))) join('GND', p.id); // single supply
       else if (tie) join(tie, p.id);
     });
     if (rail) {
