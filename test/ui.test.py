@@ -918,6 +918,28 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__pw.displays[0]?.device.segments().some(Boolean)", timeout=30000)
     check("a TM1637 shows numbers", True)
     pg.screenshot(path=str(root / "dist" / "tm.png"))
+    # keys and knobs
+    simulate("keypad 4x4 with Arduino")
+    pg.wait_for_selector("[data-key]")
+    pg.wait_for_timeout(400)
+    box = pg.locator('[data-key]:has-text("7")').bounding_box()
+    pg.mouse.move(box["x"] + 9, box["y"] + 9)
+    pg.mouse.down()
+    pg.wait_for_function("document.querySelector('#cserial').textContent.includes('7')", timeout=15000)
+    pg.mouse.up()
+    check("a key of the keypad reaches the sketch", True)
+    pg.screenshot(path=str(root / "dist" / "keypad.png"))
+    simulate("KY-040 with Arduino")
+    pg.wait_for_selector('[data-turn="1"]')
+    pg.wait_for_timeout(400)
+    for way in ("1", "1", "1", "-1"):
+        pg.locator(f'[data-turn="{way}"]').dispatch_event("pointerdown")
+        pg.wait_for_timeout(250)
+    pg.wait_for_function(
+        "document.querySelector('#cserial').textContent.trim().split(/\\s+/).length >= 4", timeout=30000
+    )
+    said = pg.inner_text("#cserial").split()
+    check("an encoder counts up and down", said == ["1", "2", "3", "2"], said)
     # one digit made of LEDs, without a sketch
     pg.click("#clear")
     pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
@@ -938,6 +960,15 @@ with sync_playwright() as p:
     pg.click('#tabs button[data-t="sim"]')
     pg.wait_for_function("window.__pw.displays[0]?.device.segments()[0] === 6", timeout=15000)
     check("a seven-segment digit shows a 1", True)
+    mixed = """(() => {
+      const d = structuredClone(window.__pw.doc);
+      d.parts[0] = { ref: 'U1', id: 'rgb-led-cc', x: 20, y: 5, rot: 0 };
+      d.nets = [{ name: '5V', pins: ['R1.1', 'R2.1'] }, { name: 'GND', pins: ['U1.2'] }, { name: 'R', pins: ['R1.2', 'U1.1'] }, { name: 'B', pins: ['R2.2', 'U1.4'] }];
+      window.__pw.doc = d;
+    })()"""
+    pg.evaluate(mixed)
+    pg.wait_for_selector('#simlive:has-text("red + blue")', timeout=15000)
+    check("an RGB LED mixes its colours", True)
     pg.screenshot(path=str(root / "dist" / "seg.png"))
     pg.click('#tabs button[data-t="checks"]')
     bad = [l for l in logs if "favicon" not in l]

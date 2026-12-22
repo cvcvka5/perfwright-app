@@ -19,12 +19,113 @@ pub enum Kind {
     /// A microcontroller pin: a voltage behind a resistance, both set from outside.
     Pin { volts: f64, ohms: f64 },
     Gate { op: Gate, high: bool },
-    Amp { open_drain: bool, region: i8, start: i8 },
+    Amp { open_drain: bool, region: i8, start: i8, ohms: f64 },
     Timer { q: bool },
     Counter { count: usize, clk: bool },
     Shift { reg: u8, latch: u8, srclk: bool, rclk: bool },
+    /// A digital function. Nodes: supply, ground, inputs, outputs. `flip` marks inputs and outputs that are inverted.
+    Chip { f: Function, ins: usize, flip: Vec<bool>, was: Vec<bool>, state: u64, out: u64, on: bool },
+    /// An analog switch. Nodes: a, b, control, ground, supply.
+    Gateway { ohms: f64, on: bool },
     /// Nodes: coil, coil, common, normally open, normally closed.
     Relay { ohms: f64, pull: f64, hold: f64, on: bool },
+}
+
+/// What a logic chip is made of. Inputs in this order, outputs as in `Function::run`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Function {
+    /// clock, set, reset, data -> q, not q
+    FlipFlop,
+    /// enable, data -> q
+    Latch,
+    /// clock, reset -> one output per bit
+    Count,
+    /// up, down, load, reset, four data -> four bits, carry, borrow
+    UpDown,
+    /// clock, reset, data, data -> eight bits, the newest first
+    Shift,
+    /// load, clock, hold, serial, eight data -> the last bit, inverted
+    Collect,
+    /// clock, data, strobe -> eight bits behind the strobe, the last bit, the last bit half a clock later
+    Store,
+    /// off, select lines, then two to the power of them data -> the chosen one, inverted
+    Choose(u8),
+    /// any number of offs, select lines -> one output high
+    Decode(u8),
+    /// two enables, data -> data, or nothing at all
+    Buffer,
+    /// test, blank, hold, a b c d -> segments a to g
+    Digit,
+}
+
+impl Function {
+    fn parse(name: &str) -> Option<Function> {
+        Some(match name {
+            "flipflop" => Function::FlipFlop, "latch" => Function::Latch, "count" => Function::Count,
+            "updown" => Function::UpDown, "shift" => Function::Shift, "collect" => Function::Collect,
+            "store" => Function::Store, "buffer" => Function::Buffer, "digit" => Function::Digit,
+            "choose1" => Function::Choose(1), "choose2" => Function::Choose(2), "choose3" => Function::Choose(3),
+            "decode2" => Function::Decode(2), "decode3" => Function::Decode(3),
+            _ => return None,
+        })
+    }
+    /// `x` are the inputs now, `was` those of the step before. Returns the outputs, the first in the lowest bit,
+    /// and whether they are driven.
+    fn run(self, x: &[bool], was: &[bool], state: &mut u64) -> (u64, bool) {
+        let rises = |k: usize| x[k] && !was[k];
+        let number = |bits: &[bool]| bits.iter().enumerate().fold(0u64, |n, (k, &b)| n | (b as u64) << k);
+        let out = match self {
+            Function::FlipFlop => {
+                if x[1] || x[2] { *state = x[1] as u64; } else if rises(0) { *state = x[3] as u64; }
+                // with set and reset together both outputs are high
+                *state | (((*state == 0) || (x[1] && x[2])) as u64) << 1
+            }
+            Function::Latch => { if x[0] { *state = x[1] as u64; } *state }
+            Function::Count => { if x[1] { *state = 0; } else if rises(0) { *state = state.wrapping_add(1); } *state }
+            Function::UpDown => {
+                if x[3] { *state = 0; }
+                else if x[2] { *state = number(&x[4..8]); }
+                else if rises(0) && x[1] { *state = (*state + 1) & 15; }
+                else if rises(1) && x[0] { *state = state.wrapping_sub(1) & 15; }
+                *state | ((*state == 15 && !x[0]) as u64) << 4 | ((*state == 0 && !x[1]) as u64) << 5
+            }
+            Function::Shift => {
+                if x[1] { *state = 0; } else if rises(0) { *state = (*state << 1 | (x[2] && x[3]) as u64) & 255; }
+                *state
+            }
+            Function::Collect => {
+                // the clock counts only while hold is low, and the other way round
+                if x[0] { *state = number(&x[4..12]); }
+                else if (x[1] && !x[2]) && !(was[1] && !was[2]) { *state = (*state << 1 | x[3] as u64) & 255; }
+                let last = *state >> 7 & 1;
+                last | (1 - last) << 1
+            }
+            Function::Store => {
+                let (mut bits, mut shown, mut late) = (*state & 255, *state >> 8 & 255, *state >> 16 & 1);
+                if rises(0) { bits = (bits << 1 | x[1] as u64) & 255; }
+                if !x[0] && was[0] { late = bits >> 7; }
+                if x[2] { shown = bits; }
+                *state = bits | shown << 8 | late << 16;
+                shown | (bits >> 7) << 8 | late << 9
+            }
+            Function::Choose(n) => {
+                let n = n as usize;
+                let y = !x[0] && x[1 + n + number(&x[1..1 + n]) as usize];
+                y as u64 | (!y as u64) << 1
+            }
+            Function::Decode(n) => {
+                let (offs, lines) = x.split_at(x.len() - n as usize);
+                if offs.contains(&true) { 0 } else { 1 << number(lines) }
+            }
+            Function::Buffer => return (x[2] as u64, x[0] && x[1]),
+            Function::Digit => {
+                const SHAPES: [u64; 10] = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7c, 0x07, 0x7f, 0x67];
+                if !x[2] { *state = number(&x[3..7]); }
+                if x[0] { 127 } else if x[1] { 0 } else { SHAPES.get(*state as usize).copied().unwrap_or(0) }
+            }
+        };
+        (out, true)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -48,10 +149,12 @@ pub struct Sim {
 impl Sim {
     /// R a b ohms | C a b farads | L a b henry | V plus minus volts
     /// D anode cathode forward_volts_at_10mA | Q c b e polarity | M d g s polarity vth
-    /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain
+    /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain [ohms]
     /// T gnd trig out reset ctrl thr dis vcc | J vdd gnd clk inh rst co q0..q9
     /// P pin gnd [volts ohms] (starts floating without them, see `set_pin`)
     /// Y coil coil common no nc coil_ohms pull_in_volts drop_out_volts
+    /// W a b control gnd vdd ohms (analog switch)
+    /// X function vdd gnd number_of_inputs inputs.. outputs.. (`!` before a node inverts it, see `Function`)
     /// H vcc gnd ser srclk rclk noe nclr qa..qh qs
     pub fn load(text: &str) -> Result<Sim, String> {
         let mut sim = Sim::default();
@@ -92,10 +195,23 @@ impl Sim {
                     if n.len() < 4 { return Err(bad()); }
                     (Kind::Gate { op, high: false }, n)
                 }
-                "A" => (Kind::Amp { open_drain: num(5)? != 0.0, region: 1, start: 1 }, nodes(0, 5)?),
+                "A" => (Kind::Amp { open_drain: num(5)? != 0.0, region: 1, start: 1, ohms: if rest.len() > 6 { positive(6)? } else { R_OUT } }, nodes(0, 5)?),
                 "T" => (Kind::Timer { q: false }, nodes(0, 8)?),
                 "J" => (Kind::Counter { count: 0, clk: false }, nodes(0, 16)?),
                 "H" => (Kind::Shift { reg: 0, latch: 0, srclk: false, rclk: false }, nodes(0, 16)?),
+                "W" => (Kind::Gateway { ohms: positive(5)?, on: false }, nodes(0, 5)?),
+                "X" => {
+                    let f = rest.first().and_then(|name| Function::parse(name)).ok_or_else(bad)?;
+                    let ins = rest.get(3).and_then(|s| s.parse::<usize>().ok()).ok_or_else(bad)?;
+                    let mut n = nodes(1, 3)?;
+                    let mut flip = Vec::new();
+                    for word in &rest[4..] {
+                        flip.push(word.starts_with('!'));
+                        n.push(word.trim_start_matches('!').parse::<usize>().ok().filter(|k| *k < 600).ok_or_else(bad)?);
+                    }
+                    if ins < 2 || flip.len() <= ins || flip.len() - ins > 63 { return Err(bad()); }
+                    (Kind::Chip { f, ins, flip, was: vec![false; ins], state: 0, out: 0, on: false }, n)
+                }
                 _ => return Err(bad()),
             };
             max_node = nodes.iter().copied().fold(max_node, usize::max);
@@ -185,6 +301,20 @@ impl Sim {
                     *srclk = sc;
                     *rclk = rc;
                 }
+                Kind::Chip { f, ins, flip, was, state, out, on } => {
+                    let (vdd, gnd) = (v[n[0]], v[n[1]]);
+                    if vdd - gnd < 1.5 { *on = false; *state = 0; continue; }
+                    // between the thresholds an input keeps its last reading
+                    let x: Vec<bool> = (0..*ins).map(|k| {
+                        let level = (v[n[2 + k]] - gnd) / (vdd - gnd);
+                        let before = was[k] != flip[k];
+                        (if level > 0.55 { true } else if level < 0.45 { false } else { before }) != flip[k]
+                    }).collect();
+                    if !*on { was.clone_from(&x); } // switching on is not an edge
+                    (*out, *on) = f.run(&x, was, state);
+                    *was = x;
+                }
+                Kind::Gateway { on, .. } => *on = v[n[2]] - v[n[3]] > (v[n[4]] - v[n[3]]) / 2.0 && v[n[4]] - v[n[3]] > 1.5,
                 Kind::Relay { pull, hold, on, .. } => {
                     let coil = (v[n[0]] - v[n[1]]).abs();
                     *on = coil > if *on { *hold } else { *pull };
@@ -309,7 +439,7 @@ impl Sim {
                         let rail = if *high { n[0] } else { n[1] };
                         m.drive(n[2], rail, 0.0, R_OUT);
                     }
-                    Kind::Amp { open_drain, region, start } => {
+                    Kind::Amp { open_drain, region, start, ohms } => {
                         let (out, p, neg, lo, hi) = (n[0], n[1], n[2], n[3], n[4]);
                         let vd = at(&x, p) - at(&x, neg);
                         const GAIN: f64 = 2000.0;
@@ -334,14 +464,15 @@ impl Sim {
                             };
                         limited |= next != *region;
                         *region = next;
-                        let g = 1.0 / R_OUT;
+                        let r = *ohms;
+                        let g = 1.0 / r;
                         if *open_drain {
                             m.conductance(out, lo, if next < 0 { g } else { GMIN });
                         } else if next > 0 {
                             m.add(out, out, g);
                             m.inject(out, g * top);
                         } else if next < 0 {
-                            m.drive(out, lo, 0.0, R_OUT);
+                            m.drive(out, lo, 0.0, r);
                         } else {
                             m.add(out, out, g);
                             m.add(out, p, -g * GAIN);
@@ -366,6 +497,13 @@ impl Sim {
                         m.drive(n[5], if *count < 5 { n[0] } else { n[1] }, 0.0, 500.0);
                         for k in 0..10 { m.drive(n[6 + k], if *count == k { n[0] } else { n[1] }, 0.0, 500.0); }
                     }
+                    Kind::Chip { ins, flip, out, on, .. } => {
+                        for (k, &node) in n[2 + *ins..].iter().enumerate() {
+                            let high = (*out >> k & 1 == 1) != flip[*ins + k];
+                            if *on { m.drive(node, if high { n[0] } else { n[1] }, 0.0, R_OUT); }
+                        }
+                    }
+                    Kind::Gateway { ohms, on } => m.conductance(n[0], n[1], if *on { 1.0 / *ohms } else { GMIN }),
                     Kind::Relay { ohms, on, .. } => {
                         m.conductance(n[0], n[1], 1.0 / *ohms);
                         m.conductance(n[2], n[3], if *on { 20.0 } else { GMIN });

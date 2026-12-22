@@ -23,13 +23,13 @@ Perfwright is a layout tool for perfboard, the green board with a copper ring ar
 - **Places and routes.** Drop a part and it arrives with its power, resistor or capacitor and copper. Or lay every trace by hand.
 - **Checks the circuit.** Missing resistors, backwards parts, under-rated capacitors, clashing outputs, shorts and other common mistakes, with a one-line verdict: ready to solder or not.
 - **Simulates the board.** LEDs light, buttons press, the copper is coloured by voltage, and a scope draws up to four nets with their frequency. It also shows how far real part values can shift the result.
-- **Runs your Arduino code on it.** Write a sketch next to the board, stop at a line, look at variables and probe the pins. It explains mistakes and says when code and wiring disagree. Compiled `.hex` files run too.
+- **Runs your Arduino code on it.** Write a sketch next to the board, stop at a line, look at variables and probe the pins. It explains mistakes and says when code and wiring disagree. Compiled `.hex` files run too. Displays, sensors, keypads and motors answer it, through the libraries you know.
 - **Guides the soldering.** One joint at a time, flipped to the solder side when the work is there, and read aloud if you like. Print it as a page with a picture for every step, and a 1:1 sheet to cut the wires on.
 - **Matches the parts you have.** Set the pin order printed on your module, and compare the board with your parts drawer to see what is left to buy.
 - **Helps when it does not work.** It lists what each net should read. Type what your meter shows while testing and it names the bad joints, reversed parts or solder bridges that would explain it. Or lay a photo of your board over the plan.
 - **Fits in with other tools.** Imports KiCad netlists and Wokwi projects, with their Arduino code. Exports SPICE, BOM, shopping list, SVG, PNG, a 1:1 print sheet and an Arduino sketch with your pin numbers.
 
-521 parts are included, and you can describe your own.
+521 parts are included, and you can describe your own. 392 of them work in the simulator, connectors included.
 
 | Build step by step | Simulate |
 |---|---|

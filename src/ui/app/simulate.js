@@ -111,6 +111,7 @@ function simRun() {
       if (!nano?.paused) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
     }
     if (simx.sim_time() > 1.5 && !simError) markRan();
+    turnKnobs();
     paintSim();
     tickCode();
     simFrame = requestAnimationFrame(frame);
@@ -171,7 +172,8 @@ function paintSim() {
   const v = simVolts(),
     i = simAmps(),
     o = [liveCopper(v)],
-    states = [];
+    states = [],
+    mixed = new Map(); // LEDs with several colours in one case
   for (const it of simNet.items) {
     const p = doc.parts.find(q => q.ref === it.ref);
     if (!p) continue;
@@ -196,8 +198,12 @@ function paintSim() {
         o.push(
           `<circle cx="${mx}" cy="${my}" r="${CELL * 2}" fill="none" stroke="#67b0ff" stroke-width="3" stroke-dasharray="6 6"/>`,
         );
-      states.push([it.ref, on ? (it.kind === 'motor' ? 'turning, ' : 'sounding, ') + amps(cur) : 'off']);
-    } else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
+      states.push([
+        it.ref,
+        on ? (it.kind === 'motor' ? (cur < 0 ? 'turning backwards, ' : 'turning, ') : 'sounding, ') + amps(cur) : 'off',
+      ]);
+    } else if (it.kind === 'lamp') mixed.set(it.ref, { ...mixed.get(it.ref), at: [mx, my], [it.colour]: cur });
+    else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
     else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
     if (isSwitch(it)) {
       const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref];
@@ -206,10 +212,22 @@ function paintSim() {
       );
     }
   }
+  for (const [ref, { at, ...lit }] of mixed) {
+    const strength = colour => Math.max(0, Math.min(1, (lit[colour] || 0) / 0.012)),
+      parts = Object.keys(lit).filter(colour => lit[colour] > 3e-4);
+    if (parts.length)
+      o.push(
+        `<circle cx="${at[0]}" cy="${at[1]}" r="${CELL * 2}" fill="rgb(${['red', 'green', 'blue'].map(colour => Math.round(255 * strength(colour) ** 0.5)).join(' ')})" opacity=".8"/>`,
+      );
+    const over = Object.values(lit).some(amps => amps > 0.03);
+    states.push([ref, over ? 'over current' : parts.join(' + ') || 'off', over]);
+  }
   let hum = 0;
   o.push(...displaysOnBoard());
   for (const t of nano?.servos || [])
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
+  for (const { ref, angle, skips } of nano?.steppers || [])
+    states.push([ref, `at ${angle.toFixed(1)}°${skips ? ', the steps come too fast' : ''}`, skips]);
   for (const t of nano?.tones || []) {
     const hz = nano.pitch(t);
     hum ||= hz;
@@ -252,17 +270,17 @@ function simPanel() {
     .map(([k, t]) => `<option value="${k}" ${k === simSpeed ? 'selected' : ''}>${t}</option>`)
     .join('')}</select><small id="simt"></small></div>`;
   const slider = (item, attribute, min, max, step, value, label) =>
-    `<label class="knob">${item.ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" ${attribute}="${item.ref}">${label ? `<small>${label}</small>` : ''}</label>`;
+    `<label class="knob">${item.ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" ${attribute}="${item.key ?? item.ref}">${label ? `<small>${label}</small>` : ''}</label>`;
   const SLIDERS = {
     pot: item => {
-      const share = simState[item.ref] ?? item.usual ?? 0.5;
+      const share = simState[item.key ?? item.ref] ?? item.usual ?? 0.5;
       return slider(item, 'data-pot', 0, 1, 0.01, share, item.label && `${Math.round(share * 100)} ${item.label}`);
     },
     sensor: item => slider(item, 'data-sensor', 2, 6, 0.05, Math.log10(simState[item.ref] ?? 10000), 'Ω'),
     thermometer: item =>
       slider(item, 'data-celsius', -20, 100, 0.5, simState[item.ref] ?? 21, `${simState[item.ref] ?? 21} °C`),
   };
-  const knobs = (simNet?.items || []).map(item => SLIDERS[item.kind]?.(item) || '').join('');
+  const knobs = (simNet?.items || []).map(item => SLIDERS[item.kind]?.(item) || '').join('') + fingers();
   const hex = code?.program,
     board = hasNano()
       ? `<h4>${ic('microchip')}Arduino code</h4>` +
@@ -341,13 +359,13 @@ const sayValue = (slider, value) => {
 $('panel').addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.pot) {
-    const ref = el.dataset.pot;
-    simState[ref] = Math.min(0.999, Math.max(0.001, +el.value));
-    const it = simNet.items.find(i => i.ref === ref),
-      total = parseValue(doc.parts.find(p => p.ref === ref).value, 10000);
-    simx.sim_set(it.index, total * simState[ref]);
-    simx.sim_set(it.index + 1, total * (1 - simState[ref]));
-    if (it.label) sayValue(el, Math.round(simState[ref] * 100));
+    const key = el.dataset.pot,
+      share = (simState[key] = Math.min(0.999, Math.max(0.001, +el.value)));
+    const it = simNet.items.find(i => i.kind === 'pot' && (i.key ?? i.ref) === key),
+      total = parseValue(doc.parts.find(p => p.ref === it.ref).value, 10000);
+    simx.sim_set(it.index, total * share);
+    simx.sim_set(it.index + 1, total * (1 - share));
+    if (it.label) sayValue(el, Math.round(share * 100));
   }
   if (el.dataset.celsius) {
     const item = simNet.items.find(i => i.ref === el.dataset.celsius);

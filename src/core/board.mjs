@@ -67,6 +67,15 @@ export class Board {
         ground: pins[ground],
       };
     });
+    this.steppers = (wiring.steppers || []).map(motor => ({
+      ...motor,
+      angle: 0,
+      phase: null,
+      wanted: null,
+      from: 0,
+      since: 0,
+      skips: false,
+    }));
     this.servos = (wiring.servos || []).map(s => ({ ...s, high: false, since: 0, angle: null }));
     this.tones = (wiring.tones || []).map(t => ({ ...t, high: false, since: 0, period: 0 }));
     this.sonars = (wiring.sonars || []).map(s => ({ ...s, high: false, from: -1, to: -1 }));
@@ -164,12 +173,34 @@ export class Board {
       if (on) device.look?.();
     }
   }
+  // Stepper motors: the coils pull the rotor to the phase between them. One round of the coils turns the shaft of a
+  // 28BYJ-48 by 1/512. Phases that change faster than about 1000 half steps a second leave the rotor behind.
+  turnSteppers(v) {
+    for (const motor of this.steppers) {
+      const [a, b, c, d] = motor.coils.map(coil => (v[motor.common] - v[coil] > 2.5 ? 1 : 0));
+      if (a === c && b === d) continue;
+      const phase = (Math.atan2(b - d, a - c) * 180) / Math.PI;
+      // the pins change one after the other; only what lasts moves the rotor
+      if (phase !== motor.wanted) {
+        motor.wanted = phase;
+        motor.from = this.cycles;
+      }
+      if (phase === motor.phase || this.cycles - motor.from < 0.0003 * HZ) continue;
+      const move = motor.phase === null ? 0 : ((phase - motor.phase + 540) % 360) - 180,
+        seconds = (motor.from - motor.since) / HZ;
+      motor.skips = Math.abs(move) > 135 || seconds < (Math.abs(move) / 45) * 0.0009;
+      if (!motor.skips) motor.angle += move / 512;
+      motor.phase = phase;
+      motor.since = motor.from;
+    }
+  }
   sense() {
     const v = this.sim.volts(),
       ground = v[this.wiring.gnd] || 0,
       now = this.cycles;
     this.inputs(v);
     this.watch(v);
+    this.turnSteppers(v);
     // servo: the length of the pulse sets the angle, 544 to 2400 us as in the Arduino Servo library
     for (const s of this.servos) {
       const high = v[s.signal] - ground > 2.5;

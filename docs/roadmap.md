@@ -5,7 +5,7 @@ What is planned next, most useful first. The full ranked list, with what testing
 **Next**
 
 1. Check the most used modules against their datasheets. Chips are compared with the KiCad library, modules are not.
-2. Keypads, joysticks, encoders and stepper motors in the simulator.
+2. Tell apart problems of the board and of the sketch: show on a time line what every pin did.
 
 **Later**
 

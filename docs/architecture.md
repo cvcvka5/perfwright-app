@@ -106,6 +106,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `sim` | Turns a document into the line format read by the Rust simulator in sim/ |
+| `chips` | Logic chips for the simulator: which functions each one consists of, and on which pins |
 | `board` | An Arduino Nano wired into the circuit simulator |
 | `mcu` | Runs a compiled Arduino sketch on an emulated ATmega328P (Arduino Nano, 16 MHz) wired into the circuit simulator |
 | `arduino` | Runs what compile.mjs made of a sketch, on the simulated board, one statement at a time if wanted |
@@ -159,6 +160,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
 | `scope` | The scope of the simulator: up to four nets over time, with their readings |
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
+| `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
 | `code-editor` | The Arduino code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |

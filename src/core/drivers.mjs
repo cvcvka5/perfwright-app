@@ -459,7 +459,64 @@ public:
   void setColumn(int a, int column, uint8_t v) { for (uint8_t row = 0; row < 8; row++) setLed(a, row, column, (v >> (7 - row)) & 1); }
   void setDigit(int a, int digit, uint8_t v, bool dot) { setRow(a, digit, ledShapes[v & 15] | (dot ? 128 : 0)); }
 };`,
+  'Keypad.h': `
+const char NO_KEY = 0;
+class Keypad {
+  char *map; byte rowPins[4]; byte colPins[4]; byte rows; byte cols; char last; unsigned long since;
+  char scan() {
+    char found = NO_KEY;
+    for (byte r = 0; r < rows; r++) pinMode(rowPins[r], INPUT_PULLUP);
+    for (byte c = 0; c < cols; c++) {
+      pinMode(colPins[c], OUTPUT); digitalWrite(colPins[c], LOW);
+      for (byte r = 0; r < rows; r++) if (!digitalRead(rowPins[r])) found = map[r * cols + c];
+      digitalWrite(colPins[c], HIGH); pinMode(colPins[c], INPUT);
+    }
+    return found;
+  }
+public:
+  Keypad(char *m, byte *r, byte *c, byte nr, byte nc) { map = m; rows = nr; cols = nc; last = NO_KEY; since = 0; for (byte i = 0; i < nr; i++) rowPins[i] = r[i]; for (byte i = 0; i < nc; i++) colPins[i] = c[i]; }
+  void setDebounceTime(unsigned int ms) { }
+  void setHoldTime(unsigned int ms) { }
+  char getKey() {
+    if (millis() - since < 10) return NO_KEY;
+    since = millis();
+    char now = scan();
+    if (now == last) return NO_KEY;
+    last = now;
+    return now;
+  }
+  char waitForKey() { char k = getKey(); while (k == NO_KEY) k = getKey(); return k; }
+  bool isPressed(char k) { return scan() == k; }
+};`,
+  'Stepper.h': `
+class Stepper {
+  int number; int at; unsigned long pause; unsigned long last; byte pins[4]; byte count;
+  void put(byte a, byte b, byte c, byte d) { digitalWrite(pins[0], a); digitalWrite(pins[1], b); if (count == 4) { digitalWrite(pins[2], c); digitalWrite(pins[3], d); } }
+  void show(int k) {
+    if (count == 2) { if (k == 0) put(0, 1, 0, 0); else if (k == 1) put(1, 1, 0, 0); else if (k == 2) put(1, 0, 0, 0); else put(0, 0, 0, 0); }
+    else if (k == 0) put(1, 0, 1, 0); else if (k == 1) put(0, 1, 1, 0); else if (k == 2) put(0, 1, 0, 1); else put(1, 0, 0, 1);
+  }
+  void start(int n) { number = n; at = 0; last = 0; pause = 1000; for (byte i = 0; i < count; i++) pinMode(pins[i], OUTPUT); }
+public:
+  Stepper(int n, int a, int b) { pins[0] = a; pins[1] = b; count = 2; start(n); }
+  Stepper(int n, int a, int b, int c, int d) { pins[0] = a; pins[1] = b; pins[2] = c; pins[3] = d; count = 4; start(n); }
+  void setSpeed(long rpm) { pause = 60000000L / number / rpm; }
+  void step(int n) {
+    int left = abs(n);
+    while (left > 0) {
+      unsigned long now = micros();
+      if (now - last < pause) continue;
+      last = now;
+      at = n > 0 ? (at + 1) % number : (at == 0 ? number : at) - 1;
+      left--;
+      show(at % 4);
+    }
+  }
+  int version() { return 5; }
+};`,
 };
+// macros of the libraries: name to text
+export const DRIVER_MACROS = { makeKeymap: '(char*)' };
 // libraries that bring another one along
 const WITH = { 'DallasTemperature.h': 'OneWire.h' };
 export const DRIVERS = Object.keys(TEXT);
