@@ -2,6 +2,12 @@
 
 Perfwright turns a list of parts and nets into something you can solder. The program is one HTML page with no server. The desktop apps show the same page in a native window.
 
+## The principle: one job, one place
+
+Every file does one job, and says which in its first line. Every rule, value and feature is written down in one place. If you have to change the same thing twice, something is wrong with the structure, not with you.
+
+`test/architecture.test.mjs` checks what a program can check: each file states its job, no modules import each other in a circle, the core knows nothing about the page, and shared rules such as "what counts as ground" exist once.
+
 ## The document
 
 Everything works on one plain object:
@@ -19,46 +25,137 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | Path | What |
 |---|---|
 | `src/core/` | The logic. Plain JavaScript modules with no browser code, tested in Node |
-| `src/ui/` | The page: markup, styles, events |
+| `src/ui/` | The page: markup, styles, and the code in `app/` |
 | `src/catalog/` | Part data |
 | `firmware/` | Small test programs for the emulated Arduino |
 | `sim/` | The circuit simulator, Rust compiled to WebAssembly |
 | `src-tauri/` | The desktop window: menus and file dialogs |
 | `scripts/` | Build, development server, catalogue generator, version bump |
-| `test/` | One file per core module, plus `ui.test.py` in a real browser |
+| `test/` | One file per topic, plus `ui.test.py` in a real browser |
 
-Inside `src/core/`:
+## The core, `src/core/`
 
-| Module | What |
+`index` lists what the page may use. Everything else is internal to the core.
+
+**Basics**
+
+| File | Its job |
 |---|---|
-| `engine` | Document, geometry, router, DRC, ERC, LVS, placement, text recipes, exports, project validation |
-| `strip` | Stripboard: copper strips, track cuts, its own router and placement |
-| `smart` | Snapping, Auto wiring, one-click fixes |
-| `sim` | Turns a document into the simulator's netlist |
-| `board` | A Nano's pins, coupled to the simulator, with the servos, buzzers and sensors on them |
-| `mcu` | Runs compiled `.hex` files on an emulated ATmega328P |
-| `cparse`, `compile` | Read a sketch, find mistakes, and turn it into code for a small stack machine |
-| `arduino` | That machine: pins, time, interrupts, stepping |
-| `library` | The Arduino functions and libraries a sketch can call |
-| `i2c` | Displays, clocks and sensors for the emulated Arduino |
-| `bench` | Expected voltages, test plan, fault finder |
-| `flow` | Which stage a project has reached |
-| `explain` | What a part does in the circuit, in words |
-| `photo` | Straightens a photo of the board, lists the places to look at |
-| `kicad` | Netlist import |
-| `parts` | Parts the user describes |
-| `group` | Copying, moving and saving several parts |
-| `sketch` | Arduino export |
-| `art`, `schematic` | Drawings |
-| `appstate` | Saved projects, command search |
+| `util` | Small helpers without any knowledge of boards or parts |
+| `names` | What names and values mean: supply and ground nets, resistor and capacitor values |
+| `doc` | The document: a catalogue, an empty board, and editing parts and nets |
+| `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
+| `layout` | How good a placement is: wire length, overlaps and parts off the board |
+| `project` | Reads project files |
+| `appstate` | Saved projects and command search |
 
-Inside `src/ui/`, `index.html` holds the page and board editing, `modes.js` Build and Simulate, `lab.js` the panels in Smart, `connect.js` the progress bar, live voltages and meter readings, `code.js` the Arduino editor, `photo.js` the photo comparison, and `shell.js` projects, search and menus.
+**Design**
+
+| File | Its job |
+|---|---|
+| `smart` | Snapping and auto-completion: drop a part and it arrives placed, powered and supported |
+| `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
+| `place` | Automatic placement, and the smallest stock board a circuit fits on |
+| `route` | The router: joins every net with solder bridges and jumpers |
+| `strip` | Stripboard: every row is one copper strip from left to right, broken where a track is cut |
+| `parts` | Parts the user describes: pins, row spacing and body size |
+| `group` | Working on several parts at once: move, copy, and keep a group as a reusable block |
+| `kicad` | Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard |
+
+**Judge**
+
+| File | Its job |
+|---|---|
+| `checks` | The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs) |
+| `review` | Estimates about a finished design: supply load, risky controller pins, and a score |
+| `explain` | Says in plain words what a part does in this circuit |
+| `flow` | Where a project stands: what is finished, what is wrong, and what to do next |
+
+**Build and test**
+
+| File | Its job |
+|---|---|
+| `guide` | The soldering order: low parts first, then bridges and wires |
+| `bench` | At the bench: what each net should read, and which fault explains readings that differ |
+| `photo` | Straightens a photo of the soldered board so it can be laid over the plan, and lists the places worth a close look |
+
+**Show and export**
+
+| File | Its job |
+|---|---|
+| `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
+| `draw` | Draws the board as SVG |
+| `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
+| `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
+| `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
+
+**Simulate**
+
+| File | Its job |
+|---|---|
+| `sim` | Turns a document into the line format read by the Rust simulator in sim/ |
+| `board` | An Arduino Nano wired into the circuit simulator |
+| `mcu` | Runs a compiled Arduino sketch on an emulated ATmega328P (Arduino Nano, 16 MHz) wired into the circuit simulator |
+| `arduino` | Runs what compile.mjs made of a sketch, on the simulated board, one statement at a time if wanted |
+| `compile` | Turns an Arduino sketch into code for the machine in arduino.mjs |
+| `cparse` | Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs |
+| `library` | The Arduino functions and libraries a sketch can use in the simulator |
+| `i2c` | I2C devices for the emulated Arduino: displays, clocks and a light sensor |
+
+## The page, `src/ui/`
+
+`index.html` is the markup, `app.css` the styles. The code is in `app/`:
+
+| File | Its job |
+|---|---|
+| `state` | What the page works with: the open document, its history, and which panel, tool and part are active |
+| `panels` | The panel on the right: its tabs, and handing clicks and keys to the panel that is open |
+| `tools` | The Smart panel: a list of tools, and the panel of the tool that is open |
+| `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |
+| `pinout` | Pictures of the pins of a part |
+| `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
+| `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
+| `demos` | Demo boards, the gallery, and building a circuit from a sentence |
+| `exports` | Everything that leaves the app as a file |
+| `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
+| `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
+| `nets-panel` | The Nets panel: rename nets and take pins off them |
+| `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
+| `render` | Draws the whole page from the document |
+| `view` | Which side of the board is shown, and drawing on top of it |
+| `build` | Build: the soldering and test steps, one at a time |
+| `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and plots a net |
+| `meter` | What a good board reads on each net, and what the user has measured |
+| `fault-finder` | The fault finder: names the fault that explains the readings |
+| `own-parts` | Parts the user describes |
+| `blocks` | Several parts at once, and groups kept as reusable blocks |
+| `progress` | The progress bar above the board |
+| `trace` | Pointing at a pin or a net name lights up everything on that net |
+| `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
+| `code-editor` | The Arduino code editor under the board in Simulate |
+| `photo` | Compares the soldered board with the plan |
+| `projects` | Saved projects, opening files, and the projects dialog |
+| `commands` | Command search (Ctrl+K): every action by name |
+| `keyboard` | Every keyboard shortcut, and the list that explains them |
+| `part-menu` | The menu on a right click |
+| `start` | Opens the last board and draws the page for the first time |
+
+A panel, a Smart tool and an export are each described in one object, next to their code. The tabs, the menus, the command search and the clicks all read that description:
+
+```js
+addTool('score', {
+  group: 'Check',
+  title: 'Design score',
+  text: '0 to 100 with reasons',
+  icon: 'gauge',
+  colour: '#ffa94d',
+  run() { ... },
+});
+```
 
 ## How it is built
 
-`scripts/build.mjs` joins the modules, fonts, icons, catalogue and simulator into `dist/index.html`. The files in `src/ui/` share one scope. Each core module is wrapped so that only its exports are visible.
-
-`mcu` is the only module with a runtime dependency, [avr8js](https://github.com/wokwi/avr8js), and goes through esbuild. There is no framework. `render()` redraws the panel and the board from the document.
+`scripts/build.mjs` bundles the core with esbuild, joins the files of the page in the order of `app/order.mjs`, and puts fonts, icons, catalogue and simulator into `dist/index.html`. The files of the page share one scope. The core has one runtime dependency, [avr8js](https://github.com/wokwi/avr8js). There is no framework: `render()` redraws the page from the document.
 
 ## The simulator
 

@@ -1,0 +1,63 @@
+// What the page works with: the open document, its history, and which panel, tool and part are active.
+
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+document.querySelectorAll('s[data-ic]').forEach(e => {
+  e.outerHTML = ic(e.dataset.ic);
+});
+
+const cat = makeCatalog(CATALOG);
+const $ = id => document.getElementById(id);
+let doc = newDoc(40, 24),
+  past = [],
+  future = [],
+  view = 'top',
+  armed = null,
+  armedRot = 0,
+  selected = null,
+  pinA = null,
+  tab = 'checks',
+  catFilter = 'all',
+  hl = [],
+  lastOut = null;
+const TOOLBAR = [
+  ['select', 'Select', 'mouse-pointer-2', 'V'],
+  ['trace', 'Solder trace', 'spline', 'T'],
+  ['wire', 'Jumper', 'cable', 'J'],
+  ['erase', 'Erase', 'eraser', 'E'],
+];
+// on stripboard the solder trace tool becomes the track cutter
+const toolbar = () =>
+  TOOLBAR.map(t => (t[0] === 'trace' && doc.board.strip ? ['trace', 'Cut track', 'scissors', 'T'] : t));
+let tool = 'select',
+  from = null;
+function setTool(t) {
+  leaveModes();
+  tool = t;
+  from = null;
+  pinA = null;
+  armed = null;
+  selected = null;
+  $('gallery').hidden = true;
+  renderList();
+  render();
+}
+// makes a changed document the open one, as a step that can be undone
+function commit(d) {
+  past.push(doc);
+  if (past.length > 80) past.shift();
+  future = [];
+  if (d.readings && circuitHash(d) !== circuitHash(doc)) {
+    d = { ...d };
+    delete d.readings;
+  }
+  doc = relabel(d, cat);
+  save();
+  render();
+}
+const out = html => {
+  lastOut = html;
+  render();
+};
+const SEVERITY_ICON = { ok: 'circle-check', warning: 'triangle-alert', error: 'octagon-alert', info: 'info' };
+const note = (sev, html) => `<div class="item ${sev}">${ic(SEVERITY_ICON[sev])}<div>${html}</div></div>`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

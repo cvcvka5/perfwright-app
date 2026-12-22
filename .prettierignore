@@ -1,0 +1,12 @@
+dist
+graphify-out
+sim/target
+src-tauri/target
+src-tauri/gen
+src/catalog/*.json
+examples
+package-lock.json
+CHANGELOG.md
+*.md
+firmware
+*.yml

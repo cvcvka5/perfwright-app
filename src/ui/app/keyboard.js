@@ -1,0 +1,164 @@
+// Every keyboard shortcut, and the list that explains them.
+
+const KEYS = [
+  [
+    'Anywhere',
+    [
+      ['Ctrl K', 'Search commands, parts and projects'],
+      ['Ctrl O', 'Projects'],
+      ['Ctrl S', 'Save the project to a file'],
+      ['Ctrl Z', 'Undo'],
+      ['Ctrl Y', 'Redo'],
+      ['?', 'This list'],
+    ],
+  ],
+  [
+    'View',
+    [
+      ['Ctrl wheel', 'Zoom (or pinch)'],
+      ['Middle drag', 'Pan'],
+    ],
+  ],
+  [
+    'Tools',
+    [
+      ['V', 'Select'],
+      ['T', 'Solder trace, or cut a strip'],
+      ['J', 'Jumper'],
+      ['E', 'Erase'],
+      ['Esc', 'Stop what you are doing'],
+    ],
+  ],
+  [
+    'Selected part',
+    [
+      ['R', 'Rotate'],
+      ['← ↑ → ↓', 'Move one hole'],
+      ['Ctrl D', 'Duplicate'],
+      ['Del', 'Remove'],
+      ['Right click', 'Part menu'],
+    ],
+  ],
+  [
+    'Several parts',
+    [
+      ['Drag a box', 'Select'],
+      ['Shift click', 'Add or drop one'],
+      ['Ctrl A', 'Select all'],
+      ['Ctrl C', 'Copy'],
+      ['Ctrl X', 'Cut'],
+      ['Ctrl V', 'Paste'],
+    ],
+  ],
+  [
+    'Build mode',
+    [
+      ['← →', 'Previous or next step'],
+      ['Enter', 'Mark the step done'],
+    ],
+  ],
+];
+function showKeys() {
+  closeMenus();
+  $('keylist').innerHTML = KEYS.map(
+    ([h, rows]) =>
+      `<section><h4>${h}</h4>${rows.map(([k, t]) => `<div class="pinrow"><span>${t}</span><kbd>${k}</kbd></div>`).join('')}</section>`,
+  ).join('');
+  $('keys').showModal();
+}
+$('keysbtn').onclick = showKeys;
+
+document.addEventListener('keydown', e => {
+  if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+  if (/TEXTAREA/.test(e.target.tagName)) return;
+  if (groupKey(e)) {
+    e.preventDefault();
+    return;
+  }
+  if (modeOn()) {
+    if (PANELS[tab].key?.(e)) return;
+    if (e.key === 'Escape') {
+      setTab('checks');
+      return;
+    }
+    if (/^(r|R|Delete|Backspace)$/.test(e.key)) return;
+  }
+  if (e.key === 'Escape') {
+    if (from) {
+      from = null;
+      render();
+    } else {
+      armed = null;
+      pinA = null;
+      selected = null;
+      multi = [];
+      setTool('select');
+    }
+  }
+  const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase());
+  if (hot) setTool(hot[0]);
+  if (e.key === 'r' || e.key === 'R') {
+    if (armed) armedRot = (armedRot + 1) % 4;
+    else if (selected) {
+      const d = clone(doc);
+      const p = d.parts.find(q => q.ref === selected);
+      p.rot = ((p.rot || 0) + 1) % 4;
+      commitMoved(d);
+    }
+  }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+    const d = removeWithHelpers(doc, selected);
+    commitWired(d);
+    selected = null;
+  }
+  const onBoard = doc.parts.some(q => q.ref === selected); // undo can leave a stale selection
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+    e.preventDefault();
+    if (onBoard && !modeOn()) duplicate();
+  }
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (step && onBoard && !armed && view !== 'schematic') {
+    e.preventDefault();
+    nudge(view === 'bottom' ? -step[0] : step[0], step[1]);
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+    e.preventDefault();
+    undo();
+  }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) {
+    e.preventDefault();
+    redo();
+  }
+});
+
+for (const d of document.querySelectorAll('dialog'))
+  d.addEventListener('click', e => {
+    if (e.target === d || e.target.closest('[data-close]')) d.close();
+  });
+
+document.addEventListener('keydown', e => {
+  const mod = e.ctrlKey || e.metaKey,
+    k = e.key.toLowerCase();
+  if (mod && k === 'k') {
+    e.preventDefault();
+    showCommands();
+  }
+  if (document.querySelector('dialog[open]')) return;
+  if (mod && k === 'o') {
+    e.preventDefault();
+    showProjects();
+  }
+  if (window.__TAURI__ && mod && k === 'n') {
+    e.preventDefault();
+    newProject();
+  }
+  if (window.__TAURI__ && mod && /^[123]$/.test(k)) {
+    e.preventDefault();
+    setTab(['checks', 'guide', 'sim'][k - 1]);
+  }
+  if (mod && k === 's') {
+    e.preventDefault();
+    exportAs('json');
+  }
+  if (e.key === '?' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) showKeys();
+});

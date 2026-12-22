@@ -1,0 +1,246 @@
+// Commands that change the board: copy, move, undo, route, clear, and dropping parts.
+
+function duplicate() {
+  const p = doc.parts.find(q => q.ref === selected),
+    at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0);
+  if (!at) {
+    tab = 'checks';
+    return out(note('warning', 'No free space for a copy. Enlarge the board.'));
+  }
+  const d = addPart(doc, cat, p.id, at.x, at.y, p.rot || 0, p.value);
+  selected = d.parts.at(-1).ref;
+  commit(d);
+}
+// one hole at a time; stays put if the part would leave the board or overlap
+function nudge(dx, dy) {
+  const d = clone(doc),
+    p = d.parts.find(q => q.ref === selected),
+    x = p.x + dx,
+    y = p.y + dy;
+  Object.assign(p, { x, y });
+  if (!fits(d, cat, p)) return;
+  commitMoved(d);
+}
+// With Auto on, a change is wired up again at once.
+const commitWired = d => commit(auto ? rewire(d, cat, $('profile').value).doc : d);
+// Parts have moved, so only copper laid by hand can stay.
+function commitMoved(d) {
+  d.routes = handOnly(d);
+  commitWired(d);
+}
+const handOnly = d => keepManual(d.routes);
+// undo is for the board; the sketch and the meter readings have a life of their own
+const keepText = d => {
+  const o = { ...d };
+  if (doc.sketch === undefined) delete o.sketch;
+  else o.sketch = doc.sketch;
+  return o;
+};
+function undo() {
+  if (past.length) {
+    future.push(doc);
+    doc = keepText(past.pop());
+    save();
+    render();
+  }
+}
+function redo() {
+  if (future.length) {
+    past.push(doc);
+    doc = keepText(future.pop());
+    save();
+    render();
+  }
+}
+$('undo').onclick = undo;
+$('redo').onclick = redo;
+for (const [id, v] of [
+  ['vtop', 'top'],
+  ['vbot', 'bottom'],
+  ['vsch', 'schematic'],
+])
+  $(id).onclick = () => {
+    setView(v);
+    armed = null;
+    from = null;
+    render();
+  };
+$('kind').onchange = () => {
+  const on = $('kind').value === 'strip',
+    r = toStrip(doc, on, cat, { autoPlace, route }),
+    hand = [...doc.routes.traces, ...doc.routes.wires].some(c => c.manual);
+  leaveModes();
+  zoomed = false;
+  selected = null;
+  multi = [];
+  setTool('select');
+  commit(r.doc);
+  toast(
+    !doc.parts.length
+      ? on
+        ? 'Strips run left to right.'
+        : 'Back to single pads.'
+      : `${on ? 'Arranged and routed for stripboard' : 'Routed for perfboard'}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}${hand ? '. Hand wiring was removed' : ''}. Undo brings the old board back.`,
+    r.failed.length,
+  );
+};
+$('resize').onclick = () => {
+  const d = clone(doc);
+  d.board.cols = Math.max(6, Math.min(120, +$('cols').value | 0));
+  zoomed = false;
+  d.board.rows = Math.max(6, Math.min(80, +$('rows').value | 0));
+  commit(d);
+};
+$('route').onclick = () => {
+  const r = route(doc, cat, { profile: $('profile').value });
+  const d = withRoutes(doc, r.routes);
+  commit(d);
+  out(
+    note(
+      r.failed.length ? 'warning' : 'ok',
+      `<b>Routed${doc.board.strip ? '' : ` (${$('profile').selectedOptions[0].text})`}</b>${doc.board.strip ? r.stats.cuts + ' track cuts' : r.stats.bridges + ' solder bridges'}, ${r.stats.wires} jumpers (${r.stats.wireLen} holes), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
+    ),
+  );
+  tab = 'checks';
+  render();
+};
+// removes autorouted copper; hand wiring only goes after an explicit second press
+let clearArmed = null;
+$('clearroute').onclick = () => {
+  const d = clone(doc);
+  const all = [...d.routes.traces, ...d.routes.wires, ...(d.routes.cuts || [])];
+  if (all.some(c => !c.manual)) d.routes = handOnly(d);
+  else if (all.length && clearArmed !== doc) {
+    clearArmed = doc;
+    tab = 'checks';
+    out(note('warning', 'Only hand wiring is left. Press Clear routes again to remove it too.'));
+    return;
+  } else d.routes = { traces: [], wires: [], ...(d.board.strip ? { cuts: [] } : {}) };
+  commit(d);
+};
+const drawTools = () => {
+  $('tools').innerHTML = toolbar()
+    .map(
+      ([k, t, i, key]) =>
+        `<button data-tool="${k}" title="${t} (${key})" aria-label="${t}">${ic(i)}<span class="lbl">${t}</span><kbd>${key}</kbd></button>`,
+    )
+    .join('');
+};
+drawTools();
+let toolsFor = false;
+$('tools').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) setTool(b.dataset.tool);
+};
+
+let auto = true;
+try {
+  auto = localStorage.getItem('perfwright-auto') !== '0';
+} catch {}
+const showAuto = () => {
+  $('auto').classList.toggle('on', auto);
+  $('auto').setAttribute('aria-pressed', auto);
+};
+$('auto').onclick = () => {
+  auto = !auto;
+  try {
+    localStorage.setItem('perfwright-auto', auto ? '1' : '0');
+  } catch {}
+  showAuto();
+};
+showAuto();
+function place(id, x, y) {
+  const r = (auto ? dropGrow : drop)(doc, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
+  if (r.error) return toast(r.error, true);
+  if (r.doc.board.cols !== doc.board.cols || r.doc.board.rows !== doc.board.rows) {
+    zoomed = false;
+    $('cols').value = r.doc.board.cols;
+    $('rows').value = r.doc.board.rows;
+  }
+  commit(r.doc);
+  selected = r.ref;
+  $('gallery').hidden = true;
+  renderList();
+  render();
+  toast(
+    `${r.ref} placed${r.added.length ? ': ' + r.added.join(', ') : ''}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}`,
+    r.failed.length,
+  );
+}
+let toastT;
+function toast(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.toggle('bad', !!bad);
+  t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => {
+    t.hidden = true;
+  }, 6000);
+}
+// drag a card onto the board (pointer events: HTML5 drag and drop is unreliable in WebKit)
+let press = null,
+  swallow = false;
+$('plist').onpointerdown = e => {
+  const el = e.target.closest('.part');
+  if (el && e.button === 0) press = { id: el.dataset.id, x: e.clientX, y: e.clientY, on: false };
+};
+addEventListener('pointermove', e => {
+  if (!press) return;
+  if (!press.on && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+  if (!press.on) {
+    press.on = true;
+    leaveModes();
+    if (view !== 'top') setView('top');
+    armed = press.id;
+    armedRot = 0;
+    tool = 'select';
+    from = null;
+    $('gallery').hidden = true;
+    $('peek').hidden = true;
+    render();
+  }
+  const s = S(),
+    r = $('stage').getBoundingClientRect();
+  if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
+    mouse = holeAt(s, e);
+    ghost(s);
+  }
+});
+addEventListener('pointerup', e => {
+  if (!press) return;
+  const p = press;
+  press = null;
+  if (!p.on) return;
+  swallow = true;
+  setTimeout(() => {
+    swallow = false;
+  }, 50);
+  const s = S(),
+    r = $('stage').getBoundingClientRect();
+  if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
+    armed = null;
+    place(p.id, ...holeAt(s, e));
+  } else {
+    armed = null;
+    render();
+  }
+});
+addEventListener(
+  'pointerdown',
+  () => {
+    swallow = false;
+  },
+  true,
+); // a new press is a new click, however soon it comes
+addEventListener(
+  'click',
+  e => {
+    if (swallow) {
+      e.stopPropagation();
+      e.preventDefault();
+      swallow = false;
+    }
+  },
+  true,
+);

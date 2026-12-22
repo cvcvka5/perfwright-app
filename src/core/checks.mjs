@@ -1,0 +1,400 @@
+// The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
+import { allPins, netMap, pinHoles, bodyRect, overlap } from './doc.mjs';
+import { key } from './util.mjs';
+import { segments } from './copper.mjs';
+import { stripShorts } from './strip.mjs';
+import { railVolts, parseValue, isGround, isSupply } from './names.mjs';
+
+export function lvs(doc, cat) {
+  const par = new Map();
+  const find = k => {
+    while (par.get(k) !== k) {
+      par.set(k, par.get(par.get(k)));
+      k = par.get(k);
+    }
+    return k;
+  };
+  const add = k => {
+    if (!par.has(k)) par.set(k, k);
+    return k;
+  };
+  const uni = (a, b) => par.set(find(add(a)), find(add(b)));
+  const pins = allPins(doc, cat);
+  const nm = netMap(doc);
+  for (const p of pins) add(key(p.x, p.y));
+  for (const t of doc.routes.traces)
+    for (let i = 1; i < t.cells.length; i++) uni(key(...t.cells[i - 1]), key(...t.cells[i]));
+  for (const w of doc.routes.wires) uni(key(...w.a), key(...w.b));
+  if (doc.board.strip)
+    for (const s of segments(doc)) for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
+  const opens = [],
+    shorts = [];
+  const groupNets = new Map();
+  for (const p of pins) {
+    const n = nm.get(p.id);
+    if (!n) continue;
+    const g = find(key(p.x, p.y));
+    (groupNets.get(g) || groupNets.set(g, new Set()).get(g)).add(n);
+  }
+  for (const [, s] of groupNets) if (s.size > 1) shorts.push([...s].sort());
+  for (const n of doc.nets) {
+    const g = new Set(
+      n.pins.map(id => {
+        const p = pins.find(q => q.id === id);
+        return p && find(key(p.x, p.y));
+      }),
+    );
+    if (g.size > 1) opens.push({ net: n.name, pieces: g.size });
+  }
+  return { opens, shorts, ok: !opens.length && !shorts.length, matched: doc.nets.length - opens.length };
+}
+export function drc(doc, cat) {
+  const out = [];
+  const { cols, rows, maxH } = doc.board;
+  const seen = new Map();
+  const E = (code, msg, refs = []) => out.push({ sev: 'error', code, msg, refs }),
+    W = (code, msg, refs = []) => out.push({ sev: 'warning', code, msg, refs });
+  const refs = new Set();
+  for (const p of doc.parts) {
+    if (!cat.get(p.id)) {
+      E('unknown-part', `${p.ref}: part "${p.id}" is not in the catalogue`, [p.ref]);
+      continue;
+    }
+    if (refs.has(p.ref)) E('duplicate-ref', `${p.ref} is used twice`, [p.ref]);
+    refs.add(p.ref);
+    for (const h of pinHoles(p, cat)) {
+      if (h.x < 0 || h.y < 0 || h.x >= cols || h.y >= rows)
+        E('pin-off-board', `${h.id} sits at (${h.x},${h.y}), outside the ${cols}x${rows} board`, [p.ref]);
+      const k = key(h.x, h.y);
+      if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x},${h.y})`, [p.ref]);
+      else seen.set(k, h.id);
+    }
+    const b = bodyRect(p, cat);
+    if (b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > cols - 0.49 || b.y1 > rows - 0.49)
+      W('body-overhang', `${p.ref} sticks out past the board edge; move it inward or check that your case has room`, [
+        p.ref,
+      ]);
+    const def = cat.get(p.id);
+    if (maxH && def.g.h > maxH) W('too-tall', `${p.ref} is ${def.g.h} mm tall, over the ${maxH} mm limit`, [p.ref]);
+  }
+  for (let i = 0; i < doc.parts.length; i++)
+    for (let j = i + 1; j < doc.parts.length; j++) {
+      const a = doc.parts[i],
+        b = doc.parts[j];
+      if (!cat.get(a.id) || !cat.get(b.id)) continue;
+      if (overlap(bodyRect(a, cat), bodyRect(b, cat)))
+        E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
+    }
+  const nm = netMap(doc);
+  const known = new Set(doc.parts.map(p => p.ref));
+  for (const n of doc.nets)
+    for (const pin of n.pins)
+      if (!known.has(pin.split('.')[0])) E('dangling-pin', `net ${n.name} lists ${pin} but that part does not exist`);
+  const cellNet = new Map();
+  for (const c of [...doc.routes.traces.flatMap(t => t.cells), ...doc.routes.wires.flatMap(w => [w.a, w.b])])
+    if (c[0] < 0 || c[1] < 0 || c[0] >= cols || c[1] >= rows)
+      E('copper-off-board', `wiring at (${c}) is outside the board`);
+  for (const t of doc.routes.traces)
+    if (t.net)
+      for (const c of t.cells) {
+        const k = key(...c),
+          o = cellNet.get(k);
+        if (o && o !== t.net) E('trace-short', `traces of ${o} and ${t.net} meet at (${c})`);
+        cellNet.set(k, t.net);
+      }
+  if (doc.board.strip)
+    for (const s of stripShorts(doc, cat))
+      if (!(nm.get(s.a.id) && nm.get(s.b.id)))
+        E('strip-short', `${s.a.id} and ${s.b.id} share a strip on row ${s.y}; cut it between them or move one part`, [
+          s.a.ref,
+          s.b.ref,
+        ]);
+  const l = lvs(doc, cat);
+  for (const o of l.opens) W('unrouted', `net ${o.net} is in ${o.pieces} separate pieces`);
+  for (const s of l.shorts) E('net-short', `nets ${s.join(' and ')} are joined by copper`);
+  return out;
+}
+// the minus side of a supply, also when a battery names it '-'
+const isMinus = net => net === '-' || isGround(net);
+const isFixed = net => isGround(net) || isSupply(net);
+const LOW_V =
+  /^(rpi-pico|rpi-pico-w|esp32|esp-?01|esp32|seeed-xiao|nodemcu|wemos|esp32-|nrf24|adafruit-.*-3v3|sparkfun-pro-mini-3)/;
+export function erc(doc, cat) {
+  const out = [];
+  const W = (code, msg, refs = []) => out.push({ sev: 'warning', code, msg, refs }),
+    E = (code, msg, refs = []) => out.push({ sev: 'error', code, msg, refs });
+  const pins = allPins(doc, cat);
+  const nm = netMap(doc);
+  const byId = new Map(pins.map(p => [p.id, p]));
+  const netPins = new Map(doc.nets.map(n => [n.name, n.pins.map(i => byId.get(i)).filter(Boolean)]));
+  const defOf = ref => cat.get(doc.parts.find(p => p.ref === ref).id);
+  // contention: two push-pull-looking outputs tied together
+  for (const [name, ps] of netPins) {
+    const outs = ps.filter(
+      p => p.role === 'out' && !/^(C|DIS|OUT[A-Z]?)$/.test('') && !defOf(p.ref).cat.match(/regulator/),
+    );
+    const real = outs.filter(p => !/OC|DRAIN|COL/i.test(p.name));
+    if (real.length > 1)
+      W(
+        'output-contention',
+        `net ${name} ties ${real.length} outputs together (${real.map(p => p.id).join(', ')}); fine only for open-collector or tri-state outputs`,
+        real.map(p => p.ref),
+      );
+    const srcs =
+      ps.filter(p => p.role === 'power-out' || p.role === 'power-io').length > 1 &&
+      ps.filter(p => p.role === 'power-out').length > 1
+        ? ps.filter(p => p.role === 'power-out')
+        : [];
+    if (srcs.length > 1)
+      W(
+        'supply-contention',
+        `net ${name} has ${srcs.length} supply outputs (${srcs.map(p => p.id).join(', ')})`,
+        srcs.map(p => p.ref),
+      );
+  }
+  // power pins with no source on their net
+  for (const [name, ps] of netPins) {
+    const needs = ps.filter(p => p.role === 'power'),
+      gives = ps.filter(
+        p =>
+          p.role === 'power-out' ||
+          p.role === 'power-io' ||
+          (defOf(p.ref).cat === 'connector' && true) ||
+          /^(battery|dc-jack|power-)/.test(doc.parts.find(q => q.ref === p.ref).id),
+      );
+    if (needs.length && !gives.length)
+      W(
+        'no-supply-source',
+        `net ${name} powers ${needs.map(p => p.id).join(', ')} but nothing on it is a supply, regulator, battery or connector`,
+        needs.map(p => p.ref),
+      );
+  }
+  // supply pins and inputs left floating
+  const conn = new Set(nm.keys());
+  for (const p of pins) {
+    const def = defOf(p.ref);
+    if (
+      (p.role === 'power' || p.role === 'ground' || p.role === 'power-neg') &&
+      !conn.has(p.id) &&
+      ['logic', 'analog', 'timer', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver', 'display-driver'].includes(
+        def.cat,
+      ) &&
+      !pins.some(q => q.ref === p.ref && q.name === p.name && q.id !== p.id && conn.has(q.id))
+    )
+      E('supply-pin-open', `${p.id} (${p.name}) is a supply pin and is not connected`, [p.ref]);
+    else if (
+      p.role === 'in' &&
+      !conn.has(p.id) &&
+      ['logic', 'analog', 'timer', 'mcu', 'interface', 'driver', 'adc'].includes(def.cat) &&
+      !/^(OE|nOE|G|n?G\d|EN\d*|nE|nCS|CS|CE|RESET|nRESET|MR|nMR|CLR|nCLR|SET|PRE|CLKINH|NC|IN[+-]\d?|\dIN[+-]|.*\d[A-Z]?)$/i.test(
+        p.name,
+      )
+    )
+      W('floating-input', `${p.id} (${p.name}) is an input and is not connected`, [p.ref]);
+  }
+  // LED across a supply with no resistor
+  for (const part of doc.parts) {
+    const def = cat.get(part.id);
+    if (!def || !(def.cat === 'led' && def.pins.length === 2 && def.pins[0].name === 'A')) continue;
+    const a = nm.get(part.ref + '.1'),
+      k = nm.get(part.ref + '.2');
+    if (!a || !k) continue;
+
+    const touchesPart = (n, rx) =>
+      netPins.get(n).some(p => rx.test(doc.parts.find(q => q.ref === p.ref).id) && p.ref !== part.ref);
+    if (isSupply(a) && isMinus(k))
+      W(
+        'led-without-resistor',
+        `${part.ref} sits directly across ${a} and ${k}; add a series resistor (about ${Math.ceil(((railVolts(a) || 5) - 2) / 0.01 / 10) * 10} ohm)`,
+        [part.ref],
+      );
+    else if (
+      !touchesPart(a, /^res-/) &&
+      !touchesPart(k, /^res-/) &&
+      !netPins.get(a).some(p => p.role === 'out' || p.role === 'io') &&
+      !netPins
+        .get(k)
+        .some(
+          p =>
+            p.role === 'out' || p.role === 'io' || defOf(p.ref).cat === 'transistor' || defOf(p.ref).cat === 'mosfet',
+        )
+    )
+      W('led-without-resistor', `${part.ref} has no resistor on either lead and is not driven from a limited output`, [
+        part.ref,
+      ]);
+  }
+  // polarised parts put across a supply the wrong way round
+  const isPlus = n => isSupply(n) && !n.startsWith('-') && railVolts(n) !== 0;
+  for (const part of doc.parts) {
+    const def = cat.get(part.id);
+    if (!def || def.pins.length !== 2 || part.id === 'photodiode-5mm') continue;
+    const net = name => {
+      const q = def.pins.find(z => z.name === name);
+      return q && nm.get(part.ref + '.' + q.n);
+    };
+    if (isMinus(net('+')) && isPlus(net('-')))
+      E(
+        'reversed-polarity',
+        `${part.ref} is in backwards: + is on ${net('+')} and - is on ${net('-')}; swap them before powering the board`,
+        [part.ref],
+      );
+    else if (def.cat === 'led' && isMinus(net('A')) && isPlus(net('K')))
+      W(
+        'reversed-polarity',
+        `${part.ref} is in backwards and will not light: anode on ${net('A')}, cathode on ${net('K')}`,
+        [part.ref],
+      );
+    else if (def.cat === 'diode' && isPlus(net('A')) && isMinus(net('K')))
+      E(
+        'diode-across-supply',
+        `${part.ref} conducts straight from ${net('A')} to ${net('K')} and shorts the supply; turn it round if it is there for protection`,
+        [part.ref],
+      );
+  }
+  // a resistor straight between two rails of known voltage burns V*V/R
+  const RATED_W = { 'res-eighth': 0.125, 'res-quarter': 0.25, 'res-half': 0.5, 'res-1w': 1, 'res-2w': 2 };
+  const rail = n =>
+    !n ? null : isGround(n) ? 0 : railVolts(n) == null ? null : (n.startsWith('-') ? -1 : 1) * railVolts(n);
+  for (const part of doc.parts) {
+    const max = RATED_W[part.id],
+      ohm = parseValue(part.value, null);
+    if (!max || !ohm) continue;
+    const a = rail(nm.get(part.ref + '.1')),
+      b = rail(nm.get(part.ref + '.2'));
+    if (a == null || b == null) continue;
+    const w = (a - b) ** 2 / ohm;
+    if (w > max)
+      W(
+        'resistor-overload',
+        `${part.ref} (${part.value}) dissipates ${+w.toFixed(2)} W but is rated ${max} W; use a higher value or a bigger resistor`,
+        [part.ref],
+      );
+  }
+  // a capacitor whose value names a voltage rating ("100u 16V", "6V3") must survive the rails it sits across
+  for (const part of doc.parts) {
+    const r = /(?:^|\s)(\d+(?:[.,]\d+)?)\s*V(\d*)(?![a-z])/i.exec(part.value || '');
+    if (!r || !/^cap-/.test(part.id)) continue;
+    const max = parseFloat(r[1].replace(',', '.') + (r[2] ? '.' + r[2] : ''));
+    const a = rail(nm.get(part.ref + '.1')),
+      b = rail(nm.get(part.ref + '.2'));
+    if (a == null || b == null) continue;
+    if (Math.abs(a - b) > max)
+      E(
+        'cap-overvoltage',
+        `${part.ref} is rated ${max} V but sits across ${+Math.abs(a - b).toFixed(1)} V; use a higher voltage rating`,
+        [part.ref],
+      );
+  }
+  // both leads on one net: the part does nothing
+  for (const part of doc.parts) {
+    const def = cat.get(part.id);
+    if (
+      !def ||
+      def.pins.length !== 2 ||
+      !(/^(res-|cap-|ind-)/.test(part.id) || def.cat === 'led' || def.cat === 'diode')
+    )
+      continue;
+    const n = nm.get(part.ref + '.1');
+    if (n && n === nm.get(part.ref + '.2'))
+      W('part-shorted', `both leads of ${part.ref} are on ${n}, so it does nothing; move one lead to another net`, [
+        part.ref,
+      ]);
+  }
+  // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
+  for (const part of doc.parts) {
+    const def = cat.get(part.id);
+    if (!def || !['logic', 'analog', 'timer', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver'].includes(def.cat))
+      continue;
+    const pw = pinHoles(part, cat).find(p => p.role === 'power');
+    if (!pw) continue;
+    const net = nm.get(pw.id);
+    if (!net) continue;
+    const caps = (netPins.get(net) || []).filter(p => /^cap-/.test(doc.parts.find(q => q.ref === p.ref).id));
+    const near = caps.some(c => Math.hypot(c.x - pw.x, c.y - pw.y) <= 8);
+    if (!caps.length)
+      W(
+        'no-decoupling',
+        `${part.ref} has no capacitor on ${net}; add 100 nF between ${net} and ground close to ${pw.id}`,
+        [part.ref],
+      );
+    else if (!near)
+      W('decoupling-far', `the capacitor on ${net} is more than 8 holes (20 mm) from ${pw.id}`, [part.ref]);
+  }
+  // coils switched by a transistor want a flyback diode
+  const nets2 = ref => [1, 2].map(n => nm.get(ref + '.' + n));
+  for (const part of doc.parts) {
+    const def = cat.get(part.id);
+    if (!def || !(def.cat === 'relay' || part.id === 'motor-dc')) continue;
+    const coil = def.pins.filter(p => p.name === 'COIL'),
+      ends = (coil.length ? coil : def.pins).map(p => nm.get(part.ref + '.' + p.n)).filter(Boolean);
+    const switched = ends.some(n => netPins.get(n).some(p => ['transistor', 'mosfet'].includes(defOf(p.ref).cat)));
+    const clamped = doc.parts.some(
+      q => cat.get(q.id).cat === 'diode' && ends.length === 2 && nets2(q.ref).every(n => ends.includes(n)),
+    );
+    if (switched && !clamped)
+      W(
+        'no-flyback',
+        `${part.ref} is switched by a transistor without a flyback diode; put one (1N4148 or 1N4007) across it, cathode to the supply side`,
+        [part.ref],
+      );
+  }
+  // a MOSFET gate with no resistor to anything can float and turn on by itself
+  for (const part of doc.parts) {
+    const def = cat.get(part.id);
+    if (!def || def.cat !== 'mosfet') continue;
+    const gate = def.pins.find(p => p.name === 'G');
+    const net = gate && nm.get(part.ref + '.' + gate.n);
+    if (!net) continue;
+    const held = netPins
+      .get(net)
+      .some(
+        p =>
+          /^res-/.test(doc.parts.find(q => q.ref === p.ref).id) && isFixed(nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1))),
+      );
+    if (!held)
+      W('floating-gate', `${part.ref} gate has no pull resistor; add about 100k from the gate to its source`, [
+        part.ref,
+      ]);
+  }
+  // I2C lines want pull-ups
+  for (const [name, ps] of netPins) {
+    if (!ps.some(p => /^(SDA|SCL)$/i.test(p.name)) || ps.length < 2) continue;
+    const hasPull = ps.some(p => {
+      const q = doc.parts.find(z => z.ref === p.ref);
+      if (!/^res-/.test(q.id)) return false;
+      const other = nm.get(p.ref + '.' + (p.pin === 1 ? 2 : 1));
+      return other && (railVolts(other) != null || /^(VCC|VDD)$/i.test(other));
+    });
+    if (!hasPull)
+      (W(
+        'i2c-no-pullup',
+        `net ${name} carries I2C but has no pull-up resistor to a supply (most breakout boards already have one; check yours)`,
+        ps.map(p => p.ref),
+      ),
+        (out.at(-1).net = name));
+  }
+  // 5 V logic driving 3.3 V-only boards
+  for (const ps of netPins.values()) {
+    const low = ps.filter(
+      p =>
+        LOW_V.test(doc.parts.find(q => q.ref === p.ref).id) &&
+        (p.role === 'io' || p.role === 'in' || /^GP|^D\d|^IO|^P/.test(p.name)),
+    );
+    if (!low.length) continue;
+    for (const o of ps.filter(p => p.role === 'out' || p.role === 'io')) {
+      if (low.includes(o)) continue;
+      const pw = pinHoles(
+        doc.parts.find(q => q.ref === o.ref),
+        cat,
+      ).find(z => z.role === 'power');
+      const v = pw && railVolts(nm.get(pw.id) || '');
+      if (v && v > 3.6)
+        W(
+          'level-mismatch',
+          `${o.id} is powered from ${v} V and drives ${low[0].id}, a 3.3 V pin; add a divider or level shifter`,
+          [o.ref, low[0].ref],
+        );
+    }
+  }
+  return out;
+}

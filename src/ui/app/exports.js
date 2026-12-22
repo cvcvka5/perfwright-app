@@ -1,0 +1,92 @@
+// Everything that leaves the app as a file. An export is one entry in EXPORTS; the menu and the search read it from there.
+
+const fileName = () =>
+  projectName()
+    .replace(/[^\p{L}\p{N}._ -]+/gu, '')
+    .trim() || 'project';
+const buildGuide = () =>
+  steps()
+    .map((step, i) => `${i + 1}. [${step.phase}] ${step.text}`)
+    .join('\n');
+// make() returns { name, text }, { name, blob } or { error }
+const EXPORTS = {
+  net: { title: 'Netlist', make: () => ({ name: 'netlist.txt', text: exportNetlist(doc, cat) }) },
+  spice: { title: 'SPICE', make: () => ({ name: 'circuit.cir', text: exportSpice(doc, cat) }) },
+  bom: { title: 'BOM (csv)', make: () => ({ name: 'bom.csv', text: exportBom(doc, cat) }) },
+  wires: { title: 'Jumper list (csv)', make: () => ({ name: 'jumpers.csv', text: exportWires(doc) }) },
+  svg: { title: 'Board SVG', make: () => ({ name: 'board.svg', text: svg(doc, cat, { view: boardSide() }) }) },
+  png: {
+    title: 'Board PNG',
+    make: async () => ({ name: 'board.png', blob: await picture(svg(doc, cat, { view: boardSide(), cell: 24 })) }),
+  },
+  json: { title: 'Project JSON', make: () => ({ name: fileName() + '.json', text: projectText() }) },
+  sketch: { title: 'Arduino sketch', make: () => exportSketch(doc, cat, projectName()) },
+  guide: { title: 'Build guide', make: () => ({ name: 'build-guide.txt', text: buildGuide() }) },
+  report: { title: 'Check report', make: () => ({ name: 'checks.txt', text: exportReport(doc, cat) }) },
+  schem: { title: 'Schematic SVG', make: () => ({ name: 'schematic.svg', text: schematic(doc, cat) }) },
+  print: { title: 'Print sheet 1:1 (SVG)', make: () => ({ name: 'print-1to1.svg', text: printSheet(doc, cat) }) },
+};
+const boardSide = () => (view === 'bottom' ? 'bottom' : 'top'); // the schematic is an export of its own
+
+function picture(markup) {
+  return new Promise((done, failed) => {
+    const img = new Image(),
+      fail = () => failed(new Error('Could not draw the image. Export the SVG instead.'));
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * 2;
+      canvas.height = img.height * 2;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => (blob ? done(blob) : fail()), 'image/png');
+    };
+    img.onerror = fail;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+  });
+}
+// The desktop app asks where to save.
+async function saveOnDesktop({ name, text, blob }) {
+  const { invoke } = window.__TAURI__.core;
+  if (text !== undefined) return invoke('save_file', { name, text });
+  return invoke('save_bytes', { name, data: [...new Uint8Array(await blob.arrayBuffer())] });
+}
+let fileUrl = null;
+function offerDownload({ name, text, blob }) {
+  if (fileUrl) URL.revokeObjectURL(fileUrl);
+  fileUrl = URL.createObjectURL(blob || new Blob([text]));
+  const preview = blob
+    ? `<img class="shot" src="${fileUrl}" alt="Picture of the board">`
+    : `${note('info', 'If the download does not start, select all below and copy.')}<textarea class="filetext" readonly>${esc(text)}</textarea>`;
+  tab = 'checks';
+  out(
+    `<h4>${name}</h4><a class="dl" download="${name}" href="${fileUrl}">${ic('download')}Download ${name}</a>${preview}`,
+  );
+}
+async function exportAs(key) {
+  try {
+    const file = await EXPORTS[key].make();
+    if (file.error) toast(file.error, true);
+    else if (window.__TAURI__) await saveOnDesktop(file);
+    else offerDownload(file);
+  } catch (e) {
+    toast(e.message || String(e), true);
+  }
+}
+$('exp').innerHTML =
+  '<option value="">Export…</option>' +
+  Object.entries(EXPORTS)
+    .map(([key, { title }]) => `<option value="${key}">${title}</option>`)
+    .join('');
+$('exp').onchange = () => {
+  const key = $('exp').value;
+  $('exp').value = '';
+  if (key) exportAs(key);
+};
+// Desktop app only: the native menu calls these.
+if (window.__TAURI__) {
+  window.perfOpen = (text, name) => openText(text, name);
+  window.perfMenu = id => {
+    if (id.startsWith('export-')) exportAs(id.slice(7));
+    else if (id.startsWith('tab-')) setTab(id.slice(4));
+    else $(id)?.click();
+  };
+}

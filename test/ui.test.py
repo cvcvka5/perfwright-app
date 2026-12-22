@@ -1,188 +1,696 @@
 import os, pathlib
+
 # Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
 import sys, json
 from playwright.sync_api import sync_playwright
-errs = []; ok = []; root = pathlib.Path(__file__).resolve().parent.parent
-def check(name, cond, extra=''):
-    (ok if cond else errs).append(name + (' ' + str(extra) if extra and not cond else '')); print('ok  ' if cond else 'FAIL', name, '' if cond else extra)
+
+errs = []
+ok = []
+root = pathlib.Path(__file__).resolve().parent.parent
+
+
+def check(name, cond, extra=""):
+    (ok if cond else errs).append(name + (" " + str(extra) if extra and not cond else ""))
+    print("ok  " if cond else "FAIL", name, "" if cond else extra)
+
+
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ.get('CHROME_PATH'), args=['--no-sandbox'])
-    pg = b.new_page(viewport={'width': 1500, 'height': 900}); logs = []
-    pg.on('console', lambda m: logs.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: logs.append('PAGEERROR ' + str(e)))
-    pg.goto((pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'index.html').as_uri()); pg.wait_for_selector('#stage svg')
-    check('gallery with 7 demo previews on first load', pg.locator('#gallery .demos button').count() == 7); check('library tiles are pictures', pg.locator('#plist .part .art svg').count() >= 40); check('loads with a board', pg.locator('#stage svg pattern#pad').count() == 1)
-    check('palette lists parts', 'of 521 parts' in pg.inner_text('#plist') or 'parts' in pg.inner_text('#plist'))
-    pg.fill('#q', 'ne555'); pg.wait_for_timeout(100); check('search finds NE555', 'NE555' in pg.inner_text('#plist'))
-    pg.fill('#q', 'zener 5.1'); pg.wait_for_timeout(100); check('search matches several words in any order', pg.locator('#plist .part[data-id="1n4733a"]').count() == 1)
-    pg.fill('#q', 'ne555'); pg.wait_for_timeout(100)
-    pg.click('#auto')  # manual editing first; drag and drop with Auto is covered below
-    pg.click('#plist .part[data-id="ne555"]'); box = pg.locator('#stage svg').bounding_box()
-    pg.mouse.move(box['x'] + 200, box['y'] + 120); pg.mouse.click(box['x'] + 200, box['y'] + 120)
-    n = pg.evaluate('window.__pw.doc.parts.length'); check('click places a part', n == 1, n)
-    pg.keyboard.press('Escape'); pg.click('#stage g[data-ref="U1"] circle[data-pin="U1.1"]'); pg.click('#stage g[data-ref="U1"] circle[data-pin="U1.8"]')
-    nets = pg.evaluate('window.__pw.doc.nets.length'); check('clicking two pins makes a net', nets == 1, nets)
-    pg.keyboard.press('r'); pg.click('#stage g[data-ref="U1"] .hit', force=True); pg.keyboard.press('r'); rot = pg.evaluate('window.__pw.doc.parts[0].rot'); check('R rotates the selected part', rot == 1, rot)
-    pg.keyboard.press('Delete'); check('Delete removes it', pg.evaluate('window.__pw.doc.parts.length') == 0)
-    for demo in ['555 blinker 2 Hz', 'LED from 5 V 10 mA', '5 V regulator', 'divider 9 to 3.3', 'low pass 1 kHz', '__nano', '__pico']:
-        pg.click('#demos') if pg.locator('#gallery').is_hidden() else None; pg.click(f'#gallery [data-demo="{demo}"]'); pg.wait_for_timeout(250)
-        r = pg.evaluate('(()=>{const w=window.__pw;return {p:w.doc.parts.length,n:w.doc.nets.length,l:w.E.lvs(w.doc,w.cat).ok,d:w.E.drc(w.doc,w.cat).filter(x=>x.sev==="error").length,w:w.doc.routes.wires.length,t:w.doc.routes.traces.length}})()')
-        check(f'demo {demo}: parts+nets present and no DRC errors', r['p'] > 0 and r['n'] > 0 and r['d'] == 0, r)
-        print('     ', r, 'LVS clean' if r['l'] else 'LVS NOT clean')
-    pg.click('#demos'); pg.click('#gallery [data-demo="555 blinker 2 Hz"]'); pg.wait_for_timeout(200)
-    for label in ['Auto-place', 'Compare routers', 'Power budget', 'MCU pin check', 'Smallest board', 'Fewer jumpers', 'Design score']:
-        pg.click('#tabs button[data-t="smart"]'); pg.click(f'#panel button:has-text("{label}")'); pg.wait_for_timeout(300)
-    check('score card renders', 'Design score' in pg.inner_text('#panel') or '/ 100' in pg.inner_text('#panel'))
-    pg.click('#tabs button[data-t="guide"]'); check('guide has steps', pg.locator('.step').count() > 10)
+    b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    pg = b.new_page(viewport={"width": 1500, "height": 900})
+    logs = []
+    pg.on("console", lambda m: logs.append(m.text) if m.type in ("error", "warning") else None)
+    pg.on("pageerror", lambda e: logs.append("PAGEERROR " + str(e)))
+    pg.goto((pathlib.Path(__file__).resolve().parent.parent / "dist" / "index.html").as_uri())
+    pg.wait_for_selector("#stage svg")
+    check("gallery with 7 demo previews on first load", pg.locator("#gallery .demos button").count() == 7)
+    check("library tiles are pictures", pg.locator("#plist .part .art svg").count() >= 40)
+    check("loads with a board", pg.locator("#stage svg pattern#pad").count() == 1)
+    check("palette lists parts", "of 521 parts" in pg.inner_text("#plist") or "parts" in pg.inner_text("#plist"))
+    pg.fill("#q", "ne555")
+    pg.wait_for_timeout(100)
+    check("search finds NE555", "NE555" in pg.inner_text("#plist"))
+    pg.fill("#q", "zener 5.1")
+    pg.wait_for_timeout(100)
+    check("search matches several words in any order", pg.locator('#plist .part[data-id="1n4733a"]').count() == 1)
+    pg.fill("#q", "ne555")
+    pg.wait_for_timeout(100)
+    pg.click("#auto")  # manual editing first; drag and drop with Auto is covered below
+    pg.click('#plist .part[data-id="ne555"]')
+    box = pg.locator("#stage svg").bounding_box()
+    pg.mouse.move(box["x"] + 200, box["y"] + 120)
+    pg.mouse.click(box["x"] + 200, box["y"] + 120)
+    n = pg.evaluate("window.__pw.doc.parts.length")
+    check("click places a part", n == 1, n)
+    pg.keyboard.press("Escape")
+    pg.click('#stage g[data-ref="U1"] circle[data-pin="U1.1"]')
+    pg.click('#stage g[data-ref="U1"] circle[data-pin="U1.8"]')
+    nets = pg.evaluate("window.__pw.doc.nets.length")
+    check("clicking two pins makes a net", nets == 1, nets)
+    pg.keyboard.press("r")
+    pg.click('#stage g[data-ref="U1"] .hit', force=True)
+    pg.keyboard.press("r")
+    rot = pg.evaluate("window.__pw.doc.parts[0].rot")
+    check("R rotates the selected part", rot == 1, rot)
+    pg.keyboard.press("Delete")
+    check("Delete removes it", pg.evaluate("window.__pw.doc.parts.length") == 0)
+    for demo in [
+        "555 blinker 2 Hz",
+        "LED from 5 V 10 mA",
+        "5 V regulator",
+        "divider 9 to 3.3",
+        "low pass 1 kHz",
+        "__nano",
+        "__pico",
+    ]:
+        pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
+        pg.click(f'#gallery [data-demo="{demo}"]')
+        pg.wait_for_timeout(250)
+        r = pg.evaluate(
+            '(()=>{const w=window.__pw;return {p:w.doc.parts.length,n:w.doc.nets.length,l:w.E.lvs(w.doc,w.cat).ok,d:w.E.drc(w.doc,w.cat).filter(x=>x.sev==="error").length,w:w.doc.routes.wires.length,t:w.doc.routes.traces.length}})()'
+        )
+        check(f"demo {demo}: parts+nets present and no DRC errors", r["p"] > 0 and r["n"] > 0 and r["d"] == 0, r)
+        print("     ", r, "LVS clean" if r["l"] else "LVS NOT clean")
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.wait_for_timeout(200)
+    for label in [
+        "Auto-place",
+        "Compare routers",
+        "Power budget",
+        "MCU pin check",
+        "Smallest board",
+        "Fewer jumpers",
+        "Design score",
+    ]:
+        pg.click('#tabs button[data-t="smart"]')
+        pg.click(f'#panel button:has-text("{label}")')
+        pg.wait_for_timeout(300)
+    check("score card renders", "Design score" in pg.inner_text("#panel") or "/ 100" in pg.inner_text("#panel"))
+    pg.click('#tabs button[data-t="guide"]')
+    check("guide has steps", pg.locator(".step").count() > 10)
     # build mode
-    pg.click('#demos'); pg.click('#gallery [data-demo="555 blinker 2 Hz"]'); pg.wait_for_timeout(200)
-    pg.click('#tabs button[data-t="guide"]'); first = pg.inner_text('.nowcard small'); pg.keyboard.press('Enter')
-    check('Enter marks a step done and moves on', pg.inner_text('.nowcard small') != first and pg.evaluate('window.__pw.doc.done.length') == 1)
-    check('current part is highlighted on the board', pg.locator('#stage #ov circle').count() > 0)
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.wait_for_timeout(200)
+    pg.click('#tabs button[data-t="guide"]')
+    first = pg.inner_text(".nowcard small")
+    pg.keyboard.press("Enter")
+    check(
+        "Enter marks a step done and moves on",
+        pg.inner_text(".nowcard small") != first and pg.evaluate("window.__pw.doc.done.length") == 1,
+    )
+    check("current part is highlighted on the board", pg.locator("#stage #ov circle").count() > 0)
     for _ in range(60):
-        if 'solder side' in pg.inner_text('.nowcard small'): break
-        pg.keyboard.press('ArrowRight')
-    check('solder steps flip the board to the solder side', pg.locator('#vbot.on').count() == 1 and pg.locator('#stage #ov polyline, #stage #ov circle').count() > 0)
-    pg.screenshot(path=str(root / 'dist' / 'build.png'))
-    pg.click('#tabs button[data-t="checks"]'); check('leaving build mode returns to the top view', pg.locator('#vtop.on').count() == 1)
-    # simulate mode
-    pg.click('#tabs button[data-t="sim"]'); pg.wait_for_selector('#simlive .pinrow'); seen = []
-    for _ in range(40):
-        seen.append(pg.inner_text('#simlive').split('Net voltages')[0]); pg.wait_for_timeout(60)
-    check('555 demo blinks its LED in the simulator', any('lit' in s for s in seen) and any('off' in s for s in seen), seen[-1])
-    check('no simulator error', pg.inner_text('#simerr') == '', pg.inner_text('#simerr'))
-    pg.screenshot(path=str(root / 'dist' / 'sim.png'))
+        if "solder side" in pg.inner_text(".nowcard small"):
+            break
+        pg.keyboard.press("ArrowRight")
+    check(
+        "solder steps flip the board to the solder side",
+        pg.locator("#vbot.on").count() == 1 and pg.locator("#stage #ov polyline, #stage #ov circle").count() > 0,
+    )
+    pg.screenshot(path=str(root / "dist" / "build.png"))
     pg.click('#tabs button[data-t="checks"]')
-    pg.click('#vsch'); pg.wait_for_timeout(100); check('schematic draws one symbol per part', pg.locator('#stage svg g[data-ref]').count() == 9)  # the 555 demo has nine parts
-    pg.screenshot(path=str(root / 'dist' / 'schematic.png'))
-    pg.click('#vbot'); pg.wait_for_timeout(100); check('bottom view draws', pg.locator('#stage svg polyline').count() >= 0)
-    pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'shot.png'))
+    check("leaving build mode returns to the top view", pg.locator("#vtop.on").count() == 1)
+    # simulate mode
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector("#simlive .pinrow")
+    seen = []
+    for _ in range(40):
+        seen.append(pg.inner_text("#simlive").split("Net voltages")[0])
+        pg.wait_for_timeout(60)
+    check(
+        "555 demo blinks its LED in the simulator",
+        any("lit" in s for s in seen) and any("off" in s for s in seen),
+        seen[-1],
+    )
+    check("no simulator error", pg.inner_text("#simerr") == "", pg.inner_text("#simerr"))
+    pg.screenshot(path=str(root / "dist" / "sim.png"))
+    pg.click('#tabs button[data-t="checks"]')
+    pg.click("#vsch")
+    pg.wait_for_timeout(100)
+    check(
+        "schematic draws one symbol per part", pg.locator("#stage svg g[data-ref]").count() == 9
+    )  # the 555 demo has nine parts
+    pg.screenshot(path=str(root / "dist" / "schematic.png"))
+    pg.click("#vbot")
+    pg.wait_for_timeout(100)
+    check("bottom view draws", pg.locator("#stage svg polyline").count() >= 0)
+    pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent.parent / "dist" / "shot.png"))
     # hand wiring
-    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.click('#vtop'); pg.fill('#q', '')
-    pg.click('#auto')
-    card = pg.locator('#plist .part[data-id="led-5mm"]').bounding_box(); board = pg.locator('#stage svg').bounding_box()
-    pg.mouse.move(card['x'] + 40, card['y'] + 40); pg.mouse.down(); pg.mouse.move(board['x'] + board['width'] / 2, board['y'] + board['height'] / 2, steps=8)
-    check('dragging shows a snapping ghost', pg.locator('#stage .ghost').count() == 1); pg.mouse.up()
-    st = pg.evaluate('({p: window.__pw.doc.parts.length, c: window.__pw.doc.routes.traces.length})'); check('a dragged LED arrives with resistor, supply and copper', st['p'] == 3 and st['c'] > 0, st)
-    pg.screenshot(path=str(root / 'dist' / 'drop.png'))
-    pg.click('#tabs button[data-t="sim"]'); pg.wait_for_selector('#simlive .pinrow'); pg.wait_for_timeout(300); check('the dropped LED lights in the simulator', 'lit' in pg.inner_text('#simlive'), pg.inner_text('#simlive')); pg.click('#tabs button[data-t="checks"]')
-    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.click('#auto')
-    pg.click('#plist .part[data-id="res-quarter"]'); hole = lambda x, y: (lambda b, c: (b['x'] + (x + .5) * b['width'] / c[0], b['y'] + (y + .5) * b['height'] / c[1]))(pg.locator('#stage svg').bounding_box(), pg.evaluate('[window.__pw.doc.board.cols, window.__pw.doc.board.rows]'))
-    pg.mouse.click(*hole(3, 3)); pg.click('#plist .part[data-id="res-quarter"]'); pg.click('#plist .part[data-id="res-quarter"]'); pg.mouse.click(*hole(3, 9)); pg.keyboard.press('Escape')
-    pg.click('#tools [data-tool="trace"]'); pg.mouse.click(*hole(3, 3)); pg.mouse.click(*hole(3, 9)); pg.keyboard.press('Escape')
-    st = pg.evaluate('({t: window.__pw.doc.routes.traces.length, n: window.__pw.doc.nets.length})'); check('trace tool wires two pins and creates the net', st == {'t': 1, 'n': 1})
-    pg.keyboard.press('j'); pg.click('#vbot'); pg.mouse.click(*hole(20 - 1, 5)); pg.mouse.click(*hole(24, 5)); check('jumper tool works on the solder side', pg.evaluate('window.__pw.doc.routes.wires.length') == 1); pg.click('#vtop')
-    pg.click('#tools [data-tool="erase"]'); pg.locator('#stage [data-c="wire:0"]').click(force=True); check('erase removes a jumper', pg.evaluate('window.__pw.doc.routes.wires.length') == 0)
-    pg.click('#undo'); check('undo restores it', pg.evaluate('window.__pw.doc.routes.wires.length') == 1)
-    pg.click('#route'); check('autoroute keeps hand wiring', pg.evaluate('window.__pw.doc.routes.traces.filter(t => t.manual).length') == 1)
-    pg.select_option('#exp', 'wires'); csv = pg.input_value('#panel textarea').split('\n'); check('jumper list export has one row per wire', csv[0].startswith('net,from_x') and len(csv) == 2, csv)
-    pg.screenshot(path=str(root / 'dist' / 'wires.png'))
-    pg.click('#clearroute'); pg.reload(); pg.wait_for_selector('#stage svg'); check('hand wiring survives a reload', pg.evaluate('window.__pw.doc.routes.wires.length + window.__pw.doc.routes.traces.length') >= 1)
-    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.click('#vtop'); pg.click('#plist .part[data-id="res-quarter"]'); b0 = pg.locator('#stage svg').bounding_box(); pg.mouse.click(b0['x'] + b0['width'] / 2, b0['y'] + b0['height'] / 2); pg.keyboard.press('Escape')
-    pg.click('#stage g[data-ref="R1"] .hit', force=True); x0 = pg.evaluate('window.__pw.doc.parts[0].x'); pg.keyboard.press('ArrowRight')
-    check('arrow key moves the selected part one hole', pg.evaluate('window.__pw.doc.parts[0].x') == x0 + 1)
-    pg.keyboard.press('Control+d'); check('Ctrl+D copies the selected part', pg.evaluate('window.__pw.doc.parts.map(p => p.ref).join()') == 'R1,R2')
-    pg.select_option('#exp', 'report'); check('check report exports', pg.input_value('#panel textarea').startswith('Perfwright check report'))
-    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.evaluate("0")
-    import_file = root / 'dist' / 'fix.json'; import_file.write_text(json.dumps({'board': {'cols': 30, 'rows': 20, 'maxH': 0}, 'parts': [{'ref': 'U1', 'id': 'ne555', 'x': 10, 'y': 8, 'rot': 0}], 'nets': [{'name': 'VCC', 'pins': ['U1.8', 'U1.4']}, {'name': 'GND', 'pins': ['U1.1', 'U1.2']}], 'routes': {'traces': [], 'wires': []}}))
-    pg.set_input_files('#file', str(import_file)); pg.click('#tabs button[data-t="checks"]'); pg.click('[data-fix]'); check('the fix button adds the missing capacitor', pg.evaluate('window.__pw.doc.parts.length') == 2 and pg.locator('[data-fix]').count() == 0)
+    pg.click("#clear")
+    pg.click("#gallery [data-x]")
+    pg.click("#vtop")
+    pg.fill("#q", "")
+    pg.click("#auto")
+    card = pg.locator('#plist .part[data-id="led-5mm"]').bounding_box()
+    board = pg.locator("#stage svg").bounding_box()
+    pg.mouse.move(card["x"] + 40, card["y"] + 40)
+    pg.mouse.down()
+    pg.mouse.move(board["x"] + board["width"] / 2, board["y"] + board["height"] / 2, steps=8)
+    check("dragging shows a snapping ghost", pg.locator("#stage .ghost").count() == 1)
+    pg.mouse.up()
+    st = pg.evaluate("({p: window.__pw.doc.parts.length, c: window.__pw.doc.routes.traces.length})")
+    check("a dragged LED arrives with resistor, supply and copper", st["p"] == 3 and st["c"] > 0, st)
+    pg.screenshot(path=str(root / "dist" / "drop.png"))
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector("#simlive .pinrow")
+    pg.wait_for_timeout(300)
+    check("the dropped LED lights in the simulator", "lit" in pg.inner_text("#simlive"), pg.inner_text("#simlive"))
+    pg.click('#tabs button[data-t="checks"]')
+    pg.click("#clear")
+    pg.click("#gallery [data-x]")
+    pg.click("#auto")
+    pg.click('#plist .part[data-id="res-quarter"]')
+    hole = lambda x, y: (
+        lambda b, c: (b["x"] + (x + 0.5) * b["width"] / c[0], b["y"] + (y + 0.5) * b["height"] / c[1])
+    )(pg.locator("#stage svg").bounding_box(), pg.evaluate("[window.__pw.doc.board.cols, window.__pw.doc.board.rows]"))
+    pg.mouse.click(*hole(3, 3))
+    pg.click('#plist .part[data-id="res-quarter"]')
+    pg.click('#plist .part[data-id="res-quarter"]')
+    pg.mouse.click(*hole(3, 9))
+    pg.keyboard.press("Escape")
+    pg.click('#tools [data-tool="trace"]')
+    pg.mouse.click(*hole(3, 3))
+    pg.mouse.click(*hole(3, 9))
+    pg.keyboard.press("Escape")
+    st = pg.evaluate("({t: window.__pw.doc.routes.traces.length, n: window.__pw.doc.nets.length})")
+    check("trace tool wires two pins and creates the net", st == {"t": 1, "n": 1})
+    pg.keyboard.press("j")
+    pg.click("#vbot")
+    pg.mouse.click(*hole(20 - 1, 5))
+    pg.mouse.click(*hole(24, 5))
+    check("jumper tool works on the solder side", pg.evaluate("window.__pw.doc.routes.wires.length") == 1)
+    pg.click("#vtop")
+    pg.click('#tools [data-tool="erase"]')
+    pg.locator('#stage [data-c="wire:0"]').click(force=True)
+    check("erase removes a jumper", pg.evaluate("window.__pw.doc.routes.wires.length") == 0)
+    pg.click("#undo")
+    check("undo restores it", pg.evaluate("window.__pw.doc.routes.wires.length") == 1)
+    pg.click("#route")
+    check("autoroute keeps hand wiring", pg.evaluate("window.__pw.doc.routes.traces.filter(t => t.manual).length") == 1)
+    pg.select_option("#exp", "wires")
+    csv = pg.input_value("#panel textarea").split("\n")
+    check("jumper list export has one row per wire", csv[0].startswith("net,from_x") and len(csv) == 2, csv)
+    pg.screenshot(path=str(root / "dist" / "wires.png"))
+    pg.click("#clearroute")
+    pg.reload()
+    pg.wait_for_selector("#stage svg")
+    check(
+        "hand wiring survives a reload",
+        pg.evaluate("window.__pw.doc.routes.wires.length + window.__pw.doc.routes.traces.length") >= 1,
+    )
+    pg.click("#clear")
+    pg.click("#gallery [data-x]")
+    pg.click("#vtop")
+    pg.click('#plist .part[data-id="res-quarter"]')
+    b0 = pg.locator("#stage svg").bounding_box()
+    pg.mouse.click(b0["x"] + b0["width"] / 2, b0["y"] + b0["height"] / 2)
+    pg.keyboard.press("Escape")
+    pg.click('#stage g[data-ref="R1"] .hit', force=True)
+    x0 = pg.evaluate("window.__pw.doc.parts[0].x")
+    pg.keyboard.press("ArrowRight")
+    check("arrow key moves the selected part one hole", pg.evaluate("window.__pw.doc.parts[0].x") == x0 + 1)
+    pg.keyboard.press("Control+d")
+    check("Ctrl+D copies the selected part", pg.evaluate("window.__pw.doc.parts.map(p => p.ref).join()") == "R1,R2")
+    pg.select_option("#exp", "report")
+    check("check report exports", pg.input_value("#panel textarea").startswith("Perfwright check report"))
+    pg.click("#clear")
+    pg.click("#gallery [data-x]")
+    pg.evaluate("0")
+    import_file = root / "dist" / "fix.json"
+    import_file.write_text(
+        json.dumps(
+            {
+                "board": {"cols": 30, "rows": 20, "maxH": 0},
+                "parts": [{"ref": "U1", "id": "ne555", "x": 10, "y": 8, "rot": 0}],
+                "nets": [{"name": "VCC", "pins": ["U1.8", "U1.4"]}, {"name": "GND", "pins": ["U1.1", "U1.2"]}],
+                "routes": {"traces": [], "wires": []},
+            }
+        )
+    )
+    pg.set_input_files("#file", str(import_file))
+    pg.click('#tabs button[data-t="checks"]')
+    pg.click("[data-fix]")
+    check(
+        "the fix button adds the missing capacitor",
+        pg.evaluate("window.__pw.doc.parts.length") == 2 and pg.locator("[data-fix]").count() == 0,
+    )
     # projects, command search, shortcuts and the part menu
-    pg.evaluate('localStorage.clear()'); pg.reload(); pg.wait_for_selector('#stage svg'); pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    check('a demo names the project', pg.input_value('#pname') == '555 LED blinker' and pg.inner_text('#psave') == 'Saved', pg.input_value('#pname'))
-    pg.fill('#pname', 'Bench blinker'); pg.press('#pname', 'Enter'); pg.click('#clear'); pg.click('#gallery [data-demo="5 V regulator"]')
-    pg.click('#projbtn'); names = pg.locator('#projlist b').all_inner_texts(); check('a new project keeps the one before', sorted(names) == ['5 V regulator', 'Bench blinker'], names)
-    pg.click('#projlist .proj:has-text("Bench blinker") .open'); check('a project reopens with its parts', pg.input_value('#pname') == 'Bench blinker' and pg.evaluate('window.__pw.doc.parts.length') == 9)
-    pg.reload(); pg.wait_for_selector('#stage svg'); check('project name survives a reload', pg.input_value('#pname') == 'Bench blinker')
-    pg.click('#projbtn'); pg.click('#projlist .proj:has-text("5 V regulator") [data-rm]'); check('first delete press only asks', pg.locator('#projlist .proj').count() == 2)
-    pg.click('#projlist .danger'); check('second press deletes', pg.locator('#projlist .proj').count() == 1); pg.keyboard.press('Escape')
-    pg.keyboard.press('Control+k'); pg.fill('#cmdq', 'solder side'); pg.keyboard.press('Enter'); check('command search runs a command', pg.get_attribute('#vbot', 'class') == 'on' and not pg.locator('#cmdk').is_visible())
-    pg.click('#vtop'); pg.click('#cmdkbtn'); pg.fill('#cmdq', 'tact'); pg.click('#cmdlist [role=option]:has-text("Add part")'); check('command search picks up a part', 'Placing' in pg.inner_text('#placing')); pg.keyboard.press('Escape')
-    pg.keyboard.press('?'); check('? shows the shortcuts', pg.locator('#keys').is_visible()); pg.keyboard.press('r'); pg.keyboard.press('Escape'); check('shortcuts close', not pg.locator('#keys').is_visible())
-    n = pg.evaluate('window.__pw.doc.parts.length'); pg.click('#stage g[data-ref="R1"] .hit', button='right', force=True); pg.click('#ctx [data-act="d"]'); check('part menu duplicates', pg.evaluate('window.__pw.doc.parts.length') == n + 1)
-    pg.click('#stage g[data-ref="U1"] .hit', button='right', force=True); pg.click('#ctx [data-act="Delete"]'); check('part menu removes', not pg.evaluate("window.__pw.doc.parts.some(p => p.ref === 'U1')") and not pg.locator('#ctx').is_visible())
-    pg.screenshot(path=str(root / 'dist' / 'shell.png'))
-    pg.click('#demos'); pg.click('#gallery [data-demo="555 blinker 2 Hz"]'); check('checks open with a verdict', 'Ready to solder' in pg.inner_text('#panel'))
-    pg.click('#panel [data-s="guide"]'); check('verdict starts the build', pg.locator('.nowcard').count() == 1); pg.click('#tabs button[data-t="smart"]')
-    check('smart tools are grouped', pg.locator('#panel h4.grouph').all_inner_texts() == ['Make', 'Improve', 'Check', 'Bench']); pg.click('#tabs button[data-t="checks"]')
-    pg.select_option('#exp', 'png'); pg.wait_for_selector('#panel img.shot')
-    w = pg.evaluate("document.querySelector('#panel img.shot').naturalWidth"); check('board exports as a PNG at double size', w == pg.evaluate('window.__pw.doc.board.cols') * 48, w)
-    with pg.expect_download() as dl: pg.click('#panel a.dl')
-    check('the PNG downloads', dl.value.suggested_filename == 'board.png' and open(dl.value.path(), 'rb').read(4) == b'\x89PNG')
-    z0 = pg.locator('#stage svg').bounding_box()['width']; pg.mouse.move(*[v / 2 for v in (1500, 900)]); pg.keyboard.down('Control'); pg.mouse.wheel(0, -100); pg.keyboard.up('Control'); pg.wait_for_timeout(150)
-    check('ctrl wheel zooms the board', pg.locator('#stage svg').bounding_box()['width'] > z0)
-    pg.fill('#gen', 'HC-SR04 with Arduino'); pg.press('#gen', 'Enter'); pg.wait_for_timeout(200)
-    r = pg.evaluate('window.__pw.doc.parts.map(p => p.id)'); check('a part can be asked for with a board', 'hc-sr04' in r and 'arduino-nano' in r, r)
-    pg.click('#clear'); check('start screen lists recent projects', pg.locator('#gallery .recent button').count() >= 1)
-    first = pg.locator('#gallery .recent button span').first.inner_text().split('\n')[0]; pg.locator('#gallery .recent button').first.click()
-    check('a recent project opens from the start screen', pg.input_value('#pname') == first and pg.evaluate('window.__pw.doc.parts.length') > 0, first)
+    pg.evaluate("localStorage.clear()")
+    pg.reload()
+    pg.wait_for_selector("#stage svg")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    check(
+        "a demo names the project",
+        pg.input_value("#pname") == "555 LED blinker" and pg.inner_text("#psave") == "Saved",
+        pg.input_value("#pname"),
+    )
+    pg.fill("#pname", "Bench blinker")
+    pg.press("#pname", "Enter")
+    pg.click("#clear")
+    pg.click('#gallery [data-demo="5 V regulator"]')
+    pg.click("#projbtn")
+    names = pg.locator("#projlist b").all_inner_texts()
+    check("a new project keeps the one before", sorted(names) == ["5 V regulator", "Bench blinker"], names)
+    pg.click('#projlist .proj:has-text("Bench blinker") .open')
+    check(
+        "a project reopens with its parts",
+        pg.input_value("#pname") == "Bench blinker" and pg.evaluate("window.__pw.doc.parts.length") == 9,
+    )
+    pg.reload()
+    pg.wait_for_selector("#stage svg")
+    check("project name survives a reload", pg.input_value("#pname") == "Bench blinker")
+    pg.click("#projbtn")
+    pg.click('#projlist .proj:has-text("5 V regulator") [data-rm]')
+    check("first delete press only asks", pg.locator("#projlist .proj").count() == 2)
+    pg.click("#projlist .danger")
+    check("second press deletes", pg.locator("#projlist .proj").count() == 1)
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("Control+k")
+    pg.fill("#cmdq", "solder side")
+    pg.keyboard.press("Enter")
+    check(
+        "command search runs a command",
+        pg.get_attribute("#vbot", "class") == "on" and not pg.locator("#cmdk").is_visible(),
+    )
+    pg.click("#vtop")
+    pg.click("#cmdkbtn")
+    pg.fill("#cmdq", "tact")
+    pg.click('#cmdlist [role=option]:has-text("Add part")')
+    check("command search picks up a part", "Placing" in pg.inner_text("#placing"))
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("?")
+    check("? shows the shortcuts", pg.locator("#keys").is_visible())
+    pg.keyboard.press("r")
+    pg.keyboard.press("Escape")
+    check("shortcuts close", not pg.locator("#keys").is_visible())
+    n = pg.evaluate("window.__pw.doc.parts.length")
+    pg.click('#stage g[data-ref="R1"] .hit', button="right", force=True)
+    pg.click('#ctx [data-act="d"]')
+    check("part menu duplicates", pg.evaluate("window.__pw.doc.parts.length") == n + 1)
+    pg.click('#stage g[data-ref="U1"] .hit', button="right", force=True)
+    pg.click('#ctx [data-act="Delete"]')
+    check(
+        "part menu removes",
+        not pg.evaluate("window.__pw.doc.parts.some(p => p.ref === 'U1')") and not pg.locator("#ctx").is_visible(),
+    )
+    pg.screenshot(path=str(root / "dist" / "shell.png"))
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    check("checks open with a verdict", "Ready to solder" in pg.inner_text("#panel"))
+    pg.click('#panel [data-s="guide"]')
+    check("verdict starts the build", pg.locator(".nowcard").count() == 1)
+    pg.click('#tabs button[data-t="smart"]')
+    check(
+        "smart tools are grouped",
+        pg.locator("#panel h4.grouph").all_inner_texts() == ["Make", "Improve", "Check", "Bench"],
+    )
+    pg.click('#tabs button[data-t="checks"]')
+    pg.select_option("#exp", "png")
+    pg.wait_for_selector("#panel img.shot")
+    w = pg.evaluate("document.querySelector('#panel img.shot').naturalWidth")
+    check("board exports as a PNG at double size", w == pg.evaluate("window.__pw.doc.board.cols") * 48, w)
+    with pg.expect_download() as dl:
+        pg.click("#panel a.dl")
+    check(
+        "the PNG downloads",
+        dl.value.suggested_filename == "board.png" and open(dl.value.path(), "rb").read(4) == b"\x89PNG",
+    )
+    z0 = pg.locator("#stage svg").bounding_box()["width"]
+    pg.mouse.move(*[v / 2 for v in (1500, 900)])
+    pg.keyboard.down("Control")
+    pg.mouse.wheel(0, -100)
+    pg.keyboard.up("Control")
+    pg.wait_for_timeout(150)
+    check("ctrl wheel zooms the board", pg.locator("#stage svg").bounding_box()["width"] > z0)
+    pg.fill("#gen", "HC-SR04 with Arduino")
+    pg.press("#gen", "Enter")
+    pg.wait_for_timeout(200)
+    r = pg.evaluate("window.__pw.doc.parts.map(p => p.id)")
+    check("a part can be asked for with a board", "hc-sr04" in r and "arduino-nano" in r, r)
+    pg.click("#clear")
+    check("start screen lists recent projects", pg.locator("#gallery .recent button").count() >= 1)
+    first = pg.locator("#gallery .recent button span").first.inner_text().split("\n")[0]
+    pg.locator("#gallery .recent button").first.click()
+    check(
+        "a recent project opens from the start screen",
+        pg.input_value("#pname") == first and pg.evaluate("window.__pw.doc.parts.length") > 0,
+        first,
+    )
     # bench: test plan and fault finder
-    pg.click('#demos'); pg.click('#gallery [data-demo="LED from 5 V 10 mA"]'); pg.click('#tabs button[data-t="guide"]'); pg.wait_for_selector('.step:has-text("5V should read 5.00 V")')
-    check('build mode ends with checks before and after power', pg.locator('#panel h4:has-text("Before power")').count() == 1 and pg.locator('#panel h4:has-text("Power on")').count() == 1)
-    pg.click('#tabs button[data-t="smart"]'); pg.click('#panel [data-s="fault"]'); pg.wait_for_selector('.meter'); pg.fill('[data-read="5V"]', '5'); pg.press('[data-read="5V"]', 'Tab'); pg.fill('[data-read="LEDNET"]', '5'); pg.press('[data-read="LEDNET"]', 'Tab')
-    pg.click('[data-find]'); pg.wait_for_selector('#panel .item.warning:has-text("D1 is in backwards")'); check('fault finder names a backwards LED', True); pg.screenshot(path=str(root / 'dist' / 'fault.png'))
-    pg.click('[data-lab-back]'); check('back returns to the tools', pg.locator('#panel [data-s="fault"]').count() == 1); pg.click('#tabs button[data-t="checks"]')
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
+    pg.click('#tabs button[data-t="guide"]')
+    pg.wait_for_selector('.step:has-text("5V should read 5.00 V")')
+    check(
+        "build mode ends with checks before and after power",
+        pg.locator('#panel h4:has-text("Before power")').count() == 1
+        and pg.locator('#panel h4:has-text("Power on")').count() == 1,
+    )
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('#panel [data-s="fault"]')
+    pg.wait_for_selector(".meter")
+    pg.fill('[data-read="5V"]', "5")
+    pg.press('[data-read="5V"]', "Tab")
+    pg.fill('[data-read="LEDNET"]', "5")
+    pg.press('[data-read="LEDNET"]', "Tab")
+    pg.click("[data-find]")
+    pg.wait_for_selector('#panel .item.warning:has-text("D1 is in backwards")')
+    check("fault finder names a backwards LED", True)
+    pg.screenshot(path=str(root / "dist" / "fault.png"))
+    pg.click("[data-tools-back]")
+    check("back returns to the tools", pg.locator('#panel [data-s="fault"]').count() == 1)
+    pg.click('#tabs button[data-t="checks"]')
     # own parts
-    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.fill('#q', 'yf-s201 flow'); pg.click('#plist [data-make]'); check('a part that is not listed can be described', pg.input_value('[data-own="name"]') == 'yf-s201 flow')
-    pg.fill('[data-pn="2"]', 'OUT'); pg.press('[data-pn="2"]', 'Tab'); check('Tab keeps moving through the form', pg.evaluate('document.activeElement.dataset.pr') == '2'); check('pin role follows its name', pg.input_value('[data-pr="2"]') == 'out')
-    pg.fill('[data-own="width"]', '3'); pg.press('[data-own="width"]', 'Tab'); check('an impossible body is explained', 'smaller than the pins' in pg.inner_text('#ownpv')); pg.fill('[data-own="width"]', '22'); pg.press('[data-own="width"]', 'Tab')
-    pg.screenshot(path=str(root / 'dist' / 'own.png')); pg.click('[data-own-save]'); check('it joins the library', pg.locator('#plist .part[data-id="own-1"]').count() == 1)
-    pg.click('#plist .part[data-id="own-1"]'); s = pg.locator('#stage svg').bounding_box(); pg.mouse.click(s['x'] + s['width'] / 2, s['y'] + s['height'] / 2); pg.keyboard.press('Escape'); check('and lands on the board', pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")'))
-    pg.select_option('#exp', 'json'); text = pg.input_value('#panel textarea'); check('the project file carries it', json.loads(text)['own'][0]['name'] == 'yf-s201 flow'); pg.reload(); pg.wait_for_selector('#stage svg'); check('own parts survive a reload', pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")') and pg.evaluate('window.__pw.cat.get("own-1").name') == 'yf-s201 flow')
+    pg.click("#clear")
+    pg.click("#gallery [data-x]")
+    pg.fill("#q", "yf-s201 flow")
+    pg.click("#plist [data-make]")
+    check("a part that is not listed can be described", pg.input_value('[data-own="name"]') == "yf-s201 flow")
+    pg.fill('[data-pn="2"]', "OUT")
+    pg.press('[data-pn="2"]', "Tab")
+    check("Tab keeps moving through the form", pg.evaluate("document.activeElement.dataset.pr") == "2")
+    check("pin role follows its name", pg.input_value('[data-pr="2"]') == "out")
+    pg.fill('[data-own="width"]', "3")
+    pg.press('[data-own="width"]', "Tab")
+    check("an impossible body is explained", "smaller than the pins" in pg.inner_text("#ownpv"))
+    pg.fill('[data-own="width"]', "22")
+    pg.press('[data-own="width"]', "Tab")
+    pg.screenshot(path=str(root / "dist" / "own.png"))
+    pg.click("[data-own-save]")
+    check("it joins the library", pg.locator('#plist .part[data-id="own-1"]').count() == 1)
+    pg.click('#plist .part[data-id="own-1"]')
+    s = pg.locator("#stage svg").bounding_box()
+    pg.mouse.click(s["x"] + s["width"] / 2, s["y"] + s["height"] / 2)
+    pg.keyboard.press("Escape")
+    check("and lands on the board", pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")'))
+    pg.select_option("#exp", "json")
+    text = pg.input_value("#panel textarea")
+    check("the project file carries it", json.loads(text)["own"][0]["name"] == "yf-s201 flow")
+    pg.reload()
+    pg.wait_for_selector("#stage svg")
+    check(
+        "own parts survive a reload",
+        pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")')
+        and pg.evaluate('window.__pw.cat.get("own-1").name') == "yf-s201 flow",
+    )
     # KiCad import
     net = '(export (version "E") (components (comp (ref "R7") (value "470") (libsource (lib "Device") (part "R"))) (comp (ref "D3") (value "LED") (libsource (lib "Device") (part "LED"))) (comp (ref "U8") (value "ZZ99") (libsource (lib "x") (part "ZZ99")))) (nets (net (code "1") (name "/SIG") (node (ref "R7") (pin "2")) (node (ref "D3") (pin "2") (pinfunction "A")) (node (ref "U8") (pin "1")))))'
-    f = root / 'dist' / 'lamp.net'; f.write_text(net); pg.set_input_files('#file', str(f)); pg.wait_for_selector('#panel:has-text("From KiCad")')
-    check('a KiCad netlist opens as a board', pg.evaluate('window.__pw.doc.parts.map(p => p.ref).sort().join()') == 'D3,R7' and pg.input_value('#pname') == 'lamp'); check('parts it cannot place are listed', 'ZZ99' in pg.inner_text('#panel'))
+    f = root / "dist" / "lamp.net"
+    f.write_text(net)
+    pg.set_input_files("#file", str(f))
+    pg.wait_for_selector('#panel:has-text("From KiCad")')
+    check(
+        "a KiCad netlist opens as a board",
+        pg.evaluate("window.__pw.doc.parts.map(p => p.ref).sort().join()") == "D3,R7"
+        and pg.input_value("#pname") == "lamp",
+    )
+    check("parts it cannot place are listed", "ZZ99" in pg.inner_text("#panel"))
     # several parts, blocks
-    pg.click('#demos'); pg.click('#gallery [data-demo="LED from 5 V 10 mA"]'); pg.click('#vtop'); s = pg.locator('#stage svg').bounding_box(); pg.mouse.move(s['x'] + s['width'] - 4, s['y'] + s['height'] - 4); pg.mouse.down(); pg.mouse.move(s['x'] + 40, s['y'] + 40, steps=4); pg.mouse.move(s['x'] + 3, s['y'] + 3); pg.mouse.up()
-    check('a dragged box selects parts', '3 parts selected' in pg.inner_text('#panel')); before = pg.evaluate('window.__pw.doc.parts.map(p => p.x)'); pg.keyboard.press('ArrowRight'); check('arrow keys move them together', pg.evaluate('window.__pw.doc.parts.map(p => p.x)') == [x + 1 for x in before])
-    pg.keyboard.press('Control+c'); pg.keyboard.press('Control+v'); check('copy and paste keeps the wiring', pg.evaluate('(() => { const w = window.__pw; return w.doc.parts.length === 6 && w.E.lvs(w.doc, w.cat).ok && w.doc.nets.length === 4; })()'), pg.evaluate('window.__pw.doc.nets.map(n => n.name)'))
-    pg.fill('#blockname', 'Lamp'); pg.click('[data-g-save]'); check('a selection is saved as a block', pg.locator('#plist [data-block]').count() == 1); pg.keyboard.press('Delete'); check('Delete removes the selection', pg.evaluate('window.__pw.doc.parts.length') == 3)
-    pg.click('#plist [data-block]'); check('a block is added with one click', pg.evaluate('window.__pw.doc.parts.length') == 6); pg.screenshot(path=str(root / 'dist' / 'blocks.png'))
-    r = pg.evaluate('window.__pw.doc.parts[0].ref'); pg.click(f'#stage g[data-ref="{r}"] .hit', force=True); r2 = pg.evaluate('window.__pw.doc.parts[1].ref'); pg.click(f'#stage g[data-ref="{r2}"] .hit', force=True, modifiers=['Shift']); check('shift click adds a part', '2 parts selected' in pg.inner_text('#panel')); pg.keyboard.press('Escape'); pg.click('#chips [data-c="all"]')
-    pg.fill('#gen', 'traffic light'); pg.press('#gen', 'Enter'); pg.select_option('#exp', 'sketch'); check('an Arduino sketch is exported', 'const int ledD1 = 2;' in pg.input_value('#panel textarea'))
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
+    pg.click("#vtop")
+    s = pg.locator("#stage svg").bounding_box()
+    pg.mouse.move(s["x"] + s["width"] - 4, s["y"] + s["height"] - 4)
+    pg.mouse.down()
+    pg.mouse.move(s["x"] + 40, s["y"] + 40, steps=4)
+    pg.mouse.move(s["x"] + 3, s["y"] + 3)
+    pg.mouse.up()
+    check("a dragged box selects parts", "3 parts selected" in pg.inner_text("#panel"))
+    before = pg.evaluate("window.__pw.doc.parts.map(p => p.x)")
+    pg.keyboard.press("ArrowRight")
+    check(
+        "arrow keys move them together", pg.evaluate("window.__pw.doc.parts.map(p => p.x)") == [x + 1 for x in before]
+    )
+    pg.keyboard.press("Control+c")
+    pg.keyboard.press("Control+v")
+    check(
+        "copy and paste keeps the wiring",
+        pg.evaluate(
+            "(() => { const w = window.__pw; return w.doc.parts.length === 6 && w.E.lvs(w.doc, w.cat).ok && w.doc.nets.length === 4; })()"
+        ),
+        pg.evaluate("window.__pw.doc.nets.map(n => n.name)"),
+    )
+    pg.fill("#blockname", "Lamp")
+    pg.click("[data-g-save]")
+    check("a selection is saved as a block", pg.locator("#plist [data-block]").count() == 1)
+    pg.keyboard.press("Delete")
+    check("Delete removes the selection", pg.evaluate("window.__pw.doc.parts.length") == 3)
+    pg.click("#plist [data-block]")
+    check("a block is added with one click", pg.evaluate("window.__pw.doc.parts.length") == 6)
+    pg.screenshot(path=str(root / "dist" / "blocks.png"))
+    r = pg.evaluate("window.__pw.doc.parts[0].ref")
+    pg.click(f'#stage g[data-ref="{r}"] .hit', force=True)
+    r2 = pg.evaluate("window.__pw.doc.parts[1].ref")
+    pg.click(f'#stage g[data-ref="{r2}"] .hit', force=True, modifiers=["Shift"])
+    check("shift click adds a part", "2 parts selected" in pg.inner_text("#panel"))
+    pg.keyboard.press("Escape")
+    pg.click('#chips [data-c="all"]')
+    pg.fill("#gen", "traffic light")
+    pg.press("#gen", "Enter")
+    pg.select_option("#exp", "sketch")
+    check("an Arduino sketch is exported", "const int ledD1 = 2;" in pg.input_value("#panel textarea"))
     # Arduino code in the simulator
-    pg.fill('#gen', 'traffic light'); pg.press('#gen', 'Enter'); pg.click('#tabs button[data-t="sim"]'); pg.wait_for_selector('[data-code="demo"]'); check('the Nano is left out without code', 'Not simulated: M1' in pg.inner_text('#panel'))
-    pg.click('[data-code="demo"]'); pg.wait_for_function("document.querySelector('#serial')?.textContent.includes('D4 on')", timeout=15000); check('Arduino code runs and prints', 'D2 on' in pg.inner_text('#serial')); check('and the Nano is simulated', 'Not simulated' not in pg.inner_text('#panel'))
-    pg.wait_for_function("document.querySelector('#simlive').textContent.includes('lit')", timeout=15000); pg.screenshot(path=str(root / 'dist' / 'arduino.png')); check('and lights an LED on the board', True)
-    bad = root / 'dist' / 'bad.hex'; bad.write_text('nope'); pg.set_input_files('#hexfile', str(bad)); pg.wait_for_function("document.querySelector('#toast').textContent.includes('not a .hex')"); check('a wrong file is explained', 'D2 on' in pg.inner_text('#serial'))
-    pg.click('[data-code="off"]'); check('code can be removed', pg.locator('[data-code="demo"]').count() == 1); pg.click('#tabs button[data-t="checks"]')
+    pg.fill("#gen", "traffic light")
+    pg.press("#gen", "Enter")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('[data-code="demo"]')
+    check("the Nano is left out without code", "Not simulated: M1" in pg.inner_text("#panel"))
+    pg.click('[data-code="demo"]')
+    pg.wait_for_function("document.querySelector('#serial')?.textContent.includes('D4 on')", timeout=15000)
+    check("Arduino code runs and prints", "D2 on" in pg.inner_text("#serial"))
+    check("and the Nano is simulated", "Not simulated" not in pg.inner_text("#panel"))
+    pg.wait_for_function("document.querySelector('#simlive').textContent.includes('lit')", timeout=15000)
+    pg.screenshot(path=str(root / "dist" / "arduino.png"))
+    check("and lights an LED on the board", True)
+    bad = root / "dist" / "bad.hex"
+    bad.write_text("nope")
+    pg.set_input_files("#hexfile", str(bad))
+    pg.wait_for_function("document.querySelector('#toast').textContent.includes('not a .hex')")
+    check("a wrong file is explained", "D2 on" in pg.inner_text("#serial"))
+    pg.click('[data-code="off"]')
+    check("code can be removed", pg.locator('[data-code="demo"]').count() == 1)
+    pg.click('#tabs button[data-t="checks"]')
     # stripboard
-    pg.click('#demos'); pg.click('#gallery [data-demo="555 blinker 2 Hz"]'); pg.click('#vtop'); pg.select_option('#kind', 'strip'); ok_ = 'window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.E.drc(window.__pw.doc, window.__pw.cat).some(x => x.sev === "error")'
-    check('a perfboard turns into a working stripboard', pg.evaluate(ok_) and pg.evaluate('window.__pw.doc.routes.cuts.length') > 0); check('the trace tool becomes a cutter', 'Cut track' in pg.inner_text('#tools')); pg.screenshot(path=str(root / 'dist' / 'strip-top.png'))
-    pg.click('#vbot'); pg.wait_for_timeout(100); pg.screenshot(path=str(root / 'dist' / 'strip.png')); pg.click('#vtop'); n = pg.evaluate('window.__pw.doc.routes.cuts.length'); pg.keyboard.press('t'); s = pg.locator('#stage svg').bounding_box(); c = s['width'] / pg.evaluate('window.__pw.doc.board.cols')
-    pg.mouse.click(s['x'] + c * .5, s['y'] + c * .5); check('clicking a hole cuts the strip', pg.evaluate('window.__pw.doc.routes.cuts.length') == n + 1); pg.keyboard.press('v')
-    pg.click('#tabs button[data-t="guide"]'); check('the guide starts with the cuts', pg.locator('#panel h4').all_inner_texts()[1] == 'Track cuts', pg.locator('#panel h4').all_inner_texts()[:3]); pg.click('#tabs button[data-t="sim"]'); pg.wait_for_function("document.querySelector('#simlive').textContent.includes('lit')", timeout=10000); check('it simulates', True)
-    pg.click('#tabs button[data-t="checks"]'); pg.select_option('#kind', 'perf'); check('and turns back', pg.evaluate(ok_) and not pg.evaluate('!!window.__pw.doc.board.strip'))
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click("#vtop")
+    pg.select_option("#kind", "strip")
+    ok_ = 'window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.E.drc(window.__pw.doc, window.__pw.cat).some(x => x.sev === "error")'
+    check(
+        "a perfboard turns into a working stripboard",
+        pg.evaluate(ok_) and pg.evaluate("window.__pw.doc.routes.cuts.length") > 0,
+    )
+    check("the trace tool becomes a cutter", "Cut track" in pg.inner_text("#tools"))
+    pg.screenshot(path=str(root / "dist" / "strip-top.png"))
+    pg.click("#vbot")
+    pg.wait_for_timeout(100)
+    pg.screenshot(path=str(root / "dist" / "strip.png"))
+    pg.click("#vtop")
+    n = pg.evaluate("window.__pw.doc.routes.cuts.length")
+    pg.keyboard.press("t")
+    s = pg.locator("#stage svg").bounding_box()
+    c = s["width"] / pg.evaluate("window.__pw.doc.board.cols")
+    pg.mouse.click(s["x"] + c * 0.5, s["y"] + c * 0.5)
+    check("clicking a hole cuts the strip", pg.evaluate("window.__pw.doc.routes.cuts.length") == n + 1)
+    pg.keyboard.press("v")
+    pg.click('#tabs button[data-t="guide"]')
+    check(
+        "the guide starts with the cuts",
+        pg.locator("#panel h4").all_inner_texts()[1] == "Track cuts",
+        pg.locator("#panel h4").all_inner_texts()[:3],
+    )
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_function("document.querySelector('#simlive').textContent.includes('lit')", timeout=10000)
+    check("it simulates", True)
+    pg.click('#tabs button[data-t="checks"]')
+    pg.select_option("#kind", "perf")
+    check("and turns back", pg.evaluate(ok_) and not pg.evaluate("!!window.__pw.doc.board.strip"))
     # I2C displays
-    proj = {'board': {'cols': 60, 'rows': 34}, 'parts': [{'ref': 'M1', 'id': 'arduino-nano', 'x': 4, 'y': 6}, {'ref': 'M2', 'id': 'ssd1306-i2c-gnd-vcc', 'x': 20, 'y': 6}, {'ref': 'M3', 'id': 'lcd-1602-i2c', 'x': 36, 'y': 6}], 'nets': []}
-    pins = {k: {p['name']: p['n'] for p in pg.evaluate('id => window.__pw.cat.get(id).pins', k)} for k in ['arduino-nano', 'ssd1306-i2c-gnd-vcc', 'lcd-1602-i2c']}; proj['nets'] = [{'name': n, 'pins': [f"M1.{pins['arduino-nano'][a]}", f"M2.{pins['ssd1306-i2c-gnd-vcc'][b_]}", f"M3.{pins['lcd-1602-i2c'][b_]}"]} for n, a, b_ in [('GND', 'GND', 'GND'), ('5V', '5V', 'VCC'), ('SDA', 'A4', 'SDA'), ('SCL', 'A5', 'SCL')]]
-    f = root / 'dist' / 'i2c.json'; f.write_text(json.dumps(proj)); pg.set_input_files('#file', str(f)); pg.click('#route'); pg.click('#tabs button[data-t="sim"]'); pg.wait_for_selector('[data-code="load"]'); pg.set_input_files('#hexfile', str(root / 'firmware' / 'i2ctest.hex'))
-    pg.wait_for_selector('#panel img[data-screen="M3"]'); pg.wait_for_function("document.querySelector('#serial').textContent.includes('39 60')", timeout=20000); pg.wait_for_timeout(1500); check('I2C displays answer and are shown', pg.locator('#panel img[data-screen]').count() == 2 and '39 60' in pg.inner_text('#serial')); check('and appear on the board', pg.locator('#ov image').count() == 2); pg.wait_for_timeout(400); pg.screenshot(path=str(root / 'dist' / 'i2c.png')); pg.click('#tabs button[data-t="checks"]')
+    proj = {
+        "board": {"cols": 60, "rows": 34},
+        "parts": [
+            {"ref": "M1", "id": "arduino-nano", "x": 4, "y": 6},
+            {"ref": "M2", "id": "ssd1306-i2c-gnd-vcc", "x": 20, "y": 6},
+            {"ref": "M3", "id": "lcd-1602-i2c", "x": 36, "y": 6},
+        ],
+        "nets": [],
+    }
+    pins = {
+        k: {p["name"]: p["n"] for p in pg.evaluate("id => window.__pw.cat.get(id).pins", k)}
+        for k in ["arduino-nano", "ssd1306-i2c-gnd-vcc", "lcd-1602-i2c"]
+    }
+    proj["nets"] = [
+        {
+            "name": n,
+            "pins": [
+                f"M1.{pins['arduino-nano'][a]}",
+                f"M2.{pins['ssd1306-i2c-gnd-vcc'][b_]}",
+                f"M3.{pins['lcd-1602-i2c'][b_]}",
+            ],
+        }
+        for n, a, b_ in [("GND", "GND", "GND"), ("5V", "5V", "VCC"), ("SDA", "A4", "SDA"), ("SCL", "A5", "SCL")]
+    ]
+    f = root / "dist" / "i2c.json"
+    f.write_text(json.dumps(proj))
+    pg.set_input_files("#file", str(f))
+    pg.click("#route")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('[data-code="load"]')
+    pg.set_input_files("#hexfile", str(root / "firmware" / "i2ctest.hex"))
+    pg.wait_for_selector('#panel img[data-screen="M3"]')
+    pg.wait_for_function("document.querySelector('#serial').textContent.includes('39 60')", timeout=20000)
+    pg.wait_for_timeout(1500)
+    check(
+        "I2C displays answer and are shown",
+        pg.locator("#panel img[data-screen]").count() == 2 and "39 60" in pg.inner_text("#serial"),
+    )
+    check("and appear on the board", pg.locator("#ov image").count() == 2)
+    pg.wait_for_timeout(400)
+    pg.screenshot(path=str(root / "dist" / "i2c.png"))
+    pg.click('#tabs button[data-t="checks"]')
     # everything connected
-    pg.click('#clear'); pg.click('#gallery [data-x]'); cur = lambda: pg.get_attribute('#flow [aria-current]', 'data-flow'); check('the progress bar starts with parts', cur() == 'place'); pg.click('#demos'); pg.click('#gallery [data-demo="LED from 5 V 10 mA"]'); check('a wired board asks to be simulated', cur() == 'sim')
-    pg.click('#flow [data-flow="sim"]'); pg.wait_for_selector('#flow [data-flow="sim"].done', timeout=15000); check('simulating ticks it off', cur() == 'build'); check('copper shows its voltage', pg.locator('#ov polyline').count() > 2)
-    pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.1"]', force=True); pg.wait_for_timeout(150); check('a pin can be probed', '5.00 V' in pg.locator('#ov').inner_html()); pg.screenshot(path=str(root / 'dist' / 'live.png'))
-    pg.click('#tabs button[data-t="checks"]'); pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.2"]', force=True); check('pointing at a pin traces its net', pg.locator('#trace circle').count() == 2)
-    pg.click('#stage g[data-ref="R1"] .hit', force=True); pg.wait_for_function("document.querySelector('#panel').textContent.includes('mA')", timeout=10000); check('a part says what it is for', 'Limits the current through D1' in pg.inner_text('#panel'))
-    pg.click('#flow [data-flow="build"]'); pg.wait_for_selector('.step:has-text("LEDNET should read")'); pg.click('.step:has-text("LEDNET should read")'); pg.fill('#reading', '5'); pg.press('#reading', 'Enter'); pg.wait_for_selector('[data-hunt]'); check('a wrong reading is noticed while testing', True); pg.screenshot(path=str(root / 'dist' / 'reading.png'))
-    pg.click('[data-hunt]'); pg.wait_for_selector('[data-redo="D1"]', timeout=15000); check('and goes straight to the fault finder', 'D1 is in backwards' in pg.inner_text('#panel')); pg.click('[data-redo="D1"]'); check('which leads back to the joint', 'Insert D1' in pg.inner_text('.nowcard'))
-    pg.click('.step:has-text("LEDNET should read")'); pg.fill('#reading', '2,01'); pg.press('#reading', 'Enter'); pg.wait_for_timeout(200); check('a right reading ticks the step', pg.locator('.step.done:has-text("LEDNET should read")').count() == 1); pg.click('#tabs button[data-t="checks"]')
+    pg.click("#clear")
+    pg.click("#gallery [data-x]")
+    cur = lambda: pg.get_attribute("#flow [aria-current]", "data-flow")
+    check("the progress bar starts with parts", cur() == "place")
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
+    check("a wired board asks to be simulated", cur() == "sim")
+    pg.click('#flow [data-flow="sim"]')
+    pg.wait_for_selector('#flow [data-flow="sim"].done', timeout=15000)
+    check("simulating ticks it off", cur() == "build")
+    check("copper shows its voltage", pg.locator("#ov polyline").count() > 2)
+    pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.1"]', force=True)
+    pg.wait_for_timeout(150)
+    check("a pin can be probed", "5.00 V" in pg.locator("#ov").inner_html())
+    pg.screenshot(path=str(root / "dist" / "live.png"))
+    pg.click('#tabs button[data-t="checks"]')
+    pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.2"]', force=True)
+    check("pointing at a pin traces its net", pg.locator("#trace circle").count() == 2)
+    pg.click('#stage g[data-ref="R1"] .hit', force=True)
+    pg.wait_for_function("document.querySelector('#panel').textContent.includes('mA')", timeout=10000)
+    check("a part says what it is for", "Limits the current through D1" in pg.inner_text("#panel"))
+    pg.click('#flow [data-flow="build"]')
+    pg.wait_for_selector('.step:has-text("LEDNET should read")')
+    pg.click('.step:has-text("LEDNET should read")')
+    pg.fill("#reading", "5")
+    pg.press("#reading", "Enter")
+    pg.wait_for_selector("[data-hunt]")
+    check("a wrong reading is noticed while testing", True)
+    pg.screenshot(path=str(root / "dist" / "reading.png"))
+    pg.click("[data-hunt]")
+    pg.wait_for_selector('[data-redo="D1"]', timeout=15000)
+    check("and goes straight to the fault finder", "D1 is in backwards" in pg.inner_text("#panel"))
+    pg.click('[data-redo="D1"]')
+    check("which leads back to the joint", "Insert D1" in pg.inner_text(".nowcard"))
+    pg.click('.step:has-text("LEDNET should read")')
+    pg.fill("#reading", "2,01")
+    pg.press("#reading", "Enter")
+    pg.wait_for_timeout(200)
+    check("a right reading ticks the step", pg.locator('.step.done:has-text("LEDNET should read")').count() == 1)
+    pg.click('#tabs button[data-t="checks"]')
     # the code editor
-    pg.fill('#gen', 'traffic light'); pg.press('#gen', 'Enter'); pg.click('#tabs button[data-t="sim"]'); pg.click('[data-code="edit"]'); pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Running')", timeout=10000); check('the editor starts with a sketch for this board and runs it', 'const int' in pg.input_value('#csrc')); pg.wait_for_timeout(700); pg.screenshot(path=str(root / 'dist' / 'code.png'))
-    sk = 'int n = 0;\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(7, OUTPUT);\n}\nvoid loop() {\n  n++;\n  Serial.println(n);\n  delay(100);\n}\n'
-    pg.fill('#csrc', sk); pg.press('#csrc', 'Control+Enter'); pg.wait_for_function("document.querySelector('#cserial').textContent.includes('3')", timeout=10000); check('typed code runs and prints', pg.inner_text('#cserial').startswith('1')); check('a pin without wiring is pointed out', 'D7 is not connected' in pg.inner_text('#cmsg'))
-    pg.click('#cgut [data-l="8"]'); pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Paused at line 8')", timeout=5000); pg.click('[data-side="vars"]'); a = int(pg.inner_text('#cvars .pinrow small')); pg.click('#cpause'); pg.wait_for_function(f"+document.querySelector('#cvars .pinrow small').textContent === {a + 1}", timeout=5000); check('it stops at a marked line and shows variables', True); pg.click('#cstep'); pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Paused at line 9')", timeout=5000); check('one line at a time', True); pg.screenshot(path=str(root / 'dist' / 'step.png')); pg.click('#cgut [data-l="8"]'); pg.click('#cpause')
-    pg.fill('#csrc', sk.replace('n++;', 'n++')); pg.click('#crun'); check('a mistake is explained', 'Line 7' in pg.inner_text('#cmsg') and 'semicolon' in pg.inner_text('#cmsg')); pg.screenshot(path=str(root / 'dist' / 'mistake.png'))
-    pg.fill('#csrc', sk); pg.click('#tabs button[data-t="checks"]'); check('the editor closes with Simulate', pg.locator('#code').is_hidden()); check('the sketch is saved with the project', pg.evaluate("window.__pw.doc.sketch.includes('n++;')")); pg.click('#tabs button[data-t="sim"]'); pg.wait_for_function("document.querySelector('#cserial').textContent.includes('2')", timeout=10000); check('and runs again next time', True); pg.click('[data-c="close"]'); pg.click('#tabs button[data-t="checks"]')
+    pg.fill("#gen", "traffic light")
+    pg.press("#gen", "Enter")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.click('[data-code="edit"]')
+    pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Running')", timeout=10000)
+    check("the editor starts with a sketch for this board and runs it", "const int" in pg.input_value("#csrc"))
+    pg.wait_for_timeout(700)
+    pg.screenshot(path=str(root / "dist" / "code.png"))
+    sk = "int n = 0;\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(7, OUTPUT);\n}\nvoid loop() {\n  n++;\n  Serial.println(n);\n  delay(100);\n}\n"
+    pg.fill("#csrc", sk)
+    pg.press("#csrc", "Control+Enter")
+    pg.wait_for_function("document.querySelector('#cserial').textContent.includes('3')", timeout=10000)
+    check("typed code runs and prints", pg.inner_text("#cserial").startswith("1"))
+    check("a pin without wiring is pointed out", "D7 is not connected" in pg.inner_text("#cmsg"))
+    pg.click('#cgut [data-l="8"]')
+    pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Paused at line 8')", timeout=5000)
+    pg.click('[data-side="vars"]')
+    a = int(pg.inner_text("#cvars .pinrow small"))
+    pg.click("#cpause")
+    pg.wait_for_function(f"+document.querySelector('#cvars .pinrow small').textContent === {a + 1}", timeout=5000)
+    check("it stops at a marked line and shows variables", True)
+    pg.click("#cstep")
+    pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Paused at line 9')", timeout=5000)
+    check("one line at a time", True)
+    pg.screenshot(path=str(root / "dist" / "step.png"))
+    pg.click('#cgut [data-l="8"]')
+    pg.click("#cpause")
+    pg.fill("#csrc", sk.replace("n++;", "n++"))
+    pg.click("#crun")
+    check("a mistake is explained", "Line 7" in pg.inner_text("#cmsg") and "semicolon" in pg.inner_text("#cmsg"))
+    pg.screenshot(path=str(root / "dist" / "mistake.png"))
+    pg.fill("#csrc", sk)
+    pg.click('#tabs button[data-t="checks"]')
+    check("the editor closes with Simulate", pg.locator("#code").is_hidden())
+    check("the sketch is saved with the project", pg.evaluate("window.__pw.doc.sketch.includes('n++;')"))
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_function("document.querySelector('#cserial').textContent.includes('2')", timeout=10000)
+    check("and runs again next time", True)
+    pg.click('[data-c="close"]')
+    pg.click('#tabs button[data-t="checks"]')
     # photo of the board: a drawing of the solder side, tilted, stands in for one
-    pg.click('#demos'); pg.click('#gallery [data-demo="LED from 5 V 10 mA"]'); pg.click('#vbot'); pg.wait_for_timeout(200)
-    import base64; shot = base64.b64encode(pg.locator('#stage svg').screenshot()).decode()
-    q = pg.evaluate("""async src => { const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode(); const c = document.createElement('canvas'); c.width = 1000; c.height = 800; const g = c.getContext('2d'); g.fillStyle = '#876'; g.fillRect(0, 0, 1000, 800); g.setTransform(.9 * 800 / im.width, .1, -.12, .9 * 533 / im.height, 140, 60); g.drawImage(im, 0, 0); const m = g.getTransform(), k = im.width / 30, at = (x, y) => { const p = m.transformPoint(new DOMPoint((x + .5) * k, (y + .5) * k)); return [p.x / 1000, p.y / 800]; }; return { png: c.toDataURL().split(',')[1], at: [at(0, 0), at(29, 0), at(29, 19), at(0, 19)] }; }""", shot)
-    f = root / 'dist' / 'photo.png'; f.write_bytes(base64.b64decode(q['png'])); pg.click('#tabs button[data-t="smart"]'); pg.click('[data-s="photo"]'); pg.set_input_files('#photofile', str(f)); pg.wait_for_selector('.marks [data-corner="3"]'); bx = pg.locator('.marks').bounding_box()
-    for i, (x, y) in enumerate(q['at']):
-        b2 = pg.locator(f'[data-corner="{i}"]').bounding_box(); pg.mouse.move(b2['x'] + b2['width'] / 2, b2['y'] + b2['height'] / 2); pg.mouse.down(); pg.mouse.move(bx['x'] + x * bx['width'], bx['y'] + y * bx['height'], steps=3); pg.mouse.up()
-    pg.screenshot(path=str(root / 'dist' / 'marks.png')); pg.click('[data-lay]'); pg.wait_for_selector('#photo image', state='attached'); check('the photo lies over the plan', pg.locator('.spot').count() >= 3)
-    off = pg.evaluate("""async () => { const { photo, holeOnScreen, doc } = window.__pw, W = photo.flat.width, k = W / 30, d = photo.flat.getContext('2d').getImageData(0, 0, W, photo.flat.height).data, lum = (x, y) => { const o = (Math.round((y + .5) * k) * W + Math.round((x + .5) * k)) * 4; return d[o] + d[o + 1] + d[o + 2]; }; const t = doc.routes.traces[0].cells, [a, b] = t.map(holeOnScreen); return lum((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - lum(a[0] + 5.5, a[1] + 6.5); }"""); check('and fits hole for hole', off > 200, off)
-    pg.click('.spot:has-text("Joined")'); check('a place in the list is marked on the board', pg.locator('#photo circle').count() >= 2); pg.screenshot(path=str(root / 'dist' / 'photo-over.png')); pg.click('[data-again]'); check('and leads to its build step', 'bridge' in pg.inner_text('.nowcard').lower()); pg.click('#tabs button[data-t="checks"]')
-    bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
+    pg.click("#vbot")
+    pg.wait_for_timeout(200)
+    import base64
+
+    shot = base64.b64encode(pg.locator("#stage svg").screenshot()).decode()
+    q = pg.evaluate(
+        """async src => { const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode(); const c = document.createElement('canvas'); c.width = 1000; c.height = 800; const g = c.getContext('2d'); g.fillStyle = '#876'; g.fillRect(0, 0, 1000, 800); g.setTransform(.9 * 800 / im.width, .1, -.12, .9 * 533 / im.height, 140, 60); g.drawImage(im, 0, 0); const m = g.getTransform(), k = im.width / 30, at = (x, y) => { const p = m.transformPoint(new DOMPoint((x + .5) * k, (y + .5) * k)); return [p.x / 1000, p.y / 800]; }; return { png: c.toDataURL().split(',')[1], at: [at(0, 0), at(29, 0), at(29, 19), at(0, 19)] }; }""",
+        shot,
+    )
+    f = root / "dist" / "photo.png"
+    f.write_bytes(base64.b64decode(q["png"]))
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('[data-s="photo"]')
+    pg.set_input_files("#photofile", str(f))
+    pg.wait_for_selector('.marks [data-corner="3"]')
+    bx = pg.locator(".marks").bounding_box()
+    for i, (x, y) in enumerate(q["at"]):
+        b2 = pg.locator(f'[data-corner="{i}"]').bounding_box()
+        pg.mouse.move(b2["x"] + b2["width"] / 2, b2["y"] + b2["height"] / 2)
+        pg.mouse.down()
+        pg.mouse.move(bx["x"] + x * bx["width"], bx["y"] + y * bx["height"], steps=3)
+        pg.mouse.up()
+    pg.screenshot(path=str(root / "dist" / "marks.png"))
+    pg.click("[data-lay]")
+    pg.wait_for_selector("#photo image", state="attached")
+    check("the photo lies over the plan", pg.locator(".spot").count() >= 3)
+    off = pg.evaluate(
+        """async () => { const { photo, holeOnScreen, doc } = window.__pw, W = photo.flat.width, k = W / 30, d = photo.flat.getContext('2d').getImageData(0, 0, W, photo.flat.height).data, lum = (x, y) => { const o = (Math.round((y + .5) * k) * W + Math.round((x + .5) * k)) * 4; return d[o] + d[o + 1] + d[o + 2]; }; const t = doc.routes.traces[0].cells, [a, b] = t.map(holeOnScreen); return lum((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - lum(a[0] + 5.5, a[1] + 6.5); }"""
+    )
+    check("and fits hole for hole", off > 200, off)
+    pg.click('.spot:has-text("Joined")')
+    check("a place in the list is marked on the board", pg.locator("#photo circle").count() >= 2)
+    pg.screenshot(path=str(root / "dist" / "photo-over.png"))
+    pg.click("[data-again]")
+    check("and leads to its build step", "bridge" in pg.inner_text(".nowcard").lower())
+    pg.click('#tabs button[data-t="checks"]')
+    # every Smart tool opens a page of its own and leads back to the list
+    pg.click("#demos")
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    for key in ["place", "cmp", "jum", "fit", "pwr", "mcu", "score"]:
+        pg.locator(f'#panel [data-s="{key}"]').scroll_into_view_if_needed()
+        pg.click(f'#panel [data-s="{key}"]')
+        top = pg.evaluate("document.querySelector('#panel').scrollTop")
+        shown = len(pg.inner_text("#panel")) > 20 and pg.locator("#panel .tool").count() == 0
+        check(f"Smart tool {key} shows its result at the top", shown and top == 0)
+        pg.click("[data-tools-back]")
+    pg.click('#panel [data-s="fit"]')
+    pg.click("[data-offer]")
+    check("the smallest board can be taken over", pg.input_value("#cols") != "30")
+    pg.click("#undo")
+    pg.fill("#gen", "a rocket")
+    pg.press("#gen", "Enter")
+    check("a sentence it does not know gets an explanation", pg.locator("#panel .item.error").count() == 1)
+    pg.click('#tabs button[data-t="checks"]')
+    bad = [l for l in logs if "favicon" not in l]
+    check("zero console errors or warnings", not bad, bad[:5])
     b.close()
-print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)
+print(len(ok), "ok,", len(errs), "failed")
+sys.exit(1 if errs else 0)

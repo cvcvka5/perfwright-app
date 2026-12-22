@@ -1,47 +1,92 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
-import { newDoc, nextRef, bodyRect, removePart, clone, railVolts } from './engine.mjs';
+import { newDoc, nextRef, bodyRect, removePart } from './doc.mjs';
+import { clone } from './util.mjs';
+import { isGround, isSupply } from './names.mjs';
 import { fits } from './smart.mjs';
 
-const shared = n => railVolts(n) != null || /^(GND|0V|VSS|VCC|VDD|V\+|VIN)$/i.test(n); // nets a copy joins instead of duplicating
+const shared = n => isGround(n) || isSupply(n); // nets a copy joins instead of duplicating
 
 export function extract(doc, cat, refs) {
-  const set = new Set(refs), parts = doc.parts.filter(p => set.has(p.ref)); if (!parts.length) return null;
-  const r = parts.map(p => bodyRect(p, cat)), x0 = Math.floor(Math.min(...r.map(b => b.x0), ...parts.map(p => p.x))), y0 = Math.floor(Math.min(...r.map(b => b.y0), ...parts.map(p => p.y)));
-  const x1 = Math.max(...r.map(b => b.x1)), y1 = Math.max(...r.map(b => b.y1));
-  const d = newDoc(Math.min(120, Math.max(6, Math.ceil(x1 - x0) + 1)), Math.min(80, Math.max(6, Math.ceil(y1 - y0) + 1)));
-  d.parts = clone(parts).map(p => { const q = { ...p, x: p.x - x0, y: p.y - y0 }; if (q.for && !set.has(q.for)) delete q.for; return q; });
-  d.nets = doc.nets.map(n => ({ name: n.name, pins: n.pins.filter(p => set.has(p.split('.')[0])) })).filter(n => n.pins.length > 1 || (n.pins.length && shared(n.name)));
+  const set = new Set(refs),
+    parts = doc.parts.filter(p => set.has(p.ref));
+  if (!parts.length) return null;
+  const r = parts.map(p => bodyRect(p, cat)),
+    x0 = Math.floor(Math.min(...r.map(b => b.x0), ...parts.map(p => p.x))),
+    y0 = Math.floor(Math.min(...r.map(b => b.y0), ...parts.map(p => p.y)));
+  const x1 = Math.max(...r.map(b => b.x1)),
+    y1 = Math.max(...r.map(b => b.y1));
+  const d = newDoc(
+    Math.min(120, Math.max(6, Math.ceil(x1 - x0) + 1)),
+    Math.min(80, Math.max(6, Math.ceil(y1 - y0) + 1)),
+  );
+  d.parts = clone(parts).map(p => {
+    const q = { ...p, x: p.x - x0, y: p.y - y0 };
+    if (q.for && !set.has(q.for)) delete q.for;
+    return q;
+  });
+  d.nets = doc.nets
+    .map(n => ({ name: n.name, pins: n.pins.filter(p => set.has(p.split('.')[0])) }))
+    .filter(n => n.pins.length > 1 || (n.pins.length && shared(n.name)));
   return d;
 }
 
 // Drops a block near (x, y), at the closest place where every part fits; the board grows when there is none.
 // Rails join by name, other nets get names of their own. Returns { doc, refs, grown } or null.
 export function insertBlock(doc, cat, block, x, y) {
-  let base = clone(doc), grown = false;
+  let base = clone(doc),
+    grown = false;
   for (;;) {
-    const at = nearest(base, cat, block, x, y); if (at) return { ...build(base, cat, block, at), grown };
+    const at = nearest(base, cat, block, x, y);
+    if (at) return { ...build(base, cat, block, at), grown };
     if (base.board.cols >= 120 && base.board.rows >= 80) return null;
-    base.board.cols = Math.min(120, base.board.cols + 10); base.board.rows = Math.min(80, base.board.rows + 6); grown = true;
+    base.board.cols = Math.min(120, base.board.cols + 10);
+    base.board.rows = Math.min(80, base.board.rows + 6);
+    grown = true;
   }
 }
 function nearest(doc, cat, block, x, y) {
-  let best = null, dist = 1e9; const { cols, rows } = doc.board;
-  for (let oy = -2; oy < rows; oy++) for (let ox = -2; ox < cols; ox++) {
-    const far = Math.hypot(ox - x, oy - y); if (far >= dist) continue;
-    const ok = block.parts.every(p => { const q = { ...p, ref: '?', x: p.x + ox, y: p.y + oy }, b = bodyRect(q, cat); return b.x0 > -0.6 && b.y0 > -0.6 && b.x1 < cols - 0.4 && b.y1 < rows - 0.4 && fits(doc, cat, q); });
-    if (ok) { best = [ox, oy]; dist = far; }
-  }
+  let best = null,
+    dist = 1e9;
+  const { cols, rows } = doc.board;
+  for (let oy = -2; oy < rows; oy++)
+    for (let ox = -2; ox < cols; ox++) {
+      const far = Math.hypot(ox - x, oy - y);
+      if (far >= dist) continue;
+      const ok = block.parts.every(p => {
+        const q = { ...p, ref: '?', x: p.x + ox, y: p.y + oy },
+          b = bodyRect(q, cat);
+        return b.x0 > -0.6 && b.y0 > -0.6 && b.x1 < cols - 0.4 && b.y1 < rows - 0.4 && fits(doc, cat, q);
+      });
+      if (ok) {
+        best = [ox, oy];
+        dist = far;
+      }
+    }
   return best;
 }
 function build(doc, cat, block, [ox, oy]) {
-  const d = clone(doc), names = new Map();
-  for (const p of block.parts) { const ref = nextRef(d, cat, p.id); names.set(p.ref, ref); d.parts.push({ ...clone(p), ref, x: p.x + ox, y: p.y + oy }); }
+  const d = clone(doc),
+    names = new Map();
+  for (const p of block.parts) {
+    const ref = nextRef(d, cat, p.id);
+    names.set(p.ref, ref);
+    d.parts.push({ ...clone(p), ref, x: p.x + ox, y: p.y + oy });
+  }
   for (const p of d.parts) if (p.for && [...names.values()].includes(p.ref)) p.for = names.get(p.for);
   for (const n of block.nets) {
-    const pins = n.pins.map(q => { const [r, k] = q.split('.'); return names.get(r) + '.' + k; }), same = shared(n.name) && d.nets.find(q => q.name.toUpperCase() === n.name.toUpperCase());
-    if (same) { same.pins.push(...pins); continue; }
-    let name = n.name; const stem = n.name.replace(/_\d+$/, '').slice(0, 34); for (let k = 2; d.nets.some(q => q.name === name); k++) name = `${stem}_${k}`;
+    const pins = n.pins.map(q => {
+        const [r, k] = q.split('.');
+        return names.get(r) + '.' + k;
+      }),
+      same = shared(n.name) && d.nets.find(q => q.name.toUpperCase() === n.name.toUpperCase());
+    if (same) {
+      same.pins.push(...pins);
+      continue;
+    }
+    let name = n.name;
+    const stem = n.name.replace(/_\d+$/, '').slice(0, 34);
+    for (let k = 2; d.nets.some(q => q.name === name); k++) name = `${stem}_${k}`;
     d.nets.push({ name, pins });
   }
   d.nets = d.nets.filter(n => n.pins.length > 1);
@@ -49,8 +94,25 @@ function build(doc, cat, block, [ox, oy]) {
 }
 // moves all of them, or returns null when one would leave the board or land on another part
 export function moveGroup(doc, cat, refs, dx, dy) {
-  const d = clone(doc), set = new Set(refs), moved = d.parts.filter(p => set.has(p.ref)); for (const p of moved) { p.x += dx; p.y += dy; }
+  const d = clone(doc),
+    set = new Set(refs),
+    moved = d.parts.filter(p => set.has(p.ref));
+  for (const p of moved) {
+    p.x += dx;
+    p.y += dy;
+  }
   return moved.every(p => fits(d, cat, p)) ? d : null;
 }
 export const removeGroup = (doc, refs) => refs.reduce((d, r) => removePart(d, r), doc);
-export const partsInside = (doc, cat, a, b) => { const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]); return doc.parts.filter(p => { const r = bodyRect(p, cat); return r.x0 < x1 + .5 && r.x1 > x0 - .5 && r.y0 < y1 + .5 && r.y1 > y0 - .5; }).map(p => p.ref); };
+export const partsInside = (doc, cat, a, b) => {
+  const x0 = Math.min(a[0], b[0]),
+    x1 = Math.max(a[0], b[0]),
+    y0 = Math.min(a[1], b[1]),
+    y1 = Math.max(a[1], b[1]);
+  return doc.parts
+    .filter(p => {
+      const r = bodyRect(p, cat);
+      return r.x0 < x1 + 0.5 && r.x1 > x0 - 0.5 && r.y0 < y1 + 0.5 && r.y1 > y0 - 0.5;
+    })
+    .map(p => p.ref);
+};

@@ -1,0 +1,142 @@
+// Command search (Ctrl+K): every action by name.
+
+const clickOn = id => () => $(id).click();
+function commands(q) {
+  const list = [
+    { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
+    {
+      group: 'Board',
+      title: doc.board.strip ? 'Change to perfboard' : 'Change to stripboard',
+      icon: 'rows-3',
+      run: () => {
+        $('kind').value = doc.board.strip ? 'perf' : 'strip';
+        $('kind').onchange();
+      },
+    },
+    { group: 'Board', title: 'Clear routes', icon: 'eraser', run: clickOn('clearroute') },
+    { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },
+    { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },
+    { group: 'Board', title: 'Redo', icon: 'redo-2', keys: 'Ctrl Y', run: clickOn('redo') },
+    ...(hasNano() ? [{ group: 'Board', title: 'Write Arduino code', icon: 'square-code', run: openCode }] : []),
+    { group: 'View', title: 'Component side', icon: 'cpu', run: clickOn('vtop') },
+    { group: 'View', title: 'Solder side', icon: 'flip-horizontal-2', run: clickOn('vbot') },
+    { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },
+    {
+      group: 'View',
+      title: 'Fit board to window',
+      icon: 'maximize',
+      run: () => $('zoom').querySelector('[data-z="0"]').click(),
+    },
+    { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
+    { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
+    { group: 'Project', title: 'Import a project file or KiCad netlist', icon: 'upload', run: () => $('file').click() },
+    {
+      group: 'Project',
+      title: 'Demo circuits',
+      icon: 'layout-grid',
+      run: () => {
+        if ($('gallery').hidden) $('demos').click();
+      },
+    },
+    { group: 'Project', title: 'Describe your own part', icon: 'puzzle', run: () => editOwn(null) },
+    { group: 'Help', title: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', run: showKeys },
+    ...TAB_ORDER.map(key => ({
+      group: 'Panel',
+      title: `Show ${PANELS[key].title}`,
+      icon: PANELS[key].icon,
+      run: () => setTab(key),
+    })),
+    ...TOOLBAR.map(([k, t, i, key]) => ({ group: 'Tool', title: t, icon: i, keys: key, run: () => setTool(k) })),
+    ...Object.entries(TOOLS)
+      .filter(([, tool]) => tool.group && !tool.opens)
+      .map(([key, { title, icon }]) => ({ group: 'Smart', title, icon, run: () => runTool(key) })),
+    ...Object.entries(EXPORTS).map(([key, { title }]) => ({
+      group: 'Export',
+      title: `Export ${title}`,
+      icon: 'download',
+      run: () => exportAs(key),
+    })),
+    ...blocks.map(b => ({ group: 'Block', title: b.name, icon: 'blocks', run: () => placeBlock(b.doc) })),
+    ...STARTERS.map(([n, t]) => ({ group: 'Block', title: n, icon: 'blocks', run: () => placeBlock(starter(t)) })),
+    ...projectList(store)
+      .filter(p => p.id !== store.current)
+      .map(p => ({ group: 'Open', title: p.name, icon: 'circuit-board', run: () => openProject(p.id) })),
+    ...DEMOS.map(([v, t, i]) => ({ group: 'Demo', title: t, icon: i, run: () => loadDemo(v) })),
+  ];
+  const found = findCommands(list, q);
+  if (q.trim().length < 2) return found;
+  const parts = CATALOG.parts
+    .filter(p => partMatches(p, q.toLowerCase().trim()))
+    .slice(0, 6)
+    .map(p => ({ group: 'Add part', title: p.name, icon: 'plus', run: () => arm(p.id) }));
+  return [
+    ...found.slice(0, 8),
+    ...parts,
+    { group: 'Generate', title: `Build "${q.trim()}"`, icon: 'wand-sparkles', run: () => genText(q.trim()) },
+  ];
+}
+function arm(id) {
+  leaveModes();
+  if (view !== 'top') setView('top');
+  armed = id;
+  armedRot = 0;
+  tool = 'select';
+  from = null;
+  pinA = null;
+  tab = 'part';
+  panelFor = id;
+  $('gallery').hidden = true;
+  renderList();
+  render();
+}
+let shown = [],
+  at = 0;
+function drawCommands() {
+  shown = commands($('cmdq').value);
+  at = Math.max(0, Math.min(at, shown.length - 1));
+  $('cmdlist').innerHTML = shown.length
+    ? shown
+        .map(
+          (c, i) =>
+            `<div role="option" id="cmd${i}" aria-selected="${i === at}" data-i="${i}">${ic(c.icon)}<span>${esc(c.title)}</span><small>${c.group}</small>${c.keys ? `<kbd aria-hidden="true">${c.keys}</kbd>` : ''}</div>`,
+        )
+        .join('')
+    : '<p class="fine">Nothing matches.</p>';
+  $('cmdq').setAttribute('aria-activedescendant', shown.length ? 'cmd' + at : '');
+  $('cmdlist').querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+}
+function showCommands() {
+  if ($('cmdk').open) return;
+  closeMenus();
+  $('cmdq').value = '';
+  at = 0;
+  $('cmdk').showModal();
+  drawCommands();
+}
+function runCommand(i) {
+  const c = shown[i];
+  if (!c) return;
+  $('cmdk').close();
+  c.run();
+}
+$('cmdkbtn').onclick = showCommands;
+$('cmdq').oninput = () => {
+  at = 0;
+  drawCommands();
+};
+$('cmdq').onkeydown = e => {
+  const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (move) {
+    e.preventDefault();
+    at = (at + move + shown.length) % (shown.length || 1);
+    drawCommands();
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    runCommand(at);
+  }
+};
+$('cmdlist').onclick = e => {
+  const o = e.target.closest('[data-i]');
+  if (o) runCommand(+o.dataset.i);
+};

@@ -1,0 +1,104 @@
+// Copper on the board: which holes it joins, and laying or removing it by hand.
+import { key, clone } from './util.mjs';
+import { netMap, allPins, unusedNet } from './doc.mjs';
+
+export const cutSet = doc => new Set((doc.routes.cuts || []).map(c => key(c.x, c.y)));
+// unbroken pieces of copper: [{ y, x0, x1 }]
+export function segments(doc, cuts = cutSet(doc)) {
+  const out = [];
+  for (let y = 0; y < doc.board.rows; y++) {
+    let x0 = 0;
+    for (let x = 0; x <= doc.board.cols; x++)
+      if (x === doc.board.cols || cuts.has(key(x, y))) {
+        if (x > x0) out.push({ y, x0, x1: x - 1 });
+        x0 = x + 1;
+      }
+  }
+  return out;
+}
+// Which holes are electrically joined by copper. Returns find(holeKey) -> group id.
+export function copperGroups(routes, strips = []) {
+  const par = new Map();
+  const find = k => {
+    if (!par.has(k)) par.set(k, k);
+    while (par.get(k) !== k) {
+      par.set(k, par.get(par.get(k)));
+      k = par.get(k);
+    }
+    return k;
+  };
+  const uni = (a, b) => par.set(find(a), find(b));
+  for (const t of routes.traces)
+    for (let i = 1; i < t.cells.length; i++) uni(key(...t.cells[i - 1]), key(...t.cells[i]));
+  for (const w of routes.wires) uni(key(...w.a), key(...w.b));
+  for (const s of strips) for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
+  return find;
+}
+const headKey = c => key(...(c.cells ? c.cells[0] : c.a));
+// Each conductor takes the name of the one net its copper reaches; '' when it reaches none or several.
+export function relabel(doc, cat) {
+  const d = clone(doc),
+    find = copperGroups(d.routes, d.board.strip ? segments(d) : []),
+    nm = netMap(d),
+    nets = new Map();
+  for (const p of allPins(d, cat)) {
+    const n = nm.get(p.id);
+    if (!n) continue;
+    const g = find(key(p.x, p.y));
+    (nets.get(g) || nets.set(g, new Set()).get(g)).add(n);
+  }
+  for (const c of [...d.routes.traces, ...d.routes.wires]) {
+    const s = nets.get(find(headKey(c)));
+    if (c.manual) c.net = s?.size === 1 ? [...s][0] : '';
+  }
+  return d;
+}
+// Orthogonal pad-to-pad path, horizontal leg first.
+export function lPath([x, y], [tx, ty]) {
+  const out = [[x, y]];
+  while (x !== tx) {
+    x += Math.sign(tx - x);
+    out.push([x, y]);
+  }
+  while (y !== ty) {
+    y += Math.sign(ty - y);
+    out.push([x, y]);
+  }
+  return out;
+}
+export function addConductor(doc, cat, kind, [a, b]) {
+  const { cols, rows } = doc.board;
+  const inside = ([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows;
+  if (!inside(a) || !inside(b) || key(...a) === key(...b)) return clone(doc);
+  const d = clone(doc);
+  const c =
+    kind === 'wire' ? { net: '', a: [...a], b: [...b], manual: true } : { net: '', cells: lPath(a, b), manual: true };
+  d.routes[kind === 'wire' ? 'wires' : 'traces'].push(c);
+  // Wiring pins together by hand also declares them as one net, unless that would merge two existing nets.
+  const find = copperGroups(d.routes, d.board.strip ? segments(d) : []),
+    g = find(headKey(c)),
+    nm = netMap(d);
+  const pins = allPins(d, cat).filter(p => find(key(p.x, p.y)) === g);
+  const names = [...new Set(pins.map(p => nm.get(p.id)).filter(Boolean))];
+  const loose = pins.filter(p => !nm.get(p.id)).map(p => p.id);
+  if (names.length === 1) d.nets.find(n => n.name === names[0]).pins.push(...loose);
+  else if (!names.length && loose.length > 1) d.nets.push({ name: unusedNet(d.nets), pins: loose });
+  return relabel(d, cat);
+}
+export function removeConductor(doc, cat, kind, index) {
+  const d = clone(doc);
+  d.routes[{ wire: 'wires', trace: 'traces', cut: 'cuts' }[kind]].splice(index, 1);
+  return relabel(d, cat);
+}
+export function routeStats(r, failed = []) {
+  const bridges = r.traces.reduce((s, t) => s + t.cells.length - 1, 0);
+  const wireLen = r.wires.reduce((s, w) => s + Math.abs(w.a[0] - w.b[0]) + Math.abs(w.a[1] - w.b[1]), 0);
+  return {
+    cuts: r.cuts?.length || 0,
+    traces: r.traces.length,
+    bridges,
+    wires: r.wires.length,
+    wireLen,
+    failed: failed.length,
+  };
+}

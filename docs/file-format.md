@@ -1,6 +1,6 @@
 # Project file format
 
-A project is a JSON file. Unknown fields are ignored. Anything invalid is refused with a reason, by `parseProject` in `src/core/engine.mjs`.
+A project is a JSON file. Unknown fields are ignored. Anything invalid is refused with a reason, by `parseProject` in `src/core/project.mjs`.
 
 ```json
 {

@@ -1,110 +1,249 @@
 // Turns a document into the line format read by the Rust simulator in sim/.
-import { netMap, railVolts, parseValue } from './engine.mjs';
+import { netMap } from './doc.mjs';
+import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.mjs';
 import { i2cModel } from './i2c.mjs';
 
-export { parseValue };
-
-const BATTERY = { 'battery-9v': 9, 'battery-9v-clip': 9, 'battery-aa-2': 3, 'battery-aa-holder': 3, 'battery-18650': 3.7, 'coin-holder-keystone-1067': 3 };
+const BATTERY = {
+  'battery-9v': 9,
+  'battery-9v-clip': 9,
+  'battery-aa-2': 3,
+  'battery-aa-holder': 3,
+  'battery-18650': 3.7,
+  'coin-holder-keystone-1067': 3,
+};
 const PNP = /^(2n3906|s8550|2n5401|mpsa92|bc557|bc558|bc327|tip127|tip32c|bd140)$/;
 const PFET = /^(irf9540|irf9z34n|irf4905)$/;
-const GATES = { '00': 'nand', '02': 'nor', '04': 'not', '08': 'and', '10': 'nand', '11': 'and', '14': 'snot', '20': 'nand', '32': 'or', '86': 'xor' };
-const CD = { cd4001: 'nor', cd4011: 'nand', cd4069: 'not', cd4070: 'xor', cd4071: 'or', cd4081: 'and', cd4093: 'snand' };
+const GATES = {
+  '00': 'nand',
+  '02': 'nor',
+  '04': 'not',
+  '08': 'and',
+  10: 'nand',
+  11: 'and',
+  14: 'snot',
+  20: 'nand',
+  32: 'or',
+  86: 'xor',
+};
+const CD = {
+  cd4001: 'nor',
+  cd4011: 'nand',
+  cd4069: 'not',
+  cd4070: 'xor',
+  cd4071: 'or',
+  cd4081: 'and',
+  cd4093: 'snand',
+};
 const gateOp = id => CD[id] || (/^74hc(\d\d)$/.test(id) ? GATES[id.slice(4)] : null);
 const LED_VF = { red: 2, yellow: 2.1, green: 2.2, blue: 3, white: 3 };
 
 // Returns { text, nodes: {net: n}, holes: {pinId: n}, items: [{ref, kind, index}], skipped: [refs], notes: [] }.
 // With { mcu: true } an Arduino Nano is wired in: its pins become `P` elements listed in `mcu`, and it powers the board from USB.
 export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) {
-  const nm = netMap(doc), nodes = {}, holes = {}, lines = [], items = [], skipped = [], notes = [], sonars = [], extras = []; let mcu = null;
-  const isGround = n => /^(GND|0V|VSS)$/i.test(n);
+  const nm = netMap(doc),
+    nodes = {},
+    holes = {},
+    lines = [],
+    items = [],
+    skipped = [],
+    notes = [],
+    sonars = [],
+    extras = [];
+  let mcu = null;
   let count = 0;
   const batteries = doc.parts.filter(p => BATTERY[p.id]);
   const groundNet = doc.nets.find(n => isGround(n.name))?.name ?? (batteries[0] && nm.get(batteries[0].ref + '.2'));
   if (groundNet) nodes[groundNet] = 0;
   const fresh = () => ++count;
-  const netNode = name => nodes[name] ??= fresh();
-  const pinNode = id => holes[id] ??= nm.has(id) ? netNode(nm.get(id)) : fresh();
-  const add = (ref, kind, line, extra = {}) => { items.push({ ref, kind, index: lines.length, ...extra }); lines.push(line); };
+  const netNode = name => (nodes[name] ??= fresh());
+  const pinNode = id => (holes[id] ??= nm.has(id) ? netNode(nm.get(id)) : fresh());
+  const add = (ref, kind, line, extra = {}) => {
+    items.push({ ref, kind, index: lines.length, ...extra });
+    lines.push(line);
+  };
 
   const powered = new Set();
-  for (const p of batteries) { const a = pinNode(p.ref + '.1'), b = pinNode(p.ref + '.2'); add(p.ref, 'source', `V ${a} ${b} ${parseValue(p.value, BATTERY[p.id])}`); powered.add(a); }
+  for (const p of batteries) {
+    const a = pinNode(p.ref + '.1'),
+      b = pinNode(p.ref + '.2');
+    add(p.ref, 'source', `V ${a} ${b} ${parseValue(p.value, BATTERY[p.id])}`);
+    powered.add(a);
+  }
 
   for (const p of doc.parts) {
-    const def = cat.get(p.id); if (!def || BATTERY[p.id] || def.cat === 'connector') continue;
-    const id = p.id, ref = p.ref;
-    const at = name => { const q = def.pins.find(x => x.name === name); return q ? pinNode(ref + '.' + q.n) : null; };
+    const def = cat.get(p.id);
+    if (!def || BATTERY[p.id] || def.cat === 'connector') continue;
+    const id = p.id,
+      ref = p.ref;
+    const at = name => {
+      const q = def.pins.find(x => x.name === name);
+      return q ? pinNode(ref + '.' + q.n) : null;
+    };
     const pin = k => pinNode(ref + '.' + def.pins[k].n);
     const two = (kind, line) => add(ref, kind, line);
-    if (/^res-(eighth|quarter|half|1w|2w)$/.test(id)) two('res', `R ${pin(0)} ${pin(1)} ${parseValue(p.value, 1000)}`);
-    else if (/^(thermistor|ldr)/.test(id)) two('sensor', `R ${pin(0)} ${pin(1)} ${state[ref] ?? parseValue(p.value, 10000)}`);
+    if (isResistor(id)) two('res', `R ${pin(0)} ${pin(1)} ${parseValue(p.value, 1000)}`);
+    else if (/^(thermistor|ldr)/.test(id))
+      two('sensor', `R ${pin(0)} ${pin(1)} ${state[ref] ?? parseValue(p.value, 10000)}`);
     else if (/^(pot-9mm|pot-trimmer-3296|bourns-3296w|rv09-pot|pot-panel)$/.test(id)) {
-      const total = parseValue(p.value, 10000), at1 = Math.min(0.999, Math.max(0.001, state[ref] ?? 0.5));
-      const a = pin(0), w = pin(1), b = pin(2);
-      add(ref, 'pot', `R ${a} ${w} ${total * at1}`); lines.push(`R ${w} ${b} ${total * (1 - at1)}`);
-    }
-    else if (/^(cap-|supercap)/.test(id)) two('cap', `C ${pin(0)} ${pin(1)} ${parseValue(p.value, /elec|tant/.test(id) ? 1e-5 : 1e-7)}`);
-    else if (/^(ind-|ferrite)/.test(id)) two('ind', `L ${pin(0)} ${pin(1)} ${parseValue(p.value, id === 'ferrite-bead' ? 1e-6 : 1e-4)}`);
-    else if (def.cat === 'led' && def.pins.length === 2) { const colour = Object.keys(LED_VF).find(c => new RegExp(c, 'i').test((p.value || '') + ' ' + def.name)) || 'red'; two('led', `D ${pin(0)} ${pin(1)} ${LED_VF[colour]}`); }
-    else if (def.cat === 'diode' && /^(1n|bat)/.test(id) && !/^1n47/.test(id)) two('diode', `D ${pin(0)} ${pin(1)} ${/^(1n58|bat)/.test(id) ? 0.3 : 0.7}`);
-    else if (def.cat === 'transistor' && at('B') != null) add(ref, 'bjt', `Q ${at('C')} ${at('B')} ${at('E')} ${PNP.test(id) ? -1 : 1}`);
+      const total = parseValue(p.value, 10000),
+        at1 = Math.min(0.999, Math.max(0.001, state[ref] ?? 0.5));
+      const a = pin(0),
+        w = pin(1),
+        b = pin(2);
+      add(ref, 'pot', `R ${a} ${w} ${total * at1}`);
+      lines.push(`R ${w} ${b} ${total * (1 - at1)}`);
+    } else if (/^(cap-|supercap)/.test(id))
+      two('cap', `C ${pin(0)} ${pin(1)} ${parseValue(p.value, /elec|tant/.test(id) ? 1e-5 : 1e-7)}`);
+    else if (/^(ind-|ferrite)/.test(id))
+      two('ind', `L ${pin(0)} ${pin(1)} ${parseValue(p.value, id === 'ferrite-bead' ? 1e-6 : 1e-4)}`);
+    else if (def.cat === 'led' && def.pins.length === 2) {
+      const colour = Object.keys(LED_VF).find(c => new RegExp(c, 'i').test((p.value || '') + ' ' + def.name)) || 'red';
+      two('led', `D ${pin(0)} ${pin(1)} ${LED_VF[colour]}`);
+    } else if (def.cat === 'diode' && /^(1n|bat)/.test(id) && !/^1n47/.test(id))
+      two('diode', `D ${pin(0)} ${pin(1)} ${/^(1n58|bat)/.test(id) ? 0.3 : 0.7}`);
+    else if (def.cat === 'transistor' && at('B') != null)
+      add(ref, 'bjt', `Q ${at('C')} ${at('B')} ${at('E')} ${PNP.test(id) ? -1 : 1}`);
     else if (def.cat === 'mosfet') add(ref, 'fet', `M ${at('D')} ${at('G')} ${at('S')} ${PFET.test(id) ? -1 : 1} 2`);
     else if (/^tact-/.test(id)) {
-      const a = at('A1'), b = at('B1'); lines.push(`R ${a} ${at('A2')} 0.01`, `R ${b} ${at('B2')} 0.01`);
+      const a = at('A1'),
+        b = at('B1');
+      lines.push(`R ${a} ${at('A2')} 0.01`, `R ${b} ${at('B2')} 0.01`);
       add(ref, 'button', `S ${a} ${b} ${state[ref] ? 1 : 0}`);
-    }
-    else if (/^(slide-spdt|toggle-spdt|ss-12d00)$/.test(id)) {
-      const com = at('COM'), side = state[ref] ? 1 : 0;
-      add(ref, 'spdt', `S ${pin(0)} ${com} ${side ? 0 : 1}`); lines.push(`S ${com} ${pin(2)} ${side}`);
-    }
-    else if (/^dipsw-/.test(id)) { const half = def.pins.length / 2; for (let k = 0; k < half; k++) add(ref, 'dip', `S ${pin(k)} ${pin(def.pins.length - 1 - k)} ${state[ref + ':' + k] ? 1 : 0}`, { way: k }); }
-    else if (id === 'buzzer-active') two('buzzer', `R ${pin(0)} ${pin(1)} 300`);
+    } else if (/^(slide-spdt|toggle-spdt|ss-12d00)$/.test(id)) {
+      const com = at('COM'),
+        side = state[ref] ? 1 : 0;
+      add(ref, 'spdt', `S ${pin(0)} ${com} ${side ? 0 : 1}`);
+      lines.push(`S ${com} ${pin(2)} ${side}`);
+    } else if (/^dipsw-/.test(id)) {
+      const half = def.pins.length / 2;
+      for (let k = 0; k < half; k++)
+        add(ref, 'dip', `S ${pin(k)} ${pin(def.pins.length - 1 - k)} ${state[ref + ':' + k] ? 1 : 0}`, { way: k });
+    } else if (id === 'buzzer-active') two('buzzer', `R ${pin(0)} ${pin(1)} 300`);
     else if (id === 'motor-dc') two('motor', `R ${pin(0)} ${pin(1)} 20`);
     else if (id === 'speaker-8r') two('speaker', `R ${pin(0)} ${pin(1)} 8`);
     else if (gateOp(id)) {
-      const vdd = at('VCC') ?? at('VDD'), gnd = at('GND') ?? at('VSS'), units = {};
-      for (const q of def.pins) { const m = /^(\d)([ABCDY])$/.exec(q.name); if (m) { const u = units[m[1]] ??= { in: [] }; const node = pinNode(ref + '.' + q.n); if (m[2] === 'Y') u.y = node; else u.in.push(node); } }
+      const vdd = at('VCC') ?? at('VDD'),
+        gnd = at('GND') ?? at('VSS'),
+        units = {};
+      for (const q of def.pins) {
+        const m = /^(\d)([ABCDY])$/.exec(q.name);
+        if (m) {
+          const u = (units[m[1]] ??= { in: [] });
+          const node = pinNode(ref + '.' + q.n);
+          if (m[2] === 'Y') u.y = node;
+          else u.in.push(node);
+        }
+      }
       let first = true;
-      for (const u of Object.values(units)) { const line = `G ${gateOp(id)} ${vdd} ${gnd} ${u.y} ${u.in.join(' ')}`; if (first) add(ref, 'ic', line); else lines.push(line); first = false; }
-    }
-    else if (id === 'ne555' || id === 'tlc555') add(ref, 'ic', `T ${['GND', 'TRIG', 'OUT', 'RESET', 'CTRL', 'THR', 'DIS', 'VCC'].map(at).join(' ')}`);
-    else if (id === 'ne556') for (const k of [1, 2]) { const line = `T ${[at('GND'), ...['TRIG', 'OUT', 'RESET', 'CTRL', 'THR', 'DIS'].map(n => at(n + k)), at('VCC')].join(' ')}`; if (k === 1) add(ref, 'ic', line); else lines.push(line); }
-    else if (/^(cd4017|74hc4017)$/.test(id)) add(ref, 'ic', `J ${at('VDD') ?? at('VCC')} ${at('VSS') ?? at('GND')} ${['CLK', 'CLKINH', 'RESET', 'CO'].map(at).join(' ')} ${Array.from({ length: 10 }, (_, k) => at('Q' + k)).join(' ')}`);
-    else if (id === '74hc595') add(ref, 'ic', `H ${['VCC', 'GND', 'SER', 'SRCLK', 'RCLK', 'nOE', 'nSRCLR', 'QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH', "QH'"].map(at).join(' ')}`);
+      for (const u of Object.values(units)) {
+        const line = `G ${gateOp(id)} ${vdd} ${gnd} ${u.y} ${u.in.join(' ')}`;
+        if (first) add(ref, 'ic', line);
+        else lines.push(line);
+        first = false;
+      }
+    } else if (id === 'ne555' || id === 'tlc555')
+      add(ref, 'ic', `T ${['GND', 'TRIG', 'OUT', 'RESET', 'CTRL', 'THR', 'DIS', 'VCC'].map(at).join(' ')}`);
+    else if (id === 'ne556')
+      for (const k of [1, 2]) {
+        const line = `T ${[at('GND'), ...['TRIG', 'OUT', 'RESET', 'CTRL', 'THR', 'DIS'].map(n => at(n + k)), at('VCC')].join(' ')}`;
+        if (k === 1) add(ref, 'ic', line);
+        else lines.push(line);
+      }
+    else if (/^(cd4017|74hc4017)$/.test(id))
+      add(
+        ref,
+        'ic',
+        `J ${at('VDD') ?? at('VCC')} ${at('VSS') ?? at('GND')} ${['CLK', 'CLKINH', 'RESET', 'CO'].map(at).join(' ')} ${Array.from({ length: 10 }, (_, k) => at('Q' + k)).join(' ')}`,
+      );
+    else if (id === '74hc595')
+      add(
+        ref,
+        'ic',
+        `H ${['VCC', 'GND', 'SER', 'SRCLK', 'RCLK', 'nOE', 'nSRCLR', 'QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH', "QH'"].map(at).join(' ')}`,
+      );
     else if (def.cat === 'analog' && (def.pins.some(q => q.name === 'OUT1') || id === 'lm741')) {
-      const lo = at('V-') ?? at('GND'), hi = at('V+'), open = /^(lm393|lm339)$/.test(id) ? 1 : 0;
+      const lo = at('V-') ?? at('GND'),
+        hi = at('V+'),
+        open = /^(lm393|lm339)$/.test(id) ? 1 : 0;
       const units = id === 'lm741' ? [''] : def.pins.map(q => /^OUT(\d)$/.exec(q.name)?.[1]).filter(Boolean);
-      units.forEach((u, k) => { const line = `A ${at('OUT' + u)} ${at(`IN${u}+`) ?? at('IN+')} ${at(`IN${u}-`) ?? at('IN-')} ${lo} ${hi} ${open}`; if (k) lines.push(line); else add(ref, 'ic', line); });
-    }
-    else if (/^(78l?\d\d|7805|lm1117t33|ld1117v33|ams1117-33-module)$/.test(id)) {
-      const volts = /33/.test(id) ? 3.3 : Number(id.slice(-2)); const out = at('OUT') ?? at('VOUT');
-      add(ref, 'regulator', `V ${out} ${at('GND')} ${volts}`); powered.add(out); notes.push(`${ref} is treated as an ideal ${volts} V output; its input is not checked.`);
-    }
-    else if (withMcu && id === 'arduino-nano' && !mcu) mcu = { ref, def, pins: [], sonars: [], i2c: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
+      units.forEach((u, k) => {
+        const line = `A ${at('OUT' + u)} ${at(`IN${u}+`) ?? at('IN+')} ${at(`IN${u}-`) ?? at('IN-')} ${lo} ${hi} ${open}`;
+        if (k) lines.push(line);
+        else add(ref, 'ic', line);
+      });
+    } else if (/^(78l?\d\d|7805|lm1117t33|ld1117v33|ams1117-33-module)$/.test(id)) {
+      const volts = /33/.test(id) ? 3.3 : Number(id.slice(-2));
+      const out = at('OUT') ?? at('VOUT');
+      add(ref, 'regulator', `V ${out} ${at('GND')} ${volts}`);
+      powered.add(out);
+      notes.push(`${ref} is treated as an ideal ${volts} V output; its input is not checked.`);
+    } else if (withMcu && id === 'arduino-nano' && !mcu)
+      mcu = { ref, def, pins: [], sonars: [], i2c: [], servos: [], tones: [] }; // wired in below, when it is known what else supplies the board
     else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
     else if (withMcu && (i2cModel(id) || id === 'servo-sg90')) extras.push({ ref, id, def });
-    else if (withMcu && id === 'buzzer-passive') { two('buzzer', `R ${pin(0)} ${pin(1)} 100`); extras.push({ ref, id, def }); }
-    else skipped.push(ref);
+    else if (withMcu && id === 'buzzer-passive') {
+      two('buzzer', `R ${pin(0)} ${pin(1)} 100`);
+      extras.push({ ref, id, def });
+    } else skipped.push(ref);
   }
 
   if (mcu) {
-    const pinsNamed = name => mcu.def.pins.filter(q => q.name === name).map(q => pinNode(mcu.ref + '.' + q.n)), [gnd, ...grounds] = pinsNamed('GND').sort((a, b) => a - b);
-    for (const g of grounds) if (g !== gnd) lines.push(`R ${g} ${gnd} 0.01`); mcu.gnd = gnd;
-    for (const [name, volts] of [['5V', 5], ['3V3', 3.3]]) for (const n of pinsNamed(name)) if (!powered.has(n)) { add(mcu.ref, 'source', `V ${n} ${gnd} ${volts}`); powered.add(n); }
-    for (const q of mcu.def.pins) if (/^[DA]\d+$/.test(q.name)) { const node = pinNode(mcu.ref + '.' + q.n); mcu.pins.push({ name: q.name, node, index: lines.length, used: nm.has(mcu.ref + '.' + q.n) }); add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name }); }
-    for (const s of sonars) { mcu.sonars.push({ ref: s.ref, trig: s.trig, index: lines.length }); add(s.ref, 'sonar', `P ${s.echo} ${s.gnd}`); }
+    const pinsNamed = name => mcu.def.pins.filter(q => q.name === name).map(q => pinNode(mcu.ref + '.' + q.n)),
+      [gnd, ...grounds] = pinsNamed('GND').sort((a, b) => a - b);
+    for (const g of grounds) if (g !== gnd) lines.push(`R ${g} ${gnd} 0.01`);
+    mcu.gnd = gnd;
+    for (const [name, volts] of [
+      ['5V', 5],
+      ['3V3', 3.3],
+    ])
+      for (const n of pinsNamed(name))
+        if (!powered.has(n)) {
+          add(mcu.ref, 'source', `V ${n} ${gnd} ${volts}`);
+          powered.add(n);
+        }
+    for (const q of mcu.def.pins)
+      if (/^[DA]\d+$/.test(q.name)) {
+        const node = pinNode(mcu.ref + '.' + q.n);
+        mcu.pins.push({ name: q.name, node, index: lines.length, used: nm.has(mcu.ref + '.' + q.n) });
+        add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name });
+      }
+    for (const s of sonars) {
+      mcu.sonars.push({ ref: s.ref, trig: s.trig, index: lines.length });
+      add(s.ref, 'sonar', `P ${s.echo} ${s.gnd}`);
+    }
     for (const x of extras) {
-      const node = test => { const q = x.def.pins.find(test); return q ? pinNode(x.ref + '.' + q.n) : null; }, named = re => node(q => re.test(q.name)), power = { vcc: named(/^(VCC|VIN|VDD)$/i), gnd: node(q => q.role === 'ground') };
-      if (x.id === 'servo-sg90') mcu.servos.push({ ref: x.ref, signal: named(/^SIG$/), ...power }); else if (x.id === 'buzzer-passive') mcu.tones.push({ ref: x.ref, a: node(q => q.n === 1), b: node(q => q.n === 2) });
+      const node = test => {
+          const q = x.def.pins.find(test);
+          return q ? pinNode(x.ref + '.' + q.n) : null;
+        },
+        named = re => node(q => re.test(q.name)),
+        power = { vcc: named(/^(VCC|VIN|VDD)$/i), gnd: node(q => q.role === 'ground') };
+      if (x.id === 'servo-sg90') mcu.servos.push({ ref: x.ref, signal: named(/^SIG$/), ...power });
+      else if (x.id === 'buzzer-passive')
+        mcu.tones.push({ ref: x.ref, a: node(q => q.n === 1), b: node(q => q.n === 2) });
       else mcu.i2c.push({ ref: x.ref, id: x.id, sda: named(/^SDA/), scl: named(/^SCL/), ...power });
     }
   } else skipped.push(...[...sonars, ...extras].map(s => s.ref));
 
   // nets named after a rail (+5V, 3V3) get a bench supply when nothing else drives them
-  for (const n of doc.nets) { const v = railVolts(n.name); if (v == null || !(n.name in nodes)) continue; if (!powered.has(nodes[n.name]) && nodes[n.name] !== 0) { lines.push(`V ${nodes[n.name]} 0 ${v}`); notes.push(`A ${v} V bench supply is added on net ${n.name}.`); } }
+  for (const n of doc.nets) {
+    const v = railVolts(n.name);
+    if (v == null || !(n.name in nodes)) continue;
+    if (!powered.has(nodes[n.name]) && nodes[n.name] !== 0) {
+      lines.push(`V ${nodes[n.name]} 0 ${v}`);
+      notes.push(`A ${v} V bench supply is added on net ${n.name}.`);
+    }
+  }
   // a bare VCC fed through a header: assume 5 V and say so
-  const vcc = Object.keys(nodes).find(n => /^(VCC|VDD|V\+|VIN)$/i.test(n));
-  if (vcc && nodes[vcc] !== 0 && !lines.some(l => l.startsWith('V '))) { lines.push(`V ${nodes[vcc]} 0 5`); notes.push(`No supply on the board, so 5 V is assumed on net ${vcc}. Name the net 9V or add a battery to change it.`); }
-  if (!lines.some(l => l.startsWith('V '))) notes.push('No supply: add a battery, or name a net after its voltage (for example +5V).');
+  const vcc = Object.keys(nodes).find(n => isSupply(n));
+  if (vcc && nodes[vcc] !== 0 && !lines.some(l => l.startsWith('V '))) {
+    lines.push(`V ${nodes[vcc]} 0 5`);
+    notes.push(
+      `No supply on the board, so 5 V is assumed on net ${vcc}. Name the net 9V or add a battery to change it.`,
+    );
+  }
+  if (!lines.some(l => l.startsWith('V ')))
+    notes.push('No supply: add a battery, or name a net after its voltage (for example +5V).');
   if (!groundNet) notes.push('No ground: add a battery or name a net GND.');
   return { text: lines.join('\n'), nodes, holes, items, skipped, notes, mcu };
 }

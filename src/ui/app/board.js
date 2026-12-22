@@ -1,0 +1,284 @@
+// The board in the middle: drawing, zoom, and what the pointer does on it.
+
+let CELL = 20,
+  zoomed = false;
+let drag = null,
+  mouse = null;
+const holeAt = (svgEl, ev) => {
+  const r = svgEl.getBoundingClientRect();
+  const x = (ev.clientX - r.left) / (r.width / doc.board.cols),
+    y = (ev.clientY - r.top) / (r.height / doc.board.rows);
+  const hx = Math.floor(x),
+    hy = Math.floor(y);
+  return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
+};
+function drawBoard() {
+  const stage = $('stage');
+  const sc = stage.scrollLeft,
+    st = stage.scrollTop;
+  if (marking()) return drawMarks(stage);
+  if (view === 'schematic') {
+    stage.innerHTML = schematic(doc, cat, { columns: Math.max(1, Math.floor((stage.clientWidth - 40) / 260)) });
+    if (selected) stage.querySelector(`[data-ref="${selected}"] .hit`)?.setAttribute('stroke', '#f0b94b');
+    stage.scrollLeft = sc;
+    stage.scrollTop = st;
+    return;
+  }
+  stage.innerHTML = svg(doc, cat, {
+    view: tool !== 'select' && view === 'top' ? 'both' : view,
+    cell: CELL,
+    erase: tool === 'erase',
+  });
+  const s = stage.firstChild;
+  if (selected) {
+    const h = s.querySelector(`[data-ref="${selected}"] .hit`);
+    h?.setAttribute('stroke', '#f0b94b');
+    h?.setAttribute('stroke-width', '2.5');
+    h?.setAttribute('stroke-dasharray', '6 4');
+  }
+  if (pinA) s.querySelector(`[data-pin="${pinA}"]`)?.classList.add('pin-hl');
+  for (const r of picked()) {
+    const h = s.querySelector(`[data-ref="${r}"] .hit`);
+    h?.setAttribute('stroke', '#f0b94b');
+    h?.setAttribute('stroke-width', '2.5');
+    h?.setAttribute('stroke-dasharray', '6 4');
+  }
+  for (const r of hl) {
+    const h = s.querySelector(`[data-ref="${r}"] .hit`);
+    h?.setAttribute('stroke', '#ff6b5e');
+    h?.setAttribute('stroke-width', '4');
+  }
+  PANELS[tab].drawOnBoard?.(s);
+  stage.scrollLeft = sc;
+  stage.scrollTop = st;
+}
+const fit = () => {
+  const el = $('stage');
+  CELL = Math.max(
+    8,
+    Math.min(40, Math.floor(Math.min((el.clientWidth - 40) / doc.board.cols, (el.clientHeight - 40) / doc.board.rows))),
+  );
+};
+$('zoom').onclick = e => {
+  const z = e.target.closest('button')?.dataset.z;
+  if (!z) return;
+  zoomed = z !== '0';
+  if (z === '+') CELL = Math.min(48, CELL + 4);
+  else if (z === '-') CELL = Math.max(8, CELL - 4);
+  else fit();
+  render();
+};
+addEventListener('resize', () => {
+  if (!zoomed) render();
+});
+// Ctrl/Cmd + wheel (and trackpad pinch) zooms; dragging with the middle button pans
+$('stage').addEventListener(
+  'wheel',
+  e => {
+    if (!(e.ctrlKey || e.metaKey) || view === 'schematic') return;
+    e.preventDefault();
+    const next = Math.max(8, Math.min(48, CELL + (e.deltaY < 0 ? 2 : -2)));
+    if (next === CELL) return;
+    CELL = next;
+    zoomed = true;
+    render();
+  },
+  { passive: false },
+);
+$('stage').addEventListener('pointerdown', e => {
+  if (e.button !== 1) return;
+  e.preventDefault();
+  const el = $('stage'),
+    x = e.clientX + el.scrollLeft,
+    y = e.clientY + el.scrollTop;
+  const move = m => {
+      el.scrollLeft = x - m.clientX;
+      el.scrollTop = y - m.clientY;
+    },
+    up = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+    };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', up);
+});
+
+const S = () => $('stage').querySelector('svg');
+$('stage').onmousemove = ev => {
+  const s = S();
+  if (!s || view === 'schematic') return;
+  mouse = holeAt(s, ev);
+  if (groupMove(s)) return;
+  if (drag) {
+    drag.d = clone(doc);
+    const p = drag.d.parts.find(q => q.ref === drag.ref);
+    p.x = mouse[0] - drag.ox;
+    p.y = mouse[1] - drag.oy;
+    const sc = $('stage');
+    const l = sc.scrollLeft,
+      t = sc.scrollTop;
+    sc.innerHTML = svg(drag.d, cat, { view, cell: CELL });
+    sc.scrollLeft = l;
+    sc.scrollTop = t;
+  } else if (armed) ghost(s);
+  else if (from) rubber(s);
+};
+function rubber(s) {
+  s.querySelector('.ghost')?.remove();
+  if (!mouse) return;
+  const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2,
+    Y = y => y * CELL + CELL / 2;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', 'ghost');
+  const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => X(c[0]) + ',' + Y(c[1])).join(' ');
+  g.innerHTML = `<polyline points="${pts}" fill="none" stroke="#f0b94b" stroke-width="${CELL * 0.24}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(from[0])}" cy="${Y(from[1])}" r="${CELL * 0.4}" fill="none" stroke="#f0b94b" stroke-width="2"/>`;
+  s.appendChild(g);
+}
+$('stage').onclick = ev => {
+  const s = S();
+  if (!s || drag?.d) return;
+  if (view === 'schematic') {
+    if (modeOn()) return;
+    const g = ev.target.closest('[data-ref]');
+    selected = g ? g.dataset.ref : null;
+    if (g) {
+      tab = 'part';
+      panelFor = doc.parts.find(p => p.ref === selected).id;
+    }
+    render();
+    return;
+  }
+  if (modeOn()) {
+    PANELS[tab].boardClick(ev);
+    return;
+  }
+  if (tool === 'erase') {
+    const c = ev.target.closest('[data-c]');
+    if (c) {
+      const [kind, i] = c.dataset.c.split(':');
+      commit(removeConductor(doc, cat, kind, +i));
+    }
+    return;
+  }
+  if (tool === 'trace' && doc.board.strip) {
+    const [x, y] = holeAt(s, ev),
+      d = toggleCut(doc, cat, x, y);
+    return d ? commit(d) : toast('There is a pin in this hole. Cut beside it.', true);
+  }
+  if (tool !== 'select') {
+    const h = holeAt(s, ev);
+    if (!from) {
+      from = h;
+      rubber(s);
+      return;
+    }
+    const a = from;
+    from = tool === 'trace' && String(a) !== String(h) ? h : null;
+    commit(addConductor(doc, cat, tool, [a, h]));
+    return;
+  }
+  if (view === 'bottom') return;
+  const pin = ev.target.closest('[data-pin]');
+  if (pin && !armed && !ev.shiftKey) {
+    const id = pin.dataset.pin;
+    if (!pinA) pinA = id;
+    else if (pinA !== id) {
+      commit(connect(doc, pinA, id));
+      pinA = null;
+    } else pinA = null;
+    render();
+    return;
+  }
+  const [x, y] = holeAt(s, ev);
+  if (armed) {
+    place(armed, x, y);
+    return;
+  }
+  const g = ev.target.closest('[data-ref]');
+  if (ev.shiftKey && g) {
+    const now = new Set(picked().length ? picked() : selected ? [selected] : []),
+      r = g.dataset.ref;
+    if (!now.delete(r)) now.add(r);
+    return pick([...now]);
+  }
+  multi = [];
+  selected = g ? g.dataset.ref : null;
+  if (g) {
+    tab = 'part';
+    panelFor = doc.parts.find(p => p.ref === selected).id;
+  }
+  hl = [];
+  render();
+};
+$('stage').onmousedown = ev => {
+  const s = S();
+  if (
+    ev.button ||
+    !s ||
+    view === 'schematic' ||
+    armed ||
+    modeOn() ||
+    tool !== 'select' ||
+    view === 'bottom' ||
+    ev.target.closest('[data-pin]')
+  )
+    return;
+  const g = ev.target.closest('[data-ref]');
+  if (groupDown(ev, s, g?.dataset.ref) || !g) return;
+  const p = doc.parts.find(q => q.ref === g.dataset.ref),
+    [x, y] = holeAt(s, ev);
+  drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null };
+  selected = p.ref;
+};
+$('stage').onmouseup = () => {
+  if (groupUp()) return;
+  if (
+    drag &&
+    drag.d &&
+    (drag.d.parts.find(q => q.ref === drag.ref).x !== doc.parts.find(q => q.ref === drag.ref).x ||
+      drag.d.parts.find(q => q.ref === drag.ref).y !== doc.parts.find(q => q.ref === drag.ref).y)
+  ) {
+    const d = drag.d;
+    const m = d.parts.find(q => q.ref === drag.ref),
+      to = snap({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref);
+    if (to) Object.assign(m, { x: to.x, y: to.y });
+    let n = d;
+    for (const l of links(n, cat, m)) n = connect(n, l.a, l.b);
+    n.routes = handOnly(n);
+    drag = null;
+    commitWired(n);
+  } else drag = null;
+};
+$('stage').oncontextmenu = ev => {
+  ev.preventDefault();
+  const part = ev.target.closest('[data-ref]');
+  if (part && !armed && !from && view !== 'schematic' && !modeOn()) return partMenu(ev, part.dataset.ref);
+  armed = null;
+  pinA = null;
+  from = null;
+  renderList();
+  render();
+};
+function ghost(s) {
+  s.querySelector('.ghost')?.remove();
+  if (!mouse) return;
+  const def = cat.get(armed);
+  const part = snap(doc, cat, armed, mouse[0], mouse[1], armedRot);
+  if (!part) return;
+  const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2,
+    Y = y => y * CELL + CELL / 2;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', 'ghost');
+  g.innerHTML =
+    `<g transform="translate(${X(part.x)} ${Y(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` +
+    pinHoles(part, cat)
+      .map(h => `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${CELL * 0.2}" fill="#fff"/>`)
+      .join('') +
+    links(doc, cat, part)
+      .map(
+        l =>
+          `<line x1="${X(l.from[0])}" y1="${Y(l.from[1])}" x2="${X(l.to[0])}" y2="${Y(l.to[1])}" stroke="#4cc38a" stroke-width="${CELL * 0.3}" stroke-linecap="round"/>`,
+      )
+      .join('');
+  s.appendChild(g);
+}

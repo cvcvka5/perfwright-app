@@ -24,6 +24,8 @@ jobs:
           python-version: '3.12'
       - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
+      - name: Lint and formatting
+        run: npm run lint
       - name: Simulator
         run: npm run test:sim
       - name: Core

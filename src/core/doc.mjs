@@ -1,0 +1,147 @@
+// The document: a catalogue, an empty board, and editing parts and nets. Every edit returns a new document.
+import { clone, cleanText } from './util.mjs';
+
+// Positions and sizes are in holes of 2.54 mm.
+// A document is { board:{cols,rows,maxH}, parts:[{ref,id,x,y,rot,value?}], nets:[{name,pins:["U1.3",..]}], routes:{traces,wires} }.
+export const PITCH = 2.54;
+const rotXY = (dx, dy, rot) =>
+  [
+    [dx, dy],
+    [-dy, dx],
+    [-dx, -dy],
+    [dy, -dx],
+  ][((rot % 4) + 4) % 4];
+export function makeCatalog(json) {
+  const byId = new Map(json.parts.map(p => [p.id, p]));
+  return { parts: json.parts, byId, get: id => byId.get(id) };
+}
+export const newDoc = (cols = 40, rows = 24) => ({
+  board: { cols, rows, maxH: 0 },
+  parts: [],
+  nets: [],
+  routes: { traces: [], wires: [] },
+});
+export function pinHoles(part, cat) {
+  const def = cat.get(part.id);
+  return def.pins.map((p, i) => {
+    const [dx, dy] = rotXY(def.g.pins[i][0], def.g.pins[i][1], part.rot || 0);
+    return {
+      ref: part.ref,
+      pin: p.n,
+      name: p.name,
+      role: p.role,
+      x: part.x + dx,
+      y: part.y + dy,
+      id: part.ref + '.' + p.n,
+    };
+  });
+}
+export function bodyRect(part, cat) {
+  const b = cat.get(part.id).g.body,
+    c = [
+      [b.x, b.y],
+      [b.x + b.w, b.y],
+      [b.x, b.y + b.h],
+      [b.x + b.w, b.y + b.h],
+    ].map(([x, y]) => rotXY(x, y, part.rot || 0));
+  const xs = c.map(q => q[0]),
+    ys = c.map(q => q[1]);
+  return {
+    x0: part.x + Math.min(...xs),
+    y0: part.y + Math.min(...ys),
+    x1: part.x + Math.max(...xs),
+    y1: part.y + Math.max(...ys),
+  };
+}
+export const overlap = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
+export function netMap(doc) {
+  const m = new Map();
+  for (const n of doc.nets) for (const p of n.pins) m.set(p, n.name);
+  return m;
+}
+export function allPins(doc, cat) {
+  return doc.parts.flatMap(p => pinHoles(p, cat));
+}
+export function nextRef(doc, cat, id) {
+  const def = cat.get(id);
+  const pre = refPrefix(def);
+  let n = 1;
+  const used = new Set(doc.parts.map(p => p.ref));
+  while (used.has(pre + n)) n++;
+  return pre + n;
+}
+export function refPrefix(def) {
+  if (/^res-(?!array)/.test(def.id) || /^pot|^bourns/.test(def.id)) return 'R';
+  if (/^cap-|^supercap/.test(def.id)) return 'C';
+  if (def.cat === 'led' && def.pins.length === 2) return 'D';
+  if (def.cat === 'diode') return 'D';
+  if (def.cat === 'transistor' || def.cat === 'mosfet') return 'Q';
+  if (def.cat === 'connector' || def.cat === 'power') return 'J';
+  if (def.cat === 'switch') return 'SW';
+  if (/^crystal|^osc|^resonator/.test(def.id)) return 'Y';
+  if (def.cat === 'module' || def.cat === 'board' || def.cat === 'sensor' || def.cat === 'display') return 'M';
+  return 'U';
+}
+export function addPart(doc, cat, id, x, y, rot = 0, value) {
+  const d = clone(doc);
+  d.parts.push({ ref: nextRef(d, cat, id), id, x, y, rot, ...(value ? { value } : {}) });
+  return d;
+}
+export const keepManual = r => ({
+  traces: r.traces.filter(t => t.manual),
+  wires: r.wires.filter(w => w.manual),
+  ...(r.cuts ? { cuts: r.cuts.filter(c => c.manual) } : {}),
+});
+export const unusedNet = nets => {
+  let i = 1;
+  while (nets.some(n => n.name === 'N' + i)) i++;
+  return 'N' + i;
+};
+export function connect(doc, a, b) {
+  const d = clone(doc);
+  const na = d.nets.find(n => n.pins.includes(a)),
+    nb = d.nets.find(n => n.pins.includes(b));
+  if (na && nb) {
+    if (na === nb) return d;
+    na.pins.push(...nb.pins);
+    d.nets.splice(d.nets.indexOf(nb), 1);
+  } else if (na) na.pins.push(b);
+  else if (nb) nb.pins.push(a);
+  else d.nets.push({ name: unusedNet(d.nets), pins: [a, b] });
+  d.routes = keepManual(d.routes);
+  return d;
+}
+export function renameNet(doc, from, to) {
+  const d = clone(doc),
+    name = cleanText(to),
+    n = d.nets.find(q => q.name === from);
+  if (!n || !name || name === from) return d;
+  const other = d.nets.find(q => q.name === name);
+  if (other) {
+    other.pins.push(...n.pins);
+    d.nets.splice(d.nets.indexOf(n), 1);
+  } else n.name = name;
+  for (const c of [...d.routes.traces, ...d.routes.wires]) if (c.net === from) c.net = name;
+  return d;
+}
+export function nameNet(doc, pin, name) {
+  const n = doc.nets.find(q => q.pins.includes(pin));
+  return n ? renameNet(doc, n.name, name) : clone(doc);
+}
+export function removePart(doc, ref) {
+  const d = clone(doc);
+  d.parts = d.parts.filter(p => p.ref !== ref);
+  for (const n of d.nets) n.pins = n.pins.filter(p => !p.startsWith(ref + '.'));
+  d.nets = d.nets.filter(n => n.pins.length > 1);
+  d.routes = keepManual(d.routes);
+  return d;
+}
+export const withRoutes = (doc, routes) => ({ ...clone(doc), routes });
+// every word of the query must appear somewhere in the part's text, in any order
+export function partMatches(p, query) {
+  const text = [p.id, p.name, p.desc, p.cat, ...p.pins.map(q => q.name)].join(' ').toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every(w => text.includes(w));
+}
