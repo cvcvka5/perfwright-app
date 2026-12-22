@@ -133,6 +133,7 @@ $('cmdlist').onclick = e => { const o = e.target.closest('[data-i]'); if (o) run
 // ---- shortcut help ----
 const KEYS = [
   ['Anywhere', [['Ctrl K', 'Search commands, parts and projects'], ['Ctrl O', 'Projects'], ['Ctrl S', 'Save the project to a file'], ['Ctrl Z', 'Undo'], ['Ctrl Y', 'Redo'], ['?', 'This list']]],
+  ['View', [['Ctrl wheel', 'Zoom (or pinch)'], ['Middle drag', 'Pan']]],
   ['Tools', [['V', 'Select'], ['T', 'Solder trace'], ['J', 'Jumper'], ['E', 'Erase'], ['Esc', 'Stop what you are doing']]],
   ['Selected part', [['R', 'Rotate'], ['← ↑ → ↓', 'Move one hole'], ['Ctrl D', 'Duplicate'], ['Del', 'Remove'], ['Right click', 'Part menu']]],
   ['Build mode', [['← →', 'Previous or next step'], ['Enter', 'Mark the step done']]],

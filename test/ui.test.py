@@ -107,6 +107,8 @@ with sync_playwright() as p:
     w = pg.evaluate("document.querySelector('#panel img.shot').naturalWidth"); check('board exports as a PNG at double size', w == pg.evaluate('window.__pw.doc.board.cols') * 48, w)
     with pg.expect_download() as dl: pg.click('#panel a.dl')
     check('the PNG downloads', dl.value.suggested_filename == 'board.png' and open(dl.value.path(), 'rb').read(4) == b'\x89PNG')
+    z0 = pg.locator('#stage svg').bounding_box()['width']; pg.mouse.move(*[v / 2 for v in (1500, 900)]); pg.keyboard.down('Control'); pg.mouse.wheel(0, -100); pg.keyboard.up('Control'); pg.wait_for_timeout(150)
+    check('ctrl wheel zooms the board', pg.locator('#stage svg').bounding_box()['width'] > z0)
     bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
     b.close()
 print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)
