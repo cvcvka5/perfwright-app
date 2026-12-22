@@ -77,6 +77,7 @@ dialog{padding:0;border:1px solid var(--line);border-radius:14px;background:var(
 #ctx{position:fixed;z-index:6;padding:5px;min-width:210px;background:var(--s2)}#ctx small{display:block;color:var(--m);padding:2px 9px 4px}#ctx button{display:flex;width:100%;justify-content:flex-start;gap:10px;border:0;background:transparent;height:30px}#ctx button span{flex:1;text-align:left}#ctx button:hover,#ctx button:focus-visible{background:var(--s3)}#ctx kbd:empty{display:none}
 h4.grouph{color:var(--m);font-size:11.5px;margin:12px 0 4px}.verdict{font-size:13px!important}
 a.dl{display:inline-flex;align-items:center;gap:6px;color:var(--a);margin:4px 0;font-weight:500}.shot{display:block;max-width:100%;border-radius:8px;margin-top:6px}
+.recent{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}.recent button{height:auto;padding:8px 14px;gap:10px;text-align:left}.recent small{display:block;color:var(--m);font-size:11px}.recent svg{color:var(--a)}
 [hidden]{display:none!important}
 @media(max-width:1100px){main{grid-template-columns:260px minmax(0,1fr) 300px}.cats{grid-template-columns:repeat(4,1fr)}#peek{left:268px}}
 @media(max-width:800px){body{height:auto;overflow:auto;display:block}.hrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hrow>*{flex:none}.genbox{width:250px}#cmdkbtn{width:34px;padding:0;justify-content:center}#cmdkbtn span,#cmdkbtn kbd{display:none}main{display:flex;flex-direction:column}#stagewrap{height:70vh;order:-1}#left{height:60vh}#right{height:60vh}footer{flex-wrap:wrap;white-space:normal;padding:6px 14px}#peek{display:none}}
@@ -321,12 +322,13 @@ function buildDemo(v) {
 const preview = d => { const r = d.parts.map(p => bodyRect(p, cat)); const x0 = Math.min(...r.map(q => q.x0)) - .6, y0 = Math.min(...r.map(q => q.y0)) - .6, x1 = Math.max(...r.map(q => q.x1)) + 1.6, y1 = Math.max(...r.map(q => q.y1)) + 1.6; return svg(d, cat, { cell: 18, labels: false }).replace(/viewBox="[^"]*" width="\d+" height="\d+"/, `viewBox="${x0 * 18} ${y0 * 18} ${(x1 - x0) * 18} ${(y1 - y0) * 18}"`).replace('id="pad"', 'id="pad-pv"').replace('url(#pad)', 'url(#pad-pv)'); };
 function showGallery() {
   previews ||= DEMOS.map(([v]) => preview(buildDemo(v)));
-  $('gallery').innerHTML = `<button class="sq x" data-x aria-label="Close">${ic('x')}</button><h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p><div class="demos">${DEMOS.map(([v, t, i], n) => `<button data-demo="${v}"><span class="pv">${previews[n]}</span><span class="cap">${ic(i)}${t}</span></button>`).join('')}</div>`;
+  const recent = projectList(store).filter(p => p.id !== store.current && p.doc.parts.length).slice(0, 4);
+  $('gallery').innerHTML = `<button class="sq x" data-x aria-label="Close">${ic('x')}</button>${recent.length ? `<h2>Pick up where you left off</h2><div class="recent">${recent.map(p => `<button data-proj="${p.id}">${ic('circuit-board')}<span>${esc(p.name)}<small>${p.doc.parts.length} parts</small></span></button>`).join('')}</div>` : ''}<h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p><div class="demos">${DEMOS.map(([v, t, i], n) => `<button data-demo="${v}"><span class="pv">${previews[n]}</span><span class="cap">${ic(i)}${t}</span></button>`).join('')}</div>`;
   $('gallery').hidden = false;
 }
 $('demos').onclick = () => { if ($('gallery').hidden) { armed = null; showGallery(); render(); } else $('gallery').hidden = true; };
 const loadDemo = v => { tab = 'checks'; startDoc(buildDemo(v), DEMOS.find(x => x[0] === v)[1], true); };
-$('gallery').onclick = e => { if (e.target.closest('[data-x]')) { $('gallery').hidden = true; return; } const b = e.target.closest('[data-demo]'); if (b) loadDemo(b.dataset.demo); };
+$('gallery').onclick = e => { if (e.target.closest('[data-x]')) { $('gallery').hidden = true; return; } const b = e.target.closest('button'); if (b?.dataset.demo) loadDemo(b.dataset.demo); if (b?.dataset.proj) openProject(b.dataset.proj); };
 $('clear').onclick = () => newProject();
 $('imp').onclick = () => $('file').click(); $('file').onchange = async () => { try { const f = $('file').files[0]; openText(await f.text(), f.name.replace(/(\.perfwright)?\.json$/i, '')); } catch (e) { tab = 'checks'; out(note('error', esc(e.message))); } $('file').value = ''; };
 // the same drawing as the SVG export, at twice the size for sharing
