@@ -52,12 +52,19 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     skipped = [],
     notes = [],
     sonars = [],
+    motors = [],
     extras = [];
   let mcu = null;
   let count = 0;
   const batteries = doc.parts.filter(p => BATTERY[p.id]);
   const groundNet = doc.nets.find(n => isGround(n.name))?.name ?? (batteries[0] && nm.get(batteries[0].ref + '.2'));
+  // without a net called GND, the ground of the Nano counts
+  const nano = withMcu && doc.parts.find(p => p.id === 'arduino-nano'),
+    grounds = nano ? cat.get(nano.id).pins.flatMap(q => (q.name === 'GND' ? [`${nano.ref}.${q.n}`] : [])) : [],
+    used = grounds.find(id => nm.has(id));
   if (groundNet) nodes[groundNet] = 0;
+  else if (used) nodes[nm.get(used)] = 0;
+  else if (nano) holes[grounds[0]] = 0;
   const fresh = () => ++count;
   const netNode = name => (nodes[name] ??= fresh());
   const pinNode = id => (holes[id] ??= nm.has(id) ? netNode(nm.get(id)) : fresh());
@@ -67,33 +74,79 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   };
 
   // sensor modules and relays, from what modules.mjs says about them
-  const addModule = ({ ref, id }, { level, trips, volts, click, relay }, at) => {
-    const supply = at('VCC') ?? at('VS') ?? at('+'),
-      gnd = at('GND') ?? at('-') ?? 0;
-    if (level) {
-      const x = Math.min(0.999, Math.max(0.001, state[ref] ?? level.usual)),
-        out = at(level.pin);
-      add(ref, 'pot', `R ${gnd} ${out} ${10000 * x}`, { label: level.label, usual: level.usual });
-      lines.push(`R ${out} ${supply} ${10000 * (1 - x)}`);
-      if (trips) {
+  const addModule = ({ ref, id }, pieces, at) => {
+    const supply = at('VCC') ?? at('VS') ?? at('+') ?? at('+5V'),
+      gnd = at('GND') ?? at('-') ?? 0,
+      several = pieces.filter(piece => piece.level).length > 1;
+    const build = {
+      level({ pin, label, usual }, { trips }) {
+        const key = several ? `${ref}:${pin}` : ref,
+          x = Math.min(0.999, Math.max(0.001, state[key] ?? usual)),
+          out = at(pin);
+        add(ref, 'pot', `R ${gnd} ${out} ${10000 * x}`, { key, label, usual });
+        lines.push(`R ${out} ${supply} ${10000 * (1 - x)}`);
+        if (!trips) return;
         const half = fresh(),
           pair = trips.above ? [half, out] : [out, half];
         lines.push(`R ${supply} ${half} 10000`, `R ${half} ${gnd} 10000`, `R ${supply} ${at(trips.pin)} 10000`);
         lines.push(`A ${at(trips.pin)} ${pair.join(' ')} ${gnd} ${supply} 1`);
-      }
-    } else if (volts) {
-      add(ref, 'thermometer', `P ${at(volts.pin)} ${gnd} ${volts.of(state[ref] ?? 21)} 100`, { of: volts.of });
-    } else if (relay) {
-      const [com, coil, no, nc, coil2] = cat.get(id).pins.map(q => pinNode(`${ref}.${q.n}`));
-      add(ref, 'relay', `Y ${coil} ${coil2} ${com} ${no} ${nc} ${relay.ohms} ${relay.pull} ${relay.hold}`);
-    } else {
-      const { pin, on, off } = click,
-        out = at(pin),
-        far = fresh();
-      add(ref, 'button', `S ${out} ${far} ${state[ref] ? 1 : 0}`);
-      lines.push(on.volts ? `P ${far} ${gnd} ${on.volts} ${on.ohms}` : `R ${far} ${at(on.pin)} ${on.ohms}`);
-      if (off) lines.push(`R ${out} ${at(off.pin)} ${off.ohms}`);
-    }
+      },
+      volts({ pin, of }) {
+        add(ref, 'thermometer', `P ${at(pin)} ${gnd} ${of(state[ref] ?? 21)} 100`, { of });
+      },
+      relay({ ohms, pull, hold }) {
+        const [com, coil, no, nc, coil2] = cat.get(id).pins.map(q => pinNode(`${ref}.${q.n}`));
+        add(ref, 'relay', `Y ${coil} ${coil2} ${com} ${no} ${nc} ${ohms} ${pull} ${hold}`);
+      },
+      click({ pin, on, off }) {
+        const out = at(pin),
+          far = fresh();
+        add(ref, 'button', `S ${out} ${far} ${state[ref] ? 1 : 0}`);
+        lines.push(on.volts ? `P ${far} ${gnd} ${on.volts} ${on.ohms}` : `R ${far} ${at(on.pin)} ${on.ohms}`);
+        if (off) lines.push(`R ${out} ${at(off.pin)} ${off.ohms}`);
+      },
+      keys({ rows, columns, labels }) {
+        rows.forEach((row, r) =>
+          columns.forEach((column, c) =>
+            add(ref, 'key', `S ${at(row)} ${at(column)} 0`, { label: labels[r * columns.length + c] }),
+          ),
+        );
+      },
+      turn({ first, second, common, held }) {
+        add(ref, 'encoder', `S ${at(first)} ${at(common)} 0`);
+        lines.push(`S ${at(second)} ${at(common)} 0`);
+        if (held) for (const pin of [first, second]) lines.push(`R ${at(pin)} ${at(held)} 10000`);
+      },
+      sinks({ inputs, outputs, ground, common }) {
+        const channels = cat.get(id).pins.filter(q => new RegExp(`^\\d${inputs}$`).test(q.name)).length;
+        for (let i = 1; i <= channels; i++) sink(at(`${i}${inputs}`), at(`${i}${outputs}`), at(ground), at(common));
+        items.push({ ref, kind: 'ic', index: lines.length - 1 });
+      },
+      stepper({ common, coils, ohms, inputs, supply: plus, ground }) {
+        const middle = inputs ? at(plus) : at(common),
+          ends = coils.map(coil => (inputs ? fresh() : at(coil)));
+        ends.forEach(end => lines.push(`R ${middle} ${end} ${ohms}`));
+        inputs?.forEach((input, i) => sink(at(input), ends[i], at(ground), middle));
+        motors.push({ ref, common: middle, coils: ends });
+      },
+      bridge({ logic, motor }) {
+        const half = fresh();
+        add(ref, 'ic', `R ${at(logic)} ${half} 10000`);
+        lines.push(`R ${half} ${at('GND')} 10000`);
+        for (let i = 1; i <= 4; i++) {
+          const both = fresh();
+          lines.push(`G and ${at(logic)} ${at('GND')} ${both} ${at(`${i}A`)} ${at(i < 3 ? 'EN12' : 'EN34')}`);
+          lines.push(`A ${at(`${i}Y`)} ${both} ${half} ${at('GND')} ${at(motor)} 0 2`);
+        }
+      },
+    };
+    for (const piece of pieces)
+      for (const [name, make] of Object.entries(build)) if (piece[name]) make(piece[name], piece);
+  };
+  // one channel of a ULN2003: 2.7k in front of the transistors, and a diode to the supply of the load
+  const sink = (input, output, ground, common) => {
+    const base = fresh();
+    lines.push(`R ${input} ${base} 2700`, `Q ${output} ${base} ${ground} 1`, `D ${output} ${common} 0.7`);
   };
 
   const powered = new Set();
@@ -342,6 +395,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   }
   if (!lines.some(l => l.startsWith('V ')))
     notes.push('No supply: add a battery, or name a net after its voltage (for example +5V).');
-  if (!groundNet) notes.push('No ground: add a battery or name a net GND.');
+  if (!groundNet && !nano) notes.push('No ground: add a battery or name a net GND.');
+  if (mcu) mcu.steppers = motors;
   return { text: lines.join('\n'), nodes, holes, items, skipped, notes, mcu };
 }

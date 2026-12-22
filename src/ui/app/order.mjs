@@ -30,6 +30,7 @@ export const APP = [
   'chart',
   'scope',
   'displays',
+  'fingers',
   'code-editor',
   'photo',
   'wires',

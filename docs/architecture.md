@@ -159,6 +159,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
 | `scope` | The scope of the simulator: up to four nets over time, with their readings |
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
+| `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
 | `code-editor` | The Arduino code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |

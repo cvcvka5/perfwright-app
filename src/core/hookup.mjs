@@ -16,5 +16,14 @@ const HOOKUP = {
   'lcd-2004': character('V0'),
   'tm1637-display': { pins: { CLK: 'D2', DIO: 'D3' }, strict: true },
   'max7219-matrix': { pins: { DIN: 'D11', CLK: 'D13', CS: 'D10' }, strict: true },
+  'keypad-4x4': { pins: { R1: 'D9', R2: 'D8', R3: 'D7', R4: 'D6', C1: 'D5', C2: 'D4', C3: 'D3', C4: 'D2' } },
+  'ky-023-joystick': { ties: { '+5V': 'VCC' }, pins: { VRx: 'A0', VRy: 'A1', SW: 'D2' }, strict: true },
+  'sparkfun-thumb-joystick': { pins: { HORZ: 'A0', VERT: 'A1', SEL: 'D2' }, strict: true },
+  'ky-040-encoder': { ties: { '+': 'VCC' }, pins: { CLK: 'D2', DT: 'D3', SW: 'D4' } },
+  'ec11-encoder': { ties: { C: 'GND' }, pins: { A: 'D2', B: 'D3' } },
+  'uln2003-board': { ties: { '+': 'VCC', '-': 'GND' }, pins: { IN1: 'D8', IN2: 'D9', IN3: 'D10', IN4: 'D11' } },
+  'relay-module-1ch': { pins: { IN: 'D7' } },
 };
 export const hookupOf = id => HOOKUP[id] || {};
+// parts Auto would leave alone, because their kind usually needs a decision, unless they are on this list
+export const isHookedUp = id => !!HOOKUP[id]?.pins;

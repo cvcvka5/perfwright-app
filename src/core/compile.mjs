@@ -14,7 +14,7 @@ import {
   VOID,
   LIBRARY,
 } from './cparse.mjs';
-import { driverText } from './drivers.mjs';
+import { DRIVER_MACROS, driverText } from './drivers.mjs';
 import { FUNCTIONS, CLASSES, INSTANCES, CONSTANTS, PRELUDE } from './library.mjs';
 
 export const OP = Object.fromEntries(
@@ -182,6 +182,7 @@ class Compiler {
     if (source.length > 200000) throw new SketchError('This sketch is too long for the simulator.', 1);
     const now = new Date(),
       pre = preprocess(source, {
+        ...DRIVER_MACROS,
         ARDUINO: '10819',
         __AVR__: '1',
         __AVR_ATmega328P__: '1',

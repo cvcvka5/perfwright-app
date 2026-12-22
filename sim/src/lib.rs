@@ -19,7 +19,7 @@ pub enum Kind {
     /// A microcontroller pin: a voltage behind a resistance, both set from outside.
     Pin { volts: f64, ohms: f64 },
     Gate { op: Gate, high: bool },
-    Amp { open_drain: bool, region: i8, start: i8 },
+    Amp { open_drain: bool, region: i8, start: i8, ohms: f64 },
     Timer { q: bool },
     Counter { count: usize, clk: bool },
     Shift { reg: u8, latch: u8, srclk: bool, rclk: bool },
@@ -48,7 +48,7 @@ pub struct Sim {
 impl Sim {
     /// R a b ohms | C a b farads | L a b henry | V plus minus volts
     /// D anode cathode forward_volts_at_10mA | Q c b e polarity | M d g s polarity vth
-    /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain
+    /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain [ohms]
     /// T gnd trig out reset ctrl thr dis vcc | J vdd gnd clk inh rst co q0..q9
     /// P pin gnd [volts ohms] (starts floating without them, see `set_pin`)
     /// Y coil coil common no nc coil_ohms pull_in_volts drop_out_volts
@@ -92,7 +92,7 @@ impl Sim {
                     if n.len() < 4 { return Err(bad()); }
                     (Kind::Gate { op, high: false }, n)
                 }
-                "A" => (Kind::Amp { open_drain: num(5)? != 0.0, region: 1, start: 1 }, nodes(0, 5)?),
+                "A" => (Kind::Amp { open_drain: num(5)? != 0.0, region: 1, start: 1, ohms: if rest.len() > 6 { positive(6)? } else { R_OUT } }, nodes(0, 5)?),
                 "T" => (Kind::Timer { q: false }, nodes(0, 8)?),
                 "J" => (Kind::Counter { count: 0, clk: false }, nodes(0, 16)?),
                 "H" => (Kind::Shift { reg: 0, latch: 0, srclk: false, rclk: false }, nodes(0, 16)?),
@@ -309,7 +309,7 @@ impl Sim {
                         let rail = if *high { n[0] } else { n[1] };
                         m.drive(n[2], rail, 0.0, R_OUT);
                     }
-                    Kind::Amp { open_drain, region, start } => {
+                    Kind::Amp { open_drain, region, start, ohms } => {
                         let (out, p, neg, lo, hi) = (n[0], n[1], n[2], n[3], n[4]);
                         let vd = at(&x, p) - at(&x, neg);
                         const GAIN: f64 = 2000.0;
@@ -334,14 +334,15 @@ impl Sim {
                             };
                         limited |= next != *region;
                         *region = next;
-                        let g = 1.0 / R_OUT;
+                        let r = *ohms;
+                        let g = 1.0 / r;
                         if *open_drain {
                             m.conductance(out, lo, if next < 0 { g } else { GMIN });
                         } else if next > 0 {
                             m.add(out, out, g);
                             m.inject(out, g * top);
                         } else if next < 0 {
-                            m.drive(out, lo, 0.0, R_OUT);
+                            m.drive(out, lo, 0.0, r);
                         } else {
                             m.add(out, out, g);
                             m.add(out, p, -g * GAIN);

@@ -8,11 +8,40 @@ const volts = (pin, of) => ({ volts: { pin, of } });
 // Clicked on the board. to: what the output is connected to while it is on; high and low are what holds it there.
 const click = (pin, on, off) => ({ click: { pin, on, off } });
 
+// The coils of a 28BYJ-48 stepper motor, 50 ohm each, from the wire they share
+export const STEPPER = { common: 'RED', coils: ['BLUE', 'PINK', 'YELLOW', 'ORANGE'], ohms: 50 };
+
+// what a part consists of: one of the things above, or a list of them
 const MODULES = [
   [/^soil-moisture$/, level('AO', '% dry', 0.6)],
   [/^sparkfun-soil-moisture$/, level('SIG', '% wet', 0.4)],
   [/^mq-(2|135)$/, level('AO', '% gas', 0.1, { pin: 'DO', above: true })],
   [/^sparkfun-temt6000$/, level('SIG', '% light', 0.3)],
+  [
+    /^ky-023-joystick$/,
+    [level('VRx', '% across', 0.5), level('VRy', '% up', 0.5), click('SW', { pin: 'GND', ohms: 0.1 })],
+  ],
+  [
+    /^sparkfun-thumb-joystick$/,
+    [level('HORZ', '% across', 0.5), level('VERT', '% up', 0.5), click('SEL', { pin: 'GND', ohms: 0.1 })],
+  ],
+  // the board holds both contacts up with 10k; the bare part needs that done outside
+  [
+    /^ky-040-encoder$/,
+    [{ turn: { first: 'CLK', second: 'DT', common: 'GND', held: '+' } }, click('SW', { pin: 'GND', ohms: 0.1 })],
+  ],
+  [/^ec11-encoder$/, { turn: { first: 'A', second: 'B', common: 'C' } }],
+  [
+    /^keypad-4x4$/,
+    { keys: { rows: ['R1', 'R2', 'R3', 'R4'], columns: ['C1', 'C2', 'C3', 'C4'], labels: '123A456B789C*0#D' } },
+  ],
+  // Darlington pairs: a small current into B lets a large one flow from C to ground
+  [/^uln2(0|8)03$/, { sinks: { inputs: 'B', outputs: 'C', ground: 'GND', common: 'COM' } }],
+  [/^stepper-28byj$/, { stepper: STEPPER }],
+  [/^uln2003-board$/, { stepper: { ...STEPPER, inputs: ['IN1', 'IN2', 'IN3', 'IN4'], supply: '+', ground: '-' } }],
+  // two H-bridges; the motor supply is a pin of its own
+  [/^l293d$/, { bridge: { logic: 'VSS', motor: 'VS' } }],
+  [/^sn754410$/, { bridge: { logic: 'VCC1', motor: 'VCC2' } }],
   [/^sensor-board-4pin$/, level('A0', '% of its range', 0.5)],
   [/^sensor-board-3pin$/, level('S', '% of its range', 0.5)],
   [/^ss49e$/, level('VOUT', '% (50 is no magnet)', 0.5)],
@@ -30,4 +59,7 @@ const MODULES = [
   [/^srd-05vdc/, { relay: { ohms: 70, pull: 3.75, hold: 0.5 } }],
   [/^srd-12vdc/, { relay: { ohms: 400, pull: 9, hold: 1.2 } }],
 ];
-export const moduleOf = id => MODULES.find(([test]) => test.test(id))?.[1];
+export const moduleOf = id => {
+  const found = MODULES.find(([test]) => test.test(id))?.[1];
+  return found && [found].flat();
+};

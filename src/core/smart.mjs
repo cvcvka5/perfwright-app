@@ -15,7 +15,7 @@ import {
 import { route } from './route.mjs';
 import { artBox } from './art.mjs';
 import { stripRot } from './strip.mjs';
-import { hookupOf } from './hookup.mjs';
+import { hookupOf, isHookedUp } from './hookup.mjs';
 import { busPin } from './i2c.mjs';
 import { isGround } from './names.mjs';
 
@@ -176,11 +176,16 @@ export function complete(doc, cat, ref) {
     }
   } else if (
     def.cat !== 'board' &&
-    !['passive', 'connector', 'regulator', 'power', 'transistor', 'mosfet', 'diode', 'switch'].includes(def.cat)
+    (isHookedUp(part.id) ||
+      !['passive', 'connector', 'regulator', 'power', 'transistor', 'mosfet', 'diode', 'switch'].includes(def.cat))
   ) {
     const pins = pinHoles(part, cat),
       { ties, pins: signals = {}, strict, through = {}, trim } = hookupOf(part.id);
     let rail = null;
+    if (Object.values(ties || {}).includes('VCC') && !pins.some(p => p.role === 'power')) {
+      rail = 'VCC';
+      supply(rail);
+    } else if (ties && !pins.some(p => p.role === 'power')) supply('VCC'); // brings ground
     pins.forEach(p => {
       const tie = ties?.[p.name];
       if (p.role === 'power' && /^(VCC|VDD|VIN|AVCC|3V3|3\.3V|5V|\+5V|V\+)$/i.test(p.name)) {
@@ -191,8 +196,8 @@ export function complete(doc, cat, ref) {
         join('GND', p.id); // single supply
       else if (tie) join(tie, p.id);
     });
-    if (rail) {
-      if (DIGITAL.includes(def.cat)) {
+    if (rail || isHookedUp(part.id)) {
+      if (rail && DIGITAL.includes(def.cat)) {
         const i = pins.findIndex(p => p.role === 'power');
         const c = helper('cap-disc', '100n', i);
         if (c) {

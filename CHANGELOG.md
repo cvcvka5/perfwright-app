@@ -4,6 +4,19 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-22
+
+### Added
+
+- Keypads, rotary encoders and joysticks can be worked while the circuit runs, and the Keypad library reads them.
+- Stepper motors: a 28BYJ-48 shows its angle and says when the steps come too fast. The Stepper library works, and the ULN2003 driver board has the motor plugged in.
+- ULN2003, ULN2803, L293D and SN754410 driver chips in the simulator.
+- Auto wires all of these, and the sketch written for the board uses them.
+
+### Fixed
+
+- A board with an Arduino but no net called GND had no ground in the simulator, so its voltages were wrong.
+
 ## [1.44.0] - 2026-12-22
 
 ### Added

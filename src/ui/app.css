@@ -2059,3 +2059,17 @@ small.bad {
   color: var(--m);
   font-size: 12px;
 }
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-width: 220px;
+}
+.keys button {
+  height: 36px;
+  touch-action: none;
+}
+.turn span {
+  align-self: center;
+  min-width: 34px;
+}

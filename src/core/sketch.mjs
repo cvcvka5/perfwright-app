@@ -141,12 +141,12 @@ const wireSensor = ({ ref, name: pin, type }) =>
         ],
       };
 
-// Displays on plain pins. at(name): the Arduino pin a pin of the display is wired to.
-const DISPLAYS = [
+// Displays, keys and motors on plain pins. at(name): the Arduino pin a pin of the part is wired to.
+const ON_PINS = [
   {
     test: /^lcd-(1602|2004)$/,
     needs: ['RS', 'E', 'D4', 'D5', 'D6', 'D7'],
-    write: (it, at, id) => ({
+    write: (it, at, { id }) => ({
       headers: ['LiquidCrystal'],
       declare: [`LiquidCrystal ${it}(${['RS', 'E', 'D4', 'D5', 'D6', 'D7'].map(at).join(', ')});`],
       setup: [`${it}.begin(${/2004/.test(id) ? '20, 4' : '16, 2'});`, `${it}.print("Hello");`],
@@ -173,14 +173,67 @@ const DISPLAYS = [
       loop: [`${it}.setRow(0, count % 8, 1 << (count / 8 % 8)); // one dot wanders over the matrix`],
     }),
   },
+  {
+    test: /^keypad-4x4$/,
+    name: 'keypad',
+    needs: ['R1', 'R2', 'R3', 'R4', 'C1', 'C2', 'C3', 'C4'],
+    write: (it, at, { ref }) => ({
+      headers: ['Keypad'],
+      declare: [
+        `char keys${ref}[4][4] = {{'1', '2', '3', 'A'}, {'4', '5', '6', 'B'}, {'7', '8', '9', 'C'}, {'*', '0', '#', 'D'}};`,
+        `byte rows${ref}[4] = {${['R1', 'R2', 'R3', 'R4'].map(at).join(', ')}};`,
+        `byte columns${ref}[4] = {${['C1', 'C2', 'C3', 'C4'].map(at).join(', ')}};`,
+        `Keypad ${it}(makeKeymap(keys${ref}), rows${ref}, columns${ref}, 4, 4);`,
+      ],
+      setup: [],
+      loop: [],
+      always: [`char key${ref} = ${it}.getKey();`, `if (key${ref}) Serial.println(key${ref});`],
+    }),
+  },
+  {
+    test: /^(ky-040|ec11)-encoder$/,
+    name: 'knob',
+    needs: [],
+    write(it, at, { ref }) {
+      const [first, second] = at('CLK') ? ['CLK', 'DT'] : ['A', 'B'];
+      return {
+        headers: [],
+        declare: [
+          `const int first${ref} = ${at(first)}, second${ref} = ${at(second)};`,
+          `int turns${ref} = 0, last${ref} = HIGH;`,
+        ],
+        setup: [`pinMode(first${ref}, INPUT_PULLUP);`, `pinMode(second${ref}, INPUT_PULLUP);`],
+        loop: [],
+        always: [
+          `int now${ref} = digitalRead(first${ref});`,
+          `if (now${ref} == LOW && last${ref} == HIGH) {`,
+          `  turns${ref} += digitalRead(second${ref}) == HIGH ? 1 : -1;`,
+          `  Serial.println(turns${ref});`,
+          '}',
+          `last${ref} = now${ref};`,
+        ],
+      };
+    },
+  },
+  {
+    test: /^uln2003-board$/,
+    name: 'motor',
+    needs: ['IN1', 'IN2', 'IN3', 'IN4'],
+    write: (it, at) => ({
+      headers: ['Stepper'],
+      declare: [`Stepper ${it}(2048, ${['IN1', 'IN3', 'IN2', 'IN4'].map(at).join(', ')}); // 2048 steps are one turn`],
+      setup: [`${it}.setSpeed(10); // turns per minute`],
+      loop: [`${it}.step(count % 8 < 4 ? 128 : -128);`],
+    }),
+  },
 ];
-function pinDisplays(doc, cat, nm, used) {
+function onPins(doc, cat, nm, used) {
   const codeOn = new Map(used.map(({ id, code }) => [nm.get(id), code]));
   return doc.parts.flatMap(part => {
-    const display = DISPLAYS.find(({ test }) => test.test(part.id)),
-      at = name => codeOn.get(nm.get(`${part.ref}.${cat.get(part.id).pins.find(q => q.name === name).n}`));
-    if (!display || !display.needs.every(at)) return [];
-    return { ref: part.ref, before: [], values: [], ...display.write('display' + part.ref, at, part.id) };
+    const known = ON_PINS.find(({ test }) => test.test(part.id)),
+      at = name => codeOn.get(nm.get(`${part.ref}.${cat.get(part.id).pins.find(q => q.name === name)?.n}`));
+    if (!known || !known.needs.every(at)) return [];
+    return { ref: part.ref, before: [], values: [], ...known.write((known.name || 'display') + part.ref, at, part) };
   });
 }
 
@@ -222,6 +275,7 @@ function roleOf(doc, cat, nm, board, pinId, code) {
       const far = other(x, name[0] === 'A' ? 'B1' : 'A1') || other(x, name[0] === 'A' ? 'B2' : 'A2');
       return make('button', x, 'button', { low: !isSupply(far) });
     }
+    if (/^(SW|SEL)$/.test(name)) return make('button', x, 'button', { low: true });
     if (/^(slide|toggle|ss-12)/.test(id)) return make('button', x, 'switch', { low: true });
     if (id === '74hc595' && { SER: 1, SRCLK: 1, RCLK: 1 }[name])
       return make('shift', x, { SER: 'data', SRCLK: 'clock', RCLK: 'latch' }[name], { leg: name });
@@ -239,9 +293,10 @@ function roleOf(doc, cat, nm, board, pinId, code) {
       code[0] === 'A' &&
       (/^(pot|rv09|bourns-3296)/.test(id) ||
         /ldr|gl5528|thermistor|ntc/.test(id) ||
+        /^(VRx|VRy|HORZ|VERT)$/.test(name) ||
         (def.cat === 'sensor' && /^(AO|A0|VOUT|OUT|SIG|S)$/.test(name)))
     )
-      return make('analog', x, 'level');
+      return make('analog', x, 'level', /^(VRx|VRy|HORZ|VERT)$/.test(name) ? { label: `${p.ref} ${name}` } : {});
     if (def.cat === 'sensor' && /^(OUT|DO|D0|SIG|S)$/.test(name)) return make('in', x, 'sensor');
   }
   return {
@@ -286,7 +341,7 @@ export function exportSketch(doc, cat, title = 'board') {
     tones = all('tone'),
     servos = all('servo'),
     i2c = all('i2c').length > 0,
-    sensors = [...busSensors(doc, cat, nm, onBus), ...all('wire').map(wireSensor), ...pinDisplays(doc, cat, nm, used)];
+    sensors = [...busSensors(doc, cat, nm, onBus), ...all('wire').map(wireSensor), ...onPins(doc, cat, nm, used)];
   const pair = (kind, ref) => roles.find(r => r.kind === kind && r.ref === ref),
     sonar = all('trig')
       .map(t => [t, pair('echo', t.ref)])
@@ -354,6 +409,7 @@ export function exportSketch(doc, cat, title = 'board') {
       '}',
     );
   for (const sensor of sensors) setup.push(...sensor.setup);
+  for (const { always = [] } of sensors) loop.push(...always);
   loop.push('if (millis() - lastStep < 500) return;', 'lastStep = millis();', 'count++;');
   leds.forEach((r, i) =>
     loop.push(
@@ -368,7 +424,7 @@ export function exportSketch(doc, cat, title = 'board') {
     );
   for (const r of buttons) loop.push(`if (digitalRead(${r.name}) == ${on(r)}) Serial.println("${r.ref} is closed");`);
   const show = (label, expr) => loop.push(`Serial.print("${label} ");`, `Serial.println(${expr});`);
-  for (const r of analog) show(r.ref, `analogRead(${r.name})`);
+  for (const r of analog) show(r.label || r.ref, `analogRead(${r.name})`);
   for (const r of inputs) show(r.ref, `digitalRead(${r.name})`);
   for (const { ref, before, values, loop: more = [] } of sensors) {
     loop.push(...before, ...more);

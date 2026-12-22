@@ -918,6 +918,25 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__pw.displays[0]?.device.segments().some(Boolean)", timeout=30000)
     check("a TM1637 shows numbers", True)
     pg.screenshot(path=str(root / "dist" / "tm.png"))
+    # keys and knobs
+    simulate("keypad 4x4 with Arduino")
+    pg.wait_for_selector("[data-key]")
+    pg.wait_for_timeout(400)
+    box = pg.locator('[data-key]:has-text("7")').bounding_box()
+    pg.mouse.move(box["x"] + 9, box["y"] + 9)
+    pg.mouse.down()
+    pg.wait_for_function("document.querySelector('#cserial').textContent.includes('7')", timeout=15000)
+    pg.mouse.up()
+    check("a key of the keypad reaches the sketch", True)
+    pg.screenshot(path=str(root / "dist" / "keypad.png"))
+    simulate("KY-040 with Arduino")
+    pg.wait_for_selector('[data-turn="1"]')
+    pg.wait_for_timeout(400)
+    for way in ("1", "1", "1", "-1"):
+        pg.locator(f'[data-turn="{way}"]').dispatch_event("pointerdown")
+        pg.wait_for_timeout(250)
+    said = pg.inner_text("#cserial").split()
+    check("an encoder counts up and down", said == ["1", "2", "3", "2"], said)
     # one digit made of LEDs, without a sketch
     pg.click("#clear")
     pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
