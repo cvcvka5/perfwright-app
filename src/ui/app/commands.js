@@ -13,11 +13,12 @@ function commands(q) {
         $('kind').onchange();
       },
     },
+    { group: 'Board', title: 'Mounting holes in the corners', icon: 'circle-dot', run: drillCorners },
     { group: 'Board', title: 'Clear routes', icon: 'eraser', run: clickOn('clearroute') },
     { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },
     { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },
     { group: 'Board', title: 'Redo', icon: 'redo-2', keys: 'Ctrl Y', run: clickOn('redo') },
-    ...(hasNano() ? [{ group: 'Board', title: 'Write Arduino code', icon: 'square-code', run: openCode }] : []),
+    ...(brain() ? [{ group: 'Board', title: `Write ${language().title}`, icon: 'square-code', run: openCode }] : []),
     { group: 'View', title: 'Component side', icon: 'cpu', run: clickOn('vtop') },
     { group: 'View', title: 'Solder side', icon: 'flip-horizontal-2', run: clickOn('vbot') },
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },

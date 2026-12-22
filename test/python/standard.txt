@@ -1,0 +1,36 @@
+1200 1200 -20 9.0 -4.0 16.0
+hI **x** bc ab a   b
+dict_items([('a', 1)]) dict_keys(['a']) dict_values([1]) True
+6 12 10 20 4 6
+6.283185307179586 1.0
+to the screen
+and again
+Point(x=1, y=0) Point(x=1, y=5) {'x': 1, 'y': 0} ('x', 'y') Point(x=3, y=4)
+deque([4, 2, 3], maxlen=3) True 1
+deque([8, 7, 4], maxlen=3)
+[('h', 2)] 2 0 Counter({'h': 2, 'l': 2, 'o': 2, 'e': 1})
+defaultdict(<class 'list'>, {'a': [1]}) 1
+{
+  "a": [
+    1.5,
+    null,
+    true,
+    {}
+  ],
+  "b": 1
+}
+[1,{"a":2}]
+8
+'one\ntwö\nthree 3\nfour' ''
+['one', 'twö', 'three 3', 'four']
+b'tw\xc3\xb6\n' 9 False
+True True 21 ('/tmp/perfwright-test/log', '.txt') ['log.txt']
+{'a': 1}
+False False
+True 1 2 {'_size': 3}
+5
+gone
+True []
+False ['a0', 'a1', 'b0', 'a2', 'b1', 'b2']
+False True True
+True 9 1970-01-01

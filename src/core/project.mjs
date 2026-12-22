@@ -55,6 +55,8 @@ export function parseProject(text, cat) {
       ...(c.manual ? { manual: true } : {}),
     }));
   }
+  const mounts = list(j.board.mounts ?? [], 40, 'mounting holes').map(hole);
+  if (mounts.length) d.board.mounts = mounts;
   if (typeof j.ran === 'string' && /^[a-z0-9]{1,10}$/.test(j.ran)) d.ran = j.ran;
   if (j.readings && typeof j.readings === 'object') {
     d.readings = {};

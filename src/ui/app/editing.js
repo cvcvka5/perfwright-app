@@ -21,6 +21,22 @@ function nudge(dx, dy) {
   if (!fits(d, cat, p)) return;
   commitMoved(d);
 }
+// Drills a mounting hole, or fills in the one that is there. Routed copper is laid again around it.
+function drill(x, y) {
+  const { doc: next, error } = toggleMount(doc, cat, x, y);
+  if (error) return toast(error, true);
+  commitMoved(next);
+}
+function drillCorners() {
+  const { doc: next, added, blocked } = cornerMounts(doc, cat);
+  if (added) commitMoved(next);
+  const done = added
+    ? `${plural(added, 'mounting hole')} added.`
+    : blocked.length
+      ? ''
+      : 'There is a hole in every corner.';
+  toast([done, ...blocked].filter(Boolean).join(' '), blocked.length);
+}
 // With Auto on, a change is wired up again at once.
 const commitWired = d => {
   usePinouts(cat, d.pinouts);
@@ -88,10 +104,10 @@ $('kind').onchange = () => {
   );
 };
 $('resize').onclick = () => {
-  const d = clone(doc);
-  d.board.cols = Math.max(6, Math.min(120, +$('cols').value | 0));
+  const within = (id, most) => Math.max(6, Math.min(most, +$(id).value | 0)),
+    d = clone(doc);
+  d.board = resized(d.board, within('cols', 120), within('rows', 80));
   zoomed = false;
-  d.board.rows = Math.max(6, Math.min(80, +$('rows').value | 0));
   commit(d);
 };
 $('route').onclick = () => {
@@ -191,11 +207,14 @@ let press = null,
   swallow = false;
 $('plist').onpointerdown = e => {
   const el = e.target.closest('.part');
-  if (el && e.button === 0) press = { id: el.dataset.id, x: e.clientX, y: e.clientY, on: false };
+  if (el && e.button === 0)
+    press = { id: el.dataset.id, x: e.clientX, y: e.clientY, on: false, finger: e.pointerType === 'touch' };
 };
 addEventListener('pointermove', e => {
   if (!press) return;
-  if (!press.on && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+  const dx = Math.abs(e.clientX - press.x),
+    dy = Math.abs(e.clientY - press.y);
+  if (!press.on && (press.finger ? dx < 10 || dx < dy : Math.hypot(dx, dy) < 6)) return; // up and down scrolls the list
   if (!press.on) {
     press.on = true;
     leaveModes();
@@ -214,6 +233,13 @@ addEventListener('pointermove', e => {
     mouse = holeAt(s, e);
     ghost(s);
   }
+});
+addEventListener('pointercancel', () => {
+  if (press?.on) {
+    armed = null;
+    render();
+  }
+  press = null;
 });
 addEventListener('pointerup', e => {
   if (!press) return;

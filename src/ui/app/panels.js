@@ -22,6 +22,7 @@ function setTab(next) {
   const last = PANELS[tab],
     panel = PANELS[next];
   if (view === 'schematic' && panel.takesBoard) setView('top');
+  showSheet('panel');
   closeTool();
   lastOut = null;
   tab = next;
@@ -44,14 +45,20 @@ function leaveModes() {
 }
 
 function drawTabs() {
-  $('tabs').innerHTML = TAB_ORDER.map(key => {
-    const { title, icon } = PANELS[key];
-    return `<button data-t="${key}">${ic(icon)}<span>${title}</span></button>`;
-  }).join('');
+  const parts = `<button class="narrow" data-sheet="parts" aria-label="Parts to place">${ic('puzzle')}<span>Library</span></button>`;
+  $('tabs').innerHTML =
+    parts +
+    TAB_ORDER.map(key => {
+      const { title, icon } = PANELS[key];
+      return `<button data-t="${key}">${ic(icon)}<span>${title}</span></button>`;
+    }).join('');
 }
 $('tabs').onclick = e => {
   const button = e.target.closest('button');
   if (!button) return;
+  if (button.dataset.sheet) return toggleSheet('parts');
+  // on a small screen the open tab closes its panel, so the board gets the room
+  if (button.dataset.t === tab && getComputedStyle($('right')).display === 'contents') return toggleSheet('panel');
   $('panel').scrollTop = 0;
   setTab(button.dataset.t);
 };

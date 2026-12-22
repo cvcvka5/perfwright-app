@@ -68,6 +68,10 @@ const GENERIC = [
   [/^(Battery(_Cell)?)$/, 'hdr-1x2', 'a 2-pin header for the battery'],
   [/^Arduino_Nano/, 'arduino-nano'],
   [/^(RaspberryPi_Pico|Pico)$/i, 'rpi-pico'],
+  [/^RaspberryPi_Pico_W$/i, 'rpi-pico-w'],
+  [/^RaspberryPi_Pico_?2$/i, 'rpi-pico-2'],
+  [/^RaspberryPi_Pico_?2_?W$/i, 'rpi-pico-2-w'],
+  [/^Raspberry_Pi_/i, 'rpi-4-b'],
 ];
 // Returns { id, note } or null. `highest` is the largest pin number the nets use.
 export function matchPart(c, cat, highest = 0) {

@@ -1,17 +1,17 @@
-// An Arduino Nano wired into the circuit simulator. What runs on it is up to the subclass: compiled code (mcu.mjs) or a sketch (arduino.mjs).
+// A board wired into the circuit simulator. What runs on it is up to the subclass: compiled code (mcu.mjs), a sketch (arduino.mjs) or Python (python.mjs).
 import { i2cModel } from './i2c.mjs';
 import { listenerModel } from './listeners.mjs';
 import { wireModel } from './onewire.mjs';
 
 export const HZ = 16e6;
-// Output drivers behave like about 25 ohm, the internal pull-ups like about 35 kohm (ATmega328P data: 20 to 50).
-export const DRIVE = 25,
-  OPEN = [0, 1e9],
-  PULL = [5, 35e3],
-  UP = [5, DRIVE],
+// outputs of chips and modules behave like about 25 ohm
+export const DRIVE = 25;
+const OPEN = [0, 1e9],
   DOWN = [0, DRIVE];
 
 // sim: { step(seconds), pin(element, volts, ohms), volts() } ; wiring: { gnd, pins: [{ name, index, node }], sonars: [{ index, trig, cm() }] } from simNetlist
+// wiring.board: what boards.mjs says about the board.
+// heard, when it is set, is told of traffic that goes as bytes and does not move the pins: { kind, at, cycles of one bit, lines, ... }
 // A subclass has: cycles, exec(stop) which runs until then or until it sets `changed`, output(pin name), input(pin name, volts), after()
 export class Board {
   constructor(sim, wiring) {
@@ -20,14 +20,15 @@ export class Board {
     this.inbox = [];
     this.changed = true;
     this.last = new Map();
-    const bus = n => wiring.pins.find(p => p.name === n)?.node,
-      sda = bus('A4'),
-      scl = bus('A5');
+    this.lane = null;
+    const { high, ohms, pull, bus } = (this.board = wiring.board);
+    this.levels = { UP: [high, ohms], DOWN: [0, ohms], PULL: [high, pull], SINK: [0, pull], OPEN };
+    this.useBus(bus);
     const reader = d => name => d.see?.(name) ?? d.knobs.find(knob => knob.name === name).usual;
     this.lines = (wiring.lines || []).map((d, k) => ({
       ...d,
       device: wireModel(d.id).make(reader(d), 1 + k),
-      high: true, // how the Arduino leaves the wire
+      high: true, // how the code leaves the wire
       low: false, // whether the device pulls it down
     }));
     this.held = new Map(); // what I2C chips put on their pins
@@ -61,11 +62,12 @@ export class Board {
           return typeof address === 'number' ? address : pick();
         },
         device: make(see, d.now),
-        ready: () => d.sda === sda && d.scl === scl && level(d.vcc) > 2.4,
-        fault() {
+        ready: () => d.sda === this.bus.sda && d.scl === this.bus.scl && level(d.vcc) > 2.4,
+        fault: () => {
+          const { sda, scl, SDA, SCL } = this.bus;
           if (d.sda === scl && d.scl === sda) return 'has SDA and SCL the wrong way round';
-          if (d.sda !== sda) return 'is not wired to A4 with its SDA pin';
-          if (d.scl !== scl) return 'is not wired to A5 with its SCL pin';
+          if (d.sda !== sda) return `is not wired to ${SDA} with its SDA pin`;
+          if (d.scl !== scl) return `is not wired to ${SCL} with its SCL pin`;
           return 'has no power';
         },
       };
@@ -75,7 +77,8 @@ export class Board {
       const { kind, Make, supply, ground } = listenerModel(id);
       const level = pin => (pins[pin] === undefined ? 0 : sim.volts()[pins[pin]] - sim.volts()[pins[ground]]);
       const drive = (pin, high) =>
-        drives[pin] !== undefined && this.set(drives[pin], ...(high === null ? OPEN : high ? UP : DOWN));
+        drives[pin] !== undefined &&
+        this.set(drives[pin], ...(high === null ? OPEN : high ? [Math.round(level(supply) * 10) / 10, DRIVE] : DOWN));
       const watched = Object.keys(pins).filter(pin => pin !== supply && pin !== ground);
       return {
         ref,
@@ -101,6 +104,11 @@ export class Board {
     this.sonars = (wiring.sonars || []).map(s => ({ ...s, high: false, from: -1, to: -1 }));
   }
   after() {}
+  // the pins I2C runs on from now
+  useBus({ SDA, SCL }) {
+    const node = name => this.wiring.pins.find(p => p.name === name)?.node;
+    this.bus = { SDA, SCL, sda: node(SDA), scl: node(SCL) };
+  }
   send(text) {
     this.inbox.push(...new TextEncoder().encode(text));
   }
@@ -129,7 +137,7 @@ export class Board {
         this.inputs(this.sim.volts());
       }
       while (this.wires()) {
-        // the Arduino sees the new level at once, and so does the device itself
+        // the board sees the new level at once, and so does the device itself
         this.sim.step(1 / HZ);
         this.inputs(this.sim.volts());
       }
@@ -142,9 +150,19 @@ export class Board {
   pitch(t) {
     return t.period > 5e-5 && t.period < 0.05 && this.cycles - t.since < 2.5 * t.period * HZ ? 1 / t.period : 0;
   }
+  // A screen of pixels is more than a million changes of a pin. So the displays that took in a whole byte from the pins
+  // get the bytes after it directly, until another pin changes. heard() before the byte, follow() after it.
+  heard() {
+    return this.listeners.map(({ device }) => device.taken);
+  }
+  follow(before) {
+    const lane = this.listeners.filter(({ device }, i) => device.taken === before[i] + 1).map(({ device }) => device);
+    return (this.lane = lane.length ? lane : null);
+  }
   set(index, volts, ohms) {
     const key = volts + '/' + ohms;
     if (this.last.get(index) !== key) {
+      if (this.last.has(index)) this.lane = null;
       this.last.set(index, key);
       this.moved = true;
       this.sim.pin(index, volts, ohms);
@@ -160,7 +178,7 @@ export class Board {
     const ground = v[this.wiring.gnd] || 0;
     for (const p of this.wiring.pins) this.input(p.name, v[p.node] - ground);
   }
-  // Sensors on one wire: tells them what the Arduino does with it, and lets them pull it down. True when one did.
+  // Sensors on one wire: tells them what the code does with it, and lets them pull it down. True when one did.
   wires() {
     if (!this.lines.length) return false;
     const v = this.sim.volts(),
@@ -193,7 +211,7 @@ export class Board {
   }
   // everything with a picture of its own
   get displays() {
-    return [...this.devices, ...this.listeners].filter(({ kind }) => /oled|lcd|digits|dots|strip/.test(kind));
+    return [...this.devices, ...this.listeners].filter(({ kind }) => /oled|lcd|digits|dots|strip|tft/.test(kind));
   }
   watch(v) {
     for (const { device, watched, ground, ready } of this.listeners) {

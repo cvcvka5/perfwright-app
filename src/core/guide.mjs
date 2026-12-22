@@ -2,7 +2,9 @@
 import { bandNames } from './art.mjs';
 import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
 import { PITCH, allPins, pinHoles } from './doc.mjs';
+import { MOUNT, mountPlan } from './mounts.mjs';
 import { isResistor } from './names.mjs';
+import { materials, needsBareWire, solderTip } from './soldering.mjs';
 
 const PHASE = def =>
   def.g.h <= 3.5
@@ -23,7 +25,20 @@ export function guide(doc, cat) {
     key: 'prepare',
     side: 'parts',
     text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side.`,
+    tip: materials(doc, cat),
   });
+  const { mounts, distances } = mountPlan(doc.board);
+  if (mounts.length)
+    steps.push({
+      phase: 'Mounting holes',
+      key: 'mounts:' + mounts.join(';'),
+      side: 'parts',
+      holes: mounts,
+      text: `Drill ${mounts.length} hole${mounts.length > 1 ? 's' : ''} of ${MOUNT.drill} mm for ${MOUNT.screw} screws at ${mounts.map(at => `(${at})`).join(', ')}, before anything is soldered. ${distances} ${doc.board.strip ? 'Put a plastic washer or spacer on the copper side, because a metal one joins the strips.' : 'Keep metal spacers off the solder joints beside them.'}`.replace(
+        '  ',
+        ' ',
+      ),
+    });
   const items = doc.parts
     .map(p => ({ p, def: cat.get(p.id) }))
     .filter(x => x.def)
@@ -31,15 +46,13 @@ export function guide(doc, cat) {
   for (const { p, def } of items) {
     const holes = pinHoles(p, cat);
     const ph = PHASE(def)[1];
-    const polar = def.pins.some(
-      q => ['+', 'A', 'K', 'C', 'E', 'B', 'D', 'S', 'G'].includes(q.name) || /VCC|GND/.test(q.name),
-    );
     steps.push({
       phase: ph,
       ref: p.ref,
       key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`,
       side: 'parts',
-      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}.${polar ? ' Check the orientation before soldering.' : ''} Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.`,
+      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.`,
+      tip: solderTip(def, holes),
     });
   }
   if (doc.board.strip) {
@@ -47,7 +60,7 @@ export function guide(doc, cat) {
     const rows = new Map();
     for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c.x);
     steps.splice(
-      1,
+      mounts.length ? 2 : 1,
       0,
       ...[...rows]
         .sort((a, b) => a[0] - b[0])
@@ -66,7 +79,7 @@ export function guide(doc, cat) {
       key: 'trace:' + t.cells.join(';'),
       side: 'solder',
       cells: t.cells,
-      text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${t.cells.length > 3 ? ' or a bare wire' : ''}.`,
+      text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${needsBareWire(t) ? ' or a bare wire' : ''}.`,
     });
   for (const w of doc.routes.wires) {
     const { cut, colour } = cutOf(doc, w);
@@ -111,7 +124,9 @@ export function marksOf(step, doc, cat) {
 }
 // A step as it should sound: holes as "5, 11", units and part names in words.
 export const spoken = step =>
-  step.text
+  [step.text, step.tip]
+    .filter(Boolean)
+    .join(' ')
     .replace(/\((\d+),(\d+)\)( -> )?/g, (_, x, y, next) => `hole ${x}, ${y}${next ? ', then ' : ''}`)
     .replace(/\((\d+),(\d+)/g, 'hole $1, $2')
     .replace(/\b([A-Z]{1,3})(\d+)\.(\d+)\b/g, '$1 $2 pin $3')

@@ -45,6 +45,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `util` | Small helpers without any knowledge of boards or parts |
 | `names` | What names and values mean: supply and ground nets, resistor and capacitor values |
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
+| `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
@@ -56,7 +57,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `smart` | Snapping and auto-completion: drop a part and it arrives placed, powered and supported |
-| `hookup` | How parts are usually connected to an Arduino Nano |
+| `hookup` | How parts are usually connected to a board |
 | `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
 | `place` | Automatic placement, and the smallest stock board a circuit fits on |
 | `route` | The router: joins every net with solder bridges and jumpers |
@@ -73,6 +74,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `checks` | The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs) |
+| `limits` | What the pins of a board must not get or give: too many volts, or a load that draws too much |
 | `review` | Estimates about a finished design: supply load, risky controller pins, and a score |
 | `explain` | Says in plain words what a part does in this circuit |
 | `flow` | Where a project stands: what is finished, what is wrong, and what to do next |
@@ -82,6 +84,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
+| `soldering` | What to watch when a part is soldered: which leg goes in which hole, how the part is marked, and what heat does to it |
 | `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
 | `measure` | Reads a curve like a meter with a frequency range: mean, lowest, highest, period and duty |
 | `bench` | At the bench: what each net should read, and which fault explains readings that differ |
@@ -99,7 +102,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
 | `guidebook` | The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture |
+| `roles` | Works out what is wired to each pin of a board, for the programs that are written from the wiring |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
+| `pystarter` | Writes a Python program with this board's pin numbers and a small test for what is wired to them |
 
 **Simulate**
 
@@ -107,13 +112,17 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `sim` | Turns a document into the line format read by the Rust simulator in sim/ |
 | `chips` | Logic chips for the simulator: which functions each one consists of, and on which pins |
-| `board` | An Arduino Nano wired into the circuit simulator |
+| `boards` | The boards that run code in the simulator: their pins, levels and language |
+| `board` | A board wired into the circuit simulator |
+| `runner` | What every kind of code on a board needs, whatever its language: pins, signals that run by themselves, waiting, and stopping at a line |
 | `mcu` | Runs a compiled Arduino sketch on an emulated ATmega328P (Arduino Nano, 16 MHz) wired into the circuit simulator |
 | `arduino` | Runs what compile.mjs made of a sketch, on the simulated board, one statement at a time if wanted |
 | `compile` | Turns an Arduino sketch into code for the machine in arduino.mjs |
 | `cparse` | Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs |
 | `library` | The Arduino functions and libraries a sketch can use in the simulator |
 | `drivers` | The sensor libraries sketches use, written in the sketch language |
+| `font` | The letters small displays write with |
+| `gfx` | Drawing the way Adafruit_GFX does it: into a memory of dots, or straight onto a colour display |
 | `i2c` | I2C for the emulated Arduino: the bus, displays and clocks |
 | `sensors` | I2C sensors for the emulated Arduino, down to their registers, so code for the real chip reads them |
 | `expanders` | I2C chips with pins of their own on the board: port expanders, EEPROMs and converters, down to their registers |
@@ -122,8 +131,34 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `onewire` | Sensors that share one signal wire with the Arduino: DHT11, DHT22 and DS18B20 |
 | `lcd` | The HD44780 controller of character displays: takes bytes, keeps the letters |
 | `screens` | Displays that listen to plain signal pins of the Arduino |
+| `stepdrivers` | Stepper motor drivers with a STEP and a DIR pin: A4988 and DRV8825 |
+| `tft` | The controllers of colour displays on SPI: ST7735, ST7789 and ILI9341 |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
+| `signals` | What the pins of a running board say: every change of a line, and the I2C, SPI and serial traffic on them as bytes |
+| `regulators` | Voltage regulators: how much input they need, how much current they give and how warm they get |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
+
+**Python**
+
+| File | Its job |
+|---|---|
+| `pyparse` | Reads Python: text to tokens, and tokens to a tree of what the program says |
+| `pycompile` | Turns the tree of a Python program into functions that run it |
+| `pyvalues` | The values of a Python program: numbers, text, lists, classes, and what the operators do with them |
+| `pytext` | Writes Python values as text: str, repr, format and the % operator |
+| `pyrun` | What a running Python program does with its values: calls, attributes, loops and operators, also on classes of its own |
+| `pybuiltins` | The functions and types every Python program has: print, len, range, the methods of str, list, dict and the like |
+| `pymodules` | The modules of Python that have nothing to do with the board: math, random, time, json, struct, collections and so on |
+| `pyfiles` | The files of the board, kept in memory: open, os, and the streams sys.stdin and sys.stdout |
+| `pyregex` | The module re: patterns for text, in the way Python writes them |
+| `machine` | The modules of MicroPython that reach the pins: machine, framebuf, and the inner parts of neopixel, dht and onewire |
+| `pylibraries` | Libraries for Python programs, written in Python: displays, sensors and strips for MicroPython, gpiozero and the like for a Raspberry Pi |
+| `pyzero` | The beginners' libraries gpiozero, for a Raspberry Pi, and picozero, for a Pico, written in Python for the simulator |
+| `pysensors` | Libraries for sensors, clocks and port expanders, written in Python: the ones people copy to a Pico, and those for a Raspberry Pi |
+| `pystandard` | Standard modules of Python, written in Python for the simulator: asyncio and threading, datetime, itertools, logging and so on |
+| `python` | Runs a Python program on the simulated board: MicroPython on a Pico, ordinary Python on the larger Raspberry Pi models |
+| `complete` | What the code editor offers while typing: names, pins of this board and short help, taken from the simulator itself |
+| `codehelp` | Short help for the functions and classes that beginners' programs use most, for the code editor |
 <!-- end -->
 
 ## The page, `src/ui/`
@@ -139,6 +174,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |
 | `pinout` | Pictures of the pins of a part |
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
+| `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
@@ -162,9 +198,12 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
 | `scope` | The scope of the simulator: up to four nets over time, with their readings |
+| `signals` | The pins over time while code runs: one line each, with the bytes of I2C, SPI and serial written under them |
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
 | `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
-| `code-editor` | The Arduino code editor under the board in Simulate |
+| `languages` | What the code editor needs to know about each language a board can run |
+| `code-complete` | Offers names, pins and short help while you type in the code editor |
+| `code-editor` | The code editor under the board in Simulate |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |

@@ -19,6 +19,7 @@ const STYLE = `
   figcaption, .muted { color: #59626d; font-size: 9.5pt }
   .step { display: grid; grid-template-columns: 6mm 1fr 62mm; gap: 4mm; padding: 3mm 0; border-bottom: 0.2mm solid #cfd4da; break-inside: avoid }
   .step p { margin: 0 }
+  .step p + p { margin-top: 1mm }
   .step svg { display: block; width: 62mm; height: 40mm }
   .step input { width: 5mm; height: 5mm; margin: 0.6mm 0 }
   .swatch { display: inline-block; width: 8mm; height: 2.5mm; margin-right: 2mm; border: 0.2mm solid #1b1f24; print-color-adjust: exact }
@@ -106,7 +107,7 @@ export function guidebook(doc, cat, steps, title) {
   let phase = '';
   const list = steps.map(step => {
     const heading = step.phase === phase ? '' : `<h2>${(phase = step.phase)}</h2>`;
-    return `${heading}<div class="step"><input type="checkbox" aria-label="Done"><p>${esc(step.text)}</p>${stepPicture(doc, cat, step)}</div>`;
+    return `${heading}<div class="step"><input type="checkbox" aria-label="Done"><div><p>${esc(step.text)}</p>${step.tip ? `<p class="muted">${esc(step.tip)}</p>` : ''}</div>${stepPicture(doc, cat, step)}</div>`;
   });
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

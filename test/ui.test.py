@@ -824,6 +824,41 @@ with sync_playwright() as p:
     reading = pg.inner_text("#scoperead")
     check("a fast signal is read on a shorter screen", "45" in reading and "Choose" not in reading, reading)
     pg.screenshot(path=str(root / "dist" / "scope2.png"))
+    # it stops at a rise, with the rise in the middle, and measures between two points
+    pg.locator('[data-watch="OUT"]').dispatch_event("click")
+    while pg.locator("#simlive .net.on").count():
+        pg.locator("#simlive .net.on").first.dispatch_event("click")
+        pg.wait_for_timeout(60)
+    pg.locator('[data-watch="OUT"]').dispatch_event("click")
+    pg.select_option("[data-scope-edge]", "rise")
+    pg.wait_for_selector('#scopemarks:has-text("OUT rises in the middle")', timeout=9000)
+    check("the scope stops the circuit at a rise", "Run" in pg.inner_text('[data-sim="run"]'))
+    with pg.expect_download() as saved:
+        pg.click('[data-scope="csv"]')
+    head, *rows = pathlib.Path(saved.value.path()).read_text().split("\n")
+    volts = [[float(x) for x in row.split(",")] for row in rows]
+    before, after = ([v for t, v in volts if a < t < b][0] for a, b in ((0.0097, 0.01), (0.0101, 0.0104)))
+    check(
+        "the saved table has the rise in its middle",
+        head == "seconds,OUT (V)" and before < 1 < 3 < after,
+        (before, after),
+    )
+    chart = pg.locator("#scope")
+    chart.scroll_into_view_if_needed()
+    box = chart.bounding_box()
+    pg.mouse.move(box["x"] + box["width"] * 0.4, box["y"] + 60)
+    pg.mouse.down()
+    pg.mouse.move(box["x"] + box["width"] * 0.6, box["y"] + 60, steps=4)
+    pg.mouse.up()
+    pg.wait_for_function("/Between the marks: 4\\.\\d+ ms/.test(document.querySelector('#scopemarks').textContent)")
+    check("dragging measures between two points", True)
+    pg.screenshot(path=str(root / "dist" / "scope3.png"))
+    with pg.expect_download() as saved:
+        pg.click('[data-scope="png"]')
+    check("the chart is saved as a picture", pathlib.Path(saved.value.path()).read_bytes()[:4] == b"\x89PNG")
+    saved.value.save_as(root / "dist" / "scope-saved.png")
+    pg.select_option("[data-scope-edge]", "")
+    pg.click('[data-sim="run"]')
     pg.select_option("[data-scope-span]", "2")
     pg.click('#tabs button[data-t="checks"]')
     # the parts drawer
@@ -944,6 +979,44 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__pw.displays[0]?.device.colours.every(Boolean)", timeout=30000)
     check("a light strip shows the colours of the sketch", True)
     pg.screenshot(path=str(root / "dist" / "strip.png"))
+    simulate("ILI9341 with Arduino")
+    pg.wait_for_function(
+        """(() => {
+          const screen = window.__pw.displays[0];
+          if (screen?.kind !== 'tft') return false;
+          const { pixels } = screen.device.picture();
+          for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] < 50) return true;
+        })()""",
+        timeout=30000,
+    )
+    size = pg.evaluate(
+        "(({ naturalWidth: w, naturalHeight: h }) => [w, h])(document.querySelector('#panel img[data-screen]'))"
+    )
+    check("a colour display shows the picture of the sketch", size == [320, 240], size)
+    pg.screenshot(path=str(root / "dist" / "tft.png"))
+    simulate("Pololu A4988 with Arduino")
+    pg.wait_for_selector('#simlive .bad:has-text("VMOT has 0.0 V")', timeout=15000)
+    supply = """(() => {
+      const d = structuredClone(window.__pw.doc), driver = d.parts.find(p => p.id === 'pololu-a4988');
+      const vmot = window.__pw.cat.get(driver.id).pins.find(p => p.name === 'VMOT').n;
+      d.nets.push({ name: '12V', pins: [`${driver.ref}.${vmot}`] });
+      window.__pw.doc = d;
+    })()"""
+    pg.evaluate(supply)
+    pg.wait_for_function("window.__pw.doc.nets.some(n => n.name === '12V')")
+    pg.wait_for_selector('#simlive:has-text("full steps")', timeout=30000)
+    check("a stepper driver shows its angle once the motor has a supply", True)
+    pg.screenshot(path=str(root / "dist" / "stepper.png"))
+    pg.fill("#gen", "5 V regulator")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.wait_for_selector('#simlive:has-text("5 V, 0 mA")', timeout=15000)
+    pg.evaluate(
+        "(() => { const d = structuredClone(window.__pw.doc); d.nets.find(n => n.name === 'VIN').name = '6V'; window.__pw.doc = d; })()"
+    )
+    pg.wait_for_selector('#simlive .bad:has-text("is too low")', timeout=15000)
+    check("a regulator says when its input is too low", True)
+    pg.screenshot(path=str(root / "dist" / "regulator.png"))
     # one digit made of LEDs, without a sketch
     pg.click("#clear")
     pg.click("#gallery [data-x]") if pg.locator("#gallery [data-x]").is_visible() else None
@@ -975,6 +1048,158 @@ with sync_playwright() as p:
     check("an RGB LED mixes its colours", True)
     pg.screenshot(path=str(root / "dist" / "seg.png"))
     pg.click('#tabs button[data-t="checks"]')
+    # names, pins and short help while typing
+    pg.click("[data-c=close]") if pg.is_visible("[data-c=close]") else None
+    pg.click('#tabs button[data-t="checks"]')
+    pg.fill("#gen", "LED with Pico")
+    pg.click("#genbtn")
+    pg.click('#tabs button[data-t="sim"]')
+    pg.click('[data-code="edit"]')
+    pg.wait_for_function("document.querySelector('#csrc').value.includes('from machine import')", timeout=10000)
+    pg.fill("#csrc", "from machine import Pin\n")
+    pg.press("#csrc", "Control+End")
+    pg.keyboard.type("led = Pin(")
+    pg.wait_for_selector("#coffer:not([hidden])")
+    check("the pins of the board are offered with what is on them", "LED" in pg.inner_text("#cofferlist"))
+    pg.screenshot(path=str(root / "dist" / "pins.png"))
+    pg.keyboard.press("Enter")
+    pg.keyboard.type(", Pin.OUT)")
+    pg.keyboard.press("Enter")
+    pg.keyboard.type("led.to")
+    pg.wait_for_function("document.querySelector('#cofferlist').textContent.includes('toggle')")
+    check("a name comes with short help", "other level" in pg.inner_text("#cofferhelp"))
+    pg.screenshot(path=str(root / "dist" / "complete.png"))
+    pg.keyboard.press("Tab")
+    check("Tab takes the name", pg.input_value("#csrc") == "from machine import Pin\nled = Pin(2, Pin.OUT)\nled.toggle")
+    pg.keyboard.type("(")
+    pg.wait_for_function("document.querySelector('#cofferhelp').textContent.includes('toggle()')")
+    pg.keyboard.press("Escape")
+    check(
+        "Escape closes the help and stays in the text",
+        pg.evaluate("document.querySelector('#coffer').hidden && document.activeElement.id === 'csrc'"),
+    )
+    pg.keyboard.type(")")
+    pg.keyboard.press("Enter")
+    pg.keyboard.press("Control+Space")
+    pg.wait_for_function("document.querySelectorAll('#cofferlist div').length > 5")
+    pg.keyboard.press("ArrowDown")
+    check("the arrows move the choice", pg.get_attribute("#coffer1", "aria-selected") == "true")
+    pg.keyboard.press("Escape")
+    pg.click('#tabs button[data-t="checks"]')
+    # the pins over time, with the bytes on them
+    simulate("BME280 with Pico")
+    pg.click('[data-signals="open"]')
+    pg.wait_for_function(
+        "document.querySelector('#talks')?.textContent.includes('I2C 0x76 (M2) writes')", timeout=30000
+    )
+    pg.locator("#talks button").last.dispatch_event("click")
+    pg.wait_for_selector("#signalsfollow:visible")
+    pg.locator("#signals").scroll_into_view_if_needed()
+    box = pg.locator("#signals").bounding_box()
+    pg.mouse.move(box["x"] + box["width"] * 0.55, box["y"] + 12)
+    pg.wait_for_function("/^GP4 is (high|low) for .*I2C 0x76/.test(document.querySelector('#signalsread').textContent)")
+    check("a message is found on its pin", True)
+    pg.screenshot(path=str(root / "dist" / "signals.png"))
+    pg.mouse.wheel(0, 300)
+    pg.wait_for_function("document.querySelector('[data-signal-span]').value === ''")
+    with pg.expect_download() as saved:
+        pg.click('[data-signals="save"]')
+    recorded = pathlib.Path(saved.value.path()).read_text()
+    check("the pins are saved as VCD", "GP4_SDA" in recorded and recorded.count("#") > 50, recorded[:200])
+    pg.click('[data-signals="follow"]')
+    check("the view follows the program again", not pg.locator("#signalsfollow").is_visible())
+    # mounting holes
+    pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
+    pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    pg.click('#tabs button[data-t="smart"]')
+    pg.click('#panel [data-s="mounts"]')
+    clean = "window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.E.drc(window.__pw.doc, window.__pw.cat).some(x => x.sev === 'error')"
+    check(
+        "mounting holes in the corners, and the board stays wired",
+        pg.locator("#stage .mount").count() == 4 and pg.evaluate(clean),
+    )
+    pg.keyboard.press("m")
+    box = pg.locator("#stage svg").bounding_box()
+    hole = box["width"] / pg.evaluate("window.__pw.doc.board.cols")
+    pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
+    check("a click with the mounting hole tool removes one", pg.locator("#stage .mount").count() == 3)
+    pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
+    check("and drills it again", pg.locator("#stage .mount").count() == 4)
+    pg.click('#tabs button[data-t="guide"]')
+    check(
+        "the first step lists what to have ready",
+        "of bare wire" in pg.inner_text(".nowcard .tip"),
+        pg.inner_text(".nowcard"),
+    )
+    pg.click('.step:has-text("Insert D1")')
+    check("a step says which leg goes where", "longer leg is plus" in pg.inner_text(".nowcard .tip"))
+    check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())
+    pg.screenshot(path=str(root / "dist" / "mounts.png"))
+    pg.click('#tabs button[data-t="checks"]')
+    # a phone: one panel at a time, and fingers
+    phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
+    phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))
+    phone.goto((root / "dist" / "index.html").as_uri())
+    phone.tap('#gallery [data-demo="555 blinker 2 Hz"]')
+    size = phone.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
+    check("on a phone the page itself does not scroll", size == [390, 844], size)
+    seen = lambda: [phone.locator(s).is_visible() for s in ("#left", "#panel")]
+    check("the board has the room at first", seen() == [False, False], seen())
+    phone.tap("#tabs [data-sheet]")
+    check("Library opens under the board", seen() == [True, False], seen())
+    phone.tap('#tabs [data-t="guide"]')
+    check("Build takes its place", seen() == [False, True], seen())
+    done = phone.locator('[data-b="done"]').bounding_box()
+    check("Mark done is on the screen and thumb sized", done["y"] + done["height"] < 780 and done["height"] >= 44, done)
+    phone.tap('#tabs [data-t="guide"]')
+    check("the open tab closes its panel", seen() == [False, False], seen())
+    phone.tap('#tabs [data-t="checks"]')
+    phone.tap('#tabs [data-t="checks"]')
+    cdp = phone.context.new_cdp_session(phone)
+
+    def touch(kind, *points):
+        cdp.send(
+            "Input.dispatchTouchEvent",
+            {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(points)]},
+        )
+
+    before = phone.locator("#stage svg").bounding_box()["width"]
+    touch("touchStart", (150, 400), (240, 400))
+    for spread in (10, 30, 60):
+        touch("touchMove", (150 - spread, 400), (240 + spread, 400))
+    touch("touchEnd")
+    after = phone.locator("#stage svg").bounding_box()["width"]
+    check("two fingers zoom the board", after > 1.8 * before, [before, after])
+    phone.tap('#zoom [data-z="0"]')
+    at = lambda: phone.evaluate("(p => [p.x, p.y])(window.__pw.doc.parts.find(p => p.ref === 'D1'))")
+    middle = lambda: (lambda r: (r["x"] + r["width"] * 0.5, r["y"] + r["height"] * 0.8))(
+        phone.locator('#stage [data-ref="D1"] .hit').bounding_box()
+    )
+    old = at()
+    x, y = middle()
+    phone.touchscreen.tap(x, y)
+    phone.wait_for_selector('#stage [data-ref="D1"] .hit[stroke]', state="attached")
+    touch("touchStart", (x, y))
+    for d in (8, 30, 60):
+        touch("touchMove", (x, y + d))
+    touch("touchEnd")
+    check("a finger drags the selected part", at()[1] >= old[1] + 3, [old, at()])
+    phone.tap("#tabs [data-sheet]")
+    parts = phone.evaluate("window.__pw.doc.parts.length")
+    phone.tap('#plist .part[data-id="led-5mm"]')
+    check("choosing a part gives the board the room", seen() == [False, False], seen())
+    r = phone.locator("#stage svg").bounding_box()
+    phone.touchscreen.tap(r["x"] + r["width"] * 0.8, r["y"] + r["height"] * 0.5)
+    check("a tap places it", phone.evaluate("window.__pw.doc.parts.length") > parts)
+    phone.tap('#tabs [data-t="part"]')
+    phone.tap('#panel [data-act="r"]')
+    rot = phone.evaluate("window.__pw.doc.parts.some(p => p.id === 'led-5mm' && p.rot === 1)")
+    check("the Part panel rotates without a keyboard", rot)
+    phone.screenshot(path=str(root / "dist" / "phone.png"))
+    phone.set_viewport_size({"width": 844, "height": 390})
+    size = phone.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
+    check("held sideways it still fits", size == [844, 390] and phone.locator("#panel").is_visible(), size)
+    phone.context.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

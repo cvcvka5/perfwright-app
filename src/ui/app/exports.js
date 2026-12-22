@@ -25,6 +25,7 @@ const EXPORTS = {
   },
   json: { title: 'Project JSON', make: () => ({ name: fileName() + '.json', text: projectText() }) },
   sketch: { title: 'Arduino sketch', make: () => exportSketch(doc, cat, projectName()) },
+  python: { title: 'Python program (Raspberry Pi, Pico)', make: () => exportPython(doc, cat, projectName()) },
   guide: {
     title: 'Build guide with pictures (HTML)',
     make: () => ({ name: 'build-guide.html', text: guidebook(doc, cat, steps(), projectName()) }),
@@ -67,6 +68,20 @@ function offerDownload({ name, text, blob }) {
   out(
     `<h4>${name}</h4><a class="dl" download="${name}" href="${fileUrl}">${ic('download')}Download ${name}</a>${preview}`,
   );
+}
+// saves a file and leaves the page as it is
+async function saveNow(file) {
+  try {
+    if (window.__TAURI__) return await saveOnDesktop(file);
+    const link = document.createElement('a');
+    link.download = file.name;
+    link.href = URL.createObjectURL(file.blob || new Blob([file.text]));
+    link.click();
+    toast(`Downloading ${file.name}`);
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (e) {
+    toast(e.message || String(e), true);
+  }
 }
 async function exportAs(key) {
   try {

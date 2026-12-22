@@ -2,7 +2,11 @@
 import { allPins, netMap, pinHoles, bodyRect, overlap } from './doc.mjs';
 import { key } from './util.mjs';
 import { segments } from './copper.mjs';
-import { addressOn, i2cModel } from './i2c.mjs';
+import { boardOf, standsVolts } from './boards.mjs';
+import { pinLimits } from './limits.mjs';
+import { moduleOf } from './modules.mjs';
+import { bodyMeetsScrew, mountsOf, onBoard, underScrew, wireMeetsScrew } from './mounts.mjs';
+import { addressOn, busPin, i2cModel } from './i2c.mjs';
 import { stripShorts } from './strip.mjs';
 import { railVolts, parseValue, isGround, isSupply } from './names.mjs';
 
@@ -86,6 +90,14 @@ export function drc(doc, cat) {
       if (overlap(bodyRect(a, cat), bodyRect(b, cat)))
         E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
     }
+  for (const mount of mountsOf(doc.board))
+    if (!onBoard(doc.board, mount)) E('mount-off-board', `the mounting hole at (${mount}) is too close to the edge`);
+  for (const p of doc.parts)
+    if (
+      cat.get(p.id) &&
+      (bodyMeetsScrew(doc.board, bodyRect(p, cat)) || pinHoles(p, cat).some(h => underScrew(doc.board, h.x, h.y)))
+    )
+      E('mount-blocked', `${p.ref} is in the way of a mounting screw`, [p.ref]);
   const nm = netMap(doc);
   const known = new Set(doc.parts.map(p => p.ref));
   for (const n of doc.nets)
@@ -95,6 +107,10 @@ export function drc(doc, cat) {
   for (const c of [...doc.routes.traces.flatMap(t => t.cells), ...doc.routes.wires.flatMap(w => [w.a, w.b])])
     if (c[0] < 0 || c[1] < 0 || c[0] >= cols || c[1] >= rows)
       E('copper-off-board', `wiring at (${c}) is outside the board`);
+    else if (underScrew(doc.board, ...c)) E('mount-copper', `wiring at (${c}) lies under a mounting screw`);
+  for (const w of doc.routes.wires)
+    if (!underScrew(doc.board, ...w.a) && !underScrew(doc.board, ...w.b) && wireMeetsScrew(doc.board, w.a, w.b))
+      W('mount-wire', `the jumper from (${w.a}) to (${w.b}) passes under a mounting screw; lead it around`);
   for (const t of doc.routes.traces)
     if (t.net)
       for (const c of t.cells) {
@@ -118,8 +134,7 @@ export function drc(doc, cat) {
 // the minus side of a supply, also when a battery names it '-'
 const isMinus = net => net === '-' || isGround(net);
 const isFixed = net => isGround(net) || isSupply(net);
-const LOW_V =
-  /^(rpi-pico|rpi-pico-w|esp32|esp-?01|esp32|seeed-xiao|nodemcu|wemos|esp32-|nrf24|adafruit-.*-3v3|sparkfun-pro-mini-3)/;
+const LOW_V = /^(rpi-|esp32|esp-?01|seeed-xiao|nodemcu|wemos|esp32-|nrf24|adafruit-.*-3v3|sparkfun-pro-mini-3)/;
 export function erc(doc, cat) {
   const out = [];
   const W = (code, msg, refs = []) => out.push({ sev: 'warning', code, msg, refs }),
@@ -400,7 +415,7 @@ export function erc(doc, cat) {
   }
   // I2C lines want pull-ups
   for (const [name, ps] of netPins) {
-    if (!ps.some(p => /^(SDA|SCL)$/i.test(p.name)) || ps.length < 2) continue;
+    if (!ps.some(p => /^(SDA|SCL)$/i.test(p.name) && busPin(defOf(p.ref), p.name)) || ps.length < 2) continue;
     const hasPull = ps.some(p => {
       const q = doc.parts.find(z => z.ref === p.ref);
       if (!/^res-/.test(q.id)) return false;
@@ -417,26 +432,33 @@ export function erc(doc, cat) {
   }
   // 5 V logic driving 3.3 V-only boards
   for (const ps of netPins.values()) {
+    const idOf = p => doc.parts.find(q => q.ref === p.ref).id;
     const low = ps.filter(
       p =>
-        LOW_V.test(doc.parts.find(q => q.ref === p.ref).id) &&
+        LOW_V.test(idOf(p)) &&
+        !(boardOf(idOf(p)) && standsVolts(boardOf(idOf(p)), p.name) > 5) &&
         (p.role === 'io' || p.role === 'in' || /^GP|^D\d|^IO|^P/.test(p.name)),
     );
     if (!low.length) continue;
     for (const o of ps.filter(p => p.role === 'out' || p.role === 'io')) {
       if (low.includes(o)) continue;
+      // a module may give a lower voltage than its supply, and a character display whose RW is on ground only listens
+      if (moduleOf(idOf(o))?.some(({ click }) => click?.on.volts <= 3.6)) continue;
+      const rw = cat.get(idOf(o)).pins.find(q => q.name === 'RW');
+      if (rw && isGround(nm.get(`${o.ref}.${rw.n}`))) continue;
       const pw = pinHoles(
         doc.parts.find(q => q.ref === o.ref),
         cat,
       ).find(z => z.role === 'power');
-      const v = pw && railVolts(nm.get(pw.id) || '');
+      const rail = pw && nm.get(pw.id),
+        v = rail && (railVolts(rail) ?? (netPins.get(rail).some(q => /^(5V|VBUS)$/.test(q.name)) ? 5 : null));
       if (v && v > 3.6)
         W(
           'level-mismatch',
-          `${o.id} is powered from ${v} V and drives ${low[0].id}, a 3.3 V pin; add a divider or level shifter`,
+          `${o.id} is powered from ${v} V and drives ${low[0].id}, a 3.3 V pin; add a ${busPin(cat.get(idOf(o)), o.name) ? 'level shifter for I2C' : 'divider or level shifter'}`,
           [o.ref, low[0].ref],
         );
     }
   }
-  return out;
+  return [...out, ...pinLimits(doc, cat, nm)];
 }

@@ -5,6 +5,8 @@ mod wasm;
 const VT: f64 = 0.02585;
 const GMIN: f64 = 1e-9;
 const R_OUT: f64 = 40.0;
+/// how firmly a regulator holds its output: 1 A moves it by 50 mV
+const REG_G: f64 = 20.0;
 
 #[derive(Clone, Debug)]
 pub enum Kind {
@@ -27,6 +29,10 @@ pub enum Kind {
     Chip { f: Function, ins: usize, flip: Vec<bool>, was: Vec<bool>, state: u64, out: u64, on: bool },
     /// An analog switch. Nodes: a, b, control, ground, supply.
     Gateway { ohms: f64, on: bool },
+    /// A voltage regulator. Nodes: input, output, reference. The output is held `volts` from the reference as long as the
+    /// input is `drop` further away, and gives up to `amps`, which come from the input.
+    /// `region`: 0 gives nothing, 1 holds the voltage, 2 has too little input, 3 is at its limit.
+    Regulator { volts: f64, drop: f64, amps: f64, region: u8 },
     /// Nodes: coil, coil, common, normally open, normally closed.
     Relay { ohms: f64, pull: f64, hold: f64, on: bool },
 }
@@ -152,6 +158,7 @@ impl Sim {
     /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain [ohms]
     /// T gnd trig out reset ctrl thr dis vcc | J vdd gnd clk inh rst co q0..q9
     /// P pin gnd [volts ohms] (starts floating without them, see `set_pin`)
+    /// U in out volts reference drop amps
     /// Y coil coil common no nc coil_ohms pull_in_volts drop_out_volts
     /// W a b control gnd vdd ohms (analog switch)
     /// X function vdd gnd number_of_inputs inputs.. outputs.. (`!` before a node inverts it, see `Function`)
@@ -182,6 +189,7 @@ impl Sim {
                 "M" => (Kind::Mos { s: num(3)?.signum(), vth: num(4)?.abs() }, nodes(0, 3)?),
                 "P" if rest.len() > 2 => (Kind::Pin { volts: num(2)?, ohms: positive(3)? }, nodes(0, 2)?),
                 "P" => (Kind::Pin { volts: 0.0, ohms: 1e9 }, nodes(0, 2)?),
+                "U" => (Kind::Regulator { volts: num(2)?, drop: num(4)?, amps: positive(5)?, region: 0 }, vec![node(0)?, node(1)?, node(3)?]),
                 "Y" => (Kind::Relay { ohms: positive(5)?, pull: positive(6)?, hold: positive(7)?, on: false }, nodes(0, 5)?),
                 "S" => (Kind::Switch { closed: num(2)? != 0.0 }, nodes(0, 2)?),
                 "G" => {
@@ -330,9 +338,10 @@ impl Sim {
         let size = nodes + sources;
         let mut x = vec![0.0; size];
         x[..nodes].copy_from_slice(&self.v[1..]);
-        let nonlinear = self.elements.iter().any(|e| matches!(e.kind, Kind::Diode { .. } | Kind::Bjt { .. } | Kind::Mos { .. } | Kind::Amp { .. }));
+        let nonlinear = self.elements.iter().any(|e| matches!(e.kind, Kind::Diode { .. } | Kind::Bjt { .. } | Kind::Mos { .. } | Kind::Amp { .. } | Kind::Regulator { .. }));
         let mut a = vec![0.0; size * size];
         let mut b = vec![0.0; size];
+        let mut full = x.clone(); // the last solution, before its step was shortened
         for iteration in 0..200 {
             a.iter_mut().for_each(|z| *z = 0.0);
             b.iter_mut().for_each(|z| *z = 0.0);
@@ -480,6 +489,34 @@ impl Sim {
                             m.inject(out, g * mid);
                         }
                     }
+                    Kind::Regulator { volts, drop, amps, region } => {
+                        let (input, out, reference) = (n[0], n[1], n[2]);
+                        // how much is missing at the output, and how much the input could give, in the direction of `volts`
+                        let s = volts.signum();
+                        let (vi, vo, vr) = (s * at(&full, input), s * at(&full, out), s * at(&full, reference));
+                        let (missing, room) = (volts.abs() - vo + vr, vi - vo - *drop);
+                        let want = REG_G * missing.min(room);
+                        let slope = if missing < room { 1 } else { 2 };
+                        // Nothing and the limit are reached only from the slope that applies there, or it jumps to and fro.
+                        let now = if want <= 0.0 { if *region == slope || *region == 0 { 0 } else { slope } }
+                            else if want > *amps { if *region == slope || *region == 3 { 3 } else { slope } }
+                            else { slope };
+                        limited |= now != *region;
+                        *region = now;
+                        // the current is REG_G * (what limits it), as functions of input, output and reference
+                        let (offset, gi, go, gr) = match now {
+                            1 => (REG_G * volts.abs(), 0.0, -REG_G, REG_G),
+                            2 => (-REG_G * *drop, REG_G, -REG_G, 0.0),
+                            3 => (*amps, 0.0, 0.0, 0.0),
+                            _ => (0.0, 0.0, 0.0, 0.0),
+                        };
+                        for (node, way) in [(input, 1.0), (out, -1.0)] {
+                            m.add(node, input, way * gi);
+                            m.add(node, out, way * go);
+                            m.add(node, reference, way * gr);
+                            m.inject(node, -way * s * offset);
+                        }
+                    }
                     Kind::Timer { q } => {
                         let (gnd, out, ctrl, dis, vcc) = (n[0], n[2], n[4], n[6], n[7]);
                         m.conductance(vcc, ctrl, 1.0 / 5000.0);
@@ -518,6 +555,7 @@ impl Sim {
                 }
             }
             let next = gauss(&mut a, &mut b, size).ok_or("the circuit has no solution: check for two supplies shorted together")?;
+            full.copy_from_slice(&next);
             let mut change = 0.0f64;
             for k in 0..size {
                 let mut d = next[k] - x[k];
@@ -549,6 +587,13 @@ impl Sim {
                 Kind::Switch { closed } => self.i[k] = if *closed { across * 20.0 } else { 0.0 },
                 Kind::Cap { c, v } => { self.i[k] = *c / dt * (across - *v); *v = across; }
                 Kind::Ind { l, i } => { *i += dt / *l * across; self.i[k] = *i; }
+                Kind::Regulator { volts, drop, amps, region } => {
+                    let s = volts.signum();
+                    let (input, out) = (s * across + s * v[e.nodes[1]], s * v[e.nodes[1]]);
+                    let to = s * v[e.nodes[2]];
+                    let given = (REG_G * (volts.abs() - out + to).min(input - out - *drop)).clamp(0.0, *amps);
+                    self.i[k] = if *region == 0 { 0.0 } else { s * given };
+                }
                 Kind::Diode { is, n, .. } => self.i[k] = *is * ((across / (*n * VT)).min(80.0).exp() - 1.0),
                 _ => {}
             }

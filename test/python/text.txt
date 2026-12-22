@@ -1,0 +1,29 @@
+HELLO, WORLD hello, world 12 H d ell dlroW ,olleH World Hello Hl r lo o
+4 8 -1 7 3 HeLLo, WorLd HeLLo, World
+['a', 'b', '', 'c'] ['a', 'b,,c'] ['a', 'b'] ['a', 'b', 'c d'] ['a,b', 'c']
+x ab x| x|
+a-b abc 0, 1, 2, 3
+True True aaa abcd True True True
+True True True True False True
+5 x  3.14 00042 ff FF 10 q % "it's" ab   | +3
+[1, 2] a (1, 2) 1.234568e+04 1e-05 1.23457e+08 1.5 abc|     42
+1 a 2.5 b a     1|b    |  c  
+00042 +5 1,234,567 1_234_567 ff 0xff 101 0b00000101 10
+3.14    2.718| 1.2     | 1.234500e+03 25.6% 1e+10 1.23e+03 1E-10
+***mid*** -----5 +    42 'q' q {} 1 2 3
+   'Bob'|   3.142|3.1|Bob|2|yes|{x}|name='Bob'|v=3.14
+2 1 BOB 3 8 joined 3
+"it's" 'say "x"' 'both \' and "' 'a\nb\t\\ \x00 é' 'ü' 
+tab	new\n raw\n ABC ab three
+lines
+['a', 'b', 'c'] ('k', '=', 'v=w') ('k=v', '=', 'w') ('x', '', '')
+   abc   | 005 -005 ab  |   ab Hello World Hello
+b'abc' b'\x00\xff' 97 b'bc' b'\x01\x02\x03' b'\x00\x00\x00' b'\xc3\xa9' é 2
+bytearray(b'Hey!!??') b'Hey!!??' bytearray(b'ey') 7 True True [72, 101] [b'a', b'b'] b'1x2'
+1 1.0 None True [1, 'a'] (1,) () {} set() {1}
+01ab b'\x01\xab' ['a', 'a', 'a', 'b', 'n', 'n'] ['a', 'b', 'c'] ('a', 'b') o é 2
+b'A2345' b'23' 5
+a-b!
+
+xy
+one and two 1-2     a|b    |002.5

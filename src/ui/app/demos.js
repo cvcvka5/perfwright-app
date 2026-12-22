@@ -9,7 +9,7 @@ function genText(t) {
   let d = withMyPins(g.doc);
   usePinouts(cat, d.pinouts);
   const strip = doc.board.strip;
-  if (d.board.cols <= 30) d.board = { ...doc.board, strip: undefined };
+  if (d.board.cols <= 30) d.board = { ...doc.board, strip: undefined, mounts: undefined };
   const rt = route(d, cat);
   d = strip ? toStrip(d, true, cat, { autoPlace, route }).doc : withRoutes(d, rt.routes);
   if (strip) rt.stats = routeStats(d.routes);

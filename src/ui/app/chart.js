@@ -9,8 +9,8 @@ function niceStep(range, most) {
     power = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 5, 10].map(k => k * power).find(step => step >= raw);
 }
-// curves: [{ colour, points: [[x, y], ...] }], x in x0..x1. A null y leaves a gap. sayX(x) labels the time axis.
-function drawChart(canvas, curves, { x0, x1, sayX, floor = null, cursor = null }) {
+// curves: [{ colour, points: [[x, y], ...] }], x in x0..x1. A null y leaves a gap. marks: two places, with the part between them lit up. sayX(x) labels the time axis.
+function drawChart(canvas, curves, { x0, x1, sayX, floor = null, cursor = null, marks = null }) {
   const scale = devicePixelRatio || 1,
     w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -57,6 +57,13 @@ function drawChart(canvas, curves, { x0, x1, sayX, floor = null, cursor = null }
     const stepX = niceStep(x1 - x0, Math.max(2, (w - left) / 70));
     for (let x = Math.ceil(x0 / stepX) * stepX; x <= x1 + stepX / 1e6; x += stepX)
       if (X(x) > left + 12 && X(x) < w - 14) g.fillText(sayX(x), X(x), h - 7);
+  }
+  if (marks) {
+    const [a, b] = marks.map(X);
+    g.fillStyle = '#ffffff18';
+    g.fillRect(a, 4, b - a, h - bottom - 4);
+    g.fillStyle = '#e9eef3';
+    for (const x of [a, b]) g.fillRect(x, 4, 1, h - bottom - 4);
   }
   g.lineWidth = 1.6;
   g.lineJoin = 'round';

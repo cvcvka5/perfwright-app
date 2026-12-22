@@ -2,6 +2,7 @@
 
 const CHECKED = [
   [/^agrees/, 'Agrees with the KiCad library'],
+  [/^official/, 'Agrees with the pinout of its maker'],
   [/^cross/, 'Agrees with the original catalogue'],
   [/^imported/, 'Imported from the original'],
   [/^(invariants|package)/, 'Package rules only'],
@@ -16,7 +17,7 @@ function catalogueSummary() {
     <h4>${ic('shield-check')}How the catalogue was checked</h4>${rows.join('')}`;
 }
 function checkedBadge({ verified }) {
-  const good = /^(agrees|cross|imported$)/.test(verified);
+  const good = /^(agrees|official|cross|imported$)/.test(verified);
   const text = /^(invariants|package)/.test(verified) ? 'basic checks only' : verified.replace(/-/g, ' ');
   return `<span class="badge ${good ? 'good' : ''}">${ic(good ? 'badge-check' : 'circle-help')}${text}</span>`;
 }
@@ -40,6 +41,9 @@ function placedPart(def, part) {
   const hint = def.cat === 'led' ? 'red, green, blue' : '330, 4.7k, 100u 16V';
   const bands = isResistor(def.id) && bandNames(part.value);
   return `${partStory(part.ref)}
+    <div class="row">${PART_ACTIONS.filter(([act]) => act !== 'info')
+      .map(([act, icon, text]) => `<button data-act="${act}">${ic(icon)}${text}</button>`)
+      .join('')}</div>
     <label class="field">Value<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>
     ${bands ? `<p class="muted">Colour bands: ${bands}, then tolerance</p>` : ''}`;
 }
@@ -75,6 +79,11 @@ addPanel('part', {
   },
   click(e) {
     if (groupPanelClick(e)) return true;
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act) {
+      partAction(act, selected);
+      return true;
+    }
     const edit = e.target.closest('[data-own-edit]'),
       remove = e.target.closest('[data-own-del]');
     const pins = e.target.closest('[data-mypins]');
