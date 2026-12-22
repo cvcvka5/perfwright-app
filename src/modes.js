@@ -1,6 +1,6 @@
-// Build mode. Inlined into ui.html by build.mjs, so it shares that script's scope.
+// Simulate and Build modes. Inlined into ui.html by build.mjs, so it shares that script's scope.
 const NS = 'http://www.w3.org/2000/svg';
-const modeOn = () => tab === 'guide';
+const modeOn = () => tab === 'sim' || tab === 'guide';
 const cx = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2, cy = y => y * CELL + CELL / 2;
 function setView(v) { view = v; $('vtop').classList.toggle('on', v === 'top'); $('vbot').classList.toggle('on', v === 'bottom'); }
 function overlay(s) { let g = s.querySelector('#ov'); if (!g) { g = document.createElementNS(NS, 'g'); g.id = 'ov'; g.setAttribute('pointer-events', 'none'); s.appendChild(g); } return g; }
@@ -42,20 +42,99 @@ function decorateBuild(s) {
   overlay(s).innerHTML = o.join('');
 }
 
+// ---- simulate mode ----
+const SIMWASM = '/*SIMWASM*/';
+let simx = null, simNet = null, simKey = '', simState = {}, simOn = true, simSpeed = 1, simError = '', simWatch = null, simTrace = [], simFrame = 0;
+const DT = 1e-4;
+async function loadSim() {
+  if (simx) return; const bytes = Uint8Array.from(atob(SIMWASM), c => c.charCodeAt(0));
+  simx = (await WebAssembly.instantiate(bytes, {})).instance.exports;
+}
+const simText = n => new TextDecoder().decode(new Uint8Array(simx.memory.buffer, simx.sim_text(), n));
+function resetSim() {
+  simNet = simNetlist(doc, cat, simState); simKey = JSON.stringify([doc.parts, doc.nets]); simError = ''; simTrace = [];
+  const bytes = new TextEncoder().encode(simNet.text), at = simx.sim_buffer(bytes.length); new Uint8Array(simx.memory.buffer, at, bytes.length).set(bytes);
+  const n = simx.sim_load(); if (n) simError = simText(n);
+  if (!(simWatch in simNet.nodes)) simWatch = Object.keys(simNet.nodes).find(k => simNet.nodes[k] !== 0) ?? null;
+}
+const simVolts = () => new Float64Array(simx.memory.buffer, simx.sim_voltages(), Math.max(1, ...Object.values(simNet.nodes), ...Object.values(simNet.holes)) + 1);
+const simAmps = () => new Float64Array(simx.memory.buffer, simx.sim_currents(), simNet.text.split('\n').length);
+function simRun() {
+  cancelAnimationFrame(simFrame); let last = performance.now();
+  const frame = now => {
+    if (tab !== 'sim' || !simx) return; const wanted = Math.round(Math.min(now - last, 50) / 1000 * simSpeed / DT); last = now;
+    if (simOn && !simError && wanted > 0) {
+      const t0 = performance.now();
+      for (let done = 0; done < wanted && performance.now() - t0 < 14; done += 10) { const n = simx.sim_step(Math.min(10, wanted - done), DT); if (n) { simError = simText(n); break; } if (simWatch != null) simTrace.push(simVolts()[simNet.nodes[simWatch]]); }
+      if (simTrace.length > 1200) simTrace = simTrace.slice(-1200);
+    }
+    paintSim(); simFrame = requestAnimationFrame(frame);
+  };
+  simFrame = requestAnimationFrame(frame);
+}
+async function openSim() {
+  setView('top'); render();
+  try { await loadSim(); } catch (e) { simError = 'The simulator could not start here: ' + e.message; render(); return; }
+  resetSim(); render(); simRun();
+}
+const amps = a => Math.abs(a) >= 1 ? a.toFixed(2) + ' A' : (a * 1000).toFixed(Math.abs(a) < .01 ? 2 : 1) + ' mA';
+function paintSim() {
+  if (!simNet || tab !== 'sim') return; const s = S(); if (!s || simError) { const el = $('simerr'); if (el) el.innerHTML = simError ? note('error', esc(simError)) : ''; return; }
+  const v = simVolts(), i = simAmps(), o = [], states = [];
+  for (const it of simNet.items) {
+    const p = doc.parts.find(q => q.ref === it.ref); if (!p) continue; const r = bodyRect(p, cat), mx = (r.x0 + r.x1) / 2 * CELL + CELL / 2, my = (r.y0 + r.y1) / 2 * CELL + CELL / 2, cur = i[it.index];
+    if (it.kind === 'led') { const b = Math.max(0, Math.min(1, cur / 0.012)); if (b > .02) o.push(`<circle cx="${mx}" cy="${my}" r="${CELL * (1.2 + b * 1.6)}" fill="url(#glow)" opacity="${.35 + b * .65}"/>`); states.push([it.ref, cur > 0.03 ? `over current: ${amps(cur)}` : cur > 3e-4 ? `lit, ${amps(cur)}` : 'off', cur > 0.03]); }
+    else if (it.kind === 'buzzer' || it.kind === 'motor' || it.kind === 'speaker') { const on = Math.abs(cur) > 0.002; if (on) o.push(`<circle cx="${mx}" cy="${my}" r="${CELL * 2}" fill="none" stroke="#67b0ff" stroke-width="3" stroke-dasharray="6 6"/>`); states.push([it.ref, on ? (it.kind === 'motor' ? 'turning, ' : 'sounding, ') + amps(cur) : 'off']); }
+    else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
+    if (/button|spdt|dip/.test(it.kind)) { const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref]; o.push(`<rect x="${(r.x0 + .5) * CELL}" y="${(r.y0 + .5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="6" fill="none" stroke="${on ? '#4cc38a' : '#67b0ff'}" stroke-width="3"/>`); }
+  }
+  overlay(s).innerHTML = `<defs><radialGradient id="glow"><stop offset="0" stop-color="#fff7c2"/><stop offset=".35" stop-color="#ff5a3c"/><stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/></radialGradient></defs>` + o.join('');
+  const live = $('simlive'); if (!live) return;
+  live.innerHTML = `<h4>${ic('activity')}Parts</h4>${states.map(([r, t, bad]) => `<div class="pinrow"><span>${r}</span><small class="${bad ? 'bad' : ''}">${t}</small></div>`).join('') || '<small>Nothing to show.</small>'}
+    <h4>${ic('cable')}Net voltages <small>(click to plot)</small></h4>${Object.entries(simNet.nodes).map(([n, k]) => `<button class="pinrow net${n === simWatch ? ' on' : ''}" data-watch="${esc(n)}"><span>${esc(n)}</span><small>${(v[k] ?? 0).toFixed(2)} V</small></button>`).join('')}`;
+  const c = $('scope'); if (c) { const g = c.getContext('2d'), w = c.width, h = c.height, hi = Math.max(1, ...simTrace) * 1.1, lo = Math.min(0, ...simTrace) * 1.1; g.clearRect(0, 0, w, h); g.strokeStyle = '#2b3542'; g.beginPath(); const zero = h - (0 - lo) / (hi - lo) * h; g.moveTo(0, zero); g.lineTo(w, zero); g.stroke(); g.strokeStyle = '#4cc38a'; g.lineWidth = 2; g.beginPath(); simTrace.forEach((y, k) => g[k ? 'lineTo' : 'moveTo'](k / 1200 * w, h - (y - lo) / (hi - lo) * h)); g.stroke(); g.fillStyle = '#9aa9bc'; g.font = '11px monospace'; g.fillText(`${simWatch ?? ''}  peak ${Math.max(0, ...simTrace).toFixed(2)} V`, 6, 13); }
+  const t = $('simt'); if (t) t.textContent = simx.sim_time().toFixed(2) + ' s';
+}
+function simPanel() {
+  if (!doc.parts.length) return note('info', 'Place and connect some parts, or open a demo, then simulate them here.');
+  const controls = `<div class="row"><button class="primary" data-sim="run">${ic(simOn ? 'pause' : 'play')}${simOn ? 'Pause' : 'Run'}</button><button data-sim="reset">${ic('rotate-ccw')}Restart</button><select data-sim-speed aria-label="Speed">${[[.1, '0.1×'], [1, '1×'], [5, '5×']].map(([k, t]) => `<option value="${k}" ${k === simSpeed ? 'selected' : ''}>${t}</option>`).join('')}</select><small id="simt"></small></div>`;
+  const knobs = (simNet?.items || []).filter(i => i.kind === 'pot' || i.kind === 'sensor').map(i => i.kind === 'pot' ? `<label class="knob">${i.ref}<input type="range" min="0" max="1" step="0.01" value="${simState[i.ref] ?? .5}" data-pot="${i.ref}"></label>` : `<label class="knob">${i.ref} Ω<input type="range" min="2" max="6" step="0.05" value="${Math.log10(simState[i.ref] ?? 10000)}" data-sensor="${i.ref}"></label>`).join('');
+  return controls + `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` + (simNet?.notes || []).map(t => note('info', esc(t))).join('') +
+    (simNet?.skipped.length ? note('warning', `Not simulated: ${simNet.skipped.join(', ')}. Treat results around these parts as incomplete.`) : '') + knobs +
+    `<canvas id="scope" width="340" height="110"></canvas><div id="simlive"></div><p class="fine">Buttons and switches on the board are clickable. Generic part models: use it to check logic and rough currents, not exact values.</p>`;
+}
+function simToggle(ref) {
+  const its = (simNet?.items || []).filter(i => i.ref === ref && /button|spdt|dip/.test(i.kind)); if (!its.length) return;
+  if (its[0].kind === 'dip') { const next = its.findIndex(i => !simState[ref + ':' + i.way]); if (next < 0) its.forEach(i => { simState[ref + ':' + i.way] = false; simx.sim_switch(i.index, 0); }); else { simState[ref + ':' + its[next].way] = true; simx.sim_switch(its[next].index, 1); } return; }
+  const on = simState[ref] = !simState[ref];
+  if (its[0].kind === 'button') simx.sim_switch(its[0].index, on ? 1 : 0); else { simx.sim_switch(its[0].index, on ? 0 : 1); simx.sim_switch(its[0].index + 1, on ? 1 : 0); }
+}
+
 // ---- shared hooks ----
-function decorate(s) { if (tab === 'guide') decorateBuild(s); }
-function modeClick(ev) { const ref = ev.target.closest('[data-ref]')?.dataset.ref; const i = steps().findIndex(x => x.ref === ref); if (ref && i >= 0) goStep(i); }
+function decorate(s) { if (tab === 'guide') decorateBuild(s); else if (tab === 'sim') { if (simx && simKey !== JSON.stringify([doc.parts, doc.nets])) resetSim(); paintSim(); } }
+function modeClick(ev) {
+  const ref = ev.target.closest('[data-ref]')?.dataset.ref; if (!ref) return;
+  if (tab === 'sim') simToggle(ref); else { const i = steps().findIndex(x => x.ref === ref); if (i >= 0) goStep(i); }
+}
 function modeKey(e) {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); goStep(buildAt + (e.key === 'ArrowRight' ? 1 : -1)); return true; }
-  if (e.key === 'Enter' && !e.target.closest?.('.row, .link')) { e.preventDefault(); finishStep(); return true; }
+  if (tab === 'guide' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); goStep(buildAt + (e.key === 'ArrowRight' ? 1 : -1)); return true; }
+  if (tab === 'guide' && e.key === 'Enter' && !e.target.closest?.('.row, .link')) { e.preventDefault(); finishStep(); return true; }
+  if (tab === 'sim' && e.key === ' ') { e.preventDefault(); simOn = !simOn; render(); return true; }
   return false;
 }
-function setTab(t) { const was = tab; tab = t; lastOut = null; if (t === 'guide') { tool = 'select'; armed = null; pinA = null; selected = null; hl = []; $('gallery').hidden = true; renderList(); } else if (was === 'guide') setView('top'); if (t === 'guide' && doc.parts.length) openBuild(); else render(); }
-function leaveModes() { if (modeOn()) { setView('top'); tab = 'checks'; } }
+function setTab(t) { const was = tab; tab = t; lastOut = null; if (t === 'sim' || t === 'guide') { tool = 'select'; armed = null; pinA = null; selected = null; hl = []; $('gallery').hidden = true; renderList(); } else if (was === 'guide') setView('top'); if (t === 'sim') openSim(); else if (t === 'guide' && doc.parts.length) openBuild(); else render(); }
+function leaveModes() { if (modeOn()) { if (tab === 'guide') setView('top'); tab = 'checks'; } }
 function modePanelClick(e) {
-  const b = e.target.closest('[data-b]')?.dataset.b, at = e.target.closest('[data-at]');
+  const b = e.target.closest('[data-b]')?.dataset.b, sim = e.target.closest('[data-sim]')?.dataset.sim, watch = e.target.closest('[data-watch]')?.dataset.watch, at = e.target.closest('[data-at]');
   if (e.target.dataset.g !== undefined) { setDone(steps()[+e.target.dataset.g], e.target.checked); render(); return true; }
   if (b === 'prev') goStep(buildAt - 1); else if (b === 'next') goStep(buildAt + 1); else if (b === 'done') finishStep(); else if (b === 'reset') { doc = { ...doc, done: [] }; save(); goStep(0); }
+  else if (sim === 'run') { simOn = !simOn; render(); } else if (sim === 'reset') { simState = {}; resetSim(); render(); }
+  else if (watch !== undefined) { simWatch = watch; simTrace = []; }
   else if (at) goStep(+at.dataset.at); else return false;
   return true;
 }
+$('panel').addEventListener('input', e => {
+  const el = e.target; if (el.dataset.pot) { const ref = el.dataset.pot; simState[ref] = Math.min(.999, Math.max(.001, +el.value)); const it = simNet.items.find(i => i.ref === ref), total = parseValue(doc.parts.find(p => p.ref === ref).value, 10000); simx.sim_set(it.index, total * simState[ref]); simx.sim_set(it.index + 1, total * (1 - simState[ref])); }
+  if (el.dataset.sensor) { const ref = el.dataset.sensor; simState[ref] = 10 ** +el.value; simx.sim_set(simNet.items.find(i => i.ref === ref).index, simState[ref]); }
+});
+$('panel').addEventListener('change', e => { if (e.target.hasAttribute('data-sim-speed')) simSpeed = +e.target.value; });

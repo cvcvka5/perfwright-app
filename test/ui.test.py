@@ -41,6 +41,14 @@ with sync_playwright() as p:
     check('solder steps flip the board to the solder side', pg.locator('#vbot.on').count() == 1 and pg.locator('#stage #ov polyline, #stage #ov circle').count() > 0)
     pg.screenshot(path=str(root / 'dist' / 'build.png'))
     pg.click('#tabs button[data-t="checks"]'); check('leaving build mode returns to the top view', pg.locator('#vtop.on').count() == 1)
+    # simulate mode
+    pg.click('#tabs button[data-t="sim"]'); pg.wait_for_selector('#simlive .pinrow'); seen = []
+    for _ in range(40):
+        seen.append(pg.inner_text('#simlive').split('Net voltages')[0]); pg.wait_for_timeout(60)
+    check('555 demo blinks its LED in the simulator', any('lit' in s for s in seen) and any('off' in s for s in seen), seen[-1])
+    check('no simulator error', pg.inner_text('#simerr') == '', pg.inner_text('#simerr'))
+    pg.screenshot(path=str(root / 'dist' / 'sim.png'))
+    pg.click('#tabs button[data-t="checks"]')
     pg.click('#vbot'); pg.wait_for_timeout(100); check('bottom view draws', pg.locator('#stage svg polyline').count() >= 0)
     pg.screenshot(path=str(pathlib.Path(__file__).resolve().parent.parent / 'dist' / 'shot.png'))
     # hand wiring

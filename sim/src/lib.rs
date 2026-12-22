@@ -103,6 +103,13 @@ impl Sim {
         }
     }
 
+    /// Changes a resistor while the circuit keeps running (potentiometers, sensors).
+    pub fn set_resistance(&mut self, element: usize, ohms: f64) {
+        if let Some(Element { kind: Kind::Res { r }, .. }) = self.elements.get_mut(element) {
+            if ohms > 0.0 { *r = ohms; }
+        }
+    }
+
     pub fn step(&mut self, steps: usize, dt: f64) -> Result<(), String> {
         for _ in 0..steps {
             self.update_logic();
