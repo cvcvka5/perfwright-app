@@ -1,7 +1,7 @@
 // Turns a document into the line format read by the Rust simulator in sim/.
 import { boardOf, brainOf } from './boards.mjs';
 import { netMap } from './doc.mjs';
-import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.mjs';
+import { railVolts, parseValue, isGround, isSupply, isResistor, ledVolts } from './names.mjs';
 import { i2cModel } from './i2c.mjs';
 import { chipOf } from './chips.mjs';
 import { moduleOf } from './modules.mjs';
@@ -41,7 +41,6 @@ const CD = {
   cd4093: 'snand',
 };
 const gateOp = id => CD[id] || (/^74hc(\d\d)$/.test(id) ? GATES[id.slice(4)] : null);
-const LED_VF = { red: 2, yellow: 2.1, green: 2.2, blue: 3, white: 3 };
 
 // Returns { text, nodes: {net: n}, holes: {pinId: n}, items: [{ref, kind, index}], skipped: [refs], notes: [] }.
 // With { mcu: true } the board that runs code is wired in (see boards.mjs): its pins become `P` elements listed in `mcu`, and it powers the board from USB.
@@ -132,7 +131,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         motors.push({ ref, common: middle, coils: ends });
       },
       lamps(list) {
-        for (const [colour, a, k] of list) add(ref, 'lamp', `D ${at(a)} ${at(k)} ${LED_VF[colour]}`, { colour });
+        for (const [colour, a, k] of list) add(ref, 'lamp', `D ${at(a)} ${at(k)} ${ledVolts(colour)}`, { colour });
       },
       zener(volts) {
         const inside = fresh(),
@@ -232,10 +231,9 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       two('cap', `C ${pin(0)} ${pin(1)} ${parseValue(p.value, /elec|tant/.test(id) ? 1e-5 : 1e-7)}`);
     else if (/^(ind-|ferrite|bourns-78f)/.test(id))
       two('ind', `L ${pin(0)} ${pin(1)} ${parseValue(p.value, id === 'ferrite-bead' ? 1e-6 : 1e-4)}`);
-    else if (def.cat === 'led' && def.pins.length === 2) {
-      const colour = Object.keys(LED_VF).find(c => new RegExp(c, 'i').test((p.value || '') + ' ' + def.name)) || 'red';
-      two('led', `D ${pin(0)} ${pin(1)} ${LED_VF[colour]}`);
-    } else if (def.cat === 'diode' && /^(1n|bat)/.test(id) && !/^1n47/.test(id))
+    else if (def.cat === 'led' && def.pins.length === 2)
+      two('led', `D ${pin(0)} ${pin(1)} ${ledVolts((p.value || '') + ' ' + def.name)}`);
+    else if (def.cat === 'diode' && /^(1n|bat)/.test(id) && !/^1n47/.test(id))
       two('diode', `D ${pin(0)} ${pin(1)} ${/^(1n58|bat)/.test(id) ? 0.3 : 0.7}`);
     else if (def.cat === 'transistor' && at('B') != null)
       add(ref, 'bjt', `Q ${at('C')} ${at('B')} ${at('E')} ${PNP.test(id) ? -1 : 1}`);

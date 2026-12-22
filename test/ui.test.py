@@ -824,6 +824,37 @@ with sync_playwright() as p:
     reading = pg.inner_text("#scoperead")
     check("a fast signal is read on a shorter screen", "45" in reading and "Choose" not in reading, reading)
     pg.screenshot(path=str(root / "dist" / "scope2.png"))
+    # it stops at a rise, with the rise in the middle, and measures between two points
+    pg.locator('[data-watch="OUT"]').dispatch_event("click")
+    while pg.locator("#simlive .net.on").count():
+        pg.locator("#simlive .net.on").first.dispatch_event("click")
+        pg.wait_for_timeout(60)
+    pg.locator('[data-watch="OUT"]').dispatch_event("click")
+    pg.select_option("[data-scope-edge]", "rise")
+    pg.wait_for_selector('#scopemarks:has-text("OUT rises in the middle")', timeout=9000)
+    check("the scope stops the circuit at a rise", "Run" in pg.inner_text('[data-sim="run"]'))
+    with pg.expect_download() as saved:
+        pg.click('[data-scope="csv"]')
+    head, *rows = pathlib.Path(saved.value.path()).read_text().split("\n")
+    volts = [[float(x) for x in row.split(",")] for row in rows]
+    before, after = ([v for t, v in volts if a < t < b][0] for a, b in ((0.0097, 0.01), (0.0101, 0.0104)))
+    check("the saved table has the rise in its middle", head == "seconds,OUT (V)" and before < 1 < 3 < after, (before, after))
+    chart = pg.locator("#scope")
+    chart.scroll_into_view_if_needed()
+    box = chart.bounding_box()
+    pg.mouse.move(box["x"] + box["width"] * 0.4, box["y"] + 60)
+    pg.mouse.down()
+    pg.mouse.move(box["x"] + box["width"] * 0.6, box["y"] + 60, steps=4)
+    pg.mouse.up()
+    pg.wait_for_function("/Between the marks: 4\\.\\d+ ms/.test(document.querySelector('#scopemarks').textContent)")
+    check("dragging measures between two points", True)
+    pg.screenshot(path=str(root / "dist" / "scope3.png"))
+    with pg.expect_download() as saved:
+        pg.click('[data-scope="png"]')
+    check("the chart is saved as a picture", pathlib.Path(saved.value.path()).read_bytes()[:4] == b"\x89PNG")
+    saved.value.save_as(root / "dist" / "scope-saved.png")
+    pg.select_option("[data-scope-edge]", "")
+    pg.click('[data-sim="run"]')
     pg.select_option("[data-scope-span]", "2")
     pg.click('#tabs button[data-t="checks"]')
     # the parts drawer
@@ -1010,6 +1041,28 @@ with sync_playwright() as p:
     check("the arrows move the choice", pg.get_attribute("#coffer1", "aria-selected") == "true")
     pg.keyboard.press("Escape")
     pg.click('#tabs button[data-t="checks"]')
+    # the pins over time, with the bytes on them
+    simulate("BME280 with Pico")
+    pg.click('[data-signals="open"]')
+    pg.wait_for_function(
+        "document.querySelector('#talks')?.textContent.includes('I2C 0x76 (M2) writes')", timeout=30000
+    )
+    pg.locator("#talks button").last.dispatch_event("click")
+    pg.wait_for_selector("#signalsfollow:visible")
+    pg.locator("#signals").scroll_into_view_if_needed()
+    box = pg.locator("#signals").bounding_box()
+    pg.mouse.move(box["x"] + box["width"] * 0.55, box["y"] + 12)
+    pg.wait_for_function("/^GP4 is (high|low) for .*I2C 0x76/.test(document.querySelector('#signalsread').textContent)")
+    check("a message is found on its pin", True)
+    pg.screenshot(path=str(root / "dist" / "signals.png"))
+    pg.mouse.wheel(0, 300)
+    pg.wait_for_function("document.querySelector('[data-signal-span]').value === ''")
+    with pg.expect_download() as saved:
+        pg.click('[data-signals="save"]')
+    recorded = pathlib.Path(saved.value.path()).read_text()
+    check("the pins are saved as VCD", "GP4_SDA" in recorded and recorded.count("#") > 50, recorded[:200])
+    pg.click('[data-signals="follow"]')
+    check("the view follows the program again", not pg.locator("#signalsfollow").is_visible())
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()

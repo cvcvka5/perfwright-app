@@ -71,7 +71,15 @@ export class Sketch extends Runner {
     if (!this.baud) return s.length;
     const per = (10 * HZ) / this.baud;
     for (let i = 0; i < s.length; i++) this.onSerial(s.charCodeAt(i) & 255);
-    this.sent = Math.max(this.sent, this.cycles) + s.length * per;
+    const at = Math.max(this.sent, this.cycles);
+    this.heard?.({
+      kind: 'serial',
+      at,
+      cycles: per / 10,
+      lines: ['D1'],
+      out: Array.from(s, c => c.charCodeAt(0) & 255),
+    });
+    this.sent = at + s.length * per;
     const full = this.sent - 64 * per;
     if (full > this.cycles) this.hold({ at: full, value: s.length });
     return s.length;

@@ -52,7 +52,9 @@ function resetSim() {
     const step = s => {
       const bad = simx.sim_step(1, s);
       if (bad) throw new Error(simText(bad));
-      scopeSample();
+      const volts = simVolts();
+      scopeSample(volts);
+      signalSample(volts);
       watchSegments(s);
     };
     const decoder = new TextDecoder();
@@ -67,14 +69,13 @@ function resetSim() {
     if (code.sketch) nano.breaks = breaks;
   }
   scopeReset();
+  resetSignals();
   resetSegments();
 }
-const simVolts = () =>
-  new Float64Array(
-    simx.memory.buffer,
-    simx.sim_voltages(),
-    Math.max(1, ...Object.values(simNet.nodes), ...Object.values(simNet.holes)) + 1,
-  );
+const simVolts = () => {
+  simNet.count ??= Math.max(1, ...Object.values(simNet.nodes), ...Object.values(simNet.holes)) + 1;
+  return new Float64Array(simx.memory.buffer, simx.sim_voltages(), simNet.count);
+};
 const simAmps = () => new Float64Array(simx.memory.buffer, simx.sim_currents(), simNet.text.split('\n').length);
 function simRun() {
   cancelAnimationFrame(simFrame);
@@ -88,7 +89,7 @@ function simRun() {
       const mark = simx.sim_time();
       if (nano)
         try {
-          for (let left = wanted; left > 1e-9 && !nano.paused && performance.now() - t0 < 14; left -= 1e-3) {
+          for (let left = wanted; left > 1e-9 && simOn && !nano.paused && performance.now() - t0 < 14; left -= 1e-3) {
             nano.run(Math.min(1e-3, left), t0 + 14);
           }
         } catch (e) {
@@ -101,13 +102,17 @@ function simRun() {
           } else simError = e.message;
         }
       else
-        for (let left = wanted, step = scopeStep(); left > step / 2 && performance.now() - t0 < 14; left -= step) {
+        for (
+          let left = wanted, step = scopeStep();
+          left > step / 2 && simOn && performance.now() - t0 < 14;
+          left -= step
+        ) {
           const n = simx.sim_step(1, step);
           if (n) {
             simError = simText(n);
             break;
           }
-          scopeSample();
+          scopeSample(simVolts());
           watchSegments(step);
         }
       if (!nano?.paused) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
@@ -169,6 +174,7 @@ function paintSim() {
   if (!s || simError) {
     const el = $('simerr');
     if (el) el.innerHTML = simError ? note('error', esc(simError)) : '';
+    if (simError) drawSignals();
     return;
   }
   const v = simVolts(),
@@ -252,6 +258,7 @@ function paintSim() {
       )
       .join('')}`;
   drawScope();
+  drawSignals();
   const t = $('simt');
   if (t)
     t.textContent =
@@ -327,7 +334,7 @@ function simPanel() {
           )
         : '') +
     knobs +
-    `<label class="knob"><input type="checkbox" data-volts ${showVolts ? 'checked' : ''} style="flex:none;height:auto">Colour the copper by voltage</label>${showVolts ? '<div class="scale"></div><p class="fine" style="margin:0">Grey is ground, red is the highest supply. Point at a pin to probe it, click it to see it on the scope.</p>' : ''}${scopeHtml()}<div id="simlive"></div><p class="fine">Buttons and switches on the board are clickable. Generic part models: use it to check logic and rough currents, not exact values.</p>`
+    `<label class="knob"><input type="checkbox" data-volts ${showVolts ? 'checked' : ''} style="flex:none;height:auto">Colour the copper by voltage</label>${showVolts ? '<div class="scale"></div><p class="fine" style="margin:0">Grey is ground, red is the highest supply. Point at a pin to probe it, click it to see it on the scope.</p>' : ''}${scopeHtml()}${signalsHtml()}<div id="simlive"></div><p class="fine">Buttons and switches on the board are clickable. Generic part models: use it to check logic and rough currents, not exact values.</p>`
   );
 }
 function simToggle(ref) {
@@ -425,6 +432,7 @@ const SKETCH_ACTIONS = {
 };
 function toggleRun() {
   simOn = !simOn;
+  if (simOn) scopeArm();
   render();
 }
 
@@ -443,6 +451,8 @@ addPanel('sim', {
   },
   click(e) {
     const { sim, watch, code: action } = e.target.closest('[data-sim], [data-watch], [data-code]')?.dataset || {};
+    if (signalsClick(e)) return true;
+    if (e.target.closest('[data-scope]')) return (scopeClick(e), true);
     if (sim === 'run') toggleRun();
     else if (sim === 'reset') {
       simState = {};

@@ -11,6 +11,7 @@ const OPEN = [0, 1e9],
 
 // sim: { step(seconds), pin(element, volts, ohms), volts() } ; wiring: { gnd, pins: [{ name, index, node }], sonars: [{ index, trig, cm() }] } from simNetlist
 // wiring.board: what boards.mjs says about the board.
+// heard, when it is set, is told of traffic that goes as bytes and does not move the pins: { kind, at, cycles of one bit, lines, ... }
 // A subclass has: cycles, exec(stop) which runs until then or until it sets `changed`, output(pin name), input(pin name, volts), after()
 export class Board {
   constructor(sim, wiring) {
