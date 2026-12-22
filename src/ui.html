@@ -260,11 +260,19 @@ $('demos').onclick = () => { if ($('gallery').hidden) { armed = null; showGaller
 $('gallery').onclick = e => { if (e.target.closest('[data-x]')) { $('gallery').hidden = true; return; } const b = e.target.closest('[data-demo]'); if (!b) return; $('gallery').hidden = true; const d = buildDemo(b.dataset.demo); selected = null; zoomed = false; lastOut = null; tab = 'checks'; commit(d, true); };
 $('clear').onclick = () => { selected = null; armed = null; lastOut = null; commit(newDoc(doc.board.cols, doc.board.rows), true); showGallery(); };
 $('imp').onclick = () => $('file').click(); $('file').onchange = async () => { try { const d = parseProject(await $('file').files[0].text(), cat); zoomed = false; $('gallery').hidden = true; commit(d); } catch (e) { out(note('error', esc(e.message))); tab = 'checks'; render(); } $('file').value = ''; };
-$('exp').onchange = () => {
-  const v = $('exp').value; $('exp').value = ''; if (!v) return; const g = guide(doc, cat);
+function exportAs(v) {
+  const g = guide(doc, cat);
   const files = { net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', JSON.stringify(doc, null, 1)], guide: ['build-guide.txt', g.steps.map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
-  const [name, text] = files[v]; tab = 'checks'; out(`<h4>${name}</h4><div class="item info">Select all and copy (the viewer blocks file downloads).</div><textarea readonly style="width:100%;height:320px;background:#0c0f13;color:#e3eaf3;font:11px monospace">${esc(text)}</textarea>`);
-};
+  const [name, text] = files[v];
+  if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name, text }).catch(e => { tab = 'checks'; out(note('error', esc(String(e)))); });
+  tab = 'checks'; out(`<h4>${name}</h4><div class="item info">Select all and copy (the viewer blocks file downloads).</div><textarea readonly style="width:100%;height:320px;background:#0c0f13;color:#e3eaf3;font:11px monospace">${esc(text)}</textarea>`);
+}
+$('exp').onchange = () => { const v = $('exp').value; $('exp').value = ''; if (v) exportAs(v); };
+// Desktop app only: the native menu calls these.
+if (window.__TAURI__) {
+  window.perfOpen = text => { try { const d = parseProject(text, cat); zoomed = false; $('gallery').hidden = true; commit(d); } catch (e) { tab = 'checks'; out(note('error', esc(e.message))); } };
+  window.perfMenu = id => { if (id.startsWith('export-')) exportAs(id.slice(7)); else if (id.startsWith('tab-')) document.querySelector(`#tabs button[data-t="${id.slice(4)}"]`)?.click(); else $(id)?.click(); };
+}
 
 // ---- panels ----
 const TABS = [['checks', 'Checks', 'shield-check'], ['smart', 'Smart', 'sparkles'], ['guide', 'Build', 'list-checks'], ['sim', 'Simulate', 'play'], ['part', 'Part', 'microchip'], ['nets', 'Nets', 'cable']];

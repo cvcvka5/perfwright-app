@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- macOS app (Apple silicon): native menus, open and save dialogs, the same interface as the browser build.
+
 ## 1.2.0
 
 - Simulate mode: run the board in the browser. LEDs light, switches and buttons respond, pots turn, and a scope shows any net. 5 V is assumed on VCC when the board has no supply.

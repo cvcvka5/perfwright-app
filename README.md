@@ -32,6 +32,16 @@ The Simulate tab runs the circuit on the board with the Rust solver compiled to 
 
 ![Simulate mode running the 555 blinker](docs/simulate-mode.png)
 
+## macOS app
+
+The same interface in a native window, built with Tauri, with menus and file dialogs. Apple silicon, macOS 11 or later. CI builds the `.dmg` and attaches it to the run of the "macOS app" workflow.
+
+The app is signed ad hoc, not notarized, so macOS blocks the first launch. Open System Settings, then Privacy & Security, and choose Open Anyway. To build it yourself:
+
+```sh
+npm ci && npm run app    # needs Rust; output in src-tauri/target/release/bundle
+```
+
 ## Develop
 
 Needs Node 20 or later, and Rust with the `wasm32-unknown-unknown` target for the simulator. The browser test also needs Python 3 and Playwright.
@@ -53,6 +63,7 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 | `src/modes.js` | Build and Simulate modes |
 | `src/sim.mjs` | Board to simulator netlist |
 | `sim/` | Circuit simulator (Rust) |
+| `src-tauri/` | Desktop shell: menus, file dialogs |
 | `src/catalog.txt` | Hand-written parts; edit, then `npm run catalog` |
 | `src/imported-catalog.json` | Parts taken from Perfboard Studio |
 | `src/catalog.json` | Generated, do not edit |

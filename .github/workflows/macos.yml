@@ -1,0 +1,47 @@
+name: macOS app
+# Mac runners cost ten times more minutes, so this only runs when the shell changes,
+# on version tags, or by hand.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['src-tauri/**', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm ci
+      - run: npm run app
+      - name: Check the signature
+        run: codesign --verify --deep --strict --verbose=2 src-tauri/target/release/bundle/macos/Perfwright.app
+      - name: Self-check inside the app
+        run: |
+          app=src-tauri/target/release/bundle/macos/Perfwright.app/Contents/MacOS/perfwright
+          status=0
+          PERFWRIGHT_SMOKE="$PWD/smoke.txt" perl -e 'alarm 90; exec @ARGV' "$app" || status=$?
+          cat smoke.txt
+          test "$status" = 0 && grep -q '^ok' smoke.txt
+      - name: Screenshot
+        continue-on-error: true
+        run: |
+          open src-tauri/target/release/bundle/macos/Perfwright.app
+          sleep 15
+          screencapture -x screen.png
+          pkill -x perfwright
+      - uses: actions/upload-artifact@v4
+        with:
+          name: perfwright-macos
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            screen.png
+            smoke.txt
