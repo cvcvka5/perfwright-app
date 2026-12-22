@@ -120,6 +120,13 @@ with sync_playwright() as p:
     pg.click('#tabs button[data-t="smart"]'); pg.click('#panel [data-s="fault"]'); pg.wait_for_selector('.meter'); pg.fill('[data-read="5V"]', '5'); pg.press('[data-read="5V"]', 'Tab'); pg.fill('[data-read="LEDNET"]', '5'); pg.press('[data-read="LEDNET"]', 'Tab')
     pg.click('[data-find]'); pg.wait_for_selector('#panel .item.warning:has-text("D1 is in backwards")'); check('fault finder names a backwards LED', True); pg.screenshot(path=str(root / 'dist' / 'fault.png'))
     pg.click('[data-lab-back]'); check('back returns to the tools', pg.locator('#panel [data-s="fault"]').count() == 1); pg.click('#tabs button[data-t="checks"]')
+    # own parts
+    pg.click('#clear'); pg.click('#gallery [data-x]'); pg.fill('#q', 'yf-s201 flow'); pg.click('#plist [data-make]'); check('a part that is not listed can be described', pg.input_value('[data-own="name"]') == 'yf-s201 flow')
+    pg.fill('[data-pn="2"]', 'OUT'); pg.press('[data-pn="2"]', 'Tab'); check('Tab keeps moving through the form', pg.evaluate('document.activeElement.dataset.pr') == '2'); check('pin role follows its name', pg.input_value('[data-pr="2"]') == 'out')
+    pg.fill('[data-own="width"]', '3'); pg.press('[data-own="width"]', 'Tab'); check('an impossible body is explained', 'smaller than the pins' in pg.inner_text('#ownpv')); pg.fill('[data-own="width"]', '22'); pg.press('[data-own="width"]', 'Tab')
+    pg.screenshot(path=str(root / 'dist' / 'own.png')); pg.click('[data-own-save]'); check('it joins the library', pg.locator('#plist .part[data-id="own-1"]').count() == 1)
+    pg.click('#plist .part[data-id="own-1"]'); s = pg.locator('#stage svg').bounding_box(); pg.mouse.click(s['x'] + s['width'] / 2, s['y'] + s['height'] / 2); pg.keyboard.press('Escape'); check('and lands on the board', pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")'))
+    pg.select_option('#exp', 'json'); text = pg.input_value('#panel textarea'); check('the project file carries it', json.loads(text)['own'][0]['name'] == 'yf-s201 flow'); pg.reload(); pg.wait_for_selector('#stage svg'); check('own parts survive a reload', pg.evaluate('window.__pw.doc.parts.some(p => p.id === "own-1")') and pg.evaluate('window.__pw.cat.get("own-1").name') == 'yf-s201 flow')
     bad = [l for l in logs if 'favicon' not in l]; check('zero console errors or warnings', not bad, bad[:5])
     b.close()
 print(len(ok), 'ok,', len(errs), 'failed'); sys.exit(1 if errs else 0)

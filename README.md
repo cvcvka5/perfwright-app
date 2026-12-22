@@ -22,6 +22,7 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 | Place a part | Pick it in the library, click the board. `R` rotates. |
 | Move or copy a part | Select it, then arrow keys, or `Ctrl`/`Cmd` + `D`. |
 | Build from a description | Type "555 blinker 2 Hz", "traffic light" or "HC-SR04 with Arduino" in the box at the top. |
+| Use a part that is not listed | Search for it, then Describe a part: pins, rows and size. It is saved in your library and inside project files. |
 | Declare a connection | Select tool (`V`): click one pin, then another. |
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it. |
 | Add a jumper wire | `J`, then click both ends. |
@@ -97,6 +98,7 @@ npm run test:ui          # browser test; set CHROME_PATH to use your own Chrome
 | `src/art.mjs` | Top-view drawing of every part |
 | `src/smart.mjs` | Snapping and auto-completion |
 | `src/bench.mjs` | Expected voltages, test plan and fault finder |
+| `src/parts.mjs` | Parts you describe yourself |
 | `src/lab.js` | Panels that open inside the Smart tab |
 | `src/schematic.mjs` | Schematic and 1:1 print sheet |
 | `src/ui.html` | Interface |

@@ -40,8 +40,12 @@ function startDoc(d, name, scratch) {
   if (name || doc.parts.length) store.items[store.current] = { name: freeName(store, cleanText(name) || UNTITLED), updated: Date.now(), scratch: scratch === true, doc };
   persist(); renderList(); render();
 }
+const projectText = () => { const own = ownUsed(doc, cat); return JSON.stringify({ name: projectName(), ...doc, ...(own.length ? { own } : {}) }, null, 1); };
 function openText(text, fallbackName) {
-  try { const d = parseProject(text, cat); const { name, ...board } = d; startDoc(board, name || fallbackName); }
+  try {
+    const { doc: d, added } = parseWithOwn(text, cat), { name, ...board } = d; startDoc(board, name || fallbackName);
+    if (added.length) { saveOwn(); renderList(); toast(`Added to your parts: ${added.map(p => p.name).join(', ')}. Check them before you solder.`); }
+  }
   catch (e) { tab = 'checks'; out(note('error', esc(e.message))); }
 }
 function openProject(id) {
@@ -97,6 +101,7 @@ function commands(q) {
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
     { group: 'Project', title: 'Import a project file', icon: 'upload', run: () => $('file').click() },
     { group: 'Project', title: 'Demo circuits', icon: 'layout-grid', run: () => { if ($('gallery').hidden) $('demos').click(); } },
+    { group: 'Project', title: 'Describe your own part', icon: 'puzzle', run: () => editOwn(null) },
     { group: 'Help', title: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', run: showKeys },
     ...TABS.map(([k, t, i]) => ({ group: 'Panel', title: `Show ${t}`, icon: i, run: () => setTab(k) })),
     ...TOOLBAR.map(([k, t, i, key]) => ({ group: 'Tool', title: t, icon: i, keys: key, run: () => setTool(k) })),
