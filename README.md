@@ -18,6 +18,8 @@
 
 </div>
 
+539 parts are included, and you can describe your own. 436 of them work in the simulator, connectors included.
+
 ## Lay it out
 
 ![A 555 blinker, placed, routed and checked](docs/images/screenshot.png)
