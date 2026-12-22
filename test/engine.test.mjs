@@ -123,4 +123,14 @@ t('project file: round trip, hostile strings stripped, junk rejected', () => {
   for (const junk of ['nope', '{}', '{"board":{"cols":1e9,"rows":2},"parts":[],"nets":[]}', JSON.stringify({ ...d, parts: [{ ref: 'R1', id: 'no-such', x: 0, y: 0 }] })]) assert.throws(() => E.parseProject(junk, cat), junk);
 });
 
+t('guide steps: unique keys, a side for the board view, progress survives the project file', () => {
+  const d = gen('555 blinker 2 Hz').doc;
+  const g = E.guide(d, cat), keys = g.steps.map(s => s.key);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(g.steps.every(s => s.side === 'parts' || s.side === 'solder'));
+  const back = E.parseProject(JSON.stringify({ ...d, done: keys }), cat);
+  assert.deepEqual(back.done, keys);
+  assert.throws(() => E.parseProject(JSON.stringify({ ...d, done: [1] }), cat));
+});
+
 console.log(`${n} tests passed`);

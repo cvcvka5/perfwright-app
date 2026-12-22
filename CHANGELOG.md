@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Circuit simulator written in Rust (`sim/`): resistors, capacitors, inductors, diodes, BJTs, MOSFETs, switches, logic gates, op-amps, comparators, the 555, the CD4017 and the 74HC595. Not wired into the app yet.
+- Build mode: the Build tab shows one step at a time, highlights it on the board, flips to the solder side for bridges and jumpers, and saves your progress in the project.
 
 ## 1.0.0
 
