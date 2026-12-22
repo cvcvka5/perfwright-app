@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0
+
+- New board rule: a part whose body sticks out past the edge is reported.
+
 ## 1.16.0
 
 - With Auto on, the board grows when a part does not fit instead of refusing it.
