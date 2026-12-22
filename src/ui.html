@@ -12,7 +12,8 @@ button:hover{background:var(--s3);border-color:#3d4a5b}button:active{transform:t
 :focus-visible{outline:2px solid var(--a);outline-offset:2px}
 button.primary{background:var(--a);border-color:var(--a);color:var(--a-ink);font-weight:600}button.primary:hover{background:#ffcc66}
 button.sq{width:34px;padding:0}
-input,select{height:34px;background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:0 10px}input::placeholder{color:#8393a8}
+select{appearance:none;-webkit-appearance:none;background:var(--s2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%239aa9bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 9px center;cursor:pointer}select option{background:var(--s2);color:var(--t)}input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input,select{height:34px;background-color:var(--s2);border:1px solid var(--line);border-radius:8px;padding:0 10px}select{padding-right:28px}input::placeholder{color:#8393a8}
 header{background:var(--s1);border-bottom:1px solid var(--line);min-width:0}.hrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;padding:6px 12px}.hrow+.hrow{border-top:1px solid var(--line)}.sep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;letter-spacing:-.01em;margin-right:12px}.brand svg{width:28px;height:28px}
 #cmdkbtn{margin-left:auto;width:min(340px,32vw);justify-content:flex-start;color:var(--m);background:var(--bg)}#cmdkbtn span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
@@ -361,7 +362,7 @@ async function exportPng() {
 function exportAs(v) {
   if (v === 'png') return exportPng();
   const ino = v === 'sketch' && exportSketch(doc, cat, projectName()); if (ino?.error) return toast(ino.error, true);
-  const files = { sketch: ino && [ino.name, ino.text], net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], wires: ['jumpers.csv', exportWires(doc)], report: ['checks.txt', exportReport(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: ['project.json', projectText()], schem: ['schematic.svg', schematic(doc, cat)], print: ['print-1to1.svg', printSheet(doc, cat)], guide: ['build-guide.txt', steps().map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
+  const files = { sketch: ino && [ino.name, ino.text], net: ['netlist.txt', exportNetlist(doc, cat)], spice: ['circuit.cir', exportSpice(doc, cat)], bom: ['bom.csv', exportBom(doc, cat)], wires: ['jumpers.csv', exportWires(doc)], report: ['checks.txt', exportReport(doc, cat)], svg: ['board.svg', svg(doc, cat, { view })], json: [`${projectName().replace(/[^\p{L}\p{N}._ -]+/gu, '').trim() || 'project'}.json`, projectText()], schem: ['schematic.svg', schematic(doc, cat)], print: ['print-1to1.svg', printSheet(doc, cat)], guide: ['build-guide.txt', steps().map((s, i) => `${i + 1}. [${s.phase}] ${s.text}`).join('\n')] };
   const [name, text] = files[v];
   if (window.__TAURI__) return window.__TAURI__.core.invoke('save_file', { name, text }).catch(failed);
   tab = 'checks'; out(`<h4>${name}</h4>${download(name, new Blob([text]))}<div class="item info">If the download does not start, select all below and copy.</div><textarea readonly style="width:100%;height:320px;background:#0c0f13;color:#e3eaf3;font:11px monospace">${esc(text)}</textarea>`);
@@ -369,7 +370,7 @@ function exportAs(v) {
 $('exp').onchange = () => { const v = $('exp').value; $('exp').value = ''; if (v) exportAs(v); };
 // Desktop app only: the native menu calls these.
 if (window.__TAURI__) {
-  window.perfOpen = text => openText(text);
+  window.perfOpen = (text, name) => openText(text, name);
   window.perfMenu = id => { if (id.startsWith('export-')) exportAs(id.slice(7)); else if (id.startsWith('tab-')) document.querySelector(`#tabs button[data-t="${id.slice(4)}"]`)?.click(); else $(id)?.click(); };
 }
 

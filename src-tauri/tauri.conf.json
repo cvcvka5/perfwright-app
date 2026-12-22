@@ -3,17 +3,57 @@
   "productName": "Perfwright",
   "version": "../package.json",
   "identifier": "com.ulusvatansever.perfwright",
-  "build": { "frontendDist": "../dist/app", "beforeBuildCommand": "npm run build:app" },
+  "build": {
+    "frontendDist": "../dist/app",
+    "beforeBuildCommand": "npm run build:app"
+  },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "title": "Perfwright", "width": 1440, "height": 900, "minWidth": 1024, "minHeight": 640, "dragDropEnabled": false }],
-    "security": { "csp": null }
+    "windows": [
+      {
+        "title": "Perfwright",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg"],
+    "targets": "all",
     "category": "DeveloperTool",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
-    "macOS": { "minimumSystemVersion": "11.0", "signingIdentity": "-" }
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    },
+    "publisher": "Ulus Vatansever",
+    "homepage": "https://github.com/cvcvka5/perfwright",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2026 Ulus Vatansever",
+    "shortDescription": "Perfboard layout studio",
+    "longDescription": "Place parts on perfboard, route the wiring, check the circuit, simulate it and solder it step by step.",
+    "linux": {
+      "deb": {
+        "section": "electronics"
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
   }
 }

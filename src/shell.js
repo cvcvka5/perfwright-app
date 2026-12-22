@@ -160,6 +160,8 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'k') { e.preventDefault(); showCommands(); }
   if (document.querySelector('dialog[open]')) return;
   if (mod && k === 'o') { e.preventDefault(); showProjects(); }
+  if (window.__TAURI__ && mod && k === 'n') { e.preventDefault(); newProject(); }
+  if (window.__TAURI__ && mod && /^[123]$/.test(k)) { e.preventDefault(); setTab(['checks', 'guide', 'sim'][k - 1]); }
   if (mod && k === 's') { e.preventDefault(); exportAs('json'); }
   if (e.key === '?' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) showKeys();
 });
