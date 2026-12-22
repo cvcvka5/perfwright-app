@@ -4,40 +4,70 @@
 
 # Perfwright
 
-**Plan a perfboard or stripboard circuit, check it, simulate it, then solder it step by step.**
-
 [![CI](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml)
 [![Desktop](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 
 [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
+![A sentence becomes a wired board, and the Arduino sketch blinks its LEDs](docs/images/demo.gif)
+
+**Type what you want to build. Get a wired board, watch it run, then solder it one joint at a time.**
+
+`539 parts` &nbsp;·&nbsp; `perfboard and stripboard` &nbsp;·&nbsp; `Arduino and Python in the simulator` &nbsp;·&nbsp; `works offline` &nbsp;·&nbsp; `no account`
+
 </div>
-
-![A 555 blinker laid out in Perfwright](docs/images/screenshot.png)
-
-Perfwright is a layout tool for perfboard, the green board with a copper ring around every hole, and for stripboard. You place parts or describe a circuit, and it works out the solder bridges and jumper wires. It runs offline, on Linux, Windows, macOS or in a browser, with no account.
-
-## What it does
-
-- **Places and routes.** Drop a part and it arrives with its power, resistor or capacitor and copper. Or lay every trace by hand.
-- **Checks the circuit.** Missing resistors, backwards parts, under-rated capacitors, clashing outputs, shorts and other common mistakes, with a one-line verdict: ready to solder or not.
-- **Simulates the board.** LEDs light, buttons press, the copper is coloured by voltage, a scope draws up to four nets, and a timeline shows every pin with its I2C, SPI and serial bytes. It also shows how far real part values can shift the result.
-- **Runs your code on it.** Arduino sketches on a Nano, MicroPython on a Raspberry Pi Pico, and Python with gpiozero on a Raspberry Pi. Write it next to the board, with the names and wired pins offered as you type, stop at a line, look at variables and probe the pins. It explains mistakes and says when code and wiring disagree. Compiled `.hex` files run too. Displays, sensors, keypads and motors answer it, through the libraries you know.
-- **Guides the soldering.** One joint at a time, flipped to the solder side when the work is there, and read aloud if you like. Print it as a page with a picture for every step, and a 1:1 sheet to cut the wires on.
-- **Matches the parts you have.** Set the pin order printed on your module, and compare the board with your parts drawer to see what is left to buy.
-- **Helps when it does not work.** It lists what each net should read. Type what your meter shows while testing and it names the bad joints, reversed parts or solder bridges that would explain it. Or lay a photo of your board over the plan.
-- **Fits in with other tools.** Imports KiCad netlists and Wokwi projects, with their code. Exports SPICE, BOM, shopping list, SVG, PNG, a 1:1 print sheet and an Arduino sketch or Python program with your pin numbers.
 
 539 parts are included, and you can describe your own. 436 of them work in the simulator, connectors included.
 
-| Build step by step | Simulate |
-|---|---|
-| ![Build mode on the mirrored solder side](docs/images/build-mode.png) | ![Simulate mode running the 555 blinker](docs/images/simulate-mode.png) |
+## Lay it out
 
-| Write and run Arduino code | Stripboard |
+![A 555 blinker, placed, routed and checked](docs/images/screenshot.png)
+
+Drop a part and it arrives with its power, resistor or capacitor and copper, or lay every trace by hand. The checks catch backwards parts, missing resistors, shorts and more, and tell you whether the board is ready to solder.
+
+## Run it before you solder
+
+![Simulating the blinker, with copper coloured by voltage and a scope trace](docs/images/simulate-mode.png)
+
+LEDs light, buttons press, the copper takes the colour of its voltage, and a scope follows up to four nets.
+
+## Write the code next to the board
+
+Arduino sketches on a Nano, MicroPython on a Pico, Python with gpiozero on a Raspberry Pi.
+
+![An Arduino sketch running against the board it drives](docs/images/arduino.png)
+
+| MicroPython on a Pico | Every pin over time |
 |---|---|
-| ![A sketch stopped at a line, with its variables, while the board shows live voltages](docs/images/arduino.png) | ![The 555 blinker on stripboard](docs/images/stripboard.png) |
+| ![The wired pins offered while typing MicroPython](docs/images/python.png) | ![A timeline of the pins with the I2C bytes on them](docs/images/signals.png) |
+
+Stop at a line, watch variables, probe pins. The editor says when code and wiring disagree. Compiled `.hex` files run too.
+
+| Displays answer | Sensors answer |
+|---|---|
+| ![A character LCD showing Hello](docs/images/display.png) | ![A BME280 read over I2C, with sliders for what it sees](docs/images/sensor.png) |
+
+Keypads, encoders, motors, light strips and port expanders work as well, with the libraries you know.
+
+## Solder it step by step
+
+![Build mode on the mirrored solder side, with the current joint marked](docs/images/build-mode.png)
+
+One joint at a time, flipped to the solder side when the work is there, read aloud if you like. Or print every step with its picture, plus a 1:1 sheet to cut the wires on.
+
+## Two boards, one schematic
+
+| Stripboard | Schematic |
+|---|---|
+| ![The blinker on stripboard, with its track cuts](docs/images/stripboard.png) | ![The schematic drawn from the same nets](docs/images/schematic.png) |
+
+## And when it does not work
+
+- **Fault finder.** Type what your meter reads; it names the joints, reversed parts or bridges that would explain it.
+- **Photo overlay.** Lay a photo of your board over the plan.
+- **Your parts.** Set the pin order printed on your module, and see what your parts drawer is missing.
+- **In and out.** Imports KiCad netlists and Wokwi projects. Exports SPICE, BOM, shopping list, SVG, PNG, a print sheet and an Arduino sketch.
 
 ## Install
 

@@ -84,3 +84,5 @@ Plain JavaScript, no new runtime dependencies without discussion, comments that 
 Write for someone at a workbench: short sentences and everyday words, no jargon where a plain word exists.
 
 By contributing you agree that your work is licensed under [Apache-2.0](LICENSE), and to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+The pictures in the README are taken from the app: `npm run build && python3 scripts/shots.py`.
