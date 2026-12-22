@@ -14,7 +14,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm ci
+      - run: npm run test:sim
       - run: npm test
       - run: npm run catalog && git diff --exit-code src/catalog.json
       - run: pip install playwright && playwright install --with-deps chromium

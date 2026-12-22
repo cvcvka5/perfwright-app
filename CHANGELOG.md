@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Circuit simulator written in Rust (`sim/`): resistors, capacitors, inductors, diodes, BJTs, MOSFETs, switches, logic gates, op-amps, comparators, the 555, the CD4017 and the 74HC595. Not wired into the app yet.
+
 ## 1.0.0
 
 First release.
