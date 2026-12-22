@@ -224,4 +224,9 @@ t('text-built circuits pass their own checks without warnings', () => {
   }
 });
 
+t('DRC: a body past the board edge is reported', () => {
+  const codes = x => E.drc(E.addPart(E.newDoc(30, 20), cat, 'seeed-xiao-esp32c3', x, 4, 1), cat).map(i => i.code);
+  assert.ok(codes(6).includes('body-overhang')); assert.ok(!codes(12).includes('body-overhang'));
+});
+
 console.log(`${n} tests passed`);

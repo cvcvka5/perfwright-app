@@ -227,6 +227,7 @@ export function drc(doc, cat) {
       if (h.x < 0 || h.y < 0 || h.x >= cols || h.y >= rows) E('pin-off-board', `${h.id} sits at (${h.x},${h.y}), outside the ${cols}x${rows} board`, [p.ref]);
       const k = key(h.x, h.y); if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x},${h.y})`, [p.ref]); else seen.set(k, h.id);
     }
+    const b = bodyRect(p, cat); if (b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > cols - 0.49 || b.y1 > rows - 0.49) W('body-overhang', `${p.ref} sticks out past the board edge; move it inward or check that your case has room`, [p.ref]);
     const def = cat.get(p.id); if (maxH && def.g.h > maxH) W('too-tall', `${p.ref} is ${def.g.h} mm tall, over the ${maxH} mm limit`, [p.ref]);
   }
   for (let i = 0; i < doc.parts.length; i++) for (let j = i + 1; j < doc.parts.length; j++) {
