@@ -16,6 +16,8 @@ pub enum Kind {
     Bjt { s: f64, vbe: f64, vbc: f64 },
     Mos { s: f64, vth: f64 },
     Switch { closed: bool },
+    /// A microcontroller pin: a voltage behind a resistance, both set from outside.
+    Pin { volts: f64, ohms: f64 },
     Gate { op: Gate, high: bool },
     Amp { open_drain: bool, region: i8, start: i8 },
     Timer { q: bool },
@@ -46,6 +48,7 @@ impl Sim {
     /// D anode cathode forward_volts_at_10mA | Q c b e polarity | M d g s polarity vth
     /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain
     /// T gnd trig out reset ctrl thr dis vcc | J vdd gnd clk inh rst co q0..q9
+    /// P pin gnd (starts floating, see `set_pin`)
     /// H vcc gnd ser srclk rclk noe nclr qa..qh qs
     pub fn load(text: &str) -> Result<Sim, String> {
         let mut sim = Sim::default();
@@ -71,6 +74,7 @@ impl Sim {
                 }
                 "Q" => (Kind::Bjt { s: num(3)?.signum(), vbe: 0.0, vbc: 0.0 }, nodes(0, 3)?),
                 "M" => (Kind::Mos { s: num(3)?.signum(), vth: num(4)?.abs() }, nodes(0, 3)?),
+                "P" => (Kind::Pin { volts: 0.0, ohms: 1e9 }, nodes(0, 2)?),
                 "S" => (Kind::Switch { closed: num(2)? != 0.0 }, nodes(0, 2)?),
                 "G" => {
                     let op = match rest.first().copied() {
@@ -100,6 +104,12 @@ impl Sim {
     pub fn set_switch(&mut self, element: usize, closed: bool) {
         if let Some(Element { kind: Kind::Switch { closed: c }, .. }) = self.elements.get_mut(element) {
             *c = closed;
+        }
+    }
+
+    pub fn set_pin(&mut self, element: usize, new_volts: f64, new_ohms: f64) {
+        if let Some(Element { kind: Kind::Pin { volts, ohms }, .. }) = self.elements.get_mut(element) {
+            if new_ohms > 0.0 && new_volts.is_finite() { *volts = new_volts; *ohms = new_ohms; }
         }
     }
 
@@ -196,6 +206,11 @@ impl Sim {
                 let n = &e.nodes;
                 match &mut e.kind {
                     Kind::Res { r } => m.conductance(n[0], n[1], 1.0 / *r),
+                    Kind::Pin { volts, ohms } => {
+                        m.conductance(n[0], n[1], 1.0 / *ohms);
+                        m.inject(n[0], *volts / *ohms);
+                        m.inject(n[1], -*volts / *ohms);
+                    }
                     Kind::Switch { closed } => m.conductance(n[0], n[1], if *closed { 20.0 } else { GMIN }),
                     Kind::Cap { c, v } => {
                         let g = *c / dt;

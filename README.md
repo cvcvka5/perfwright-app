@@ -4,7 +4,7 @@
 
 # Perfwright
 
-**Plan a perfboard circuit, check it, simulate it, then solder it step by step.**
+**Plan a perfboard or stripboard circuit, check it, simulate it, then solder it step by step.**
 
 [![CI](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml)
 [![Desktop](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml)
@@ -16,13 +16,13 @@
 
 ![A 555 blinker laid out in Perfwright](docs/images/screenshot.png)
 
-Perfwright is a layout tool for perfboard, the green board with a copper ring around every hole. You place parts or describe a circuit, and it works out the solder bridges and jumper wires. It runs offline, on Linux, Windows, macOS or in a browser, with no account.
+Perfwright is a layout tool for perfboard, the green board with a copper ring around every hole, and for stripboard. You place parts or describe a circuit, and it works out the solder bridges and jumper wires. It runs offline, on Linux, Windows, macOS or in a browser, with no account.
 
 ## What it does
 
 - **Places and routes.** Drop a part and it arrives with its power, resistor or capacitor and copper. Or lay every trace by hand.
 - **Checks the circuit.** Missing resistors, backwards parts, under-rated capacitors, clashing outputs, shorts and other common mistakes, with a one-line verdict: ready to solder or not.
-- **Simulates the board.** LEDs light, buttons press, and a scope shows any net.
+- **Simulates the board.** LEDs light, buttons press, and a scope shows any net. An Arduino Nano on the board runs your real compiled sketch.
 - **Guides the soldering.** One joint at a time, flipped to the solder side when the work is there.
 - **Helps when it does not work.** It lists what each net should read. Type what your meter shows and it names the bad joints, reversed parts or solder bridges that would explain it.
 - **Fits in with other tools.** Imports KiCad netlists. Exports SPICE, BOM, SVG, PNG, a 1:1 print sheet and an Arduino sketch with your pin numbers.
@@ -32,6 +32,10 @@ Perfwright is a layout tool for perfboard, the green board with a copper ring ar
 | Build step by step | Simulate |
 |---|---|
 | ![Build mode on the mirrored solder side](docs/images/build-mode.png) | ![Simulate mode running the 555 blinker](docs/images/simulate-mode.png) |
+
+| Run Arduino code | Stripboard |
+|---|---|
+| ![An Arduino Nano running a program that lights LEDs](docs/images/arduino.png) | ![The 555 blinker on stripboard](docs/images/stripboard.png) |
 
 ## Install
 

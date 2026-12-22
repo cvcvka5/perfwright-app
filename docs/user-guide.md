@@ -4,6 +4,7 @@
 - [Projects](#projects)
 - [Placing parts](#placing-parts)
 - [Wiring](#wiring)
+- [Stripboard](#stripboard)
 - [Working on several parts](#working-on-several-parts)
 - [Describing a circuit](#describing-a-circuit)
 - [Your own parts](#your-own-parts)
@@ -47,6 +48,20 @@ Wiring two loose pins by hand also puts them on one net. A wire that joins two d
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
 
+## Stripboard
+
+Choose **Stripboard** in the toolbar, next to the board size. The parts are arranged again, because every row of holes is now one strip of copper. Strips run from left to right.
+
+- Two pins in the same row are connected, unless the strip is cut between them. Rows of pins, such as headers, are turned across the strips.
+- **Route** adds the track cuts and the jumpers. Cuts are shown as crosses.
+- **Cut track** (`T`) cuts the strip at the hole you click. Click again to undo. Your own cuts are kept.
+- Checks reports pins that share a strip and should not.
+- Build starts with the cuts, seen from the copper side.
+
+![The 555 blinker on stripboard](images/stripboard.png)
+
+Double-row headers cannot sit on stripboard, because their two rows would be joined.
+
 ## Working on several parts
 
 Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.
@@ -86,6 +101,14 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 ## Simulate
 
 The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click a net to plot it.
+
+### Arduino code
+
+With an Arduino Nano on the board, **Load .hex** runs your compiled sketch on it. In the Arduino IDE choose **Sketch > Export compiled binary** and pick the `.ino.hex` file. **Run pin demo** needs no sketch: it switches every pin on in turn.
+
+Digital pins, pull-ups, PWM, analog inputs, timers, interrupts, EEPROM, serial and SPI work, and so does a distance sensor. What the sketch prints appears in the panel, and you can send text back. I2C devices do not answer. The Nano is powered over USB. When a sketch switches pins very fast the simulation falls behind, and the panel shows by how much.
+
+### What to expect
 
 Models are generic. Digital parts react one time step late. Parts without a model are listed, and results around them are incomplete. Use it to check logic and rough currents.
 

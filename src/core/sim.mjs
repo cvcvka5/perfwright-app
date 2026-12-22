@@ -12,8 +12,9 @@ const gateOp = id => CD[id] || (/^74hc(\d\d)$/.test(id) ? GATES[id.slice(4)] : n
 const LED_VF = { red: 2, yellow: 2.1, green: 2.2, blue: 3, white: 3 };
 
 // Returns { text, nodes: {net: n}, holes: {pinId: n}, items: [{ref, kind, index}], skipped: [refs], notes: [] }.
-export function simNetlist(doc, cat, state = {}) {
-  const nm = netMap(doc), nodes = {}, holes = {}, lines = [], items = [], skipped = [], notes = [];
+// With { mcu: true } an Arduino Nano is wired in: its pins become `P` elements listed in `mcu`, and it powers the board from USB.
+export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) {
+  const nm = netMap(doc), nodes = {}, holes = {}, lines = [], items = [], skipped = [], notes = [], sonars = []; let mcu = null;
   const isGround = n => /^(GND|0V|VSS)$/i.test(n);
   let count = 0;
   const batteries = doc.parts.filter(p => BATTERY[p.id]);
@@ -77,8 +78,18 @@ export function simNetlist(doc, cat, state = {}) {
       const volts = /33/.test(id) ? 3.3 : Number(id.slice(-2)); const out = at('OUT') ?? at('VOUT');
       add(ref, 'regulator', `V ${out} ${at('GND')} ${volts}`); powered.add(out); notes.push(`${ref} is treated as an ideal ${volts} V output; its input is not checked.`);
     }
+    else if (withMcu && id === 'arduino-nano' && !mcu) mcu = { ref, def, pins: [], sonars: [] }; // wired in below, when it is known what else supplies the board
+    else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
     else skipped.push(ref);
   }
+
+  if (mcu) {
+    const pinsNamed = name => mcu.def.pins.filter(q => q.name === name).map(q => pinNode(mcu.ref + '.' + q.n)), [gnd, ...grounds] = pinsNamed('GND').sort((a, b) => a - b);
+    for (const g of grounds) if (g !== gnd) lines.push(`R ${g} ${gnd} 0.01`); mcu.gnd = gnd;
+    for (const [name, volts] of [['5V', 5], ['3V3', 3.3]]) for (const n of pinsNamed(name)) if (!powered.has(n)) { add(mcu.ref, 'source', `V ${n} ${gnd} ${volts}`); powered.add(n); }
+    for (const q of mcu.def.pins) if (/^[DA]\d+$/.test(q.name)) { const node = pinNode(mcu.ref + '.' + q.n); mcu.pins.push({ name: q.name, node, index: lines.length }); add(mcu.ref, 'pin', `P ${node} ${gnd}`, { name: q.name }); }
+    for (const s of sonars) { mcu.sonars.push({ ref: s.ref, trig: s.trig, index: lines.length }); add(s.ref, 'sonar', `P ${s.echo} ${s.gnd}`); }
+  } else skipped.push(...sonars.map(s => s.ref));
 
   // nets named after a rail (+5V, 3V3) get a bench supply when nothing else drives them
   for (const n of doc.nets) { const v = railVolts(n.name); if (v == null || !(n.name in nodes)) continue; if (!powered.has(nodes[n.name]) && nodes[n.name] !== 0) { lines.push(`V ${nodes[n.name]} 0 ${v}`); notes.push(`A ${v} V bench supply is added on net ${n.name}.`); } }
@@ -87,5 +98,5 @@ export function simNetlist(doc, cat, state = {}) {
   if (vcc && nodes[vcc] !== 0 && !lines.some(l => l.startsWith('V '))) { lines.push(`V ${nodes[vcc]} 0 5`); notes.push(`No supply on the board, so 5 V is assumed on net ${vcc}. Name the net 9V or add a battery to change it.`); }
   if (!lines.some(l => l.startsWith('V '))) notes.push('No supply: add a battery, or name a net after its voltage (for example +5V).');
   if (!groundNet) notes.push('No ground: add a battery or name a net GND.');
-  return { text: lines.join('\n'), nodes, holes, items, skipped, notes };
+  return { text: lines.join('\n'), nodes, holes, items, skipped, notes, mcu };
 }

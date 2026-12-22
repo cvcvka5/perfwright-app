@@ -65,7 +65,9 @@ export function kindOf(d) {
   if (d.cat === 'connector') return /^fhdr|female/.test(id) ? 'femhdr' : /^box-/.test(id) ? 'boxhdr' : /^jst|^kk254/.test(id) ? 'jst' : /usb|jack|sma|audio|rca|dc-/.test(id) ? 'port' : 'header';
   return 'module';
 }
-const LED_HUE = id => /ir-/.test(id) ? '#7b5cc0' : /photo/.test(id) ? '#4b5563' : '#ef4b4b';
+const LED_COLOURS = { red: '#ef4b4b', orange: '#f5872f', yellow: '#f2c230', green: '#2fbf63', blue: '#3d82f6', white: '#e8edf2' };
+// the colour written in an LED's value ("green"), else red
+export const ledColour = (d, value) => /ir-/.test(d.id) ? '#7b5cc0' : /photo/.test(d.id) ? '#4b5563' : LED_COLOURS[Object.keys(LED_COLOURS).find(c => new RegExp(c, 'i').test(value || d.name))] || LED_COLOURS.red;
 const PCB = d => /arduino|sparkfun/.test(d.id) ? (/^sparkfun/.test(d.id) ? '#a8262f' : '#14588f') : /rpi|pico/.test(d.id) ? '#1e7a45' : /esp|nodemcu|wemos|seeed/.test(d.id) ? '#22262d' : /adafruit/.test(d.id) ? '#14588f' : /pololu/.test(d.id) ? '#1d6b3f' : '#1f4f8f';
 const CHIP_TEXT = d => d.name.replace(/\s*\(.*\)/, '').replace(/^(Adafruit|SparkFun|Pololu|Seeed)\s+/i, '');
 
@@ -92,7 +94,7 @@ export function artBody(d, u, value) {
   else if (k === 'tant') { leads(); o.push(C(mid[0], mid[1], u * 0.8, '#e8b923', EDGE), T(mid[0], mid[1], '+', u * 0.7, '#3a2d05')); }
   else if (k === 'ldr') { leads(); o.push(C(mid[0], mid[1], u * 1.05, '#e9d5a8', EDGE), P(`M${n2(mid[0] - u * .6)} ${n2(mid[1] - u * .5)} h${n2(u * 1.2)} v${n2(u * .25)} h-${n2(u * 1.2)} v${n2(u * .25)} h${n2(u * 1.2)} v${n2(u * .25)} h-${n2(u * 1.2)}`, 'none', 'stroke="#b4461f" stroke-width="1.6"')); }
   else if (k === 'crystal') { if (/osc/.test(d.id)) { shadow(x, y, w, h, u * .2); o.push(R(x, y, w, h, METAL, u * 0.3, EDGE), label(cx, cy, w, h, '16.000 MHz', '#2b323b')); } else { leads(); const len = span() + u * 1.1, th = u * 1.15; axial(len, th, (ax, ay) => R(ax, ay, len, th, METAL, th * 0.5, EDGE) + R(ax + 3, ay + 3, len - 6, th - 6, '#e6ebf0', th * 0.35) + T(ax + len / 2, 0, /32k/.test(d.id) ? '32k' : 'XTAL', th * 0.32, '#3a434e')); } }
-  else if (k === 'led') { const r = u * (/3mm/.test(d.id) ? 0.72 : 1.02), px = (x0 + x1) / 2, py = (y0 + y1) / 2; leads(); if (d.pins.length > 2) o.push(C(px, py, r * 1.05, '#e8edf2', EDGE), C(px - r * .35, py - r * .1, r * .3, '#ef4b4b'), C(px + r * .35, py - r * .1, r * .3, '#2fbf63'), C(px, py + r * .42, r * .3, '#3d82f6')); else { const col = LED_HUE(d.id); o.push(C(px, py, r * 1.35, col, 'fill-opacity=".18"'), C(px, py, r, col, EDGE), C(px, py, r * 0.66, '#fff', 'fill-opacity=".14"'), `<ellipse cx="${n2(px - r * .28)}" cy="${n2(py - r * .34)}" rx="${n2(r * .34)}" ry="${n2(r * .2)}" fill="#fff" fill-opacity=".75" transform="rotate(-35 ${n2(px - r * .28)} ${n2(py - r * .34)})"/>`); } }
+  else if (k === 'led') { const r = u * (/3mm/.test(d.id) ? 0.72 : 1.02), px = (x0 + x1) / 2, py = (y0 + y1) / 2; leads(); if (d.pins.length > 2) o.push(C(px, py, r * 1.05, '#e8edf2', EDGE), C(px - r * .35, py - r * .1, r * .3, '#ef4b4b'), C(px + r * .35, py - r * .1, r * .3, '#2fbf63'), C(px, py + r * .42, r * .3, '#3d82f6')); else { const col = ledColour(d, value); o.push(C(px, py, r * 1.35, col, 'fill-opacity=".18"'), C(px, py, r, col, EDGE), C(px, py, r * 0.66, '#fff', 'fill-opacity=".14"'), `<ellipse cx="${n2(px - r * .28)}" cy="${n2(py - r * .34)}" rx="${n2(r * .34)}" ry="${n2(r * .2)}" fill="#fff" fill-opacity=".75" transform="rotate(-35 ${n2(px - r * .28)} ${n2(py - r * .34)})"/>`); } }
   else if (k === 'ic' || k === 'dipsw' || k === 'socket' || k === 'adapter') {
     const inset = u * 0.42, bx = x0 + inset, bw = Math.max(u, x1 - x0 - inset * 2), by = y0 - u * 0.45, bh = y1 - y0 + u * 0.9;
     pins.forEach(q => o.push(R(q[0] < (x0 + x1) / 2 ? q[0] - u * .1 : bx + bw - 1, q[1] - u * 0.18, u * 0.55, u * 0.36, METAL, 1)));

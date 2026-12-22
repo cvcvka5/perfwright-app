@@ -1,12 +1,14 @@
 // Snapping and auto-completion: drop a part and it arrives placed, powered and supported.
 import { addPart, allPins, pinHoles, bodyRect, netMap, connect, route, withRoutes, removePart, newDoc, partMatches } from './engine.mjs';
 import { artBox } from './art.mjs';
+import { stripRot } from './strip.mjs';
 
 const hit = (a, b) => a.x0 < b.x1 - 0.05 && b.x0 < a.x1 - 0.05 && a.y0 < b.y1 - 0.05 && b.y0 < a.y1 - 0.05;
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
 export const fits = (doc, cat, part) => {
   const pins = pinHoles(part, cat), body = bodyRect(part, cat);
   if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
+  if (doc.board.strip && doc.parts.some(o => o.ref !== part.ref && pinHoles(o, cat).some(q => pins.some(p => p.y === q.y && Math.abs(p.x - q.x) === 1)))) return false; // no room for a cut
   return doc.parts.every(o => o.ref === part.ref || (!hit(body, bodyRect(o, cat)) &&
     !pinHoles(o, cat).some(q => inHole(body, q) || pins.some(p => p.x === q.x && p.y === q.y)) && !pins.some(p => inHole(bodyRect(o, cat), p))));
 };
@@ -15,6 +17,7 @@ const kind = r => !r ? '' : r.startsWith('power') && r !== 'power-neg' ? 'P' : r
 const clash = (a, b) => { const k = kind(a) + kind(b); return ['OO', 'OP', 'PO', 'OG', 'GO', 'PG', 'GP'].includes(k); };
 // pins one hole apart are joined, unless that would fight or short the new part
 export function links(doc, cat, part) {
+  if (doc.board.strip) return []; // neighbours along a strip are never placed that close
   const others = allPins({ parts: doc.parts.filter(p => p.ref !== part.ref) }, cat), out = [];
   const nets = netMap(doc), used = new Set(); // one lead per net, or a two-lead part ends up shorted
   for (const a of pinHoles(part, cat)) for (const b of others) {
@@ -61,7 +64,7 @@ export function complete(doc, cat, ref) {
   const bpin = test => board && pinHoles(board, cat).find(p => test(p) && !netMap(d).has(p.id));
   const helper = (id, value, near) => {
     const at = pinHoles(d.parts.find(p => p.ref === ref), cat)[near] || pinHoles(part, cat)[0];
-    let spot = null; for (const rot of [0, 1]) spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot);
+    let spot = null; for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot);
     if (!spot) return null;
     d = addPart(d, cat, id, spot.x, spot.y, spot.rot, value); const h = d.parts.at(-1); h.for = ref; return h.ref;
   };
@@ -133,7 +136,7 @@ export function applyFix(doc, cat, issue) {
   const pins = pinHoles(part, cat), pin = name => pins.find(p => p.name === name);
   const gnd = d.nets.find(n => /^(GND|0V|VSS)$/i.test(n.name))?.name || 'GND';
   const add = (id, value, at, a, b) => {
-    let spot = null; for (const rot of [0, 1]) spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot);
+    let spot = null; for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot);
     if (!spot || Math.hypot(spot.x - at.x, spot.y - at.y) > 7) return null;
     const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value), h = next.parts.at(-1); h.for = ref;
     for (const [net, leg] of [[a, '.1'], [b, '.2']]) { const n = next.nets.find(q => q.name === net); n ? n.pins.push(h.ref + leg) : next.nets.push({ name: net, pins: [h.ref + leg] }); }
@@ -166,6 +169,7 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
 
 // the whole drop: snap, place, connect touching pins, complete, route
 export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile } = {}) {
+  if (doc.board.strip) rot = stripRot(cat.get(id), rot);
   const spot = snap(doc, cat, id, x, y, rot); if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
   let d = addPart(doc, cat, id, spot.x, spot.y, rot, value); const ref = d.parts.at(-1).ref, added = [];
   for (const l of links(d, cat, d.parts.at(-1))) { d = connect(d, l.a.replace('?', ref), l.b); added.push(`${l.a.replace('?', ref)} joined to ${l.b}`); }

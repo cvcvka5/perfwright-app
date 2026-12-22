@@ -1,6 +1,7 @@
 // At the bench: what each net should read, and which fault explains readings that differ.
 import { allPins, netMap, railVolts } from './engine.mjs';
 import { simNetlist } from './sim.mjs';
+import { segments } from './strip.mjs';
 
 const isGround = n => /^(GND|0V|VSS)$/i.test(n);
 const isRail = n => railVolts(n) != null || /^(VCC|VDD|V\+|VIN)$/i.test(n);
@@ -46,6 +47,7 @@ export function neighbours(doc, cat) {
   for (const t of doc.routes.traces) for (const c of t.cells) put(c[0], c[1], t.net);
   for (const w of doc.routes.wires) { put(...w.a, w.net); put(...w.b, w.net); }
   for (const p of allPins(doc, cat)) put(p.x, p.y, nm.get(p.id));
+  if (doc.board.strip) for (const s of segments(doc)) { let net; for (let x = s.x0; x <= s.x1; x++) net ||= at.get(x + ',' + s.y); for (let x = s.x0; x <= s.x1; x++) put(x, s.y, net); }
   for (const [k, a] of at) { const [x, y] = k.split(',').map(Number); for (const [dx, dy] of [[1, 0], [0, 1]]) { const b = at.get((x + dx) + ',' + (y + dy)); if (b && b !== a) { const pair = [a, b].sort().join('|'); if (!out.has(pair)) out.set(pair, { nets: pair.split('|'), cells: [[x, y], [x + dx, y + dy]], spots: 0 }); out.get(pair).spots++; } } }
   return [...out.values()].sort((a, b) => b.spots - a.spots);
 }

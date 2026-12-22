@@ -4,9 +4,8 @@ What is planned next, most useful first. The full ranked list, with what testing
 
 **Next**
 
-1. Run Arduino code in the simulator: load a compiled sketch and the Nano drives the board.
-2. Stripboard: copper strips, track cuts and a router for them.
-3. Check the 30 most used parts against their datasheets.
+1. Check the 30 most used parts against their datasheets.
+2. I2C devices that answer in the simulator, starting with displays.
 
 **Later**
 

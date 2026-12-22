@@ -4,6 +4,19 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-22
+
+### Added
+
+- Stripboard. Switch the kind of board in the toolbar and the parts are arranged and wired again for strips, with track cuts and as few jumpers as it can find. Cut tracks by hand, follow the cuts in Build, and everything else works as on perfboard. Undo brings the perfboard back.
+
+## [1.30.0] - 2026-12-22
+
+### Added
+
+- Arduino code runs in Simulate. Load the `.hex` file the Arduino IDE exports, and the Nano drives the board: digital pins, PWM, analog inputs, serial in and out, SPI and the HC-SR04. A pin demo is built in. I2C devices do not answer yet.
+- LEDs show the colour in their value, such as `green`, on the board and when lit.
+
 ## [1.29.0] - 2026-12-22
 
 ### Added
