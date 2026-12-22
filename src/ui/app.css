@@ -2355,3 +2355,42 @@ h4 .link {
     height: 40px;
   }
 }
+
+/* The code editor on a phone: the output below the code. Held sideways the editor covers the board, and its zoom with it. */
+@media (max-width: 600px) {
+  .cbody {
+    display: grid;
+    grid-template: minmax(0, 62fr) minmax(0, 38fr) / 32px minmax(0, 1fr);
+  }
+  .cbody > .cside {
+    grid-column: 1 / -1;
+    width: auto;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  #cgut {
+    width: auto;
+  }
+  #code header {
+    gap: 4px;
+    padding: 6px;
+  }
+  #code header button {
+    height: 34px;
+    padding: 0 7px;
+  }
+  #code header .sq {
+    flex: 1 1 26px;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+  }
+  #cstate {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #stagewrap:has(#code:not([hidden])) #zoom {
+    display: none;
+  }
+}

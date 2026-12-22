@@ -734,6 +734,63 @@ test('the program written from the wiring shows what the parts measure', () => {
   says('HC-SR04 with Raspberry Pi Zero 2 W', { cm: 100 }, /M2 cm (99|100)\./);
 });
 
+test('the program written from the wiring draws on colour displays, the right way round', () => {
+  for (const what of ['ST7735', 'ST7789-13', 'Adafruit-TFT-1-14', 'Adafruit-ILI9341']) {
+    const doc = made(`${what} with Pico`),
+      b = boot(doc, exportPython(doc, cat, what).text);
+    b.vm.run(1.6);
+    const [{ device }] = b.vm.displays,
+      { width, pixels } = device.picture(),
+      at = (px, py) => [...pixels.slice((py * width + px) * 4, (py * width + px) * 4 + 3)].map(v => v > 128);
+    for (let i = 0; i < 5; i++)
+      for (let y = 0; y < 8; y++) {
+        const lit = !!((letterColumn('H'.charCodeAt(0), i) >> y) & 1);
+        assert.deepEqual(at(9 + i, 8 + y), [lit, lit, lit], `${what} ${i} ${y}`);
+      }
+    // the count is amber: red without blue
+    const amber = Array.from({ length: 40 * 8 }, (_, k) => at(8 + (k % 40), 24 + Math.floor(k / 40)));
+    assert.ok(amber.some(([red, , blue]) => red && !blue) && !amber.some(([, , blue]) => blue), what);
+    assert.equal(b.vm.hints.size, 0, [...b.vm.hints.keys()].join());
+  }
+});
+
+test('the program written from the wiring turns motors', () => {
+  for (const board of ['Pico', 'Raspberry Pi 4']) {
+    const step = made(`A4988 with ${board}`),
+      a = boot(step, exportPython(step, cat, 'step').text);
+    const pin = a.net.mcu.pins.find(
+      p =>
+        p.used &&
+        step.nets.some(n =>
+          n.pins.some(
+            q =>
+              cat.get('a4988') &&
+              a.net.nodes[n.name] === p.node &&
+              /STEP/.test(cat.get(step.parts.find(x => x.ref === q.split('.')[0]).id).pins[q.split('.')[1] - 1].name),
+          ),
+        ),
+    );
+    let rises = 0,
+      last = 0;
+    a.vm.edge = (n, v) => {
+      if (a.vm.names[n] === pin.name && v && !last) rises++;
+      if (a.vm.names[n] === pin.name) last = v;
+    };
+    a.vm.run(0.55);
+    assert.equal(rises, 100, board);
+    const dc = made(`TB6612FNG with ${board}`),
+      d = boot(dc, exportPython(dc, cat, 'dc').text);
+    d.vm.run(0.2);
+    assert.equal(d.vm.waves.size, 1, 'half speed');
+  }
+  const doc = made('ULN2003-board with Pico'),
+    b = boot(doc, exportPython(doc, cat, 'uln').text);
+  b.vm.run(0.62);
+  const [motor] = b.vm.steppers;
+  assert.ok(Math.abs(Math.abs(motor.angle) - 45) < 1, `an eighth of a turn, not ${motor.angle}`);
+  assert.equal(motor.skips, false);
+});
+
 test('every library can be read', () => {
   for (const [name, texts] of Object.entries(LIBRARIES))
     for (const text of Object.values(texts)) assert.doesNotThrow(() => readPython(text, 'python'), name);

@@ -134,7 +134,70 @@ const spiOf = (sck, mosi, miso) => {
     ? `SPI(${a}, sck=Pin(${sck}), mosi=Pin(${mosi})${miso === undefined ? '' : `, miso=Pin(${miso})`})`
     : null;
 };
+// colour displays: how the program names their pins, width, height, the first column and row, the way they are written, and
+// whether they show colours turned over
+const COLOUR = [
+  [/^st7735-tft-18$/, ['SCK', 'SDA', 'CS', 'A0', 'RESET'], [128, 160, 0, 0], 0xc0, false],
+  [/^st7789-13$/, ['SCL', 'SDA', 'CS', 'DC', 'RES'], [240, 240, 0, 0], 0x00, true],
+  [/^adafruit-tft-1-14$/, ['SCK', 'MOSI', 'TFTCS', 'DC', 'RST'], [135, 240, 52, 40], 0x00, true],
+  [/^adafruit-ili9341-tft$/, ['CLK', 'MOSI', 'CS', 'D/C', 'RST'], [240, 320, 0, 0], 0x48, false],
+].map(([test, pins, [width, height, left, top], way, turned]) => [
+  test,
+  pins,
+  (it, at) => {
+    const [sck, mosi, cs, dc, reset] = pins.map(at),
+      spi = spiOf(sck, mosi);
+    return (
+      spi && {
+        need: ['Pin', 'SPI'],
+        imports: ['import framebuf'],
+        setup: [
+          `spi = ${spi.slice(0, -1)}, baudrate=20000000)`,
+          `select, isdata, reset = Pin(${cs}, Pin.OUT, value=1), Pin(${dc}, Pin.OUT), Pin(${reset}, Pin.OUT, value=1)`,
+        ],
+        helpers: [
+          "def command(code, data=b''):",
+          '    select.value(0)',
+          '    isdata.value(0)',
+          '    spi.write(bytes((code,)))',
+          '    isdata.value(1)',
+          '    if data:',
+          '        spi.write(data)',
+          '    select.value(1)',
+          '',
+          '# x and y in dots from the top left, colour as 0xRRGGBB',
+          'def show(text, x, y, colour):',
+          '    red, green, blue = colour >> 16, colour >> 8 & 255, colour & 255',
+          '    dots = (red & 0xf8) << 8 | (green & 0xfc) << 3 | blue >> 3',
+          '    width = 8 * len(text)',
+          '    picture = bytearray(width * 16)',
+          '    area = framebuf.FrameBuffer(picture, width, 8, framebuf.RGB565)',
+          '    area.text(text, 0, 0, (dots & 255) << 8 | dots >> 8)  # the display wants the high byte first',
+          `    command(0x2a, struct.pack('>HH', x${left ? ` + ${left}` : ''}, x + width - 1${left ? ` + ${left}` : ''}))`,
+          `    command(0x2b, struct.pack('>HH', y${top ? ` + ${top}` : ''}, y + 7${top ? ` + ${top}` : ''}))`,
+          '    command(0x2c, picture)',
+          '',
+          'reset.value(0)',
+          'time.sleep(0.01)',
+          'reset.value(1)',
+          'time.sleep(0.12)',
+          'command(0x11)  # wakes it up',
+          'time.sleep(0.12)',
+          "command(0x3a, b'\\x55')  # 16 bits for each dot",
+          `command(0x36, b'\\x${way.toString(16).padStart(2, '0')}')`,
+          ...(turned ? ['command(0x21)'] : []),
+          'command(0x29)',
+          `for y in range(0, ${height}, 8):  # clears it`,
+          `    show(' ' * ${Math.ceil(width / 8)}, 0, y, 0)`,
+        ],
+        from: ['struct'],
+        each: ["show('Hello', 8, 8, 0xffffff)", "show('{:5}'.format(count), 8, 24, 0xffc000)"],
+      }
+    );
+  },
+]);
 const LCD = ['RS', 'E', 'D4', 'D5', 'D6', 'D7'];
+const COILS = ['IN1', 'IN2', 'IN3', 'IN4'];
 const MICRO = {
   led: r => ({ need: ['Pin'], make: `Pin(${r.pin}, Pin.OUT)` }),
   out: r => ({ need: ['Pin'], make: `Pin(${r.pin}, Pin.OUT, value=0)` }),
@@ -223,6 +286,49 @@ const MICRO = {
     ],
   }),
   parts: [
+    ...COLOUR,
+    [
+      /a4988$|drv8825$/,
+      ['STEP', 'DIR'],
+      (it, at) => ({
+        need: ['Pin'],
+        setup: [`${it}step = Pin(${at('STEP')}, Pin.OUT)`, `${it}way = Pin(${at('DIR')}, Pin.OUT)`],
+        each: [
+          `${it}way.value(count % 2)`,
+          'for i in range(100):  # half a turn when it makes full steps',
+          `    ${it}step.value(1)`,
+          '    time.sleep_us(10)',
+          `    ${it}step.value(0)`,
+          '    time.sleep_ms(4)',
+        ],
+      }),
+    ],
+    [
+      /^uln2003-board$/,
+      COILS,
+      (it, at) => ({
+        need: ['Pin'],
+        setup: [`${it} = [Pin(n, Pin.OUT) for n in (${COILS.map(at).join(', ')})]`],
+        each: [
+          'for i in range(512):  # 4096 half steps are one turn',
+          `    for n, coil in enumerate(${it}):`,
+          '        coil.value((0b10000011, 0b00001110, 0b00111000, 0b11100000)[n] >> i % 8 & 1)',
+          '    time.sleep_ms(1)',
+        ],
+      }),
+    ],
+    [
+      /^sparkfun-tb6612fng$/,
+      ['AIN1', 'AIN2', 'PWMA'],
+      (it, at) => ({
+        need: ['Pin', 'PWM'],
+        setup: [
+          `${it}first, ${it}second = Pin(${at('AIN1')}, Pin.OUT), Pin(${at('AIN2')}, Pin.OUT)`,
+          `${it}speed = PWM(Pin(${at('PWMA')}), freq=1000, duty_u16=32768)  # half speed`,
+        ],
+        each: [`${it}first.value(count % 4 < 2)  # one way, then the other`, `${it}second.value(count % 4 >= 2)`],
+      }),
+    ],
     [
       /^ws2812b-strip$/,
       ['DIN'],
@@ -367,6 +473,31 @@ const FULL = {
   }),
   parts: [
     [
+      /a4988$|drv8825$/,
+      ['STEP', 'DIR'],
+      (it, at) => ({
+        zero: ['OutputDevice'],
+        setup: [`${it}step = OutputDevice(${at('STEP')})`, `${it}way = OutputDevice(${at('DIR')})`],
+        each: [
+          `${it}way.value = count % 2`,
+          'for i in range(100):  # half a turn when it makes full steps',
+          `    ${it}step.on()`,
+          '    time.sleep(0.00001)',
+          `    ${it}step.off()`,
+          '    time.sleep(0.004)',
+        ],
+      }),
+    ],
+    [
+      /^sparkfun-tb6612fng$/,
+      ['AIN1', 'AIN2', 'PWMA'],
+      (it, at) => ({
+        zero: ['Motor'],
+        setup: [`${it} = Motor(forward=${at('AIN1')}, backward=${at('AIN2')}, enable=${at('PWMA')})`],
+        each: [`${it}.value = 0.5 if count % 4 < 2 else -0.5  # half speed, one way, then the other`],
+      }),
+    ],
+    [
       /^mcp3008$/,
       ['nCS', 'DIN', 'DOUT', 'CLK'],
       (it, at) =>
@@ -426,7 +557,7 @@ export function exportPython(doc, cat, title = 'board') {
       at = name => wired(part, name);
     if (!known || !known[1].every(at)) continue;
     const piece = known[2](
-      `${/^ws/.test(part.id) ? 'strip' : /^mcp/.test(part.id) ? 'converter' : 'display'}${part.ref}`,
+      `${/^ws/.test(part.id) ? 'strip' : /^mcp/.test(part.id) ? 'converter' : /4988|drv8|uln|tb66/.test(part.id) ? 'motor' : 'display'}${part.ref}`,
       at,
       part,
     );

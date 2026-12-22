@@ -1200,6 +1200,24 @@ with sync_playwright() as p:
     size = phone.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
     check("held sideways it still fits", size == [844, 390] and phone.locator("#panel").is_visible(), size)
     phone.context.close()
+    # the code editor on a phone
+    hand = b.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    hand.goto(pg.url)
+    hand.wait_for_function("!!document.querySelector('#tabs button[data-t=\"sim\"]')")
+    hand.evaluate(
+        "() => { document.querySelector('#gen').value = 'DHT22 with Pico'; document.querySelector('#genbtn').click(); }"
+    )
+    hand.evaluate("() => document.querySelector('#tabs button[data-t=\"sim\"]').click()")
+    hand.wait_for_selector('[data-code="edit"]', state="attached")
+    hand.evaluate("() => document.querySelector('[data-code=\"edit\"]').click()")
+    hand.wait_for_function("document.querySelector('#cserial').textContent.includes('temperature')", timeout=30000)
+    code, side, close = (hand.locator(what).bounding_box() for what in ("#csrc", ".cside", "[data-c=close]"))
+    check(
+        "on a phone the output is below the code, and the editor can be closed",
+        side["y"] >= code["y"] + code["height"] - 1 and code["width"] > 340 and close["x"] + close["width"] <= 390,
+        (code, side, close),
+    )
+    hand.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     b.close()
