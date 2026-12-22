@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.21.0
+
+- Projects: name a board, keep as many as you like, duplicate and delete them. New, demos and imports no longer write over your work.
+- Command search (Ctrl/Cmd+K) for commands, parts, projects and demos.
+- Shortcut list (?), Ctrl/Cmd+O for projects, Ctrl/Cmd+S to save the project to a file.
+- Right-click a part to rotate, duplicate, inspect or remove it.
+- The toolbar is now two rows: files and search above, board tools below.
+
 ## 1.20.0
 
 - Warnings for a missing decoupling capacitor, I2C pull-up or gate resistor have an "Add the part" button.
