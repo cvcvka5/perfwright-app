@@ -48,6 +48,8 @@ const is33 = (def, pin) => /3V3|3\.3/i.test(pin.name) || /3v3/i.test(def.id);
 const DIGITAL = ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adc', 'analog', 'driver', 'display-driver'];
 const TIE = { ne555: { RESET: 'VCC' }, '74hc595': { nOE: 'GND', nSRCLR: 'VCC' } };
 const SIGNAL = /^(OUT|TRIG|ECHO|DATA|DOUT|DQ|SIG|S)$/i;
+// shift register control lines on the Nano's SPI pins. Not the Pico: 3.3 V signals are marginal for a 74HC chip on 5 V.
+const WIRED = { '74hc595': { SER: 'D11', SRCLK: 'D13', RCLK: 'D10' } };
 const I2C = { 'arduino-nano': { SDA: 'A4', SCL: 'A5' }, 'rpi-pico': { SDA: 'GP4', SCL: 'GP5' } };
 
 // Adds what the part needs to work. Returns { doc, added: [plain-language notes] }.
@@ -102,6 +104,10 @@ export function complete(doc, cat, ref) {
     });
     if (rail) {
       if (DIGITAL.includes(def.cat)) { const i = pins.findIndex(p => p.role === 'power'); const c = helper('cap-disc', '100n', i); if (c) { join(rail, c + '.1'); join('GND', c + '.2'); added.push(`${c} 100 nF across the supply`); } }
+      if (board?.id === 'arduino-nano') for (const [name, to] of Object.entries(WIRED[part.id] || {})) {
+        const p = pins.find(x => x.name === name), q = bpin(x => x.name === to);
+        if (p && q && !netMap(d).has(p.id)) { d = connect(d, q.id, p.id); added.push(`${name} to ${to}`); }
+      }
       for (const p of pins) {
         const bus = /SDA/i.test(p.name) ? 'SDA' : /SCL/i.test(p.name) ? 'SCL' : null;
         if (bus && !netMap(d).has(p.id)) {

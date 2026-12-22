@@ -63,3 +63,12 @@ test('each fixable warning goes away after its fix', () => {
   d = addPart(newDoc(30, 20), cat, 'sh1106-oled', 10, 8); const m = d.parts[0].ref, at = n => m + '.' + cat.get('sh1106-oled').pins.find(p => p.name === n).n; d = addPart(d, cat, 'hdr-1x2', 24, 8); const j = d.parts[1].ref;
   d.nets = [{ name: 'SDA', pins: [at('SDA'), j + '.1'] }, { name: 'VCC', pins: [at('VCC'), j + '.2'] }]; fixed(d, 'i2c-no-pullup');
 });
+
+test('a shift register dropped beside a Nano gets data, clock and latch', () => {
+  const board = drop(newDoc(44, 30), cat, 'arduino-nano', 2, 2, 0, { auto: false }).doc;
+  const r = drop(board, cat, '74hc595', 14, 4); const nm = netMap(r.doc), at = (ref, name) => nm.get(ref + '.' + cat.get(r.doc.parts.find(p => p.ref === ref).id).pins.find(p => p.name === name).n);
+  const nano = r.doc.parts.find(p => p.id === 'arduino-nano').ref;
+  for (const [pin, to] of [['SER', 'D11'], ['SRCLK', 'D13'], ['RCLK', 'D10']]) { assert.ok(at(r.ref, pin), pin); assert.equal(at(r.ref, pin), at(nano, to), pin); }
+  assert.deepEqual(erc(r.doc, cat).filter(x => x.code === 'floating-input'), []);
+  clean(r.doc);
+});
