@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.23.0
+
+- Describe a part with a board, such as "HC-SR04 with Arduino" or "BME280 with Pico", and both are placed and wired. It says which pins are left to you.
+- A 74HC595 added beside an Arduino Nano gets data, clock and latch on D11, D13 and D10.
+- The start screen lists your recent projects.
+
 ## 1.22.0
 
 - Checks opens with a verdict: errors to fix, wiring still open, or ready to solder.

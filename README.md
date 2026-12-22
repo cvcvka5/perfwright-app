@@ -21,7 +21,7 @@ Open `dist/index.html` in a desktop browser. It needs no server and makes no net
 | See all shortcuts | `?` |
 | Place a part | Pick it in the library, click the board. `R` rotates. |
 | Move or copy a part | Select it, then arrow keys, or `Ctrl`/`Cmd` + `D`. |
-| Build from a description | Type "555 blinker 2 Hz", "traffic light" or similar in the box at the top. |
+| Build from a description | Type "555 blinker 2 Hz", "traffic light" or "HC-SR04 with Arduino" in the box at the top. |
 | Declare a connection | Select tool (`V`): click one pin, then another. |
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it. |
 | Add a jumper wire | `J`, then click both ends. |
