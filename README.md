@@ -22,7 +22,7 @@
 
 | | |
 |---|---|
-| **Parts** | 539 built in, 436 of them in the simulator (connectors included). Describe your own, or set the pin order printed on your module |
+| **Parts** | 539 built in, and 436 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
 | **Layout** | Perfboard and stripboard, mounting holes, multi-part editing, reusable blocks |
 | **Auto** | A dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, schematic view |
