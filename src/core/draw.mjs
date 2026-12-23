@@ -44,7 +44,11 @@ function ruler({ cols, rows }, cell, X, Y) {
   for (let y = 0; y < rows; y += every) marks.push(number(-gap, Y(y) + size * 0.36, 'end', y));
   return `<g class="ruler" fill="currentColor" font-family="Plex Mono, monospace" font-size="${size}" pointer-events="none">${marks.join('')}</g>`;
 }
-export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = false, ruler: numbered = false } = {}) {
+export function svg(
+  doc,
+  cat,
+  { view = 'top', cell = 18, labels = true, erase = false, ruler: numbered = false, locks = false } = {},
+) {
   const W = doc.board.cols * cell,
     H = doc.board.rows * cell,
     bottom = view === 'bottom';
@@ -123,6 +127,11 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
       for (const h of pinHoles(p, cat))
         o.push(
           `<circle data-pin="${h.id}" cx="${X(h.x)}" cy="${Y(h.y)}" r="${cell * 0.19}" fill="${h.pin === 1 ? '#fff3c4' : '#e7c15a'}" stroke="#3a2c08" stroke-width="1"><title>${h.id} ${h.name}</title></circle>`,
+        );
+      // parts kept in place get a dashed frame on screen; prints and pictures stay clean
+      if (locks && p.fixed)
+        o.push(
+          `<rect class="kept" x="${(r.x0 + 0.5) * cell}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="none" stroke="#ffe9ad" stroke-width="${cell * 0.09}" stroke-dasharray="${cell * 0.25} ${cell * 0.18}" pointer-events="none"/>`,
         );
       o.push('</g>');
     }

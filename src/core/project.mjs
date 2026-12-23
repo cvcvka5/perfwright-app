@@ -39,6 +39,7 @@ export function parseProject(text, cat) {
       y: int(p.y, -200, 200, 'position'),
       rot: int(p.rot ?? 0, 0, 3, 'rotation'),
     };
+    if (p.fixed === true) q.fixed = true;
     if (p.value != null) q.value = cleanText(p.value);
     if (p.up === true && canStand(cat.get(p.id))) q.up = true;
     if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;

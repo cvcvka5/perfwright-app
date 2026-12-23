@@ -29,6 +29,7 @@ function autoPlace1(doc, cat, { seed = 7, iters = 0, margin = 1 } = {}) {
   const rnd = mulberry32(seed);
   const order = d.parts
     .map((p, i) => i)
+    .filter(i => !d.parts[i].fixed)
     .sort((a, b) => {
       const ra = bodyRect(d.parts[a], cat),
         rb = bodyRect(d.parts[b], cat);
@@ -59,8 +60,10 @@ function autoPlace1(doc, cat, { seed = 7, iters = 0, margin = 1 } = {}) {
     best = clone(d),
     bestC = cur,
     T = 6;
-  for (let it = 0; it < n && d.parts.length > 1; it++, T = Math.max(0.02, T * (1 - 4 / n))) {
-    const i = Math.floor(rnd() * d.parts.length),
+  const free = d.parts.flatMap((p, i) => (p.fixed ? [] : [i])),
+    pick = () => free[Math.floor(rnd() * free.length)];
+  for (let it = 0; it < n && d.parts.length > 1 && free.length; it++, T = Math.max(0.02, T * (1 - 4 / n))) {
+    const i = pick(),
       p = d.parts[i],
       old = { x: p.x, y: p.y, rot: p.rot };
     let j = -1,
@@ -71,7 +74,7 @@ function autoPlace1(doc, cat, { seed = 7, iters = 0, margin = 1 } = {}) {
       p.y += Math.round((rnd() - 0.5) * 6);
     } else if (mv < 0.7) p.rot = (p.rot + 1) % 4;
     else if (mv < 0.9) {
-      j = Math.floor(rnd() * d.parts.length);
+      j = pick();
       if (j === i) continue;
       const q = d.parts[j];
       oj = { x: q.x, y: q.y };

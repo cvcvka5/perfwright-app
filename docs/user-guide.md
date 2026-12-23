@@ -4,6 +4,7 @@
 - [Projects](#projects)
 - [Hole numbers](#hole-numbers)
 - [Placing parts](#placing-parts)
+- [Keeping a part in place](#keeping-a-part-in-place)
 - [Wiring](#wiring)
 - [Mounting holes](#mounting-holes)
 - [Stripboard](#stripboard)
@@ -67,6 +68,12 @@ Turn Auto off to do all of this by hand.
 ## Standing parts
 
 A resistor or an axial diode can stand on end, over two neighbouring holes, when there is no room to lay it down. Select it and press `U`, or use **Stand up or lay flat** in the part panel or the right-click menu. The body sits over pin 1 and the other lead bends down into the next hole. The height limit counts the standing height, and the build step tells you which way to bend. Press `U` again to lay it flat.
+
+## Keeping a part in place
+
+A connector often has to sit at the edge where the case has its opening. Put it there, then press `L` or choose **Keep in place** in the part menu. **Auto-place** and a change to or from stripboard arrange the other parts round it. A dashed frame marks it on screen. You can still drag or rotate it yourself. **Free to move** undoes this, and a copy of the part is never kept.
+
+![A part kept in place has a dashed frame](images/keep-in-place.png)
 
 ## Wiring
 
@@ -318,6 +325,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
 | `V`, `T`, `J`, `M`, `E` | select, solder trace, jumper, mounting hole, erase |
 | `R`, arrows, `Del` | rotate, move one hole, remove |
+| `L` | keep in place, or free to move |
 | `Ctrl`/`Cmd` + `D`, `C`, `X`, `V`, `A` | duplicate, copy, cut, paste, select all |
 | `Ctrl`/`Cmd` + wheel, middle drag | zoom, pan |
 | Right click | part menu |

@@ -36,6 +36,7 @@ const KEYS = [
       ['R', 'Rotate'],
       ['U', 'Stand a resistor or diode up'],
       ['← ↑ → ↓', 'Move one hole'],
+      ['L', 'Keep in place, or free to move'],
       ['Ctrl D', 'Duplicate'],
       ['Del', 'Remove'],
       ['Right click', 'Part menu'],
@@ -84,7 +85,7 @@ document.addEventListener('keydown', e => {
       setTab('checks');
       return;
     }
-    if (/^(r|R|Delete|Backspace)$/.test(e.key)) return;
+    if (/^(r|R|l|L|Delete|Backspace)$/.test(e.key)) return;
   }
   if (e.key === 'Escape') {
     if (from) {
@@ -100,7 +101,7 @@ document.addEventListener('keydown', e => {
   }
   const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase());
   if (hot) setTool(hot[0]);
-  if (e.key === 'r' || e.key === 'R') {
+  if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) {
     if (armed) armedRot = (armedRot + 1) % 4;
     else if (selected) {
       const d = clone(doc);
@@ -117,6 +118,9 @@ document.addEventListener('keydown', e => {
       else p.up = true;
       commitMoved(d);
     } else toast('Only resistors and axial diodes can stand on end.', true);
+  }
+  if (/^l$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && selected && !armed) {
+    if (doc.parts.some(q => q.ref === selected)) commit(toggleFixed(doc, selected));
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
     const d = removeWithHelpers(doc, selected);

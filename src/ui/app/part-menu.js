@@ -5,14 +5,17 @@ const PART_ACTIONS = [
   ['r', 'rotate-cw', 'Rotate', 'R'],
   ['u', 'arrow-up-from-line', 'Stand up or lay flat', 'U'],
   ['d', 'copy', 'Duplicate', 'Ctrl D'],
+  ['l', 'lock', 'Keep in place', 'L'],
   ['info', 'microchip', 'Pinout and value', ''],
   ['Delete', 'trash-2', 'Remove', 'Del'],
 ];
-// standing up is only offered for parts that can
-function actionsFor(ref) {
+// Stand up is only offered for parts that can, and the Keep in place entry that switches it off says so
+const partActions = ref => {
   const part = doc.parts.find(p => p.ref === ref);
-  return PART_ACTIONS.filter(([act]) => act !== 'u' || canStand(cat.get(part?.id)));
-}
+  return PART_ACTIONS.filter(([act]) => act !== 'u' || canStand(cat.get(part?.id))).map(a =>
+    a[0] === 'l' && part?.fixed ? ['l', 'lock-open', 'Free to move', 'L'] : a,
+  );
+};
 function partAction(act, ref) {
   selected = ref;
   if (act === 'info') {
@@ -35,7 +38,7 @@ function partMenu(ev, ref) {
   const m = $('ctx');
   m.dataset.ref = ref;
   multi = [];
-  m.innerHTML = `<small>${ref}</small>${actionsFor(ref).map(item).join('')}`;
+  m.innerHTML = `<small>${ref}</small>${partActions(ref).map(item).join('')}`;
   m.hidden = false;
   m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';

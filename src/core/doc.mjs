@@ -154,6 +154,14 @@ export function removePart(doc, ref) {
   d.routes = keepManual(d.routes);
   return d;
 }
+// A part kept in place is one automatic placement must not move. Moving it by hand still works.
+export function toggleFixed(doc, ref) {
+  const d = clone(doc),
+    p = d.parts.find(q => q.ref === ref);
+  if (p.fixed) delete p.fixed;
+  else p.fixed = true;
+  return d;
+}
 export const withRoutes = (doc, routes) => ({ ...clone(doc), routes });
 // every word of the query must appear somewhere in the part's text, in any order
 export function partMatches(p, query) {

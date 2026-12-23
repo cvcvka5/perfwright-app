@@ -178,7 +178,9 @@ export function stripPlace(doc, cat, { seed = 7, iters = 0 } = {}) {
   let cx = 1,
     cy = 1,
     high = 0;
-  for (const p of [...d.parts].sort((a, b) => cat.get(b.id).pins.length - cat.get(a.id).pins.length)) {
+  const free = d.parts.filter(p => !p.fixed),
+    pick = () => free[Math.floor(rnd() * free.length)];
+  for (const p of [...free].sort((a, b) => cat.get(b.id).pins.length - cat.get(a.id).pins.length)) {
     p.rot = stripRot(partDef(p, cat));
     p.x = p.y = 0;
     const r = bodyRect(p, cat),
@@ -254,8 +256,8 @@ export function stripPlace(doc, cat, { seed = 7, iters = 0 } = {}) {
     low = cur,
     T = 8;
   const steps = iters || Math.max(500, Math.min(5000, Math.round(30000 / Math.max(4, n))));
-  for (let k = 0; k < steps && n > 1; k++, T = Math.max(0.05, T * (1 - 4 / steps))) {
-    const p = d.parts[Math.floor(rnd() * n)],
+  for (let k = 0; k < steps && n > 1 && free.length; k++, T = Math.max(0.05, T * (1 - 4 / steps))) {
+    const p = pick(),
       old = { x: p.x, y: p.y, rot: p.rot },
       move = rnd();
     let q = null,
@@ -265,7 +267,7 @@ export function stripPlace(doc, cat, { seed = 7, iters = 0 } = {}) {
       p.y += Math.round((rnd() - 0.5) * 8);
     } else if (move < 0.75) p.rot = (p.rot + 2) % 4;
     else if (move < 0.9) {
-      q = d.parts[Math.floor(rnd() * n)];
+      q = pick();
       oq = { x: q.x, y: q.y };
       [p.x, q.x] = [q.x, p.x];
       [p.y, q.y] = [q.y, p.y];

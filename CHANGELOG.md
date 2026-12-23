@@ -18,6 +18,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - A damaged project or Wokwi file is refused in words instead of a program error.
 - Auto no longer leaves the nRF24L01 and other two-row modules shorted on stripboard.
 
+## [1.56.0] - 2026-12-23
+
+### Added
+
+- Keep a part in place (`L`, the part menu or the Part panel): Auto-place and a switch to or from stripboard arrange the other parts round it.
+
+### Fixed
+
+- Reloading the page with `Ctrl`+`R` no longer rotates the selected part.
+
 ## [1.55.0] - 2026-12-23
 
 ### Added
