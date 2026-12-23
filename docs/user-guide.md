@@ -2,6 +2,7 @@
 
 - [Finding things](#finding-things)
 - [Projects](#projects)
+- [Hole numbers](#hole-numbers)
 - [Placing parts](#placing-parts)
 - [Wiring](#wiring)
 - [Mounting holes](#mounting-holes)
@@ -44,6 +45,12 @@ Build a board on the computer, then open the project file on the phone and follo
 ## Projects
 
 Type the name at the top. Work is saved as you go. The folder button lists every project, where you can open, duplicate or delete them. A new project never overwrites the one before. A demo you have not changed is not kept.
+
+## Hole numbers
+
+The build steps name holes as `(column, row)`, counted from `(0,0)` at the top left of the component side. The same numbers run along the top and left of the board, so you can find a hole without counting. On the solder side the column numbers run from right to left, as the holes do when you turn the board over. A small board on screen shows every fifth number.
+
+They are also on the two board pictures of the printed build guide and on the 1:1 print sheet.
 
 ## Placing parts
 

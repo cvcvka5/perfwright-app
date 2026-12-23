@@ -16,6 +16,7 @@
   --info: #67b0ff;
   --r: 10px;
   --r-s: 8px;
+  --ruler-room: 18px;
 }
 * {
   box-sizing: border-box;
@@ -402,6 +403,13 @@ aside {
   padding: 0;
   border-radius: var(--r);
   box-shadow: 0 18px 40px -12px #000c;
+}
+/* room for the hole numbers, also when a zoomed board is scrolled to its edge */
+#stage:has(> svg > .ruler) {
+  padding: var(--ruler-room);
+}
+#stage .ruler {
+  color: var(--m);
 }
 #stage [data-ref] {
   cursor: grab;

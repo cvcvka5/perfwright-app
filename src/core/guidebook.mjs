@@ -32,7 +32,7 @@ function side(doc, cat, view) {
   const ownIds = view === 'bottom' ? 'solder' : 'parts';
   // the jumpers are soldered on the other side, so they would only hide parts here
   const shown = view === 'bottom' ? doc : { ...doc, routes: { ...doc.routes, wires: [] } };
-  return svg(shown, cat, { view, cell: CELL })
+  return svg(shown, cat, { view, cell: CELL, ruler: true })
     .replace(/^<svg [^>]*>|<\/svg>$/g, '')
     .replace(/id="(pad|hole)"/g, `id="$1-${ownIds}"`)
     .replace(/url\(#(pad|hole)\)/g, `url(#$1-${ownIds})`);
@@ -101,7 +101,7 @@ function wireTable(doc) {
 // steps: from guide() and testPlan(), in the order they are done
 export function guidebook(doc, cat, steps, title) {
   const { cols, rows } = doc.board,
-    size = `0 0 ${cols * CELL} ${rows * CELL}`;
+    size = `${-CELL} ${-CELL} ${(cols + 2) * CELL} ${(rows + 2) * CELL}`; // room for the hole numbers
   const picture = (name, caption) =>
     `<figure><svg viewBox="${size}" role="img" aria-label="${caption}"><use href="#side-${name}"/></svg><figcaption>${caption}</figcaption></figure>`;
   let phase = '';

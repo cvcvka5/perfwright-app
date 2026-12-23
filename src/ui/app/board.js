@@ -15,6 +15,8 @@ const holeAt = (svgEl, ev) => {
     hy = Math.floor(y);
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
 };
+// the board as it is shown on the page, also while something is being dragged
+const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, ...more });
 function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,
@@ -27,9 +29,8 @@ function drawBoard() {
     stage.scrollTop = st;
     return;
   }
-  stage.innerHTML = svg(doc, cat, {
+  stage.innerHTML = boardPicture(doc, {
     view: tool !== 'select' && view === 'top' ? 'both' : view,
-    cell: CELL,
     erase: tool === 'erase',
   });
   const s = stage.firstChild;
@@ -57,7 +58,7 @@ function drawBoard() {
 }
 const fit = () => {
   const el = $('stage'),
-    margin = el.clientWidth < 600 ? 12 : 40;
+    margin = el.clientWidth < 600 ? 36 : 40; // never less than the hole numbers need on both sides
   CELL = Math.max(
     CELL_MIN,
     Math.min(
@@ -124,7 +125,7 @@ $('stage').onmousemove = ev => {
     const sc = $('stage');
     const l = sc.scrollLeft,
       t = sc.scrollTop;
-    sc.innerHTML = svg(drag.d, cat, { view, cell: CELL });
+    sc.innerHTML = boardPicture(drag.d);
     sc.scrollLeft = l;
     sc.scrollTop = t;
   } else if (armed) ghost(s);
@@ -133,12 +134,10 @@ $('stage').onmousemove = ev => {
 function rubber(s) {
   s.querySelector('.ghost')?.remove();
   if (!mouse) return;
-  const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2,
-    Y = y => y * CELL + CELL / 2;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
-  const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => X(c[0]) + ',' + Y(c[1])).join(' ');
-  g.innerHTML = `<polyline points="${pts}" fill="none" stroke="#f0b94b" stroke-width="${CELL * 0.24}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(from[0])}" cy="${Y(from[1])}" r="${CELL * 0.4}" fill="none" stroke="#f0b94b" stroke-width="2"/>`;
+  const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => cx(c[0]) + ',' + cy(c[1])).join(' ');
+  g.innerHTML = `<polyline points="${pts}" fill="none" stroke="#f0b94b" stroke-width="${CELL * 0.24}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${cx(from[0])}" cy="${cy(from[1])}" r="${CELL * 0.4}" fill="none" stroke="#f0b94b" stroke-width="2"/>`;
   s.appendChild(g);
 }
 $('stage').onclick = ev => {
@@ -172,7 +171,9 @@ $('stage').onclick = ev => {
   if (tool === 'trace' && doc.board.strip) {
     const [x, y] = holeAt(s, ev),
       d = toggleCut(doc, cat, x, y);
-    return d ? commit(d) : toast('There is a pin or a screw here. Cut beside it.', true);
+    if (d) return commit(d);
+    const onBoard = x >= 0 && y >= 0 && x < doc.board.cols && y < doc.board.rows;
+    return onBoard && toast('There is a pin or a screw here. Cut beside it.', true);
   }
   if (tool !== 'select') {
     const h = holeAt(s, ev);
@@ -275,19 +276,17 @@ function ghost(s) {
   const def = cat.get(armed);
   const part = snap(doc, cat, armed, mouse[0], mouse[1], armedRot);
   if (!part) return;
-  const X = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2,
-    Y = y => y * CELL + CELL / 2;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
   g.innerHTML =
-    `<g transform="translate(${X(part.x)} ${Y(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` +
+    `<g transform="translate(${cx(part.x)} ${cy(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` +
     pinHoles(part, cat)
-      .map(h => `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${CELL * 0.2}" fill="#fff"/>`)
+      .map(h => `<circle cx="${cx(h.x)}" cy="${cy(h.y)}" r="${CELL * 0.2}" fill="#fff"/>`)
       .join('') +
     links(doc, cat, part)
       .map(
         l =>
-          `<line x1="${X(l.from[0])}" y1="${Y(l.from[1])}" x2="${X(l.to[0])}" y2="${Y(l.to[1])}" stroke="#4cc38a" stroke-width="${CELL * 0.3}" stroke-linecap="round"/>`,
+          `<line x1="${cx(l.from[0])}" y1="${cy(l.from[1])}" x2="${cx(l.to[0])}" y2="${cy(l.to[1])}" stroke="#4cc38a" stroke-width="${CELL * 0.3}" stroke-linecap="round"/>`,
       )
       .join('');
   s.appendChild(g);

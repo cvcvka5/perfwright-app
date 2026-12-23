@@ -23,7 +23,7 @@
 | | |
 |---|---|
 | **Parts** | 539 built in, and 436 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
-| **Layout** | Perfboard and stripboard, mounting holes, multi-part editing, reusable blocks |
+| **Layout** | Perfboard and stripboard, hole numbers, mounting holes, multi-part editing, reusable blocks |
 | **Auto** | A dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, schematic view |
 | **From a sentence** | `555 blinker 2 Hz`, `divider 9 to 3.3`, `BME280 with Pico`. Fixed recipes, no language model |
