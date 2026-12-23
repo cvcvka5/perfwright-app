@@ -40,7 +40,7 @@ export { extract, insertBlock, moveGroup, removeGroup, partsInside } from './gro
 export { guide, marksOf, spoken } from './guide.mjs';
 export { guidebook } from './guidebook.mjs';
 export { hpwl } from './layout.mjs';
-export { isKicad, importKicad } from './kicad.mjs';
+export { isKicad, importKicad, isUpdateOf, updateFromKicad } from './kicad.mjs';
 export { isWokwi, importWokwi } from './wokwi.mjs';
 export { isZip, readZip } from './zip.mjs';
 export { cornerMounts, resized, toggleMount } from './mounts.mjs';

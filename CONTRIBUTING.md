@@ -67,6 +67,8 @@ For the desktop app, install the [system packages Tauri needs](https://v2.tauri.
 | A new Smart tool | one `addTool` in `src/ui/app/smart-tools.js`, or a file of its own if it needs a panel |
 | A new panel | one `addPanel` in a new file, listed in `src/ui/app/order.mjs` |
 
+Colours, corners, type and button rules are in the [design system](docs/design-system.md).
+
 Before you add something, search for it. If the rule exists, use it from there. If two places need it, move it to where both can reach it.
 
 ## Pull requests

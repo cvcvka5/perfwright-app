@@ -5,6 +5,7 @@
 - [Installing](install.md): each system, first-start warnings, checking a download, where your projects are
 - [Getting started](getting-started.md): a first board from idea to solder
 - [User guide](user-guide.md): every feature
+- [Design system](design-system.md): colours, shapes and rules for the page
 - [If something goes wrong](troubleshooting.md)
 
 **Working on Perfwright**

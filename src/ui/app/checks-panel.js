@@ -41,6 +41,8 @@ addPanel('checks', {
       <h4>${ic('cable')}Wiring matches the nets</h4>${wiringNote(wiring)}`;
   },
   click(e) {
+    const netlist = e.target.closest('[data-netlist]');
+    if (netlist) return (answerUpdate(netlist.dataset.netlist), true);
     const fix = e.target.closest('[data-fix]');
     if (!fix) return markParts(e);
     const fixed = applyFix(doc, cat, erc(doc, cat)[+fix.dataset.fix]);

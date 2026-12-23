@@ -32,7 +32,7 @@
 | **Code** | Arduino on a Nano, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables. Compiled `.hex` files run too |
 | **Build** | Step-by-step soldering, read aloud, foot pedal, printed guide, 1:1 wire cut sheet |
 | **At the bench** | Fault finder, real part tolerances, parts drawer, photo overlay |
-| **In and out** | KiCad netlists and Wokwi projects in. SPICE, BOM, shopping list, SVG, PNG and programs out |
+| **In and out** | KiCad netlists (and updates to them) and Wokwi projects in. SPICE, BOM, shopping list, SVG, PNG and programs out |
 | **Runs on** | Windows, Linux, macOS, any modern browser and phone screens. Offline, no account |
 
 ## Lay it out

@@ -15,6 +15,55 @@ function showImport(from, { doc: made, notes, skipped, failed }, name, help) {
       notes.map(text => note('info', esc(text))).join(''),
   );
 }
+// A newer netlist of the open board: ask first, because a new project would lose the placement.
+let waiting = null;
+function askUpdate(text, name) {
+  waiting = { text, name };
+  setTab('checks');
+  out(
+    `<h4>${ic('file-down')}This netlist matches the open board</h4>` +
+      note(
+        'info',
+        'Update keeps your placed parts and hand-laid copper.<br><button class="primary" data-netlist="update">Update this board</button> <button data-netlist="new">Open as a new project</button>',
+      ),
+  );
+}
+const newFromKicad = ({ text, name }) =>
+  showImport(
+    'KiCad',
+    plainly(() => importKicad(text, cat)),
+    name || 'KiCad import',
+    KICAD_HELP,
+  );
+const KICAD_HELP = 'Describe a part under Yours with the same name as its KiCad value, then import again.';
+function answerUpdate(how) {
+  const file = waiting;
+  waiting = null;
+  if (!file) return;
+  try {
+    if (how === 'new') return newFromKicad(file);
+    // not `plainly`: the parts on this board keep the pin order set for them
+    const r = updateFromKicad(doc, file.text, cat);
+    commit(r.doc);
+    const line = (sev, head, list) => (list.length ? note(sev, `<b>${head}</b>${esc(list.join(', '))}`) : '');
+    out(
+      `<h4>${ic('file-down')}Board updated from KiCad</h4>` +
+        note('ok', 'Placed parts stayed where they were. Ctrl+Z undoes the update.') +
+        line('info', 'Added', r.added) +
+        line('warning', 'Changed to another part, placed again', r.replaced) +
+        line('warning', 'Not in the netlist, kept. Delete them if you no longer need them', r.extra) +
+        line('warning', 'Could not route', r.failed) +
+        line(
+          'warning',
+          'Left out',
+          r.skipped.map(({ what, why }) => `${what}: ${why}`),
+        ) +
+        r.notes.map(text => note('info', esc(text))).join(''),
+    );
+  } catch (e) {
+    out(note('error', esc(e.message)));
+  }
+}
 function openOwnFormat(text, fallbackName) {
   const { doc: made, added } = parseWithOwn(text, cat),
     { name, ...board } = made;
@@ -27,14 +76,10 @@ function openOwnFormat(text, fallbackName) {
 // sketch: the code that came along with a Wokwi diagram
 function openText(text, name, sketch) {
   try {
-    if (isKicad(text))
-      showImport(
-        'KiCad',
-        plainly(() => importKicad(text, cat)),
-        name || 'KiCad import',
-        'Describe a part under Yours with the same name as its KiCad value, then import again.',
-      );
-    else if (isWokwi(text))
+    if (isKicad(text)) {
+      if (doc.parts.length && plainly(() => isUpdateOf(doc, text, cat))) askUpdate(text, name);
+      else newFromKicad({ text, name });
+    } else if (isWokwi(text))
       showImport(
         'Wokwi',
         plainly(() => importWokwi(text, cat, sketch)),

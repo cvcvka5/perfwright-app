@@ -279,6 +279,8 @@ The app does not judge the solder, it shows you where to look. The photo stays o
 
 **Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
 
+**Changed the schematic?** Export the netlist again and import it with the board open. If at least half of its parts are already there, Perfwright asks whether to update the board or start a new project. An update keeps your placed parts and hand-laid copper, takes new values, places new parts and routes again. Parts are matched by their reference, such as R1. A part that now is something else is placed again. A part that left the netlist stays, and is named so you can delete it. Connections come from the netlist, so wiring you added between two netlist parts is replaced. Ctrl+Z undoes the whole update.
+
 It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip` or as `diagram.json` together with `sketch.ino`. Breadboards disappear: whatever they connect becomes a net. An Arduino Uno becomes a Nano, which has the same chip and fits on a perfboard. The sketch comes along and runs in Simulate. Files can also be dropped onto the window.
 
 | Export | For |

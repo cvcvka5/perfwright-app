@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.54.0] - 2026-12-23
+
+### Added
+
+- Import a newer KiCad netlist onto the open board: placed parts and hand-laid copper stay, new parts are placed and routed, and parts the netlist no longer has are named and kept.
+
 ## [1.53.1] - 2026-12-23
 
 ### Fixed

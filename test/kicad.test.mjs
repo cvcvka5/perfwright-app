@@ -1,10 +1,11 @@
+import { allPins } from '../src/core/doc.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { netMap } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
 import { drc, lvs } from '../src/core/checks.mjs';
 import { parseProject } from '../src/core/project.mjs';
-import { importKicad, isKicad, readSexpr, mapPins } from '../src/core/kicad.mjs';
+import { importKicad, updateFromKicad, isUpdateOf, isKicad, readSexpr, mapPins } from '../src/core/kicad.mjs';
 // pin numbers and names below are those of the KiCad 7 symbol libraries
 const comps = [
   ['U1', 'NE555P', 'Timer', 'NE555P'],
@@ -129,4 +130,99 @@ test('damaged and hostile files are refused', () => {
   const evil = importKicad(file.replaceAll('10u 16V', '<img src=x>').replaceAll('VIN', '<b>'), cat);
   assert.ok(!/[<>]/.test(JSON.stringify(evil.doc)));
   assert.deepEqual(readSexpr('(a "x \\"y\\"" (b c))'), ['a', 'x "y"', ['b', 'c']]);
+});
+
+// a small design, so that one change at a time can be made to it
+const design = (parts, nets) =>
+  `(export (version "E") (components ${parts
+    .map(([ref, value, sym]) => `(comp (ref "${ref}") (value "${value}") (libsource (lib "Device") (part "${sym}")))`)
+    .join(' ')}) (nets ${nets
+    .map(
+      ([name, pins]) =>
+        `(net (name "${name}") ${pins
+          .split(' ')
+          .map(p => `(node (ref "${p.split('.')[0]}") (pin "${p.split('.')[1]}"))`)
+          .join(' ')})`,
+    )
+    .join(' ')}))`;
+const lamp = [
+  ['R1', '470', 'R'],
+  ['D1', 'LED', 'LED'],
+];
+const first = design(lamp, [['SIG', 'R1.2 D1.2']]);
+const at = (doc, ref) => {
+  const p = doc.parts.find(q => q.ref === ref);
+  return p && [p.id, p.x, p.y, p.rot];
+};
+// the board after its parts were moved by hand
+const built = () => {
+  const d = importKicad(first, cat).doc;
+  Object.assign(
+    d.parts.find(p => p.ref === 'R1'),
+    { x: 3, y: 3, rot: 0 },
+  );
+  Object.assign(
+    d.parts.find(p => p.ref === 'D1'),
+    { x: 14, y: 12, rot: 0 },
+  );
+  return { ...d, routes: { traces: [], wires: [] } };
+};
+
+test('an unchanged netlist leaves the board as it was', () => {
+  const old = built(),
+    r = updateFromKicad(old, first, cat);
+  assert.deepEqual(r.doc.parts, old.parts);
+  assert.deepEqual([r.added, r.replaced, r.extra], [[], [], []]);
+});
+
+test('a changed netlist keeps placed parts, takes new values and places new parts clear of them', () => {
+  const next = design(
+    [['R1', '1k', 'R'], lamp[1], ['C1', '100n', 'C']],
+    [
+      ['SIG', 'R1.2 D1.2'],
+      ['GND', 'D1.1 C1.1'],
+    ],
+  );
+  const old = built(),
+    r = updateFromKicad(old, next, cat);
+  assert.deepEqual(at(r.doc, 'R1'), at(old, 'R1'));
+  assert.deepEqual(at(r.doc, 'D1'), at(old, 'D1'));
+  assert.equal(r.doc.parts.find(p => p.ref === 'R1').value, '1k');
+  assert.deepEqual(r.added, ['C1']);
+  assert.equal(r.doc.nets.length, 2);
+  assert.deepEqual(
+    drc(r.doc, cat).filter(x => x.sev === 'error'),
+    [],
+  );
+});
+
+test('a part that left the netlist stays, is named, and keeps its hand-made connection', () => {
+  const old = built();
+  old.parts.push({ ref: 'J1', id: 'hdr-1x2', x: 8, y: 18, rot: 0 });
+  old.nets[0].pins.push('J1.1');
+  const r = updateFromKicad(old, first, cat);
+  assert.deepEqual(r.extra, ['J1']);
+  assert.ok(r.doc.nets.find(n => n.pins.includes('R1.2')).pins.includes('J1.1'));
+});
+
+test('a part that changed its kind is placed again and named', () => {
+  const next = design([lamp[0], ['D1', 'D', 'D']], [['SIG', 'R1.2 D1.2']]);
+  const r = updateFromKicad(built(), next, cat);
+  assert.deepEqual(r.replaced, ['D1']);
+  assert.equal(at(r.doc, 'D1')[0], '1n4148');
+});
+
+test('hand-laid copper stays, and no new part is put on it', () => {
+  const old = built(),
+    cells = Array.from({ length: old.board.cols }, (_, x) => [x, 10]);
+  old.routes = { traces: [{ net: '', cells, manual: true }], wires: [] };
+  const r = updateFromKicad(old, design([...lamp, ['C1', '100n', 'C']], [['SIG', 'R1.2 D1.2']]), cat);
+  assert.deepEqual(r.doc.routes.traces.filter(t => t.manual)[0].cells, cells);
+  const c1 = allPins(r.doc, cat).filter(p => p.ref === 'C1');
+  assert.ok(c1.length && c1.every(p => p.y !== 10));
+});
+
+test('a netlist counts as an update only when half of its parts are on the board', () => {
+  assert.ok(isUpdateOf(built(), first, cat));
+  assert.ok(!isUpdateOf(importKicad(first, cat).doc, design([['U7', 'NE555', 'NE555']], []), cat));
 });
