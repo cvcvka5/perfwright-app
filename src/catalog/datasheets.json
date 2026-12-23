@@ -1,4 +1,250 @@
 {
-  "note": "Pins compared by hand against the maker's datasheet. pins: the catalogue's names at the time, so a later change drops the mark. datasheet: the maker's names in catalogue pin order. Only pins are covered, not body sizes.",
-  "parts": {}
+ "note": "Pins compared by hand against the maker's datasheet. pins: the catalogue's names at the time, so a later change drops the mark. datasheet: the maker's names in catalogue pin order. Only pins are covered, not body sizes.",
+ "parts": {
+  "7805": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm340.pdf",
+   "date": "2026-12-23",
+   "pins": "IN GND OUT",
+   "datasheet": "INPUT, GND, OUTPUT",
+   "compared": "TO-220 (NDE) pins of the LM340 / LM7805 sheet"
+  },
+  "7812": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm340.pdf",
+   "date": "2026-12-23",
+   "pins": "IN GND OUT",
+   "datasheet": "INPUT, GND, OUTPUT",
+   "compared": "TO-220 (NDE) pins of the LM340 / LM7812 sheet"
+  },
+  "ne555": {
+   "url": "https://www.ti.com/lit/ds/symlink/ne555.pdf",
+   "date": "2026-12-23",
+   "pins": "GND TRIG OUT RESET CTRL THR DIS VCC",
+   "datasheet": "GND, TRIG, OUT, RESET, CONT, THRES, DISCH, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "lm358": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
+   "date": "2026-12-23",
+   "pins": "OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+",
+   "datasheet": "OUT1, IN1-, IN1+, V-, IN2+, IN2-, OUT2, V+",
+   "compared": "every pin number and name, DIP package"
+  },
+  "lm324": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm324.pdf",
+   "date": "2026-12-23",
+   "pins": "OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4",
+   "datasheet": "1OUT, 1IN-, 1IN+, VCC+, 2IN+, 2IN-, 2OUT, 3OUT, 3IN-, 3IN+, VCC-, 4IN+, 4IN-, 4OUT",
+   "compared": "every pin number and name, DIP package"
+  },
+  "lm393": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm393.pdf",
+   "date": "2026-12-23",
+   "pins": "OUT1 IN1- IN1+ GND IN2+ IN2- OUT2 V+",
+   "datasheet": "1OUT, 1IN-, 1IN+, GND, 2IN+, 2IN-, 2OUT, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "lm339": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm339.pdf",
+   "date": "2026-12-23",
+   "pins": "OUT2 OUT1 V+ IN1- IN1+ IN2- IN2+ IN3- IN3+ IN4- IN4+ GND OUT4 OUT3",
+   "datasheet": "OUT1, OUT2, VCC, IN2-, IN2+, IN1-, IN1+, IN3-, IN3+, IN4-, IN4+, GND, OUT4, OUT3",
+   "compared": "every pin; the sheet calls channel 1 what the catalogue calls 2 and the reverse, the pairing is the same"
+  },
+  "lm386": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm386.pdf",
+   "date": "2026-12-23",
+   "pins": "GAIN1 IN- IN+ GND OUT VS BYPASS GAIN2",
+   "datasheet": "GAIN, -INPUT, +INPUT, GND, VOUT, VS, BYPASS, GAIN",
+   "compared": "every pin number and name, DIP package"
+  },
+  "lm741": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm741.pdf",
+   "date": "2026-12-23",
+   "pins": "OFFSET1 IN- IN+ V- OFFSET2 OUT V+ ~",
+   "datasheet": "OFFSET NULL, INVERTING INPUT, NONINVERTING INPUT, V-, OFFSET NULL, OUTPUT, V+, NC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "lm317t": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm317.pdf",
+   "date": "2026-12-23",
+   "pins": "ADJ OUT IN",
+   "datasheet": "ADJUST, OUTPUT, INPUT",
+   "compared": "all pins: TO-220 pins 1 to 3"
+  },
+  "74hc595": {
+   "url": "https://assets.nexperia.com/documents/data-sheet/74HC_HCT595.pdf",
+   "date": "2026-12-23",
+   "pins": "QB QC QD QE QF QG QH GND QH' nSRCLR SRCLK RCLK nOE SER QA VCC",
+   "datasheet": "Q1, Q2, Q3, Q4, Q5, Q6, Q7, GND, Q7S, MR, SHCP, STCP, OE, DS, Q0, VCC",
+   "compared": "every pin, 16-pin package (Nexperia 74HC595)"
+  },
+  "74hc165": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc165.pdf",
+   "date": "2026-12-23",
+   "pins": "nPL CP D4 D5 D6 D7 nQ7 GND Q7 DS D0 D1 D2 D3 nCE VCC",
+   "datasheet": "SH/LD, CLK, E, F, G, H, /QH, GND, QH, SER, A, B, C, D, CLK INH, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "74hc00": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc00.pdf",
+   "date": "2026-12-23",
+   "pins": "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC",
+   "datasheet": "1A, 1B, 1Y, 2A, 2B, 2Y, GND, 3Y, 3A, 3B, 4Y, 4A, 4B, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "74hc04": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc04.pdf",
+   "date": "2026-12-23",
+   "pins": "1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC",
+   "datasheet": "1A, 1Y, 2A, 2Y, 3A, 3Y, GND, 4Y, 4A, 5Y, 5A, 6Y, 6A, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "74hc14": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc14.pdf",
+   "date": "2026-12-23",
+   "pins": "1A 1Y 2A 2Y 3A 3Y GND 4Y 4A 5Y 5A 6Y 6A VCC",
+   "datasheet": "1A, 1Y, 2A, 2Y, 3A, 3Y, GND, 4Y, 4A, 5Y, 5A, 6Y, 6A, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "74hc08": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc08.pdf",
+   "date": "2026-12-23",
+   "pins": "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC",
+   "datasheet": "1A, 1B, 1Y, 2A, 2B, 2Y, GND, 3Y, 3A, 3B, 4Y, 4A, 4B, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "uln2003": {
+   "url": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf",
+   "date": "2026-12-23",
+   "pins": "1B 2B 3B 4B 5B 6B 7B GND COM 7C 6C 5C 4C 3C 2C 1C",
+   "datasheet": "1B, 2B, 3B, 4B, 5B, 6B, 7B, E, COM, 7C, 6C, 5C, 4C, 3C, 2C, 1C",
+   "compared": "every pin number and name, DIP package"
+  },
+  "l293d": {
+   "url": "https://www.ti.com/lit/ds/symlink/l293d.pdf",
+   "date": "2026-12-23",
+   "pins": "EN12 1A 1Y GND GND 2Y 2A VS EN34 3A 3Y GND GND 4Y 4A VSS",
+   "datasheet": "EN1-2, 1A, 1Y, GND, GND, 2Y, 2A, VCC2, EN3-4, 3A, 3Y, GND, GND, 4Y, 4A, VCC1",
+   "compared": "every pin number and name, DIP package"
+  },
+  "cd4017": {
+   "url": "https://assets.nexperia.com/documents/data-sheet/HEF4017B.pdf",
+   "date": "2026-12-23",
+   "pins": "Q5 Q1 Q0 Q2 Q6 Q7 Q3 VSS Q8 Q4 Q9 CO CLKINH CLK RESET VDD",
+   "datasheet": "Q5, Q1, Q0, Q2, Q6, Q7, Q3, VSS, Q8, Q4, Q9, Q5-9, CP1, CP0, MR, VDD",
+   "compared": "every pin, against the compatible Nexperia HEF4017B"
+  },
+  "cd4011": {
+   "url": "https://assets.nexperia.com/documents/data-sheet/HEF4011B.pdf",
+   "date": "2026-12-23",
+   "pins": "1A 1B 1Y 2Y 2A 2B VSS 3A 3B 3Y 4Y 4A 4B VDD",
+   "datasheet": "1A, 1B, 1Y, 2Y, 2A, 2B, VSS, 3A, 3B, 3Y, 4Y, 4A, 4B, VDD",
+   "compared": "every pin, against the compatible Nexperia HEF4011B"
+  },
+  "max485": {
+   "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX1487-MAX491.pdf",
+   "date": "2026-12-23",
+   "pins": "RO nRE DE DI GND A B VCC",
+   "datasheet": "RO, RE, DE, DI, GND, A, B, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "ds1307": {
+   "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/ds1307.pdf",
+   "date": "2026-12-23",
+   "pins": "X1 X2 VBAT GND SDA SCL SQW VCC",
+   "datasheet": "X1, X2, VBAT, GND, SDA, SCL, SQW/OUT, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "ds18b20": {
+   "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf",
+   "date": "2026-12-23",
+   "pins": "GND DQ VDD",
+   "datasheet": "GND, DQ, VDD",
+   "compared": "all pins: TO-92 pins 1 to 3"
+  },
+  "pcf8574": {
+   "url": "https://www.ti.com/lit/ds/symlink/pcf8574.pdf",
+   "date": "2026-12-23",
+   "pins": "A0 A1 A2 P0 P1 P2 P3 VSS P4 P5 P6 P7 nINT SCL SDA VDD",
+   "datasheet": "A0, A1, A2, P0, P1, P2, P3, GND, P4, P5, P6, P7, INT, SCL, SDA, VCC",
+   "compared": "every pin number and name, DIP package"
+  },
+  "lm35": {
+   "url": "https://www.ti.com/lit/ds/symlink/lm35.pdf",
+   "date": "2026-12-23",
+   "pins": "VS VOUT GND",
+   "datasheet": "+VS, VOUT, GND",
+   "compared": "TO-92 pins 1 to 3 (bottom view in the sheet)"
+  },
+  "tmp36": {
+   "url": "https://www.analog.com/media/en/technical-documentation/data-sheets/TMP35_36_37.pdf",
+   "date": "2026-12-23",
+   "pins": "VS VOUT GND",
+   "datasheet": "+VS, VOUT, GND",
+   "compared": "TO-92 pin order (bottom view in the sheet)"
+  },
+  "2n3904": {
+   "url": "https://www.onsemi.com/pdf/datasheet/2n3903-d.pdf",
+   "date": "2026-12-23",
+   "pins": "E B C",
+   "datasheet": "EMITTER, BASE, COLLECTOR",
+   "compared": "TO-92 style 1, pins 1 to 3"
+  },
+  "2n3906": {
+   "url": "https://www.onsemi.com/pdf/datasheet/2n3906-d.pdf",
+   "date": "2026-12-23",
+   "pins": "E B C",
+   "datasheet": "EMITTER, BASE, COLLECTOR",
+   "compared": "TO-92 style 1, pins 1 to 3"
+  },
+  "bc547": {
+   "url": "https://www.onsemi.com/pdf/datasheet/bc546-d.pdf",
+   "date": "2026-12-23",
+   "pins": "C B E",
+   "datasheet": "COLLECTOR, BASE, EMITTER",
+   "compared": "TO-92 style 17, pins 1 to 3 (onsemi; other makers may number them differently)"
+  },
+  "bc557": {
+   "url": "https://www.onsemi.com/pdf/datasheet/bc556b-d.pdf",
+   "date": "2026-12-23",
+   "pins": "C B E",
+   "datasheet": "COLLECTOR, BASE, EMITTER",
+   "compared": "TO-92 style 17, pins 1 to 3 (onsemi; other makers may number them differently)"
+  },
+  "2n7000": {
+   "url": "https://www.onsemi.com/download/data-sheet/pdf/2n7000-d.pdf",
+   "date": "2026-12-23",
+   "pins": "S G D",
+   "datasheet": "SOURCE, GATE, DRAIN",
+   "compared": "TO-92 style 22, pins 1 to 3 (onsemi)"
+  },
+  "tip120": {
+   "url": "https://www.onsemi.com/pdf/datasheet/tip120-d.pdf",
+   "date": "2026-12-23",
+   "pins": "B C E",
+   "datasheet": "BASE, COLLECTOR, EMITTER",
+   "compared": "all pins: TO-220 pins 1 to 3"
+  },
+  "1n4148": {
+   "url": "https://www.vishay.com/docs/81857/1n4148.pdf",
+   "date": "2026-12-23",
+   "pins": "A K",
+   "datasheet": "anode, cathode (band)",
+   "compared": "polarity only: the band marks the cathode; the sheet numbers no pins"
+  },
+  "1n4007": {
+   "url": "https://www.vishay.com/docs/88503/1n4001.pdf",
+   "date": "2026-12-23",
+   "pins": "A K",
+   "datasheet": "anode, cathode (band)",
+   "compared": "polarity only: the band marks the cathode; the sheet numbers no pins"
+  },
+  "1n5819": {
+   "url": "https://www.vishay.com/docs/88525/1n5817.pdf",
+   "date": "2026-12-23",
+   "pins": "A K",
+   "datasheet": "anode, cathode (band)",
+   "compared": "polarity only: the band marks the cathode; the sheet numbers no pins"
+  }
+ }
 }

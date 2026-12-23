@@ -1330,6 +1330,11 @@ with sync_playwright() as p:
         page.evaluate("document.querySelector('#stage [data-ref=U1] .hit').dispatchEvent(new MouseEvent('mousedown', {bubbles: true}))")
         page.evaluate("window.dispatchEvent(new MouseEvent('mouseup'))")
         page.click('#tabs [data-t="part"]')
+        facts = page.inner_text("#panel")
+        check(
+            f"{at}: a compared part says so and links its datasheet",
+            "pins checked against datasheet" in facts.lower() and page.locator('#panel a[href*="ti.com"]').count() == 1,
+        )
         link = page.locator('#panel a[href*="/issues/new"]')
         check(
             f"{at}: a wrong pinout can be reported with a filled-in issue",
