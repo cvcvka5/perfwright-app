@@ -33,6 +33,7 @@ export function parseProject(text, cat) {
       rot: int(p.rot ?? 0, 0, 3, 'rotation'),
     };
     if (p.value != null) q.value = cleanText(p.value);
+    if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
     if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply;
     d.parts.push(q);

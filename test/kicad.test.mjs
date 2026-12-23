@@ -5,7 +5,15 @@ import { netMap } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
 import { drc, lvs } from '../src/core/checks.mjs';
 import { parseProject } from '../src/core/project.mjs';
-import { importKicad, updateFromKicad, isUpdateOf, isKicad, readSexpr, mapPins } from '../src/core/kicad.mjs';
+import {
+  importKicad,
+  updateFromKicad,
+  isUpdateOf,
+  isKicad,
+  readSexpr,
+  mapPins,
+  matchPart,
+} from '../src/core/kicad.mjs';
 // pin numbers and names below are those of the KiCad 7 symbol libraries
 const comps = [
   ['U1', 'NE555P', 'Timer', 'NE555P'],
@@ -225,4 +233,60 @@ test('hand-laid copper stays, and no new part is put on it', () => {
 test('a netlist counts as an update only when half of its parts are on the board', () => {
   assert.ok(isUpdateOf(built(), first, cat));
   assert.ok(!isUpdateOf(importKicad(first, cat).doc, design([['U7', 'NE555', 'NE555']], []), cat));
+});
+
+test('older KiCad names and other 74 families find their part', () => {
+  const to = (part, value, highest) => matchPart({ part, value }, cat, highest)?.id;
+  assert.equal(to('CONN_4X2', 'CONN_4X2', 8), 'hdr-2x4');
+  assert.equal(to('CRYSTAL', '8MHz', 2), 'crystal-hc49');
+  assert.equal(to('FUSE', 'FUSE', 2), 'fuse-5x20');
+  assert.equal(to('DIODESCH', 'BAT46', 2), '1n5819');
+  assert.equal(to('74LS245', '74LS245', 20), '74hc245');
+  assert.match(matchPart({ part: '74LS245', value: '74LS245' }, cat, 20).note, /voltage/);
+  assert.equal(to('74AHC1G14', '74AHC1G14', 5), undefined);
+});
+
+// the same design with KiCad's lasting part numbers, so a part can be followed through renumbering
+const tagged = (parts, nets) =>
+  design(
+    parts.map(([ref, value, sym]) => [ref, value, sym]),
+    nets,
+  ).replace(/\(comp \(ref "(\w+)"\)/g, (all, ref) => `${all} (tstamps "id-${parts.find(p => p[0] === ref)[3]}")`);
+const two = tagged(
+  [
+    ['R1', '470', 'R', 'a'],
+    ['R2', '1k', 'R', 'b'],
+  ],
+  [['SIG', 'R1.2 R2.2']],
+);
+
+test('a renumbered part keeps its place', () => {
+  const old = importKicad(two, cat).doc,
+    swapped = tagged(
+      [
+        ['R7', '470', 'R', 'a'],
+        ['R1', '1k', 'R', 'b'],
+      ],
+      [['SIG', 'R7.2 R1.2']],
+    );
+  const r = updateFromKicad(old, swapped, cat);
+  assert.deepEqual(at(r.doc, 'R7'), at(old, 'R1'));
+  assert.deepEqual(at(r.doc, 'R1'), at(old, 'R2'));
+  assert.deepEqual(r.renamed.sort(), ['R1 is now R7', 'R2 is now R1']);
+  assert.deepEqual([r.added, r.replaced, r.extra, r.dropped], [[], [], [], []]);
+  assert.deepEqual(parseProject(JSON.stringify(r.doc), cat).parts, r.doc.parts);
+});
+
+test('a hand-added part gives up its reference to a netlist part and stays', () => {
+  const old = importKicad(two, cat).doc;
+  old.parts.push({ ref: 'R7', id: 'res-quarter', x: 2, y: 2, rot: 0 });
+  const r = updateFromKicad(old, two.replace('"R1"', '"R7"').replace('R1") (pin', 'R7") (pin'), cat);
+  assert.deepEqual(at(r.doc, 'R7'), at(old, 'R1'));
+  assert.equal(new Set(r.doc.parts.map(p => p.ref)).size, 3);
+  assert.equal(r.extra.length, 1);
+});
+
+test('connections the netlist no longer has are named', () => {
+  const r = updateFromKicad(built(), design(lamp, []), cat);
+  assert.deepEqual(r.dropped, ['R1.2 and D1.1']);
 });

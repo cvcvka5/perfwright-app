@@ -33,6 +33,13 @@ export function readSexpr(text) {
 const kids = (n, tag) => (n || []).filter(x => Array.isArray(x) && x[0] === tag),
   kid = (n, tag) => kids(n, tag)[0],
   word = (n, tag) => String(kid(n, tag)?.[1] ?? '');
+// The number KiCad gives a symbol for good, so it can be followed when references change.
+// Sheets that are used twice share it, so the sheet's own path goes in front.
+function lasting(c) {
+  const own = (kid(c, 'tstamps') || []).slice(1).sort()[0],
+    id = own && (word(kid(c, 'sheetpath'), 'tstamps') || '/') + own;
+  return id && /^[\w/-]{1,200}$/.test(id) ? id : undefined;
+}
 export function readNetlist(text) {
   const top = readSexpr(text);
   if (top?.[0] !== 'export') throw new Error('This is not a KiCad netlist.');
@@ -40,6 +47,7 @@ export function readNetlist(text) {
     ref: word(c, 'ref'),
     value: word(c, 'value'),
     footprint: word(c, 'footprint'),
+    uid: lasting(c),
     lib: word(kid(c, 'libsource'), 'lib'),
     part: word(kid(c, 'libsource'), 'part'),
   }));
@@ -68,8 +76,9 @@ const GENERIC = [
   [/^(R_Potentiometer|POT|R_POT)/, 'pot-trimmer-3296'],
   [/^SW_(Push|MEC_5G)$/i, 'tact-6x6'],
   [/^SW_SPDT/, 'slide-spdt'],
-  [/^Crystal(_Small)?$/, 'crystal-hc49'],
-  [/^Fuse(_Small)?$/, 'fuse-5x20'],
+  [/^Crystal(_Small)?$/i, 'crystal-hc49'],
+  [/^Fuse(_Small)?$/i, 'fuse-5x20'],
+  [/^DIODESCH$/i, '1n5819', 'a 1N5819 Schottky diode'],
   [/^(Battery(_Cell)?)$/, 'hdr-1x2', 'a 2-pin header for the battery'],
   [/^Arduino_Nano/, 'arduino-nano'],
   [/^(RaspberryPi_Pico|Pico)$/i, 'rpi-pico'],
@@ -86,7 +95,7 @@ export function matchPart(c, cat, highest = 0) {
   };
   const term = /^Screw_Terminal_01x0?(\d+)$/.exec(c.part),
     one = /^Conn_(?:0?1x)?0?(\d+)(?![\dx])/i.exec(c.part),
-    two = /^Conn_0?2x0?(\d+)/i.exec(c.part);
+    two = /^Conn_0?2x0?(\d+)/i.exec(c.part) || /^CONN_(\d+)X2$/i.exec(c.part);
   if (term) return size(`terminal-${term[1]}-508`) && { id: `terminal-${term[1]}-508` };
   if (one) return size(`hdr-1x${one[1]}`) && { id: `hdr-1x${one[1]}` };
   if (two) return size(`hdr-2x${two[1]}`) && { id: `hdr-2x${two[1]}` };
@@ -112,6 +121,10 @@ export function matchPart(c, cat, highest = 0) {
       .sort((a, b) => b.id.length - a.id.length)[0];
     if (stem) return { id: stem.id };
   }
+  // the other 74 families have the same pins for the same number
+  const family = /^(?:SN)?74(?:LS|HCT|HC|AHCT|AHC|ACT|AC|ALS|F|S)?(\d{2,4})[A-Z]{0,2}$/.exec(norm(c.value)),
+    hc = family && size(`74hc${family[1]}`);
+  if (hc) return { id: hc, note: `${cat.get(hc).name}: same pins, check the voltage levels` };
   const g = GENERIC.find(([re]) => re.test(c.part));
   return g && size(g[1]) ? { id: g[1], note: g[2] } : null;
 }
@@ -222,7 +235,7 @@ function readDesign(text, cat) {
       /^[A-Za-z]{1,6}\d{1,4}$/.test(c.ref) && !d.parts.some(p => p.ref === c.ref) ? c.ref : nextRef(d, cat, m.id);
     const value =
       /^(res|cap|ind|pot|led|crystal|fuse)/.test(m.id) && !/^(R|C|L|LED|CP?)$/i.test(c.value) ? cleanText(c.value) : '';
-    d.parts.push({ ref, id: m.id, x: 0, y: 0, rot: 0, ...(value ? { value } : {}) });
+    d.parts.push({ ref, id: m.id, x: 0, y: 0, rot: 0, ...(value ? { value } : {}), ...(c.uid ? { uid: c.uid } : {}) });
     refs.set(c.ref, ref);
     pinMap.set(c.ref, map);
     if (m.note) notes.push(`${c.ref} (${c.part}) became ${m.note}.`);
@@ -276,11 +289,53 @@ function place(doc, part, cat) {
     if (board.cols >= 120 && board.rows >= 80) throw new Error(`There is no room left on the board for ${part.ref}.`);
   }
 }
+// Gives the parts of the board the references the netlist has for them now.
+function renumber(old, parts) {
+  const byUid = new Map(old.parts.filter(p => p.uid).map(p => [p.uid, p])),
+    to = new Map(),
+    renamed = [];
+  for (const p of parts) {
+    const q = byUid.get(p.uid);
+    if (q && q.ref !== p.ref) to.set(q.ref, p.ref);
+  }
+  const targets = new Set(to.values()),
+    used = new Set([...old.parts, ...parts].map(p => p.ref));
+  renamed.push(...[...to].map(([from, now]) => `${from} is now ${now}`));
+  // a part in the way, added by hand or gone from the netlist, moves to a free reference
+  for (const p of old.parts) {
+    if (to.has(p.ref) || !targets.has(p.ref)) continue;
+    const letters = p.ref.replace(/\d+$/, '');
+    let n = 1;
+    while (used.has(letters + n)) n++;
+    used.add(letters + n);
+    to.set(p.ref, letters + n);
+    renamed.push(`${p.ref} is now ${letters + n}`);
+  }
+  const now = ref => to.get(ref) || ref,
+    board = clone(old);
+  for (const p of board.parts) {
+    p.ref = now(p.ref);
+    if (p.for) p.for = now(p.for);
+  }
+  for (const n of board.nets) n.pins = n.pins.map(pin => pin.replace(/^[^.]+/, now));
+  return { board, renamed };
+}
+// Connections between parts that stayed, which the new nets no longer make
+function parted(before, after, stayed) {
+  const netOf = new Map(after.flatMap((n, i) => n.pins.map(pin => [pin, i])));
+  return before.flatMap(n => {
+    const pins = n.pins.filter(pin => stayed.has(pin.split('.')[0])),
+      [first, ...rest] = pins,
+      lost = rest.filter(pin => netOf.get(pin) === undefined || netOf.get(pin) !== netOf.get(first));
+    return lost.length ? [`${first} and ${lost.join(', ')}`] : [];
+  });
+}
 // The board as it is, brought up to a newer netlist. Placed parts and hand-laid copper stay.
 // Parts the netlist does not know stay too, because they may be your own work; they are named in `extra`.
-// Returns { doc, notes, skipped, failed, added: [ref], replaced: [ref], extra: [ref] }
-export function updateFromKicad(old, text, cat) {
+// Returns { doc, notes, skipped, failed, added: [ref], replaced: [ref], extra: [ref], renamed, dropped }
+export function updateFromKicad(before, text, cat) {
   const { d, notes, skipped } = readDesign(text, cat),
+    { board: old, renamed } = renumber(before, d.parts),
     was = new Map(old.parts.map(p => [p.ref, p])),
     wanted = new Set(d.parts.map(p => p.ref)),
     added = [],
@@ -289,7 +344,7 @@ export function updateFromKicad(old, text, cat) {
   const kept = [];
   for (const p of d.parts) {
     const q = was.get(p.ref);
-    if (q?.id === p.id) kept.push(p.value ? { ...q, value: p.value } : q);
+    if (q?.id === p.id) kept.push({ ...q, ...(p.value ? { value: p.value } : {}), ...(p.uid ? { uid: p.uid } : {}) });
     else {
       fresh.push(p);
       (q ? replaced : added).push(p.ref);
@@ -327,5 +382,6 @@ export function updateFromKicad(old, text, cat) {
     doc = withRoutes(doc, r.routes);
     failed = r.failed;
   }
-  return { doc, notes, skipped, failed, added, replaced, extra };
+  const dropped = parted(old.nets, nets, new Set(kept.map(p => p.ref)));
+  return { doc, notes, skipped, failed, added, replaced, extra, renamed, dropped };
 }
