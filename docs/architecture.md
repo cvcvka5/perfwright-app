@@ -47,6 +47,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
 | `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
+| `breadboard` | The solderless breadboard: which holes there are, which the board joins, their names, and what goes wrong on it |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
@@ -63,6 +64,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `optimise` | Makes a layout smaller: moves, turns and swaps parts so that less wire and fewer jumpers are needed |
 | `route` | The router: joins every net with solder bridges and jumpers |
 | `strip` | Stripboard: every row is one copper strip from left to right, broken where a track is cut |
+| `breadlayout` | Places parts on a breadboard and joins their nets with jumper wires |
+| `breadmove` | Moves a circuit between a breadboard and a board for soldering |
 | `parts` | Parts the user describes: pins, row spacing and body size |
 | `group` | Working on several parts at once: move, copy, and keep a group as a reusable block |
 | `arrange` | Puts imported parts on a board that only has nets so far: starts small and grows until everything is placed and routed |
@@ -85,6 +88,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
+| `breadguide` | The build steps for a breadboard: push in the parts, plug in the jumpers, check |
 | `soldering` | What to watch when a part is soldered: which leg goes in which hole, how the part is marked, and what heat does to it |
 | `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
 | `measure` | Reads a curve like a meter with a frequency range: mean, lowest, highest, period and duty |

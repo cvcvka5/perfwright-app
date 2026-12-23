@@ -1,5 +1,7 @@
 // The soldering order: low parts first, then bridges and wires.
 import { bandNames } from './art.mjs';
+import { holeName } from './breadboard.mjs';
+import { breadGuide } from './breadguide.mjs';
 import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
 import { PITCH, allPins, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountPlan } from './mounts.mjs';
@@ -20,6 +22,7 @@ const bandText = (def, value) => {
   return b ? ', bands ' + b : '';
 };
 export function guide(doc, cat) {
+  if (doc.board.bread) return breadGuide(doc, cat);
   const steps = [];
   steps.push({
     phase: 'Prepare',
@@ -121,7 +124,8 @@ export function guide(doc, cat) {
 }
 // What to point at on the board for a step: a line along holes, and single holes with a label. big: a hole to drill.
 export function marksOf(step, doc, cat) {
-  const hole = ([x, y]) => ({ x, y, text: `${x},${y}` });
+  const name = (x, y) => (doc.board.bread ? holeName(x, y) : `(${x},${y})`),
+    hole = ([x, y]) => ({ x, y, text: doc.board.bread ? holeName(x, y) : `${x},${y}` });
   if (step.ref) {
     const [first, ...others] = pinHoles(
       doc.parts.find(p => p.ref === step.ref),
@@ -129,7 +133,7 @@ export function marksOf(step, doc, cat) {
     );
     return {
       points: [
-        { x: first.x, y: first.y, text: `pin 1 (${first.x},${first.y})` },
+        { x: first.x, y: first.y, text: `pin 1 ${name(first.x, first.y)}` },
         ...others.map(({ x, y }) => ({ x, y, text: '' })),
       ],
     };

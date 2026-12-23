@@ -33,6 +33,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `routes.traces[].cells` | Neighbouring holes joined with solder |
 | `routes.wires[]` | A jumper between two holes |
 | `board.strip` | `true` for stripboard. Rows are strips |
+| `board.bread` | `true` for a solderless breadboard. `cols` is 30 or 63 and `rows` is 18: rows 0, 1, 16 and 17 are the power rails, 3 to 7 are a to e, 10 to 14 are f to j, and the others have no holes. It cannot be stripboard, has no solder traces, and mounting holes are ignored |
 | `board.mounts[]` | Mounting holes for M3 screws, as `[x, y]`. The eight holes around each one stay free. Up to 40 |
 | `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut. With `between: true` it is a knife cut between `x` and `x + 1` |
 | `manual` | Laid by hand, so the router leaves it alone |

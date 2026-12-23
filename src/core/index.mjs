@@ -12,7 +12,9 @@ export {
 } from './appstate.mjs';
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
-export { cutList, cutSheet, BARE_ENDS } from './cutlist.mjs';
+export { cutList, cutSheet, bareEnds } from './cutlist.mjs';
+export { toBread, fromBread } from './breadmove.mjs';
+export { holeExists, breadRot } from './breadboard.mjs';
 export { boardOf, brainOf, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';

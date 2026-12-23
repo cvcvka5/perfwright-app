@@ -1,5 +1,6 @@
 // The router: joins every net with solder bridges and jumpers. compareRouters and minimizeJumpers try several routes.
 import { stripRoute } from './strip.mjs';
+import { breadRoute } from './breadlayout.mjs';
 import { netMap, allPins, keepManual, withRoutes } from './doc.mjs';
 import { holesUnderScrews } from './mounts.mjs';
 import { key } from './util.mjs';
@@ -53,6 +54,7 @@ class Heap {
 }
 export function route(doc, cat, opts = {}) {
   if (doc.board.strip) return stripRoute(doc, cat);
+  if (doc.board.bread) return breadRoute(doc, cat);
   const prof = { ...ROUTE_PROFILES[opts.profile || 'balanced'], ...opts };
   const { cols, rows } = doc.board;
   const nm = netMap(doc);

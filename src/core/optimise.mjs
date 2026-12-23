@@ -302,7 +302,7 @@ export function* optimiseSteps(doc, cat, { seed = 1, effort = 1 } = {}) {
     routed = lvs(doc, cat).ok ? doc : withRoutes(doc, route(doc, cat).routes),
     before = layoutStats(routed, cat),
     unchanged = { doc: clone(doc), before, after: before, improved: false };
-  if (!doc.parts.length || doc.parts.some(p => !cat.get(p.id))) return unchanged;
+  if (doc.board.bread || !doc.parts.length || doc.parts.some(p => !cat.get(p.id))) return unchanged;
   const m = model(doc, cat),
     free = m.parts.flatMap((p, i) => (p.held ? [] : [i]));
   if (!free.length) return unchanged;

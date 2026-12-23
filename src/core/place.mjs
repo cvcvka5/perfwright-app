@@ -1,5 +1,6 @@
 // Automatic placement, and the smallest stock board a circuit fits on.
 import { stripPlace } from './strip.mjs';
+import { breadPlace } from './breadlayout.mjs';
 import { drc } from './checks.mjs';
 import { clone, mulberry32 } from './util.mjs';
 import { bodyRect, withRoutes } from './doc.mjs';
@@ -8,6 +9,8 @@ import { resized } from './mounts.mjs';
 import { route } from './route.mjs';
 
 export function autoPlace(doc, cat, opts = {}) {
+  // parts that do not fit a breadboard stay where they are, and the checks say so
+  if (doc.board.bread) return breadPlace(doc, cat, { seed: opts.seed }) || clone(doc);
   if (doc.board.strip) return stripPlace(doc, cat, { seed: opts.seed, iters: opts.iters });
   let best = null,
     bestE = 1e9;

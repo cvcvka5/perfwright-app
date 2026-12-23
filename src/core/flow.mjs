@@ -50,17 +50,23 @@ export function progress(doc, cat, steps = guide(doc, cat).steps) {
           ? doc.ran === circuitHash(doc)
             ? 'tried in the simulator'
             : 'The circuit changed since you simulated it'
-          : 'See if it works before you solder it',
+          : doc.board.bread
+            ? 'See if it works before you plug it in'
+            : 'See if it works before you solder it',
       ],
       [
         'build',
-        'Solder',
+        doc.board.bread ? 'Plug in' : 'Solder',
         solder.length > 0 && !left(solder),
         left(solder) === solder.length
-          ? 'Follow the steps, one joint at a time'
+          ? doc.board.bread
+            ? 'Follow the steps, one part at a time'
+            : 'Follow the steps, one joint at a time'
           : left(solder)
             ? `${solder.length - left(solder)} of ${solder.length} steps done`
-            : 'everything is soldered',
+            : doc.board.bread
+              ? 'everything is plugged in'
+              : 'everything is soldered',
       ],
       [
         'test',

@@ -18,7 +18,8 @@ import { stripRot } from './strip.mjs';
 import { boardOf } from './boards.mjs';
 import { hookupOf, isHookedUp, pinOn, worksOn3V3 } from './hookup.mjs';
 import { busPin } from './i2c.mjs';
-import { bodyMeetsScrew, resized, underScrew } from './mounts.mjs';
+import { bodyMeetsScrew, canGrow, resized, underScrew } from './mounts.mjs';
+import { breadFits, breadRot } from './breadboard.mjs';
 import { isGround } from './names.mjs';
 
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
@@ -27,6 +28,7 @@ export const fits = (doc, cat, part) => {
     body = bodyRect(part, cat);
   if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
   if (bodyMeetsScrew(doc.board, body) || pins.some(p => underScrew(doc.board, p.x, p.y))) return false;
+  if (doc.board.bread && !breadFits(doc, cat, part)) return false;
   if (
     doc.board.strip &&
     doc.parts.some(
@@ -59,7 +61,8 @@ const clash = (a, b) => {
 };
 // pins one hole apart are joined, unless that would fight or short the new part
 export function links(doc, cat, part) {
-  if (doc.board.strip) return []; // neighbours along a strip are never placed that close
+  // neighbours along a strip are never placed that close, and on a breadboard the holes are not joined that way
+  if (doc.board.strip || doc.board.bread) return [];
   const others = allPins({ parts: doc.parts.filter(p => p.ref !== part.ref) }, cat),
     out = [];
   const nets = netMap(doc),
@@ -140,9 +143,10 @@ export function complete(doc, cat, ref) {
       if (gnd && !g?.pins.some(p => p.startsWith(board.ref + '.')))
         g ? g.pins.push(gnd.id) : d.nets.push({ name: 'GND', pins: [gnd.id] });
     } else if (!d.parts.some(p => p.supply === rail)) {
-      const spot = snap(d, cat, 'hdr-1x2', 1, rail === '3V3' ? 4 : 1, 1);
+      const turn = d.board.bread ? 0 : 1, // on a breadboard a header lies along the rows
+        spot = snap(d, cat, 'hdr-1x2', 1, rail === '3V3' ? 4 : 1, turn);
       if (!spot) return;
-      d = addPart(d, cat, 'hdr-1x2', spot.x, spot.y, 1);
+      d = addPart(d, cat, 'hdr-1x2', spot.x, spot.y, turn);
       const j = d.parts.at(-1);
       j.supply = rail;
       for (const [name, pin] of [
@@ -365,7 +369,7 @@ export function rewire(doc, cat, profile) {
 export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
   let d = doc,
     r = drop(d, cat, id, x, y, rot, opts);
-  while (r.error && (d.board.cols < 120 || d.board.rows < 80)) {
+  while (r.error && canGrow(d.board)) {
     d = { ...d, board: resized(d.board, Math.min(120, d.board.cols + 10), Math.min(80, d.board.rows + 6)) };
     r = drop(d, cat, id, x, y, rot, opts);
   }
@@ -376,6 +380,7 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
 // the whole drop: snap, place, connect touching pins, complete, route
 export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile } = {}) {
   if (doc.board.strip) rot = stripRot(cat.get(id), rot);
+  if (doc.board.bread) rot = breadRot(cat.get(id), rot);
   const spot = snap(doc, cat, id, x, y, rot);
   if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
   let d = addPart(doc, cat, id, spot.x, spot.y, rot, value);
