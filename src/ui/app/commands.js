@@ -19,6 +19,7 @@ function commands(q) {
     { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },
     { group: 'Board', title: 'Redo', icon: 'redo-2', keys: 'Ctrl Y', run: clickOn('redo') },
     ...(brain() ? [{ group: 'Board', title: `Write ${language().title}`, icon: 'square-code', run: openCode }] : []),
+    { group: 'Board', title: 'Live bench: a real board over USB (experimental)', icon: 'usb', run: openLiveBench },
     { group: 'View', title: 'Component side', icon: 'cpu', run: clickOn('vtop') },
     { group: 'View', title: 'Solder side', icon: 'flip-horizontal-2', run: clickOn('vbot') },
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },

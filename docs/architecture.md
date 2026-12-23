@@ -138,6 +138,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `signals` | What the pins of a running board say: every change of a line, and the I2C, SPI and serial traffic on them as bytes |
 | `regulators` | Voltage regulators: how much input they need, how much current they give and how warm they get |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
+| `serial` | Talks to a real board over a serial port: what it prints, and the MicroPython raw REPL to run and save programs |
+| `compare` | Compares the serial output of the simulator with that of the real board, line by line and number by number |
 
 **Python**
 
@@ -205,6 +207,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `languages` | What the code editor needs to know about each language a board can run |
 | `code-complete` | Offers names, pins and short help while you type in the code editor |
 | `code-editor` | The code editor under the board in Simulate |
+| `live-bench` | Live bench (experimental): a real board on a USB serial port, next to the simulated one |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |

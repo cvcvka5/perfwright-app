@@ -63,6 +63,8 @@ const LAYERS = {
     'signals',
     'regulators',
     'plot',
+    'serial',
+    'compare',
   ],
   Python: [
     'pyparse',

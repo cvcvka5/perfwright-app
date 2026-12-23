@@ -175,7 +175,8 @@
             <div class="cside">
               <div class="ctabs">
                 <button data-side="serial">Serial</button><button data-side="plot">Plot</button
-                ><button data-side="vars">Variables</button>
+                ><button data-side="vars">Variables</button
+                ><button data-side="bench" title="A real board over USB (experimental)">Bench</button>
               </div>
               <pre id="cserial" tabindex="0" aria-label="Serial output"></pre>
               <div id="cplot" hidden>
@@ -183,6 +184,38 @@
                 <div id="cplotkey" class="legendline"></div>
               </div>
               <div id="cvars" hidden></div>
+              <div id="cbench" aria-label="Live bench" hidden>
+                <p class="benchtitle"><b>Live bench</b><small>experimental</small></p>
+                <p class="fine" id="bnone">
+                  This browser has no Web Serial, so it cannot reach a board. Chrome and Edge on a computer can.
+                </p>
+                <div class="benchbar">
+                  <button data-bench="connect">Connect</button
+                  ><select id="bbaud" aria-label="Speed of the port"></select
+                  ><button data-bench="run"><s data-ic="play"></s>Run on board</button
+                  ><button data-bench="stop"><s data-ic="square"></s>Stop</button><button data-bench="save"></button>
+                </div>
+                <p id="bstatus" role="status"></p>
+                <div class="ctabs">
+                  <button data-bench="monitor">Monitor</button><button data-bench="compare">Compare</button
+                  ><button data-bench="clear">Clear</button>
+                </div>
+                <pre id="bserial" tabindex="0" aria-label="Output of the real board"></pre>
+                <div id="bcompare">
+                  <p class="fine" id="bsummary"></p>
+                  <canvas id="bplot" role="img" aria-label="Numbers of the board and the simulator as curves"></canvas>
+                  <div id="bkey" class="legendline"></div>
+                  <div id="blines"></div>
+                </div>
+                <p class="fine" id="bnote"></p>
+                <form id="bin">
+                  <input id="bsend" placeholder="Send to the board" aria-label="Send to the board" /><select
+                    id="bend"
+                    aria-label="Line ending"
+                  ></select
+                  ><button>Send</button>
+                </form>
+              </div>
               <form id="cin">
                 <input id="csend" placeholder="Send over serial" aria-label="Send over serial" /><button>Send</button>
               </form>

@@ -1382,6 +1382,119 @@ with sync_playwright() as p:
     wrong = [line for line in said if "favicon" not in line]
     check("no console errors with links or the hosted copy", not wrong, wrong[:5])
 
+    # ---- live bench: a pretend board behind a pretend Web Serial ----
+    fake_serial = r"""
+      (() => {
+        const chunks = [];
+        let wake = null, sent = '', raw = false, fresh = false;
+        const say = text => { chunks.push(new TextEncoder().encode(text)); wake && wake(); };
+        window.fakeBoard = { sent: () => sent, say, lost: false,
+          unplug() { this.lost = true; wake && wake(); } };
+        const banner = 'raw REPL; CTRL-B to exit\r\n>';
+        const port = {
+          async open(options) { window.fakeBoard.baud = options.baudRate; },
+          async close() {},
+          get readable() {
+            return window.fakeBoard.lost ? null : { getReader: () => ({
+              async read() {
+                while (!chunks.length && !window.fakeBoard.lost) await new Promise(done => (wake = done));
+                if (window.fakeBoard.lost) throw new Error('The device has been lost.');
+                return { value: chunks.shift(), done: false };
+              },
+              async cancel() {}, releaseLock() {} }) };
+          },
+          writable: { getWriter: () => ({
+            async write(bytes) {
+              const text = new TextDecoder().decode(bytes);
+              sent += text;
+              if (text === '\r\x01') { raw = fresh = true; return say('\r\n' + banner); }
+              if (text === '\r\x02') { raw = false; return say('\r\n>>> '); }
+              if (!raw) return;
+              if (text === '\x04' && fresh) { fresh = false; return say('OK\r\nMPY: soft reboot\r\n' + banner); }
+              if (text === '\x05A\x01') return say('R\x00');
+              if (text === '\x04') return say('OKtemp: 20\r\nready\r\ntemp: 45\r\n\x04\x04>');
+            },
+            releaseLock() {} }) },
+        };
+        Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => port } });
+      })();
+    """
+    said = []
+    program = 'print("temp:", 20)\nprint("ready")\nprint("temp:", 30)\n'
+
+    def bench_page(script, width=1500, height=900):
+        context, page = fresh(width, height)
+        context.add_init_script(script)
+        page.goto(page_url)
+        page.evaluate(
+            "() => { document.querySelector('#gen').value = 'DHT22 with Pico'; document.querySelector('#genbtn').click(); }"
+        )
+        page.keyboard.press("Control+k")
+        page.fill("#cmdq", "live bench")
+        page.keyboard.press("Enter")
+        page.wait_for_selector("#cbench", state="visible")
+        return context, page
+
+    ctx, at_bench = bench_page(fake_serial, height=1000)
+    at_bench.fill("#csrc", program)
+    at_bench.click("#crun")
+    at_bench.wait_for_function("document.querySelector('#cstate').textContent.includes('Finished')")
+    check("the live bench is marked experimental", "experimental" in at_bench.inner_text("#cbench"))
+    button = lambda name: at_bench.locator(f'#cbench [data-bench="{name}"]')
+    check("without a board only Connect works", button("run").is_disabled() and button("save").is_disabled())
+    button("connect").click()
+    at_bench.wait_for_function("document.querySelector('#bstatus').textContent.includes('Connected')")
+    at_bench.evaluate("fakeBoard.say('hello from main.py\\r\\n')")
+    at_bench.wait_for_function("document.querySelector('#bserial').textContent.includes('hello from main.py')")
+    check("connecting writes nothing to the board", at_bench.evaluate("fakeBoard.sent()") == "")
+    at_bench.fill("#bsend", "42")
+    at_bench.press("#bsend", "Enter")
+    check("Send sends the line", at_bench.evaluate("fakeBoard.sent()") == "42\r\n")
+    button("run").click()
+    at_bench.wait_for_function("document.querySelector('#bstatus').textContent === 'The program finished.'")
+    sent = at_bench.evaluate("fakeBoard.sent()")
+    check("Run sends the program and stores nothing", program in sent and "main.py" not in sent, sent)
+    check("its output is in the monitor", "temp: 45" in at_bench.inner_text("#bserial"))
+    at_bench.screenshot(path=str(root / "dist" / "bench.png"))
+    button("compare").click()
+    at_bench.wait_for_selector("#blines .differs")
+    check(
+        "Compare marks the line where board and simulator differ",
+        at_bench.locator("#blines .differs").count() == 1
+        and "temp: 45" in at_bench.inner_text("#blines .differs")
+        and "1 of 3 lines differ" in at_bench.inner_text("#bsummary"),
+        at_bench.inner_text("#bcompare"),
+    )
+    check("and draws both as curves", at_bench.is_visible("#bplot") and "temp" in at_bench.inner_text("#bkey"))
+    at_bench.screenshot(path=str(root / "dist" / "bench-compare.png"))
+    before = at_bench.evaluate("fakeBoard.sent().length")
+    button("save").click()
+    check(
+        "Save warns that main.py is replaced, and waits for a second click",
+        "replaces main.py" in at_bench.inner_text("#bstatus") and at_bench.evaluate("fakeBoard.sent().length") == before,
+    )
+    button("stop").click()
+    check("Stop sends Ctrl+C", at_bench.evaluate("fakeBoard.sent()").endswith("\x03"))
+    at_bench.evaluate("fakeBoard.unplug()")
+    at_bench.wait_for_function("document.querySelector('#bstatus').textContent.includes('disconnected')")
+    check("unplugging is said, and Connect is offered again", button("connect").inner_text().strip() == "Connect")
+    at_bench.set_viewport_size({"width": 390, "height": 844})
+    at_bench.wait_for_timeout(300)
+    wide = at_bench.evaluate("document.querySelector('.cside').getBoundingClientRect().width")
+    room = at_bench.locator("#bsend").bounding_box()["width"]
+    check("the live bench fits a phone", wide == 390 and room > 150, [wide, room])
+    at_bench.screenshot(path=str(root / "dist" / "bench-phone.png"))
+    ctx.close()
+
+    ctx, bare = bench_page("delete Navigator.prototype.serial")
+    check(
+        "a browser without Web Serial says so and keeps the rest",
+        bare.is_visible("#bnone") and bare.locator('#cbench [data-bench="connect"]').is_disabled() and bare.is_enabled("#crun"),
+    )
+    ctx.close()
+    wrong = [line for line in said if "favicon" not in line]
+    check("no console errors on the live bench", not wrong, wrong[:5])
+
     b.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)

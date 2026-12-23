@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Live bench (experimental): connect a board over USB in Chrome or Edge, read and send serial text, run a program on a Pico with MicroPython or save it as `main.py`, and see where its output differs from the simulator’s. Not yet tried on a real board.
 - Share: a link that holds the whole project. Opening one shows the board read only, with Open a copy. The link needs the page to be on the web.
 - The build also writes `dist/web`, a folder for a web server. That copy opens without a network and can be installed.
 
