@@ -4,6 +4,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.56.0] - 2026-12-23
+
 ### Added
 
 - Keep a part in place (`L`, the part menu or the Part panel): Auto-place and a switch to or from stripboard arrange the other parts round it.
