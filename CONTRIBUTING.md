@@ -6,7 +6,7 @@ Thank you for helping. Small things count: a wrong pinout, a missing part, a con
 
 | I want to | Go to |
 |---|---|
-| Report a bug or a wrong pinout | [New issue](https://github.com/cvcvka5/perfwright/issues/new/choose) |
+| Report a bug or a wrong pinout | [New issue](https://github.com/cvcvka5/perfwright-app/issues/new/choose) |
 | Add or fix a part, no programming needed | [Adding parts](docs/adding-parts.md) |
 | Improve the documentation | Edit the file and open a pull request |
 | Fix a bug | Open a pull request. Mention the issue if there is one |
@@ -19,7 +19,7 @@ Issues labelled `good first issue` are a good start.
 You need [Node.js](https://nodejs.org) 22 or later and [Rust](https://rustup.rs) 1.92 or later. Linux, Windows and macOS all work.
 
 ```sh
-git clone https://github.com/cvcvka5/perfwright.git
+git clone https://github.com/cvcvka5/perfwright-app.git
 cd perfwright
 npm ci
 rustup target add wasm32-unknown-unknown

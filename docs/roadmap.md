@@ -1,6 +1,6 @@
 # Roadmap
 
-What is planned next, most useful first. The full ranked list, with what testing showed, is in [`roadmap.xlsx`](roadmap.xlsx). Ideas are welcome as [issues](https://github.com/cvcvka5/perfwright/issues/new/choose).
+What is planned next, most useful first. The full ranked list, with what testing showed, is in [`roadmap.xlsx`](roadmap.xlsx). Ideas are welcome as [issues](https://github.com/cvcvka5/perfwright-app/issues/new/choose).
 
 **Next**
 

@@ -38,8 +38,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cvcvka5/perfwright.git"
+    "url": "git+https://github.com/cvcvka5/perfwright-app.git"
   },
-  "homepage": "https://github.com/cvcvka5/perfwright#readme",
-  "bugs": "https://github.com/cvcvka5/perfwright/issues"
+  "homepage": "https://github.com/cvcvka5/perfwright-app#readme",
+  "bugs": "https://github.com/cvcvka5/perfwright-app/issues"
 }

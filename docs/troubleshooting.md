@@ -12,6 +12,6 @@
 
 **The simulator leaves a part out.** It has no model for it. The list at the top of Simulate names those parts.
 
-**A pinout is wrong.** Please [report it](https://github.com/cvcvka5/perfwright/issues/new?template=part.yml) with a link to the datasheet.
+**A pinout is wrong.** Please [report it](https://github.com/cvcvka5/perfwright-app/issues/new?template=part.yml) with a link to the datasheet.
 
-**Something else.** [Open an issue](https://github.com/cvcvka5/perfwright/issues/new/choose) and attach the exported project. It has no personal data in it apart from the names you typed.
+**Something else.** [Open an issue](https://github.com/cvcvka5/perfwright-app/issues/new/choose) and attach the exported project. It has no personal data in it apart from the names you typed.

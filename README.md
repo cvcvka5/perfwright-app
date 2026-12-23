@@ -4,8 +4,8 @@
 
 # Perfwright
 
-[![CI](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/ci.yml)
-[![Desktop](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright/actions/workflows/desktop.yml)
+[![CI](https://github.com/cvcvka5/perfwright-app/actions/workflows/ci.yml/badge.svg)](https://github.com/cvcvka5/perfwright-app/actions/workflows/ci.yml)
+[![Desktop](https://github.com/cvcvka5/perfwright-app/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright-app/actions/workflows/desktop.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 
 [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
@@ -71,7 +71,7 @@ One joint at a time, flipped to the solder side when the work is there, read alo
 
 ## Install
 
-Get the newest version from [Releases](https://github.com/cvcvka5/perfwright/releases/latest).
+Get the newest version from [Releases](https://github.com/cvcvka5/perfwright-app/releases/latest).
 
 | System | File |
 |---|---|
@@ -101,7 +101,7 @@ Part data is **not taken from datasheets**. 138 chips, transistors, diodes and r
 A wrong pinout, a missing part, an unclear sentence: all of it helps, and many fixes need no programming. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, which is three commands, and [the architecture page](docs/architecture.md) shows where things are.
 
 ```sh
-git clone https://github.com/cvcvka5/perfwright.git
+git clone https://github.com/cvcvka5/perfwright-app.git
 cd perfwright && npm ci
 npm run dev        # http://localhost:5173, reloads when you save
 ```

@@ -1,6 +1,6 @@
 # Installing
 
-Downloads are on the [Releases](https://github.com/cvcvka5/perfwright/releases/latest) page.
+Downloads are on the [Releases](https://github.com/cvcvka5/perfwright-app/releases/latest) page.
 
 ## Windows
 
