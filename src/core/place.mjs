@@ -8,7 +8,7 @@ import { resized } from './mounts.mjs';
 import { route } from './route.mjs';
 
 export function autoPlace(doc, cat, opts = {}) {
-  if (doc.board.strip) return stripPlace(doc, cat, { seed: opts.seed });
+  if (doc.board.strip) return stripPlace(doc, cat, { seed: opts.seed, iters: opts.iters });
   let best = null,
     bestE = 1e9;
   const seed0 = opts.seed ?? 7;
@@ -118,12 +118,12 @@ export function fitBoard(doc, cat, sizes) {
     const d = clone(doc);
     d.board = resized(d.board, cols, r);
     const placed = autoPlace(d, cat, { iters: 1500 });
-    const issues = drc(placed, cat).filter(x => x.sev === 'error').length;
-    if (issues) {
+    const rt = route(placed, cat, { profile: 'balanced' });
+    // stripboard has shorts until the cuts are in, so the checks look at the routed board
+    if (drc(withRoutes(placed, rt.routes), cat).some(x => x.sev === 'error')) {
       rows.push({ cols, rows: r, fits: false });
       continue;
     }
-    const rt = route(placed, cat, { profile: 'balanced' });
     rows.push({
       cols,
       rows: r,

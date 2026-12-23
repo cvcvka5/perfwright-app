@@ -13,6 +13,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 ### Fixed
 
 - Deleting a module now removes both supply headers Auto added, not just leaves them because they shared ground.
+- Smallest board works on stripboard and takes about a second there, not ten with no size found.
+- A damaged project or Wokwi file is refused in words instead of a program error.
 - Auto no longer leaves the nRF24L01 and other two-row modules shorted on stripboard.
 
 ## [1.54.0] - 2026-12-23
