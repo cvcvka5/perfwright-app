@@ -23,7 +23,8 @@
     "catalog": "node scripts/catalog.mjs",
     "app": "tauri build",
     "app:dev": "tauri dev",
-    "bump": "node scripts/bump.mjs"
+    "bump": "node scripts/bump.mjs",
+    "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "5.3.2",

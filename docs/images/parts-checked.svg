@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="194" viewBox="0 0 880 194" role="img" aria-label="How each part was checked: Pinout matches KiCad or the maker 157, Matches or comes from another catalogue 176, Passed rule checks only 167, Varies by seller 39" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<rect width="880" height="194" rx="12" fill="#0f1420"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#eef2f8">How each part was checked</text>
+<text x="320" y="75" text-anchor="end" font-size="13" fill="#b8c3d6">Pinout matches KiCad or the maker</text>
+<path d="M332 62h415.2613636363637a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-415.2613636363637z" fill="#e3b341"/>
+<text x="759.2613636363637" y="75" font-size="13" fill="#eef2f8">157</text>
+<text x="320" y="105" text-anchor="end" font-size="13" fill="#b8c3d6">Matches or comes from another catalogue</text>
+<path d="M332 92h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-466z" fill="#e3b341"/>
+<text x="810" y="105" font-size="13" fill="#eef2f8">176</text>
+<text x="320" y="135" text-anchor="end" font-size="13" fill="#b8c3d6">Passed rule checks only</text>
+<path d="M332 122h441.96590909090907a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-441.96590909090907z" fill="#e3b341"/>
+<text x="785.965909090909" y="135" font-size="13" fill="#eef2f8">167</text>
+<text x="320" y="165" text-anchor="end" font-size="13" fill="#b8c3d6">Varies by seller</text>
+<path d="M332 152h100.14772727272727a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-100.14772727272727z" fill="#e3b341"/>
+<text x="444.14772727272725" y="165" font-size="13" fill="#eef2f8">39</text>
+</svg>
