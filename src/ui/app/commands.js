@@ -3,6 +3,15 @@
 const clickOn = id => () => $(id).click();
 function commands(q) {
   const list = [
+    ...(selected && doc.parts.some(p => p.ref === selected)
+      ? partActions(selected).map(([act, icon, title]) => ({
+          group: 'Part',
+          title: `${title} ${selected}`,
+          words: act === 'Delete' ? 'delete erase' : '',
+          icon,
+          run: () => partAction(act, selected),
+        }))
+      : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
     ...[
       ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
@@ -19,15 +28,31 @@ function commands(q) {
     ...(brain() ? [{ group: 'Board', title: `Write ${language().title}`, icon: 'square-code', run: openCode }] : []),
     { group: 'Board', title: 'Live bench: a real board over USB (experimental)', icon: 'usb', run: openLiveBench },
     { group: 'View', title: 'Component side', icon: 'cpu', run: clickOn('vtop') },
-    { group: 'View', title: 'Solder side', icon: 'flip-horizontal-2', run: clickOn('vbot') },
+    {
+      group: 'View',
+      title: 'Solder side',
+      words: 'mirror flip bottom back',
+      icon: 'flip-horizontal-2',
+      run: clickOn('vbot'),
+    },
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },
     { group: 'View', title: '3D view', icon: 'box', run: show3d },
     {
       group: 'View',
       title: 'Fit board to window',
+      words: 'zoom',
       icon: 'maximize',
       run: () => $('zoom').querySelector('[data-z="0"]').click(),
     },
+    ...[
+      ['+', 'Zoom in', 'zoom-in'],
+      ['-', 'Zoom out', 'zoom-out'],
+    ].map(([z, title, icon]) => ({
+      group: 'View',
+      title,
+      icon,
+      run: () => $('zoom').querySelector(`[data-z="${z}"]`).click(),
+    })),
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
     { group: 'Project', title: 'Print the board at true size', icon: 'printer', keys: 'Ctrl P', run: printBoard },
     { group: 'Project', title: 'Share a link to this board', icon: 'share-2', run: showShare },
@@ -75,21 +100,25 @@ function commands(q) {
   ];
   const found = findCommands(list, q);
   if (q.trim().length < 2) return found;
-  const parts = CATALOG.parts
-    .filter(p => partMatches(p, q.toLowerCase().trim()))
-    .slice(0, 6)
-    .map(p => ({ group: 'Add part', title: p.name, icon: 'plus', run: () => arm(p.id) }));
+  const hits = searchParts(CATALOG.parts, q),
+    parts = hits.list.slice(0, 6).map(p => ({
+      group: 'Add part',
+      title: hits.value ? `${p.name} · ${hits.value}` : p.name,
+      icon: 'plus',
+      run: () => arm(p.id, hits.value),
+    }));
   return [
     ...found.slice(0, 8),
     ...parts,
     { group: 'Generate', title: `Build "${q.trim()}"`, icon: 'wand-sparkles', run: () => genText(q.trim()) },
   ];
 }
-function arm(id) {
+function arm(id, value = '') {
   leaveModes();
   if (view !== 'top') setView('top');
   armed = id;
   armedRot = 0;
+  armedValue = value;
   tool = 'select';
   from = null;
   pinA = null;

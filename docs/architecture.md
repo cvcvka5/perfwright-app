@@ -56,6 +56,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `project` | Reads project files |
 | `appstate` | Saved projects and command search |
 | `backup` | One file with everything a browser holds, and putting it back without overwriting anything |
+| `search` | Finding a part by what people type: its name, an everyday word, a value such as 220 ohm, or a near miss |
 
 **Design**
 

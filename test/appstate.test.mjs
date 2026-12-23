@@ -74,3 +74,8 @@ test('old versions fall off the end and one can be removed', () => {
   assert.equal(new Set(item.versions.map(v => v.name)).size, MAX_VERSIONS, 'no two share a name');
   assert.equal(removeVersion(item, 0).versions[0].at, 4);
 });
+
+test('a command is also found by its other words', () => {
+  const c = [{ group: 'View', title: 'Solder side', words: 'mirror flip' }];
+  assert.equal(findCommands(c, 'mirror').length, 1);
+});

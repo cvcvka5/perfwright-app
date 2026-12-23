@@ -18,6 +18,7 @@ let doc = newDoc(40, 24),
   view = 'top',
   armed = null,
   armedRot = 0,
+  armedValue = '', // what the search asked for: 220, 10u, red
   selected = null,
   pinA = null,
   tab = 'checks',

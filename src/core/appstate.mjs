@@ -53,7 +53,7 @@ export function findCommands(commands, query) {
   return commands
     .map((c, i) => {
       const title = c.title.toLowerCase(),
-        all = `${title} ${c.group} ${c.keys || ''}`.toLowerCase();
+        all = `${title} ${c.group} ${c.keys || ''} ${c.words || ''}`.toLowerCase();
       if (!words.every(w => all.includes(w))) return null;
       return [title.startsWith(q) ? 0 : title.split(/\s+/).some(w => w.startsWith(words[0])) ? 1 : 2, i, c];
     })

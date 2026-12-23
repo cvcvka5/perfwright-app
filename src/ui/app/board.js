@@ -201,7 +201,11 @@ $('stage').onclick = ev => {
   }
   const [x, y] = holeAt(s, ev);
   if (armed) {
-    place(armed, x, y);
+    const id = armed;
+    if (!ev.shiftKey) armed = null; // one part for one click; Shift keeps it for the next
+    if (place(id, x, y) === false) armed = id; // no room there: try another spot
+    renderList();
+    render();
     return;
   }
   const g = ev.target.closest('[data-ref]');

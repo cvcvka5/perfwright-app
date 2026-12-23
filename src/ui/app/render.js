@@ -31,7 +31,7 @@ function render() {
   pl.hidden = !armed;
   if (armed) {
     const p = cat.get(armed);
-    pl.innerHTML = `<span class="art">${thumb(p, 88, 56)}</span><div><b>Placing ${esc(p.name)}</b><small>Drop or click on the ${view === 'schematic' ? 'sheet' : 'board'}. <kbd>R</kbd> rotate, <kbd>Esc</kbd> stop.</small></div>`;
+    pl.innerHTML = `<span class="art">${thumb(p, 88, 56)}</span><div><b>Placing ${esc(p.name)}</b><small>Drop or click on the ${view === 'schematic' ? 'sheet' : 'board'}. <kbd>R</kbd> rotate, <kbd>Shift</kbd> click for several, <kbd>Esc</kbd> stop.</small></div>`;
     $('gallery').hidden = true;
   }
   const st = routeStats(doc.routes),
