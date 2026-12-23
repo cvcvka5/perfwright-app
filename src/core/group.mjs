@@ -108,7 +108,9 @@ export function moveGroup(doc, cat, refs, dx, dy) {
     set = new Set(refs);
   d.parts = d.parts.map(p => (set.has(p.ref) ? shifted(p, dx, dy) : p));
   const moved = d.parts.filter(p => set.has(p.ref));
-  return moved.every(p => fits(d, cat, p)) ? d : null;
+  // those that move together keep their places to each other, so only the board and the others can be in the way
+  const others = d.parts.filter(p => !set.has(p.ref));
+  return moved.every(p => fits({ ...d, parts: [...others, p] }, cat, p)) ? d : null;
 }
 export const removeGroup = (doc, refs) => refs.reduce((d, r) => removePart(d, r), doc);
 export const partsInside = (doc, cat, a, b) => {

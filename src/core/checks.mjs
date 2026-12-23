@@ -1,4 +1,5 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
+import { overhang } from './layout.mjs';
 import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
 import { key } from './util.mjs';
 import { REACH, supplyPin } from './decoupling.mjs';
@@ -80,7 +81,7 @@ export function drc(doc, cat) {
     }
     if (p.onCase) continue; // no body on the board
     const b = bodyRect(p, cat);
-    if (b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > cols - 0.49 || b.y1 > rows - 0.49)
+    if (overhang(doc.board, b))
       W('body-overhang', `${p.ref} sticks out past the board edge; move it inward or check that your case has room`, [
         p.ref,
       ]);

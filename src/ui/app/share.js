@@ -42,6 +42,7 @@ $('sharecopy').onclick = async () => {
 
 // the board of the link that is open, as the text of a project file
 let sharedText = null;
+let shownLink = '';
 // draws the board of a link. Parts of the sender's own are in the catalogue only while this is drawn.
 function sharedBoard({ doc: theirs, added }) {
   try {
@@ -84,6 +85,7 @@ async function openShared() {
     body = note('error', esc(e.message)) + '<p class="fine">Your saved projects are as they were.</p>';
   }
   if (location.hash !== link) return; // another link arrived meanwhile
+  shownLink = link;
   closeMenus();
   sharedText = text;
   $('sharedh').textContent = title;
@@ -105,6 +107,7 @@ $('sharedopen').onclick = () => {
 // once it is closed, a reload shows the person's own board again
 $('shared').addEventListener('close', () => {
   sharedText = null;
-  if (isShare(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  // the event comes late: a link pasted since then stays
+  if (location.hash === shownLink) history.replaceState(null, '', location.pathname + location.search);
 });
 addEventListener('hashchange', openShared);

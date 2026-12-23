@@ -6,7 +6,11 @@ import { addPart, bodyRect, newDoc, pinHoles } from '../src/core/doc.mjs';
 import { setMeasured, useParts } from '../src/core/measured.mjs';
 import { parseProject } from '../src/core/project.mjs';
 import { buildScene } from '../src/core/scene.mjs';
-import { cat } from './helpers.mjs';
+import { cat, gen } from './helpers.mjs';
+import { drc } from '../src/core/checks.mjs';
+import { autoPlace } from '../src/core/place.mjs';
+import { route } from '../src/core/route.mjs';
+import { toStrip } from '../src/core/strip.mjs';
 
 const doc = () => addPart(newDoc(30, 20), cat, 'pot-panel', 5, 5);
 const size = d => {
@@ -65,4 +69,21 @@ test('the dimensions are saved with the project and reach the 3D view', () => {
 
 test('a breadboard keeps its own spacing', () => {
   assert.equal(dimsOf({ cols: 63, rows: 14, bread: true, pitch: 5 }).pitch, 2.54);
+});
+
+test('a wider edge leaves room for a body that would otherwise stick out', () => {
+  const d = addPart(newDoc(20, 10), cat, 'cap-elec-16', 0, 3),
+    over = x => drc(x, cat).some(f => f.code === 'body-overhang');
+  useParts(cat, d);
+  assert.ok(over(d));
+  assert.ok(!over(setDim(d, 'border', 15)));
+  useParts(cat, newDoc());
+});
+
+test('a stripboard layout keeps every body on the board', () => {
+  for (const text of ['555 blinker 2 Hz', '3.7v regulator', 'nano 4 leds shift register']) {
+    const d = toStrip(gen(text).doc, true, cat, { autoPlace, route }).doc,
+      out = drc(d, cat).filter(f => f.code === 'body-overhang');
+    assert.deepEqual(out, [], text);
+  }
 });
