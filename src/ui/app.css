@@ -15,6 +15,7 @@
   --warn: #f0b94b;
   --info: #67b0ff;
   --r: 10px;
+  --r-s: 8px;
 }
 * {
   box-sizing: border-box;
@@ -64,7 +65,7 @@ button {
   padding: 0 11px;
   background: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   cursor: pointer;
   transition:
     background 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -117,7 +118,7 @@ select {
   height: 34px;
   background-color: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   padding: 0 10px;
 }
 select {
@@ -399,7 +400,7 @@ aside {
   flex: none;
   margin: auto;
   padding: 0;
-  border-radius: 10px;
+  border-radius: var(--r);
   box-shadow: 0 18px 40px -12px #000c;
 }
 #stage [data-ref] {
@@ -413,7 +414,7 @@ aside {
   stroke-width: 3;
 }
 .pin-hl {
-  stroke: #67b0ff !important;
+  stroke: var(--info) !important;
   stroke-width: 4 !important;
 }
 .ghost {
@@ -523,7 +524,7 @@ aside {
   display: grid;
   place-items: center;
   background: var(--s2);
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 #placing b {
   display: block;
@@ -781,7 +782,7 @@ td button {
 .facts div {
   background: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   padding: 6px 8px;
 }
 .facts small {
@@ -890,7 +891,7 @@ textarea {
   height: 320px;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   padding: 8px;
   font:
     500 11px 'Plex Mono',
@@ -1019,7 +1020,7 @@ dialog::backdrop {
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   cursor: pointer;
 }
 #cmdlist [role='option'] span {
@@ -1142,7 +1143,7 @@ a.dl {
 .shot {
   display: block;
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   margin-top: 6px;
 }
 .recent {
@@ -1256,7 +1257,7 @@ button:disabled {
   overflow: auto;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   padding: 6px 8px;
   font:
     500 11px/1.5 'Plex Mono',
@@ -1271,7 +1272,7 @@ button:disabled {
   object-fit: contain;
   display: block;
   width: 100%;
-  border-radius: 8px;
+  border-radius: var(--r-s);
   border: 1px solid var(--line);
   image-rendering: pixelated;
 }
@@ -1512,13 +1513,13 @@ button:disabled {
   color: #9fd98b;
 }
 #chl .num {
-  color: #f0b94b;
+  color: var(--a);
 }
 #chl .kw {
   color: #ff9d7a;
 }
 #chl .ty {
-  color: #67b0ff;
+  color: var(--info);
 }
 #chl .fn {
   color: #7fdcc8;
@@ -1562,7 +1563,7 @@ button:disabled {
   max-width: min(440px, calc(100% - 8px));
   background: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   box-shadow: 0 8px 24px #0008;
   overflow: hidden;
 }
@@ -1721,11 +1722,11 @@ button:disabled {
   inset: 0;
   width: 100%;
   height: 100%;
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 .marks polygon {
   fill: #f0b94b22;
-  stroke: #f0b94b;
+  stroke: var(--a);
   stroke-width: 2;
 }
 .marks button {
@@ -1735,8 +1736,8 @@ button:disabled {
   margin: -17px;
   padding: 0;
   border-radius: 50%;
-  border: 2px solid #f0b94b;
-  background: radial-gradient(circle, #f0b94b 0 2px, #0004 2.6px);
+  border: 2px solid var(--a);
+  background: radial-gradient(circle, var(--a) 0 2px, #0004 2.6px);
   cursor: move;
   touch-action: none;
 }
@@ -1745,7 +1746,7 @@ button:disabled {
   top: -22px;
   left: 50%;
   transform: translateX(-50%);
-  background: #0e1116;
+  background: var(--bg);
   color: #fff;
   border-radius: 5px;
   padding: 1px 6px;
@@ -1790,7 +1791,7 @@ button:disabled {
   color: var(--ok);
 }
 .spot b.cut {
-  color: #67b0ff;
+  color: var(--info);
 }
 .spot + .link {
   margin: 6px 0 4px 126px;
@@ -1949,7 +1950,7 @@ small.bad {
   cursor: crosshair;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   margin-top: 6px;
 }
 #signals {
@@ -1959,7 +1960,7 @@ small.bad {
   touch-action: pan-y;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-s);
   margin-top: 6px;
 }
 h4 .link {

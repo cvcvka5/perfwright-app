@@ -60,3 +60,15 @@ test('the desktop menu offers every export of the page, and nothing else', () =>
   const exports = [...table.matchAll(/^ {2}(\w+): \{/gm)].map(match => match[1]);
   assert.deepEqual([...new Set(menu)].sort(), exports.sort());
 });
+
+// docs/design-system.md: a shared colour or radius is named in :root and used by that name
+test('the styles use the shared colours and radius by name', () => {
+  const css = String(read('src/ui/app.css')),
+    [root] = /:root \{[\s\S]*?\n\}/.exec(css),
+    rest = css.replace(root, ''),
+    shared = [...root.matchAll(/--[\w-]+: (#[0-9a-f]{6}|\d+px);/g)];
+  for (const [, value] of shared) {
+    const pattern = value.startsWith('#') ? new RegExp(value + '(?![0-9a-f])', 'i') : new RegExp(`radius: ${value};`);
+    assert.doesNotMatch(rest, pattern, `${value} has a name in :root`);
+  }
+});

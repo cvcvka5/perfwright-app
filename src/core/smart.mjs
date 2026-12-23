@@ -77,7 +77,8 @@ export function links(doc, cat, part) {
   return out;
 }
 // nearest free position to (x, y); within two holes, a position that touches another pin wins
-export function snap(doc, cat, id, x, y, rot = 0, ref = '?') {
+// taken: holes that must stay free of pins, as "x,y"
+export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken) {
   let best = null,
     score = 1e9;
   for (let dy = -30; dy <= 30; dy++)
@@ -85,7 +86,7 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?') {
       const dist = Math.hypot(dx, dy);
       if (dist - 2 >= score) continue;
       const part = { ref, id, x: x + dx, y: y + dy, rot };
-      if (!fits(doc, cat, part)) continue;
+      if (!fits(doc, cat, part) || (taken && pinHoles(part, cat).some(p => taken.has(`${p.x},${p.y}`)))) continue;
       const b = bodyRect(part, cat),
         out = b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > doc.board.cols - 0.49 || b.y1 > doc.board.rows - 0.49;
       const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0) + (out ? 30 : 0); // overhang only when nothing else fits

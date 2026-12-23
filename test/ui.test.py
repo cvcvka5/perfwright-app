@@ -406,6 +406,21 @@ with sync_playwright() as p:
         and pg.input_value("#pname") == "lamp",
     )
     check("parts it cannot place are listed", "ZZ99" in pg.inner_text("#panel"))
+    # the same netlist again, with a part added: the open board is updated in place
+    places = 'window.__pw.doc.parts.map(p => p.ref + p.x + "," + p.y).sort().join()'
+    before = pg.evaluate(places)
+    g = root / "dist" / "lamp2.net"
+    g.write_text(net.replace("(components ", '(components (comp (ref "C4") (value "100n") (libsource (lib "Device") (part "C"))) '))
+    pg.set_input_files("#file", str(g))
+    pg.wait_for_selector('#panel [data-netlist="update"]')
+    pg.click('#panel [data-netlist="update"]')
+    pg.wait_for_selector('#panel:has-text("Board updated from KiCad")')
+    check(
+        "a newer netlist updates the board and leaves placed parts alone",
+        pg.evaluate('window.__pw.doc.parts.filter(p => p.ref !== "C4").map(p => p.ref + p.x + "," + p.y).sort().join()') == before
+        and pg.evaluate("window.__pw.doc.parts.map(p => p.ref).sort().join()") == "C4,D3,R7"
+        and pg.input_value("#pname") == "lamp",
+    )
     # several parts, blocks
     pg.click("#demos")
     pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')

@@ -1,7 +1,12 @@
 // Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard.
 import { arrange, MOST_PARTS } from './arrange.mjs';
-import { newDoc, nextRef } from './doc.mjs';
-import { cleanText } from './util.mjs';
+import { allPins, keepManual, newDoc, nextRef, unusedNet, withRoutes } from './doc.mjs';
+import { relabel } from './copper.mjs';
+import { resized } from './mounts.mjs';
+import { route } from './route.mjs';
+import { snap } from './smart.mjs';
+import { stripRot } from './strip.mjs';
+import { clone, cleanText } from './util.mjs';
 
 export const isKicad = text => /^\s*\(export\b/.test(text);
 // S-expressions as nested arrays of strings
@@ -176,8 +181,8 @@ const netName = raw => {
   return cleanText(n) || 'N';
 };
 
-// Returns { doc, notes, skipped: [{ ref, what, why }], failed: [net] }
-export function importKicad(text, cat) {
+// What the netlist describes, not yet placed: { d, notes, skipped: [{ ref, what, why }] }
+function readDesign(text, cat) {
   const { comps, nets } = readNetlist(text),
     notes = [],
     skipped = [],
@@ -232,6 +237,95 @@ export function importKicad(text, cat) {
     for (let k = 2; d.nets.some(q => q.name === name); k++) name = netName(n.name).slice(0, 36) + '_' + k;
     d.nets.push({ name, pins });
   }
-  const { doc, failed } = arrange(d, cat);
+  return { d, notes, skipped };
+}
+// Returns { doc, notes, skipped, failed: [net] }
+export function importKicad(text, cat) {
+  const { d, notes, skipped } = readDesign(text, cat),
+    { doc, failed } = arrange(d, cat);
   return { doc, notes, skipped, failed };
+}
+// Is this netlist a newer version of the board? Yes if half of its parts are already on it.
+export function isUpdateOf(doc, text, cat) {
+  const { d } = readDesign(text, cat),
+    same = d.parts.filter(p => doc.parts.some(q => q.ref === p.ref && q.id === p.id));
+  return same.length > 0 && same.length * 2 >= d.parts.length;
+}
+
+const holes = routes =>
+  new Set([...routes.traces.flatMap(t => t.cells), ...routes.wires.flatMap(w => [w.a, w.b])].map(String));
+// a free spot near the parts it connects to; the board grows until there is one
+function place(doc, part, cat) {
+  const refs = new Set(doc.nets.filter(n => n.pins.some(p => p.startsWith(part.ref + '.'))).flatMap(n => n.pins)),
+    near = allPins(doc, cat).filter(p => refs.has(p.id)),
+    mid = (k, size) => Math.round(near.length ? near.reduce((sum, p) => sum + p[k], 0) / near.length : size / 2),
+    rot = doc.board.strip ? stripRot(cat.get(part.id)) : 0,
+    taken = holes(doc.routes);
+  for (let board = doc.board; ; board = resized(board, Math.min(120, board.cols + 6), Math.min(80, board.rows + 4))) {
+    const spot = snap(
+      { ...doc, board },
+      cat,
+      part.id,
+      mid('x', board.cols),
+      mid('y', board.rows),
+      rot,
+      part.ref,
+      taken,
+    );
+    if (spot) return { board, part: { ...part, x: spot.x, y: spot.y, rot: spot.rot } };
+    if (board.cols >= 120 && board.rows >= 80) throw new Error(`There is no room left on the board for ${part.ref}.`);
+  }
+}
+// The board as it is, brought up to a newer netlist. Placed parts and hand-laid copper stay.
+// Parts the netlist does not know stay too, because they may be your own work; they are named in `extra`.
+// Returns { doc, notes, skipped, failed, added: [ref], replaced: [ref], extra: [ref] }
+export function updateFromKicad(old, text, cat) {
+  const { d, notes, skipped } = readDesign(text, cat),
+    was = new Map(old.parts.map(p => [p.ref, p])),
+    wanted = new Set(d.parts.map(p => p.ref)),
+    added = [],
+    replaced = [],
+    fresh = [];
+  const kept = [];
+  for (const p of d.parts) {
+    const q = was.get(p.ref);
+    if (q?.id === p.id) kept.push(p.value ? { ...q, value: p.value } : q);
+    else {
+      fresh.push(p);
+      (q ? replaced : added).push(p.ref);
+    }
+  }
+  const extras = old.parts.filter(p => !wanted.has(p.ref)),
+    extra = extras.map(p => p.ref),
+    isExtra = pin => extra.includes(pin.split('.')[0]),
+    nets = d.nets;
+  // connections made by hand to those extra parts carry over to the net they belonged to
+  for (const n of old.nets) {
+    const own = n.pins.filter(isExtra);
+    if (!own.length) continue;
+    const to = nets.find(q => q.pins.some(pin => n.pins.includes(pin)));
+    if (to) to.pins.push(...own);
+    else if (own.length > 1) nets.push({ name: unusedNet(nets), pins: own });
+  }
+  // keep the order of the parts on the board, so an unchanged netlist changes nothing
+  const order = new Map(old.parts.map((p, i) => [p.ref, i]));
+  let doc = {
+    ...clone(old),
+    parts: clone([...kept, ...extras]).sort((a, b) => order.get(a.ref) - order.get(b.ref)),
+    nets,
+    routes: keepManual(old.routes),
+  };
+  for (const p of fresh) {
+    const { board, part } = place(doc, p, cat);
+    doc = { ...doc, board, parts: [...doc.parts, part] };
+  }
+  doc = relabel(doc, cat);
+  let failed = [];
+  // a board that had no copper yet is left without
+  if (old.routes.traces.length + old.routes.wires.length) {
+    const r = route(doc, cat);
+    doc = withRoutes(doc, r.routes);
+    failed = r.failed;
+  }
+  return { doc, notes, skipped, failed, added, replaced, extra };
 }
