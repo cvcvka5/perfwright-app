@@ -12,7 +12,14 @@ const projectName = () => project()?.name || UNTITLED;
 // Everything is written as it happens. An untouched demo is "scratch": the next board may replace it.
 function save(scratch) {
   if (project() || doc.parts.length)
-    store.items[store.current] = { name: projectName(), updated: Date.now(), scratch: scratch === true, doc };
+    store.items[store.current] = {
+      ...project(),
+      name: projectName(),
+      updated: Date.now(),
+      // a board with saved versions is never thrown away for the next demo
+      scratch: scratch === true && !project()?.versions?.length,
+      doc,
+    };
   persist();
 }
 function persist() {
@@ -24,6 +31,7 @@ function persist() {
     ok = false;
   }
   showProject(ok);
+  return ok;
 }
 function showProject(ok = true) {
   if (document.activeElement !== $('pname')) $('pname').value = projectName();

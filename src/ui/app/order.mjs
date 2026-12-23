@@ -51,6 +51,7 @@ export const APP = [
   'case-tool',
   'drawer',
   'projects',
+  'versions',
   'imports',
   'commands',
   'keyboard',
