@@ -1834,6 +1834,65 @@
   },
   {
     "ids": [
+      "sparkfun-pro-micro"
+    ],
+    "w": 17.78,
+    "d": 33.02,
+    "dy": -1.71,
+    "source": "https://sparkfun.com/products/18288",
+    "note": "1.3 x 0.7 in board, the classic Pro Micro footprint"
+  },
+  {
+    "ids": [
+      "seeed-xiao-rp2040"
+    ],
+    "w": 17.5,
+    "d": 20,
+    "h": 3.5,
+    "source": "https://tomshardware.com/uk/news/seeed-xiao-rp2040-releases",
+    "note": "20 x 17.5 x 3.5"
+  },
+  {
+    "ids": [
+      "esp32-cam"
+    ],
+    "w": 27,
+    "d": 40,
+    "dy": 6.86,
+    "source": "https://wiki.dfrobot.com/dfr0602/",
+    "note": "27 x 40 board"
+  },
+  {
+    "ids": [
+      "dfplayer-mini"
+    ],
+    "w": 20,
+    "d": 20,
+    "source": "https://wiki.dfrobot.com/DFR0299/",
+    "note": "20 x 20 module"
+  },
+  {
+    "ids": [
+      "pololu-drv8833"
+    ],
+    "w": 12.7,
+    "d": 20.32,
+    "source": "https://www.pololu.com/product/2130",
+    "note": "0.5 x 0.8 in carrier"
+  },
+  {
+    "ids": [
+      "lcd-1602-i2c"
+    ],
+    "w": 36,
+    "d": 80,
+    "h": 12,
+    "dy": -37.46,
+    "source": "https://docs.soldered.com/lcd-i2c/hardware/",
+    "note": "80 x 36 x 12 module, pin row taken on a short edge"
+  },
+  {
+    "ids": [
       "sevenseg-1d-ca",
       "sevenseg-1d-cc",
       "st7789-13",
@@ -1854,7 +1913,6 @@
       "ntc-mf52",
       "ssd1306-i2c-gnd-vcc",
       "ssd1306-i2c-vcc-gnd",
-      "lcd-1602-i2c",
       "micro-sd-module",
       "pca9685-servo-driver",
       "adafruit-aht20",
@@ -1884,16 +1942,11 @@
       "esp32-devkit-v1",
       "esp32-c3-devkitm-1",
       "esp32-s3-devkitc-1",
-      "esp32-cam",
       "sparkfun-pro-mini",
-      "sparkfun-pro-micro",
       "sparkfun-encoder-breakout",
       "sparkfun-hx711",
-      "dfplayer-mini",
-      "seeed-xiao-rp2040",
       "nodemcu-devkit-1.0",
       "lm2596-module",
-      "pololu-drv8833",
       "adafruit-drv8871",
       "adafruit-max4466",
       "sparkfun-acs712",
