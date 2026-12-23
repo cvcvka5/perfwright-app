@@ -1269,5 +1269,53 @@ with sync_playwright() as p:
         )
         check(f"tool bar and zoom do not overlap at {width} px", clear)
     b.close()
+    # the 3D view, drawn by software where there is no graphics card
+    for webgl in (True, False):
+        flags = ["--enable-unsafe-swiftshader", "--use-gl=swiftshader"] if webgl else ["--disable-webgl"]
+        solid = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox", *flags])
+        for width, height in [(1500, 900), (390, 844)]:
+            at = f"3D at {width} px{'' if webgl else ' without WebGL'}"
+            view = solid.new_page(viewport={"width": width, "height": height}, accept_downloads=True)
+            said = []
+            view.on("console", lambda m: said.append(m.text) if m.type == "error" else None)
+            view.on("pageerror", lambda e: said.append(str(e)))
+            view.goto((root / "dist" / "index.html").as_uri())
+            view.click('#gallery [data-demo="555 blinker 2 Hz"]')
+            view.click("#v3d")
+            fits = view.evaluate("(d => [d.scrollWidth, d.clientWidth])(document.querySelector('#view3d'))")
+            check(f"{at}: the dialog opens and fits", view.locator("#view3d").is_visible() and fits[0] <= fits[1], fits)
+            with view.expect_download() as got:
+                view.click('[data-v3d="glb"]')
+            data = pathlib.Path(got.value.path()).read_bytes()
+            check(f"{at}: saves a .glb", got.value.suggested_filename.endswith(".glb") and data[:4] == b"glTF")
+            if webgl:
+                shot = lambda: view.locator("#v3dcanvas").screenshot()
+                first = shot()
+                view.keyboard.press("2")
+                view.wait_for_timeout(300)
+                check(f"{at}: the board is drawn and the solder side looks different", len(first) > 5000 and shot() != first)
+                view.keyboard.press("0")
+                view.wait_for_timeout(300)
+                box = view.locator("#v3dcanvas").bounding_box()
+                before = shot()
+                x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+                view.mouse.move(x, y)
+                view.mouse.down()
+                view.mouse.move(x + 90, y + 20, steps=4)
+                view.mouse.up()
+                view.wait_for_timeout(300)
+                check(f"{at}: dragging turns it", shot() != before)
+                with view.expect_download() as got:
+                    view.click('[data-v3d="shot"]')
+                data = pathlib.Path(got.value.path()).read_bytes()
+                check(f"{at}: saves a picture", data[:4] == b"\x89PNG" and len(data) > 5000, len(data))
+            else:
+                check(f"{at}: says so", "WebGL" in view.locator("#v3dnote").inner_text())
+            view.click("#view3d [data-close]")
+            view.click('#zoom [data-z="+"]')
+            check(f"{at}: closes and the page keeps working", not view.locator("#view3d").is_visible())
+            check(f"{at}: no console errors", not said, said[:3])
+            view.close()
+        solid.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)

@@ -293,6 +293,21 @@ It then tries every bad joint, reversed diode, wrong resistor and solder bridge 
 
 The app does not judge the solder, it shows you where to look. The photo stays on your computer and is gone when you close the app.
 
+## 3D view
+
+**3D** in the toolbar shows the board as a solid: parts at the height the checks use, pin joints, solder bridges and jumpers. Jumpers are on the solder side, where the build steps put them. A part taller than the height limit of the project is tinted red.
+
+| To | Mouse | Touch | Keys |
+|---|---|---|---|
+| turn | drag | one finger | arrows |
+| move | right or middle drag, or `Shift` + drag | two fingers | `Shift` + arrows |
+| zoom | wheel | pinch | `+`, `-` |
+| pick a view | **Top**, **Solder side**, **Reset** | the same buttons | `1`, `2`, `0` |
+
+**Picture** saves what you see as a PNG. **Export .glb** saves the board as a glTF model, one object for each part, at true size, for Blender or an online viewer.
+
+The shapes are simple on purpose. A module is drawn inside the body size the catalogue states, so a module that overhangs its pins on your desk can look smaller here. A browser without WebGL says so, and the .glb export still works.
+
 ## Import and export
 
 **Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.

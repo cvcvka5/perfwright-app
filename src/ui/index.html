@@ -85,6 +85,7 @@
             <s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button
           ><button id="vsch" title="Schematic"><s data-ic="workflow"></s><span class="lbl">Schematic</span></button>
         </div>
+        <button id="v3d" title="3D view"><s data-ic="box"></s><span class="lbl">3D</span></button>
         <i class="sep"></i>
         <div class="grp">
           <select id="profile" aria-label="Routing style">
@@ -241,6 +242,31 @@
         <button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
       </header>
       <div id="keylist" class="db"></div>
+    </dialog>
+    <dialog id="view3d" aria-labelledby="v3dh">
+      <header class="dh">
+        <h3 id="v3dh">3D view</h3>
+        <button data-v3d="top" title="Component side (1)"><s data-ic="cpu"></s><span class="lbl">Top</span></button
+        ><button data-v3d="bottom" title="Solder side (2)">
+          <s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button
+        ><button data-v3d="angle" title="Show the whole board at an angle (0)">
+          <s data-ic="maximize"></s><span class="lbl">Reset</span></button
+        ><button data-v3d="shot" title="Save a picture"><s data-ic="camera"></s><span class="lbl">Picture</span></button
+        ><button data-v3d="glb" title="Save a 3D model (glTF binary)">
+          <s data-ic="download"></s><span class="lbl">Export .glb</span></button
+        ><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+      </header>
+      <div id="v3dwrap">
+        <canvas
+          id="v3dcanvas"
+          tabindex="0"
+          aria-label="The board in 3D. Arrow keys turn it, Shift and arrows move it, plus and minus zoom, 1, 2 and 0 pick a side."
+        ></canvas>
+        <p id="v3dnote" role="status" hidden></p>
+      </div>
+      <p class="fine" id="v3dhelp">
+        Drag to turn. Right-drag or two fingers to move. Wheel or pinch to zoom. Keys: arrows, +, -, 1, 2, 0.
+      </p>
     </dialog>
     <div id="peek" class="float" hidden></div>
     <script type="module">

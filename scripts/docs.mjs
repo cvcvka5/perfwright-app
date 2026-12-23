@@ -25,6 +25,9 @@ const LAYERS = {
   'Show and export': [
     'art',
     'draw',
+    'scene',
+    'camera',
+    'gltf',
     'schematic',
     'bom',
     'stock',

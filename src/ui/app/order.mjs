@@ -10,6 +10,7 @@ export const APP = [
   'editing',
   'demos',
   'exports',
+  'view3d',
   'checks-panel',
   'part-panel',
   'nets-panel',

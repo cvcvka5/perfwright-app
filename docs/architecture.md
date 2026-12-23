@@ -97,6 +97,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
 | `draw` | Draws the board as SVG |
+| `scene` | The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers |
+| `camera` | The camera of the 3D view: it circles a point of the board |
+| `gltf` | Writes a 3D scene as a binary glTF 2.0 file (.glb): one node for each part, in metres |
 | `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
 | `bom` | The parts a board needs, with equal ones on one line |
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
@@ -178,6 +181,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
+| `view3d` | The 3D view: the board drawn with WebGL, turned by mouse, fingers or keys, and saved as a picture or a .glb |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
 | `nets-panel` | The Nets panel: rename nets and take pins off them |

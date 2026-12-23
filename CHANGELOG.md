@@ -4,6 +4,10 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- 3D view of the board, both sides, with part bodies at the heights the checks use, solder bridges and jumpers. Turn, move and zoom it with mouse, fingers or keys, save a picture, or export a .glb model.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added

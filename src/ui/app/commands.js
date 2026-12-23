@@ -22,6 +22,7 @@ function commands(q) {
     { group: 'View', title: 'Component side', icon: 'cpu', run: clickOn('vtop') },
     { group: 'View', title: 'Solder side', icon: 'flip-horizontal-2', run: clickOn('vbot') },
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },
+    { group: 'View', title: '3D view', icon: 'box', run: show3d },
     {
       group: 'View',
       title: 'Fit board to window',
