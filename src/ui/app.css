@@ -416,6 +416,25 @@ aside {
 #stage [data-ref] {
   cursor: grab;
 }
+/* with the Note tool, notes and name tags can be taken hold of */
+#stage.noting {
+  touch-action: none;
+  cursor: text;
+}
+#stage.noting [data-note],
+#stage.noting [data-tag] {
+  pointer-events: visiblePainted;
+  cursor: move;
+}
+#noteedit {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  z-index: 3;
+}
+#noteedit[hidden] {
+  display: none;
+}
 #stage [data-pin] {
   cursor: crosshair;
 }

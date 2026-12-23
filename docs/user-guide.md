@@ -211,6 +211,14 @@ Checks works as on a soldered board and also reports a leg over a place with no 
 
 Some parts cannot go on a breadboard, mostly connectors and modules with two rows of pins side by side (their two pins would share a strip) and Raspberry Pi boards. The message names them. **Move to perfboard**, on the Checks tab, takes the same parts and nets back.
 
+## Notes and name tags
+
+Pick **Note** in the toolbar, or press `N`. Click a hole to write there: a supply, a signal, where the motor goes. Click a note to change or remove it, and drag it to move it.
+
+The same tool moves the name tags of parts. Drag a tag off whatever it covers, and click it to put it back.
+
+Notes show on both sides of the board, and notes and tags are on the build step pictures, the 1:1 print sheet and the board pictures. They are saved with the project. The 3D view and the schematic leave them out.
+
 ## Working on several parts
 
 Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.

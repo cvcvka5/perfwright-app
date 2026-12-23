@@ -4,6 +4,7 @@ import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
 import { canStand, unusedNet } from './doc.mjs';
+import { MAX_NOTES, TAG_REACH } from './notes.mjs';
 import { BREAD } from './breadboard.mjs';
 import { readEnclosure } from './enclosure.mjs';
 
@@ -62,6 +63,10 @@ export function parseProject(text, cat) {
         ]),
       );
       if (p.lead != null) q.lead = int(p.lead, 10, 2000, 'lead length');
+    }
+    if (p.tag != null) {
+      const near = v => (Number.isFinite(v) && Math.abs(v) <= TAG_REACH ? v : fail('name tag'));
+      q.tag = [near(list(p.tag, 2, 'name tag')[0]), near(p.tag[1])];
     }
     d.parts.push(q);
   }
@@ -138,6 +143,13 @@ export function parseProject(text, cat) {
       typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'),
     );
   if (j.enclosure != null) d.enclosure = readEnclosure(j.enclosure, fail);
+  const notes = list(j.notes ?? [], MAX_NOTES, 'notes').flatMap(n => {
+    entry(n, 'note');
+    const [x, y] = [int(n.x, 0, 199, 'note'), int(n.y, 0, 199, 'note')],
+      text = cleanText(n.text);
+    return text ? [{ x, y, text }] : [];
+  });
+  if (notes.length) d.notes = notes;
   if (j.name != null) d.name = cleanText(j.name).slice(0, 60);
   return { ...d, format: 1 };
 }

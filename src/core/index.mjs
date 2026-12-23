@@ -40,6 +40,7 @@ export {
   shifted,
 } from './doc.mjs';
 export { svg } from './draw.mjs';
+export { addNote, setNote, moveTag } from './notes.mjs';
 export { buildScene } from './scene.mjs';
 export { glb } from './gltf.mjs';
 export * as VIEW3D from './camera.mjs';

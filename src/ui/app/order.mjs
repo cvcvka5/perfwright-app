@@ -6,6 +6,7 @@ export const APP = [
   'parts-list',
   'pinout',
   'board',
+  'notes',
   'small-screen',
   'editing',
   'sheet-editor',

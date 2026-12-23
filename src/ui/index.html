@@ -246,6 +246,13 @@
         <div id="tools" class="float" role="toolbar" aria-label="Wiring tools"></div>
         <div id="sheettools" class="float" role="toolbar" aria-label="Schematic tools" hidden></div>
         <div id="placing" class="float" hidden></div>
+        <form id="noteedit" class="float" autocomplete="off" hidden>
+          <input name="text" maxlength="40" aria-label="Note text" placeholder="IN, +5V, motor" />
+          <button class="sq" title="Save note" aria-label="Save note"><s data-ic="check"></s></button>
+          <button type="button" class="sq" data-remove title="Remove note" aria-label="Remove note">
+            <s data-ic="trash-2"></s>
+          </button>
+        </form>
         <div id="toast" class="float" role="status" hidden></div>
         <div id="gallery" class="float" hidden></div>
         <div id="zoom" class="float">

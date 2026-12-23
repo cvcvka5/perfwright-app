@@ -181,24 +181,9 @@ export function svg(
       o.push('</g>');
     }
     wires();
-    if (labels) {
-      const known = doc.parts.filter(p => cat.get(p.id) && !p.onCase),
-        px = v => (v + 0.5) * cell,
-        taken = [];
-      const boxes = known.map(p => {
-        const r = bodyRect(p, cat);
-        return { x0: px(r.x0), y0: px(r.y0), x1: px(r.x1), y1: px(r.y1) };
-      });
-      known.forEach((p, i) => {
-        const txt = p.ref + (p.value ? ' ' + p.value : ''),
-          fs = cell * 0.48,
-          at = placeLabel(boxes[i], txt.length * fs * 0.62 + 8, fs + 5, taken, boxes, W, H);
-        o.push(
-          `<g class="lbl-ref" pointer-events="none"><rect x="${at.x0}" y="${at.y0}" width="${at.x1 - at.x0}" height="${at.y1 - at.y0}" rx="3" fill="#0b0f14" fill-opacity=".82"/><text x="${at.x0 + 4}" y="${at.y1 - 4}" font-size="${fs}" fill="#ffe9ad" font-family="Plex Mono, monospace">${txt}</text></g>`,
-        );
-      });
-    }
   }
+  // tags belong to the component side, notes are written on both
+  if (labels) o.push(...writing(doc, cat, cell, X, Y, W, H, bottom));
   o.push(...padMarks(doc, cat, cell, X, Y, bottom, labels), band?.svg || '');
   if (erase) {
     const hit = `fill="none" stroke="#ff6b5e" stroke-opacity="0" stroke-width="${cell * 0.7}" stroke-linecap="round" pointer-events="stroke"`;
@@ -217,6 +202,40 @@ export function svg(
   if (numbered) o.push(ruler(doc.board, cell, X, Y));
   o.push('</svg>');
   return o.join('');
+}
+// Name tags and notes. A tag or note moved by hand stays put; the other tags keep clear of it.
+function writing(doc, cat, cell, X, Y, W, H, bottom) {
+  const inside = (x0, y0, w, h) => {
+      const x = Math.max(0, Math.min(W - w, x0)),
+        y = Math.max(0, Math.min(H - h, y0));
+      return { x0: x, y0: y, x1: x + w, y1: y + h };
+    },
+    sized = (text, fs) => [text.length * fs * 0.62 + 8, fs + 5];
+  const box = (kind, at, text, fs, fill, ink, edge = '') =>
+    `<g ${kind} pointer-events="none"><rect x="${at.x0}" y="${at.y0}" width="${at.x1 - at.x0}" height="${at.y1 - at.y0}" rx="3" fill="${fill}"${edge}/><text x="${at.x0 + 4}" y="${at.y1 - 4}" font-size="${fs}" fill="${ink}" font-family="Plex Mono, monospace">${esc(text)}</text></g>`;
+  const notes = (doc.notes || []).map((n, i) => {
+    const fs = cell * 0.55,
+      [w, h] = sized(n.text, fs),
+      at = inside(X(n.x) - w / 2, Y(n.y) - h / 2, w, h);
+    return { at, svg: box(`class="note" data-note="${i}"`, at, n.text, fs, '#fff6d8', '#14100a', ' stroke="#3a2c08"') };
+  });
+  if (bottom) return notes.map(n => n.svg);
+  const known = doc.parts.filter(p => cat.get(p.id) && !p.onCase),
+    px = v => (v + 0.5) * cell,
+    bodies = known.map(p => {
+      const r = bodyRect(p, cat);
+      return { x0: px(r.x0), y0: px(r.y0), x1: px(r.x1), y1: px(r.y1) };
+    }),
+    fs = cell * 0.48,
+    text = p => p.ref + (p.value ? ' ' + p.value : ''),
+    moved = p => inside((p.x + p.tag[0]) * cell, (p.y + p.tag[1]) * cell, ...sized(text(p), fs)),
+    fixed = new Map(known.filter(p => p.tag).map(p => [p, moved(p)])),
+    taken = [...notes.map(n => n.at), ...fixed.values()];
+  const tags = known.map((p, i) => {
+    const at = fixed.get(p) || placeLabel(bodies[i], ...sized(text(p), fs), taken, bodies, W, H);
+    return box(`class="lbl-ref" data-tag="${p.ref}"`, at, text(p), fs, 'rgba(11,15,20,.82)', '#ffe9ad');
+  });
+  return [...tags, ...notes.map(n => n.svg)];
 }
 // The pads of the flying leads: a ring in the colour of the wire, marked with the pin it goes to.
 function padMarks(doc, cat, cell, X, Y, bottom, labels) {
