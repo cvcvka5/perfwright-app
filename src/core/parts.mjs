@@ -39,6 +39,8 @@ export function makeOwn(spec, id) {
     name: cleanText(p.name).slice(0, 14) || String(i + 1),
     role: PIN_ROLES.includes(p.role) ? p.role : guessRole(p.name),
   }));
+  const link = String(spec.link ?? '').trim();
+  if (link && !/^https?:\/\/[^\s"'<>`\\]{3,300}$/.test(link)) fail('The datasheet link must start with https://');
   const at =
     rows === 1 ? pins.map((_, i) => [i, 0]) : pins.map((_, i) => (i < count ? [0, i] : [spacing, total - 1 - i]));
   const [sx, sy] = rows === 1 ? [count - 1, 0] : [spacing, count - 1];
@@ -56,6 +58,7 @@ export function makeOwn(spec, id) {
     desc: 'Your own part',
     fp: spec.look === 'chip' && rows === 2 ? 'dip' + total : 'own',
     flag: 'own',
+    ...(link ? { sheet: { url: link } } : {}),
     verified: 'your-own-part',
     pins,
     g: { pins: at, body: { x: r(sx / 2 - w / 2), y: r(y), w: r(w), h: r(h) }, h: tall, dims: 'own' },
@@ -69,6 +72,7 @@ export function makeOwn(spec, id) {
       width: +spec.width,
       length: +spec.length,
       height: tall,
+      ...(link ? { link } : {}),
       pins: pins.map(({ name, role }) => ({ name, role })),
     },
   };

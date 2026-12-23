@@ -9,9 +9,9 @@ const L = (x1, y1, x2, y2, stroke, w, extra = '') =>
 const P = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
 const T = (x, y, s, size, fill, extra = '') =>
   `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(size)}" fill="${fill}" text-anchor="middle" dominant-baseline="central" font-family="Plex Mono, monospace" font-weight="500" ${extra}>${String(s).replace(/[<>&]/g, '')}</text>`;
-const METAL = '#c9d0d8',
-  EPOXY = '#23272e',
-  EDGE = 'stroke="#000" stroke-opacity=".45" stroke-width="1"';
+export const METAL = '#c9d0d8',
+  EPOXY = '#23272e';
+const EDGE = 'stroke="#000" stroke-opacity=".45" stroke-width="1"';
 // text that always fits along the long side of a box
 const label = (cx, cy, w, h, s, fill = '#e8edf3') => {
   const vert = h > w * 1.25,
@@ -135,7 +135,7 @@ export const ledColour = (d, value) =>
     : /photo/.test(d.id)
       ? '#4b5563'
       : LED_COLOURS[Object.keys(LED_COLOURS).find(c => new RegExp(c, 'i').test(value || d.name))] || LED_COLOURS.red;
-const PCB = d =>
+export const pcbColour = d =>
   /arduino|sparkfun/.test(d.id)
     ? /^sparkfun/.test(d.id)
       ? '#a8262f'
@@ -698,7 +698,7 @@ export function artBody(d, u, value) {
     }
     shadow(bx, by, bw, bh, 5);
     o.push(
-      R(bx, by, bw, bh, PCB(d), 5, EDGE),
+      R(bx, by, bw, bh, pcbColour(d), 5, EDGE),
       R(bx + 2, by + 2, bw - 4, bh - 4, 'none', 4, 'stroke="#fff" stroke-opacity=".16"'),
     );
     pins.forEach(q => o.push(C(q[0], q[1], u * 0.34, '#d9b44a')));

@@ -141,10 +141,10 @@ function sheetPoint({ clientX, clientY }) {
 }
 function sheetPlace(id, x, y) {
   const board = doc.parts.some(part => part.id === id) ? doc : withMyPins(doc, [id]);
-  usePinouts(cat, board.pinouts);
+  useParts(cat, board);
   const made = addFromSheet(board, cat, id, x, y, sheetColumns());
   if (made.error) {
-    usePinouts(cat, doc.pinouts);
+    useParts(cat, doc);
     return toast(made.error, true);
   }
   zoomed = false;

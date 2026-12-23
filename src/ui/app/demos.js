@@ -7,7 +7,7 @@ function genText(t) {
     return;
   }
   let d = withMyPins(g.doc);
-  usePinouts(cat, d.pinouts);
+  useParts(cat, d);
   const strip = doc.board.strip;
   if (d.board.cols <= 30) d.board = { ...doc.board, strip: undefined, mounts: undefined };
   const rt = route(d, cat);

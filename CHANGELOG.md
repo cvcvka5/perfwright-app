@@ -12,6 +12,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - Import of KiCad schematics (`.kicad_sch`), with their sheets: no netlist export needed. Updating a board works as it does with a netlist.
 - The schematic can be edited: move and turn symbols, draw and delete wires, label pins and add parts. It edits the same nets as the board, and undo covers both.
 - A part, pin or net chosen in one view stays marked in the other, and the Part panel shows a small picture of the other view.
+- 3D view of the board, both sides, with part bodies at the heights the checks use, solder bridges and jumpers. Turn, move and zoom it with mouse, fingers or keys, save a picture, or export a .glb model.
+- Parts you can trust: a datasheet link and a "pins checked against datasheet" mark in the Part panel, a 1:1 footprint sheet, **Measure mine** for modules whose size differs, and a link that opens a filled-in issue for a wrong pinout. The pins of 35 common parts were compared with a datasheet from the maker.
 
 ## [1.57.0] - 2026-12-23
 

@@ -1,7 +1,7 @@
 // Draws the whole page from the document. Called after every change.
 
 function render() {
-  usePinouts(cat, doc.pinouts);
+  useParts(cat, doc);
   if (toolsFor !== !!doc.board.strip) {
     toolsFor = !!doc.board.strip;
     drawTools();

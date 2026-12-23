@@ -45,7 +45,7 @@ let sharedText = null;
 // draws the board of a link. Parts of the sender's own are in the catalogue only while this is drawn.
 function sharedBoard({ doc: theirs, added }) {
   try {
-    usePinouts(cat, theirs.pinouts);
+    useParts(cat, theirs);
     const parts = theirs.parts
         .map(
           p =>
@@ -65,7 +65,7 @@ function sharedBoard({ doc: theirs, added }) {
     <h4>${plural(theirs.nets.length, 'net')}</h4>${nets}`;
   } finally {
     for (const def of added) dropOwn(cat, def.id);
-    usePinouts(cat, doc.pinouts);
+    useParts(cat, doc);
   }
 }
 async function openShared() {

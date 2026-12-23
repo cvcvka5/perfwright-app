@@ -182,7 +182,16 @@ The nets follow the names, so VCC stays on the supply. The copper is laid again 
 
 Search for the part, or open **Yours**, and choose **Describe a part**. Give it a name, its pins, the rows and the body size from the datasheet. Name supply pins `VCC`, `3V3` or `GND` and Auto connects them.
 
-Your parts are saved in your library and travel inside project files.
+Your parts are saved in your library and travel inside project files. A part of your own can carry a link to its datasheet.
+
+## Can you trust a part?
+
+The **Part** panel says what each pinout rests on.
+
+- **Pins checked against datasheet** means that someone compared the pin names, one by one, with the maker's datasheet. **Datasheet** opens it. The mark covers the pins only, not the body size, and it goes away when you give the part your own pin order. 35 of the common chips, transistors, regulators and diodes carry it; a part without the mark may still be right, it just has not been compared.
+- **1:1 footprint** saves a sheet with the holes and the body at true size. Print it at 100 %, measure the 50 mm line, and lay your module on it.
+- **Measure mine**: modules differ from seller to seller. Enter the pin spacing and the body size you measured. The part keeps its pins and names and takes your size, in this project and on new boards, and it shows under **Yours**. Projects you share carry the size with them.
+- **Report wrong pinout** opens a GitHub issue with the part filled in. Nothing is sent until you submit it there.
 
 ## Checks
 
@@ -347,6 +356,21 @@ It then tries every bad joint, reversed diode, wrong resistor and solder bridge 
 3. Fade between plan and photo with the slider, and go through the list. It cuts out every place where solder has to join holes and every place where two nets are close.
 
 The app does not judge the solder, it shows you where to look. The photo stays on your computer and is gone when you close the app.
+
+## 3D view
+
+**3D** in the toolbar shows the board as a solid: parts at the height the checks use, pin joints, solder bridges and jumpers. Jumpers are on the solder side, where the build steps put them. A part taller than the height limit of the project is tinted red.
+
+| To | Mouse | Touch | Keys |
+|---|---|---|---|
+| turn | drag | one finger | arrows |
+| move | right or middle drag, or `Shift` + drag | two fingers | `Shift` + arrows |
+| zoom | wheel | pinch | `+`, `-` |
+| pick a view | **Top**, **Solder side**, **Reset** | the same buttons | `1`, `2`, `0` |
+
+**Picture** saves what you see as a PNG. **Export .glb** saves the board as a glTF model, one object for each part, at true size, for Blender or an online viewer.
+
+The shapes are simple on purpose. A module is drawn inside the body size the catalogue states, so a module that overhangs its pins on your desk can look smaller here. A browser without WebGL says so, and the .glb export still works.
 
 ## Import and export
 

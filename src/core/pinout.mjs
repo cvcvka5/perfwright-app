@@ -22,7 +22,7 @@ const NONE = {};
 export function usePinouts(cat, pinouts = NONE) {
   if (cat.pinouts === pinouts) return;
   cat.pinouts = pinouts;
-  const plain = (cat.plain ||= id => cat.byId.get(id));
+  const plain = (cat.plain ||= id => cat.sized?.get(id) || cat.byId.get(id));
   const changed = new Map();
   for (const [id, order] of Object.entries(pinouts)) {
     const def = plain(id);

@@ -47,6 +47,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
 | `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
+| `measured` | The size a part really has on your desk: your own measurements take the place of the catalogue's |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
@@ -98,6 +99,11 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
 | `draw` | Draws the board as SVG |
+| `scene` | The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers |
+| `camera` | The camera of the 3D view: it circles a point of the board |
+| `gltf` | Writes a 3D scene as a binary glTF 2.0 file (.glb): one node for each part, in metres |
+| `footprint` | The footprint of one part as a sheet to print at true size: lay the module on it and see whether it fits |
+| `report` | The issue a user can file about a wrong pinout: a link that opens the form already filled in |
 | `schematic` | The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire |
 | `sheet` | The schematic as it is edited: where the symbols are, and drawing or deleting wires and labels |
 | `sheetwires` | Finds the way of each wire on the schematic: straight pieces on a grid, round symbols and apart from other nets |
@@ -185,6 +191,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
+| `view3d` | The 3D view: the board drawn with WebGL, turned by mouse, fingers or keys, and saved as a picture or a .glb |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
 | `nets-panel` | The Nets panel: rename nets and take pins off them |
@@ -199,6 +206,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `real-parts` | Test with real parts: how far each net can drift when values are off by their tolerance |
 | `own-parts` | Parts the user describes |
 | `my-pins` | Your module has its pins in another order than the catalogue: say so once, and boards follow |
+| `trust` | What a part's numbers can be trusted for: the datasheet mark, your own measurements, the footprint sheet and reports |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
 | `progress` | The progress bar above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |

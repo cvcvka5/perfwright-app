@@ -1,5 +1,6 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
+import { shareMeasured } from './measured.mjs';
 import { newDoc, nextRef, bodyRect, removePart } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
@@ -32,6 +33,8 @@ export function extract(doc, cat, refs) {
     .filter(n => n.pins.length > 1 || (n.pins.length && shared(n.name)));
   const orders = Object.entries(doc.pinouts || {}).filter(([id]) => d.parts.some(p => p.id === id));
   if (orders.length) d.pinouts = Object.fromEntries(orders);
+  const sizes = Object.entries(doc.measured || {}).filter(([id]) => d.parts.some(p => p.id === id));
+  if (sizes.length) d.measured = Object.fromEntries(sizes);
   return d;
 }
 
@@ -40,7 +43,7 @@ export function extract(doc, cat, refs) {
 export function insertBlock(doc, cat, block, x, y) {
   const both = sharePinouts(doc, block, cat);
   block = both.block;
-  let base = clone(both.doc),
+  let base = clone(shareMeasured(both.doc, block)),
     grown = false;
   for (;;) {
     const at = nearest(base, cat, block, x, y);

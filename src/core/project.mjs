@@ -1,4 +1,5 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
+import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
 import { canStand, unusedNet } from './doc.mjs';
@@ -106,6 +107,8 @@ export function parseProject(text, cat) {
     });
     if (valid.length) d.pinouts = Object.fromEntries(valid);
   }
+  const sizes = cleanSizes(j.measured, cat);
+  if (sizes) d.measured = sizes;
   if (typeof j.sketch === 'string' && j.sketch.length <= 100000) d.sketch = j.sketch;
   if (j.done != null)
     d.done = list(j.done, 4000, 'build progress').map(k =>

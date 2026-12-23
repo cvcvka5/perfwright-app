@@ -36,6 +36,9 @@ export {
   partDef,
 } from './doc.mjs';
 export { svg } from './draw.mjs';
+export { buildScene } from './scene.mjs';
+export { glb } from './gltf.mjs';
+export * as VIEW3D from './camera.mjs';
 export { sayAmps, explain, working } from './explain.mjs';
 export { exportNetlist, exportSpice, exportBom, exportShopping, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';
@@ -49,6 +52,9 @@ export { isWokwi, importWokwi } from './wokwi.mjs';
 export { isZip, readZip } from './zip.mjs';
 export { cornerMounts, resized, toggleMount } from './mounts.mjs';
 export { MOVES, measure } from './measure.mjs';
+export { measurable, sizeOf, setMeasured, useParts } from './measured.mjs';
+export { footprintSheet } from './footprint.mjs';
+export { wrongPinoutUrl } from './report.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';
 export {
   PIN_ROLES,
@@ -63,7 +69,7 @@ export {
 } from './parts.mjs';
 export { perspective, spans, straighten, lookAt } from './photo.mjs';
 export { autoPlace, fitBoard } from './place.mjs';
-export { canReorder, orderOf, setPinout, usePinouts } from './pinout.mjs';
+export { canReorder, orderOf, setPinout } from './pinout.mjs';
 export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';
 export { generate } from './recipes.mjs';

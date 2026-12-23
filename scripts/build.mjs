@@ -27,7 +27,7 @@ const app = APP.map(name => read(`src/ui/app/${name}.js`)).join('\n');
 const page = read('src/ui/index.html');
 
 // ---- data the page carries ----
-const catalogFields = ['id', 'name', 'cat', 'desc', 'fp', 'flag', 'g', 'verified'];
+const catalogFields = ['id', 'name', 'cat', 'desc', 'fp', 'flag', 'g', 'verified', 'sheet'];
 const pick = (from, fields) => Object.fromEntries(fields.map(field => [field, from[field]]));
 const catalog = JSON.parse(read('src/catalog/catalog.json')).parts.map(part => ({
   ...pick(part, catalogFields),
