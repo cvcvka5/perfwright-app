@@ -11,6 +11,7 @@ const LAYERS = {
     'hookup',
     'recipes',
     'place',
+    'optimise',
     'route',
     'strip',
     'parts',

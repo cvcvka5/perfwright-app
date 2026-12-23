@@ -60,6 +60,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `hookup` | How parts are usually connected to a board |
 | `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
 | `place` | Automatic placement, and the smallest stock board a circuit fits on |
+| `optimise` | Makes a layout smaller: moves, turns and swaps parts so that less wire and fewer jumpers are needed |
 | `route` | The router: joins every net with solder bridges and jumpers |
 | `strip` | Stripboard: every row is one copper strip from left to right, broken where a track is cut |
 | `parts` | Parts the user describes: pins, row spacing and body size |
