@@ -201,9 +201,19 @@ export function complete(doc, cat, ref) {
         join('GND', p.id); // single supply
       else if (tie) {
         if (tie === '3V3') supply(tie);
+        else if (tie === 'VCC' && p.role === 'power') {
+          rail = low ? '3V3' : 'VCC';
+          supply(rail);
+        }
         join(tie === 'VCC' && low ? '3V3' : tie, p.id);
       }
     });
+    // a chip with a ground but no supply pin of its own still needs the ground to come from somewhere
+    const ground = d.nets.find(n => n.name === 'GND');
+    if (!rail && ground?.pins.every(x => x.startsWith(ref + '.'))) supply('VCC');
+    if (pins.some(p => p.name === 'VS' || p.name === 'VCC2') && def.cat === 'driver')
+      added.push('motor supply tied to 5 V: give larger motors their own supply');
+    if (pins.some(p => p.name === 'VMOT')) added.push('VMOT is not wired: connect a motor supply of 8 V or more');
     if (rail || isHookedUp(part.id)) {
       if (rail && DIGITAL.includes(def.cat)) {
         const i = pins.findIndex(p => p.role === 'power');
@@ -331,7 +341,17 @@ export function applyFix(doc, cat, issue) {
 
 // remove a part together with the parts that were added for it
 export function removeWithHelpers(doc, ref) {
-  return doc.parts.filter(p => p.for === ref).reduce((d, p) => removePart(d, p.ref), removePart(doc, ref));
+  const gone = [ref, ...doc.parts.filter(p => p.for === ref).map(p => p.ref)];
+  const d = gone.reduce(removePart, doc);
+  const on = (pin, refs) => refs.includes(pin.split('.')[0]);
+  // a supply header Auto added goes too, once nothing else is on its nets
+  const idle = d.parts.filter(
+    j =>
+      j.supply &&
+      doc.nets.some(n => n.pins.some(p => on(p, [j.ref])) && n.pins.some(p => on(p, gone))) &&
+      d.nets.every(n => !n.pins.some(p => on(p, [j.ref])) || n.pins.every(p => on(p, [j.ref]))),
+  );
+  return idle.reduce((x, j) => removePart(x, j.ref), d);
 }
 
 export function rewire(doc, cat, profile) {
@@ -359,6 +379,9 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile 
   let d = addPart(doc, cat, id, spot.x, spot.y, rot, value);
   const ref = d.parts.at(-1).ref,
     added = [];
+  const own = pinHoles(d.parts.at(-1), cat);
+  if (d.board.strip && own.some(a => own.some(b => a.y === b.y && b.x - a.x === 1)))
+    added.push(`${ref} has pins side by side on one strip: cut between the holes with a knife, or use perfboard`);
   for (const l of links(d, cat, d.parts.at(-1))) {
     d = connect(d, l.a.replace('?', ref), l.b);
     added.push(`${l.a.replace('?', ref)} joined to ${l.b}`);

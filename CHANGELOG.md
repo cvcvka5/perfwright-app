@@ -4,6 +4,19 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.53.1] - 2026-12-23
+
+### Fixed
+
+- Auto now powers the LM386, DS1302, L293D, SN754410 and DS1307, and grounds the ULN2003 and ULN2803. The DS1302 gets its three signal wires and no I2C pull-up.
+- Between 1401 and 1600 px the zoom buttons no longer cover the tool bar.
+- Deleting a part also removes the supply header Auto added for it, unless something else uses it.
+
+### Changed
+
+- Auto says when a motor supply needs connecting by hand, and when a part on stripboard needs a cut between neighbouring holes.
+- The desktop app sets a Content Security Policy.
+
 ## [1.53.0] - 2026-12-22
 
 ### Added

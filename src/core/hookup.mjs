@@ -37,6 +37,12 @@ const HOOKUP = {
     ties: { STBY: 'VCC' },
     pins: { PWMA: 'D5', AIN1: 'D4', AIN2: 'D7', PWMB: 'D6', BIN1: 'D8', BIN2: 'D9' },
   },
+  // supply pins with names of their own; a backup battery pin without a battery goes to ground, as the datasheets ask
+  lm386: { ties: { VS: 'VCC' } },
+  l293d: { ties: { VS: 'VCC', VSS: 'VCC' } },
+  sn754410: { ties: { VCC1: 'VCC', VCC2: 'VCC' } },
+  ds1302: { ties: { VCC2: 'VCC', VCC1: 'GND' }, pins: { CE: 'D7', IO: 'D6', SCLK: 'D5' } },
+  ds1307: { ties: { VBAT: 'GND' } },
   pcf8574: { ties: { A0: 'GND', A1: 'GND', A2: 'GND' } },
   mcp23017: { ties: { A0: 'GND', A1: 'GND', A2: 'GND', nRESET: 'VCC' } },
   '24lc256': { ties: { A0: 'GND', A1: 'GND', A2: 'GND', WP: 'GND' } },
@@ -60,7 +66,7 @@ export const pinOn = (board, name) =>
   board.spi[name] || (/^A\d$/.test(name) ? board.analog[name.slice(1)] : board.io.test(name) ? name : undefined);
 // What a board with 3.3 V signals feeds from 5 V all the same, because it does not work from less
 const NEEDS_5V =
-  /^(hc-sr04|lcd-|ws2812b|servo|relay|uln|max7219|mq-?\d|hc-sr501|l293d|ne555|sevenseg|lm35|sparkfun-acs712)/;
+  /^(hc-sr04|lcd-|ws2812b|servo|relay|uln|ds1307|max7219|mq-?\d|hc-sr501|l293d|ne555|sevenseg|lm35|sparkfun-acs712)/;
 export const worksOn3V3 = def =>
   !NEEDS_5V.test(def.id) &&
   ['sensor', 'rtc', 'adc', 'memory', 'display', 'interface', 'logic', 'ic', 'module', 'switch'].includes(def.cat);

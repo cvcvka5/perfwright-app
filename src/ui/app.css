@@ -502,6 +502,12 @@ aside {
   border: 0;
   background: transparent;
 }
+/* the labelled tool bar reaches the corner here, so the zoom sits above it */
+@media (min-width: 1401px) and (max-width: 1600px) {
+  #zoom {
+    bottom: calc(64px + var(--code, 0px));
+  }
+}
 #placing {
   left: 14px;
   top: 52px;
