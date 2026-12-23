@@ -76,7 +76,9 @@ function build(doc, cat, block, [ox, oy]) {
   for (const p of block.parts) {
     const ref = nextRef(d, cat, p.id);
     names.set(p.ref, ref);
-    d.parts.push({ ...clone(p), ref, x: p.x + ox, y: p.y + oy });
+    const copy = { ...clone(p), ref, x: p.x + ox, y: p.y + oy };
+    delete copy.fixed; // a copy is new and free to be placed
+    d.parts.push(copy);
   }
   for (const p of d.parts) if (p.for && [...names.values()].includes(p.ref)) p.for = names.get(p.for);
   for (const n of block.nets) {

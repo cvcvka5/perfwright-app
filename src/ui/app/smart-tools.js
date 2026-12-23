@@ -18,7 +18,9 @@ addTool('place', {
     const placed = autoPlace(doc, cat),
       before = hpwl(doc, cat);
     commit(placed);
-    const text = `Auto-placed ${plural(placed.parts.length, 'part')}. Wirelength ${before} to ${hpwl(placed, cat)} holes. Now press Route.`;
+    const kept = placed.parts.filter(p => p.fixed).length,
+      stayed = kept ? ` ${plural(kept, 'part')} kept in place.` : '';
+    const text = `Auto-placed ${plural(placed.parts.length - kept, 'part')}.${stayed} Wirelength ${before} to ${hpwl(placed, cat)} holes. Now press Route.`;
     showResult('move', 'Auto-place', note('ok', text));
   },
 });

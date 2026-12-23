@@ -32,6 +32,7 @@ export function parseProject(text, cat) {
       y: int(p.y, -200, 200, 'position'),
       rot: int(p.rot ?? 0, 0, 3, 'rotation'),
     };
+    if (p.fixed === true) q.fixed = true;
     if (p.value != null) q.value = cleanText(p.value);
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
     if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply;

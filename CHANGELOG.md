@@ -4,6 +4,14 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Keep a part in place (`L`, the part menu or the Part panel): Auto-place and a switch to or from stripboard arrange the other parts round it.
+
+### Fixed
+
+- Reloading the page with `Ctrl`+`R` no longer rotates the selected part.
+
 ## [1.55.0] - 2026-12-23
 
 ### Added

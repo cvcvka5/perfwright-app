@@ -4,9 +4,15 @@
 const PART_ACTIONS = [
   ['r', 'rotate-cw', 'Rotate', 'R'],
   ['d', 'copy', 'Duplicate', 'Ctrl D'],
+  ['l', 'lock', 'Keep in place', 'L'],
   ['info', 'microchip', 'Pinout and value', ''],
   ['Delete', 'trash-2', 'Remove', 'Del'],
 ];
+// the entry that switches Keep in place off says so
+const partActions = ref => {
+  const kept = doc.parts.find(p => p.ref === ref)?.fixed;
+  return PART_ACTIONS.map(a => (a[0] === 'l' && kept ? ['l', 'lock-open', 'Free to move', 'L'] : a));
+};
 function partAction(act, ref) {
   selected = ref;
   if (act === 'info') {
@@ -29,7 +35,7 @@ function partMenu(ev, ref) {
   const m = $('ctx');
   m.dataset.ref = ref;
   multi = [];
-  m.innerHTML = `<small>${ref}</small>${PART_ACTIONS.map(item).join('')}`;
+  m.innerHTML = `<small>${ref}</small>${partActions(ref).map(item).join('')}`;
   m.hidden = false;
   m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';
