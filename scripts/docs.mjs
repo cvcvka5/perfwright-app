@@ -10,6 +10,7 @@ const LAYERS = {
     'names',
     'doc',
     'mounts',
+    'notes',
     'pinout',
     'measured',
     'dims',
@@ -18,6 +19,7 @@ const LAYERS = {
     'layout',
     'project',
     'appstate',
+    'backup',
   ],
   Design: [
     'smart',

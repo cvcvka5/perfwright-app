@@ -54,8 +54,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
-| `appstate` | Saved projects, their versions and command search |
-| `backup` | One file with everything a browser holds, and restoring it without overwriting |
+| `appstate` | Saved projects and command search |
+| `backup` | One file with everything a browser holds, and putting it back without overwriting anything |
 
 **Design**
 
@@ -192,19 +192,19 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `state` | What the page works with: the open document, its history, and which panel, tool and part are active |
+| `look` | How the page looks: a light or dark theme and the size of its text, kept for this browser |
 | `panels` | The panel on the right: its tabs, and handing clicks and keys to the panel that is open |
 | `tools` | The Smart panel: a list of tools, and the panel of the tool that is open |
 | `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |
 | `pinout` | Pictures of the pins of a part |
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
-| `print` | Printing at true size: a sheet goes into a part of the page that only the printer sees |
-| `look` | How the page looks: a light or dark theme and the size of its text |
-| `notes` | Writing on the board with the Note tool: add, edit and drag notes and name tags |
+| `notes` | Writing on the board with the Note tool: add, edit and drag notes, and drag name tags out of the way |
 | `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
 | `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
+| `print` | Printing at true size: a sheet goes into a part of the page that only the printer sees |
 | `view3d` | The 3D view: the board drawn with WebGL, turned by mouse, fingers or keys, and saved as a picture or a .glb |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
@@ -242,7 +242,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `case-tool` | The case and drill template tool: choose a box, place the parts and the board in it, and export the holes |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
-| `versions` | Version history: keep the board under a name and go back to it |
+| `versions` | Version history: name the board as it is now, and go back to it later |
 | `imports` | Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |

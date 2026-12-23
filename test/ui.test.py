@@ -1710,7 +1710,7 @@ with sync_playwright() as p:
     case.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
-    for width in (1280, 1400, 1401, 1440, 1500, 1600, 1601, 1680):
+    for width in (1280, 1400, 1401, 1440, 1500, 1600, 1601, 1680, 1720, 1721, 1920):
         pg.set_viewport_size({"width": width, "height": 900})
         pg.wait_for_timeout(100)
         clear = pg.evaluate(
