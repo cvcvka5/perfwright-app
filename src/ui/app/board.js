@@ -171,8 +171,8 @@ $('stage').onclick = ev => {
   if (tool === 'mount') return drill(...holeAt(s, ev));
   if (tool === 'trace' && doc.board.strip) {
     const [x, y] = holeAt(s, ev),
-      d = toggleCut(doc, cat, x, y);
-    return d ? commit(d) : toast('There is a pin or a screw here. Cut beside it.', true);
+      d = toggleCut(doc, cat, x, y, ev.shiftKey);
+    return d ? commit(d) : toast('There is a pin or a screw here. Shift-click cuts beside it with a knife.', true);
   }
   if (tool !== 'select') {
     const h = holeAt(s, ev);

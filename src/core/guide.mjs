@@ -58,20 +58,36 @@ export function guide(doc, cat) {
   if (doc.board.strip) {
     // cut before anything is in the way; one step per row
     const rows = new Map();
-    for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c.x);
-    steps.splice(
-      mounts.length ? 2 : 1,
-      0,
-      ...[...rows]
-        .sort((a, b) => a[0] - b[0])
-        .map(([y, xs]) => ({
-          phase: 'Track cuts',
-          key: `cut:${y}:${xs.sort((a, b) => a - b)}`,
-          side: 'solder',
-          holes: xs.map(x => [x, y]),
-          text: `Row ${y}: cut the strip at hole${xs.length > 1 ? 's' : ''} ${xs.map(x => `(${x},${y})`).join(', ')}. Turn a 4 mm drill bit in the hole by hand until no copper joins the two sides.`,
-        })),
-    );
+    for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c);
+    const cutStep = ([y, cuts]) => {
+      cuts.sort((a, b) => a.x - b.x);
+      const drilled = cuts.filter(c => !c.between).map(c => c.x),
+        knifed = cuts.filter(c => c.between).map(c => c.x),
+        say = [];
+      if (drilled.length)
+        say.push(
+          `cut the strip at hole${drilled.length > 1 ? 's' : ''} ${drilled.map(x => `(${x},${y})`).join(', ')}. Turn a 4 mm drill bit in the hole by hand until no copper joins the two sides.`,
+        );
+      if (knifed.length)
+        say.push(
+          `cut through the copper between ${knifed.map(x => `(${x},${y}) and (${x + 1},${y})`).join(', and between ')} with a sharp knife: two scores, then lift the sliver. Check with a meter that the holes are apart.`,
+        );
+      return {
+        phase: 'Track cuts',
+        key: `cut:${y}:${cuts.map(c => (c.between ? c.x + 'k' : c.x))}`,
+        side: 'solder',
+        holes: cuts.flatMap(c =>
+          c.between
+            ? [
+                [c.x, y],
+                [c.x + 1, y],
+              ]
+            : [[c.x, y]],
+        ),
+        text: `Row ${y}: ${say.join(' Then ')}`,
+      };
+    };
+    steps.splice(mounts.length ? 2 : 1, 0, ...[...rows].sort((a, b) => a[0] - b[0]).map(cutStep));
   }
   for (const t of doc.routes.traces)
     steps.push({

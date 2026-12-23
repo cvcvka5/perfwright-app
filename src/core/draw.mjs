@@ -66,6 +66,13 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
     (doc.routes.cuts || []).forEach((c, i) => {
       const r = cell * 0.4,
         k = r * 0.55;
+      if (c.between) {
+        const x = (X(c.x) + X(c.x + 1)) / 2;
+        o.push(
+          `<g ${erase ? `class="cu" data-c="cut:${i}"` : ''}><path class="knife" d="M${x} ${Y(c.y) - r}v${2 * r}" stroke="#2a1a0c" stroke-width="${cell * 0.14}"/><path d="M${x} ${Y(c.y) - r}v${2 * r}" stroke="#ffd9a8" stroke-width="${cell * 0.05}"/></g>`,
+        );
+        return;
+      }
       o.push(
         `<g ${erase ? `class="cu" data-c="cut:${i}"` : ''}><circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${r}" fill="${bottom ? '#6b4a2a' : '#7d5a35'}" stroke="#2a1a0c" stroke-width="${cell * 0.05}"/><path d="M${X(c.x) - k} ${Y(c.y) - k}l${2 * k} ${2 * k}m0 ${-2 * k}l${-2 * k} ${2 * k}" stroke="#ffd9a8" stroke-width="${cell * 0.09}" stroke-linecap="round"/></g>`,
       );

@@ -345,13 +345,14 @@ export function removeWithHelpers(doc, ref) {
   const gone = [ref, ...doc.parts.filter(p => p.for === ref).map(p => p.ref)];
   const d = gone.reduce(removePart, doc);
   const on = (pin, refs) => refs.includes(pin.split('.')[0]);
-  // a supply header Auto added goes too, once nothing else is on its nets
-  const idle = d.parts.filter(
-    j =>
-      j.supply &&
-      doc.nets.some(n => n.pins.some(p => on(p, [j.ref])) && n.pins.some(p => on(p, gone))) &&
-      d.nets.every(n => !n.pins.some(p => on(p, [j.ref])) || n.pins.every(p => on(p, [j.ref]))),
-  );
+  // Supply headers Auto added go too, once they feed none of the parts that are left
+  const supplies = new Set(d.parts.filter(p => p.supply).map(p => p.ref)),
+    feeds = j => d.nets.some(n => n.pins.includes(j.ref + '.1') && n.pins.some(p => !supplies.has(p.split('.')[0]))),
+    touched = j => doc.nets.some(n => n.pins.some(p => on(p, [j.ref])) && n.pins.some(p => on(p, gone))),
+    idle = d.parts.filter(j => j.supply && touched(j) && !feeds(j));
+  // ground comes through a header too, so one stays while something still needs it
+  const grounded = d.nets.some(n => isGround(n.name) && n.pins.some(p => !supplies.has(p.split('.')[0])));
+  if (grounded && idle.length === supplies.size) idle.shift();
   return idle.reduce((x, j) => removePart(x, j.ref), d);
 }
 
@@ -382,7 +383,7 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile 
     added = [];
   const own = pinHoles(d.parts.at(-1), cat);
   if (d.board.strip && own.some(a => own.some(b => a.y === b.y && b.x - a.x === 1)))
-    added.push(`${ref} has pins side by side on one strip: cut between the holes with a knife, or use perfboard`);
+    added.push(`${ref} has pins side by side on one strip: Route marks where to cut between them with a knife`);
   for (const l of links(d, cat, d.parts.at(-1))) {
     d = connect(d, l.a.replace('?', ref), l.b);
     added.push(`${l.a.replace('?', ref)} joined to ${l.b}`);

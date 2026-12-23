@@ -4,6 +4,17 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Stripboard: knife cuts between two holes. Route makes them where there is no hole to spare, so double-row headers and modules now work, and `Shift`-click with Cut track makes one by hand.
+- Netlist update follows renumbered parts and lists the connections that are gone.
+- KiCad import knows older symbol names and the other 74 logic families.
+
+### Fixed
+
+- Deleting a module now removes both supply headers Auto added, not just leaves them because they shared ground.
+- Auto no longer leaves the nRF24L01 and other two-row modules shorted on stripboard.
+
 ## [1.54.0] - 2026-12-23
 
 ### Added

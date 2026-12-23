@@ -5,15 +5,23 @@ import { mountsOf } from './mounts.mjs';
 
 // where strips are broken: at the track cuts, and where a mounting hole is drilled
 const cutSet = doc =>
-  new Set([...(doc.routes.cuts || []).map(c => key(c.x, c.y)), ...mountsOf(doc.board).map(at => key(...at))]);
+  new Set([
+    ...(doc.routes.cuts || []).filter(c => !c.between).map(c => key(c.x, c.y)),
+    ...mountsOf(doc.board).map(at => key(...at)),
+  ]);
 // unbroken pieces of copper: [{ y, x0, x1 }]
 export function segments(doc, cuts = cutSet(doc)) {
-  const out = [];
+  const out = [],
+    // a knife cut runs between a hole and its right neighbour, and costs no hole
+    knife = new Set((doc.routes.cuts || []).filter(c => c.between).map(c => key(c.x, c.y)));
   for (let y = 0; y < doc.board.rows; y++) {
     let x0 = 0;
     for (let x = 0; x <= doc.board.cols; x++)
       if (x === doc.board.cols || cuts.has(key(x, y))) {
         if (x > x0) out.push({ y, x0, x1: x - 1 });
+        x0 = x + 1;
+      } else if (knife.has(key(x, y))) {
+        out.push({ y, x0, x1: x });
         x0 = x + 1;
       }
   }

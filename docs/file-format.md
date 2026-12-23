@@ -27,12 +27,13 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `parts[].x`, `y` | Hole of pin 1. `(0, 0)` is top left, seen from the component side |
 | `parts[].rot` | Quarter turns clockwise, 0 to 3 |
 | `parts[].for`, `supply` | Set by Auto: the part this one was added for, or the rail it feeds |
+| `parts[].uid` | Set by netlist import: KiCad's own id of the symbol, so a renumbered part is still found |
 | `nets[].pins` | `ref.pin`. Pins count from 1 by position on the package |
 | `routes.traces[].cells` | Neighbouring holes joined with solder |
 | `routes.wires[]` | A jumper between two holes |
 | `board.strip` | `true` for stripboard. Rows are strips |
 | `board.mounts[]` | Mounting holes for M3 screws, as `[x, y]`. The eight holes around each one stay free. Up to 40 |
-| `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut |
+| `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut. With `between: true` it is a knife cut between `x` and `x + 1` |
 | `manual` | Laid by hand, so the router leaves it alone |
 | `pinouts` | Parts whose pins sit in another order than in the catalogue: by part id, the usual number of the pin in each place, such as `[2, 1, 3, 4]` |
 | `done` | Build steps ticked off |

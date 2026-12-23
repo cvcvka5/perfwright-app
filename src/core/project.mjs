@@ -53,6 +53,7 @@ export function parseProject(text, cat) {
     d.routes.cuts = list(j.routes?.cuts ?? [], 5000, 'track cuts').map(c => ({
       x: int(c?.x, 0, 199, 'track cut'),
       y: int(c?.y, 0, 199, 'track cut'),
+      ...(c.between === true ? { between: true } : {}),
       ...(c.manual ? { manual: true } : {}),
     }));
   }
