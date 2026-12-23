@@ -23,6 +23,10 @@ const EXPORTS = {
     title: 'Board PNG',
     make: async () => ({ name: 'board.png', blob: await picture(svg(doc, cat, { view: boardSide(), cell: 24 })) }),
   },
+  backup: {
+    title: 'Back up everything',
+    make: () => ({ name: 'perfwright-backup.json', text: makeBackup(held(), cat) }),
+  },
   json: { title: 'Project JSON', make: () => ({ name: fileName() + '.json', text: projectText() }) },
   sketch: { title: 'Arduino sketch', make: () => exportSketch(doc, cat, projectName()) },
   python: { title: 'Python program (Raspberry Pi, Pico)', make: () => exportPython(doc, cat, projectName()) },
@@ -34,6 +38,8 @@ const EXPORTS = {
   schem: { title: 'Schematic SVG', make: () => ({ name: 'schematic.svg', text: schematic(doc, cat) }) },
   print: { title: 'Print sheet 1:1 (SVG)', make: () => ({ name: 'print-1to1.svg', text: printSheet(doc, cat) }) },
 };
+// all that this browser keeps for its user
+const held = () => ({ store, blocks, stock, measured: mySizes, pins: myPins });
 const boardSide = () => (view === 'bottom' ? 'bottom' : 'top'); // the schematic is an export of its own
 
 function picture(markup) {

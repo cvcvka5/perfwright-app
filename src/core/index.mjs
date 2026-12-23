@@ -125,3 +125,4 @@ export { TOLERANCE, tolerances } from './tolerance.mjs';
 export { clone, cleanText, esc } from './util.mjs';
 // running code on a board
 export * as MCU from './mcu.mjs';
+export { makeBackup, readBackup, isBackup } from './backup.mjs';

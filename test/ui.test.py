@@ -2142,6 +2142,41 @@ with sync_playwright() as p:
     check("delete asks twice, then removes", page.locator("#verlist b").count() == 0)
     check("Versions: no console errors", not said, said[:3])
     past.close()
+    # back up and restore everything
+    keep = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    def fresh():
+        page = keep.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True).new_page()
+        page.on("console", lambda m: said.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: said.append(str(e)))
+        page.goto((root / "dist" / "index.html").as_uri())
+        page.wait_for_selector("#stage svg")
+        return page
+    said = []
+    page = fresh()
+    page.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    page.click("#verbtn")
+    page.click("#verform button")
+    page.keyboard.press("Escape")
+    page.click("#projbtn")
+    page.click("#backupbtn")
+    with page.expect_download() as got:
+        page.click("a.dl[download]")
+    saved = pathlib.Path(got.value.path()).read_bytes()
+    page = fresh()
+    upload = {"name": "perfwright-backup.json", "mimeType": "application/json", "buffer": saved}
+    page.set_input_files("#file", upload)
+    page.wait_for_function("localStorage.getItem('perfwright-projects')")
+    names = "Object.values(JSON.parse(localStorage.getItem('perfwright-projects')).items).map(p => [p.name, p.doc.parts.length, p.versions.length])"
+    check("a backup restores into another browser", page.evaluate(names) == [["555 LED blinker", 9, 1]], page.evaluate(names))
+    page.set_input_files("#file", upload)
+    page.wait_for_timeout(500)
+    check("restoring twice adds nothing", len(page.evaluate(names)) == 1 and "already here" in page.inner_text("body"))
+    page.reload()
+    page.wait_for_selector("#stage svg")
+    page.click("#projbtn")
+    check("the restored project is listed", page.locator("#projlist b").all_inner_texts() == ["555 LED blinker"])
+    check("Backup: no console errors", not said, said[:3])
+    keep.close()
     # printing at true size: the print dialog is stubbed, the sheets are checked as the printer gets them
     printing = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = printing.new_page(viewport={"width": 1440, "height": 900})

@@ -67,6 +67,52 @@ function answerUpdate(how) {
     out(note('error', esc(e.message)));
   }
 }
+// A backup adds to what is here; if storage cannot take it all, nothing changes.
+function restoreBackup(text) {
+  const back = readBackup(text, held(), cat);
+  const keys = [STORE_KEY, OWN_KEY, BLOCK_KEY, STOCK_KEY, SIZES_KEY, PINS_KEY];
+  let before;
+  try {
+    before = keys.map(key => [key, localStorage.getItem(key)]);
+    const next = [
+      back.store,
+      ownParts(cat).map(p => ({ id: p.id, ...p.spec })),
+      back.blocks,
+      back.stock,
+      back.measured,
+      back.pins,
+    ];
+    keys.forEach((key, i) => localStorage.setItem(key, JSON.stringify(next[i])));
+  } catch {
+    for (const [key, value] of before ?? [])
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch {}
+    for (const id of back.newParts) dropOwn(cat, id);
+    throw new Error('Storage is full or blocked, so nothing was restored.');
+  }
+  ({ store, blocks, stock, measured: mySizes, pins: myPins } = back);
+  const a = back.added;
+  const got = [
+    [a.projects, 'project'],
+    [a.parts, 'part of your own', 'parts of your own'],
+    [a.blocks, 'block'],
+    [a.drawer, 'drawer line'],
+  ]
+    .filter(([n]) => n)
+    .map(([n, one, many]) => `${n} ${n === 1 ? one : many || one + 's'}`);
+  renderList();
+  tab = 'checks';
+  out(
+    note(
+      'ok',
+      got.length
+        ? `Restored ${got.join(', ')}. Open them under Projects.`
+        : 'Everything in this backup is already here.',
+    ) + (a.skipped ? note('warning', `Damaged entries left out: ${a.skipped}.`) : ''),
+  );
+}
 function openOwnFormat(text, fallbackName) {
   const { doc: made, added } = parseWithOwn(text, cat),
     { name, ...board } = made;
@@ -89,7 +135,8 @@ function openSchematic(files, name) {
 // sketch: the code that came along with a Wokwi diagram
 function openText(text, name, sketch) {
   try {
-    if (isKicad(text)) openDesign(text, name);
+    if (isBackup(text)) restoreBackup(text);
+    else if (isKicad(text)) openDesign(text, name);
     else if (isSchematic(text) || isOldSchematic(text)) openSchematic(text, name);
     else if (isWokwi(text))
       showImport(
@@ -136,10 +183,17 @@ async function openFiles(files) {
     out(note('error', esc(e.message)));
   }
 }
-$('imp').onclick = $('projimport').onclick = () => {
+$('backupbtn').onclick = () => {
   $('projects').close();
-  $('file').click();
+  exportAs('backup');
 };
+$('imp').onclick =
+  $('projimport').onclick =
+  $('restorebtn').onclick =
+    () => {
+      $('projects').close();
+      $('file').click();
+    };
 $('file').onchange = async () => {
   await openFiles([...$('file').files]);
   $('file').value = '';

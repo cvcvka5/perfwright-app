@@ -114,7 +114,8 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let file = Submenu::with_items(app, "File", true, &[
         &item("clear", "New project", keys("CmdOrCtrl+N"))?, &item("projbtn", "Projects…", keys("CmdOrCtrl+O"))?,
         &item("open", "Import file…", keys("CmdOrCtrl+Shift+O"))?,
-        &item("export-json", "Save project…", keys("CmdOrCtrl+S"))?, &export,
+        &item("export-json", "Save project…", keys("CmdOrCtrl+S"))?,
+        &item("export-backup", "Back up everything…", None)?, &export,
     ])?;
     let edit = Submenu::with_items(app, "Edit", true, &[
         &item("undo", "Undo", keys("CmdOrCtrl+Z"))?, &item("redo", "Redo", keys("CmdOrCtrl+Shift+Z"))?,
