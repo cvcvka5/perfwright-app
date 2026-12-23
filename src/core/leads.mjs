@@ -95,18 +95,19 @@ const edit = (doc, ref) => {
   return [d, d.parts.find(p => p.ref === ref)];
 };
 
-// Takes a part off the board. The connected pins get a pad each, or all pins when none is connected yet.
+// Takes a part off the board. Only connected pins get a pad; another pin gets one when it is connected (withNewLeads).
 export function toCase(doc, cat, ref) {
   const [d, part] = edit(doc, ref);
   if (part.onCase) return d;
   const nm = netMap(d),
-    pins = partDef(part, cat).pins.map(p => p.n),
-    used = pins.filter(n => nm.has(`${ref}.${n}`));
+    used = partDef(part, cat)
+      .pins.map(p => p.n)
+      .filter(n => nm.has(`${ref}.${n}`));
   delete part.up;
   part.onCase = true;
   part.leads = {};
   d.routes = keepManual(d.routes);
-  pad(d, cat, ref, used.length ? used : pins);
+  pad(d, cat, ref, used);
   return d;
 }
 // Puts a case part back on the board, near where it was. Returns { doc } or { error }.

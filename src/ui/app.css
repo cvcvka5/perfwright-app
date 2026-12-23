@@ -454,6 +454,16 @@ aside {
   pointer-events: visiblePainted;
   cursor: move;
 }
+/* a drag on the board or the tool bars must not highlight the text of the page */
+header,
+#stagewrap {
+  user-select: none;
+  -webkit-user-select: none;
+}
+#stagewrap :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
 #noteedit {
   display: flex;
   gap: 6px;
