@@ -96,3 +96,10 @@ test('the 555 blinker moved to a breadboard keeps its supply capacitor within re
     [],
   );
 });
+
+test('stepper driver carriers have their rows 0.5 in apart', () => {
+  for (const id of ['a4988', 'drv8825']) {
+    const xs = part(id).g.pins.map(p => p[0]);
+    assert.equal(Math.max(...xs) - Math.min(...xs), 5, id);
+  }
+});
