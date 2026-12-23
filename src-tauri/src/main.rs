@@ -30,9 +30,19 @@ async fn save_bytes(app: AppHandle, name: String, data: Vec<u8>) -> Result<(), S
     save(app, name, data).await
 }
 
-/// The system print dialog; window.print() does nothing in the macOS webview.
+/// The system print dialog. On macOS the sheets go to the default browser instead:
+/// window.print() does nothing in that webview, and its native print call is not dependable.
 #[tauri::command]
-fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
+fn print_page(window: tauri::WebviewWindow, page: String) -> Result<(), String> {
+    if cfg!(target_os = "macos") {
+        let file = std::env::temp_dir().join("perfwright-print.html");
+        std::fs::write(&file, page).map_err(|e| e.to_string())?;
+        std::process::Command::new("open")
+            .arg(&file)
+            .status()
+            .map_err(|e| e.to_string())?;
+        return Ok(());
+    }
     window.print().map_err(|e| e.to_string())
 }
 

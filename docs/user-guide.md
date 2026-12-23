@@ -454,6 +454,8 @@ The shapes are simple on purpose. A module is drawn inside the body size the cat
 
 The printer button, or `Ctrl P`, prints both sides of the board at true size, each on its own page. In the print dialog keep the scale at 100 %, not "fit to page", and lay the sheet on the board to check it. A board larger than A4 needs larger paper.
 
+In the macOS app the sheets open in your default browser, which shows its print dialog. Set the scale to 100 % there.
+
 **Wires to cut**, **Case and drilling** and the footprint of a part have print buttons of their own.
 
 ## Theme and text size

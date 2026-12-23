@@ -5,13 +5,16 @@ const sheetImage = markup => {
   const [, w, h] = /width="([\d.]+)mm" height="([\d.]+)mm"/.exec(markup);
   return `<img style="width:${w}mm;height:${h}mm" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}" alt="">`;
 };
+// the sheets as a page of their own, for a browser to print; the styles repeat the print rules of app.css
+const printPage = blocks =>
+  `<!doctype html><meta charset="utf-8"><title>Perfwright print</title><style>@page{margin:8mm}body{margin:0;font:10pt/1.4 system-ui,sans-serif}img,svg{display:block;break-inside:avoid}body>img+img{break-before:page}figure{margin:0 0 6mm;break-inside:avoid}</style><body>${blocks}<script>onload=()=>print()<\/script>`;
 // blocks is markup whose sizes are in mm; a block is never split over two pages if it fits on one
 async function printOut(blocks) {
   const area = $('printarea');
   area.innerHTML = blocks;
   try {
     await Promise.all([...area.querySelectorAll('img')].map(img => img.decode()));
-    if (window.__TAURI__) await window.__TAURI__.core.invoke('print_page');
+    if (window.__TAURI__) await window.__TAURI__.core.invoke('print_page', { page: printPage(blocks) });
     else window.print();
   } catch (e) {
     toast(e.message || String(e), true);
