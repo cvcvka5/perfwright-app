@@ -15,7 +15,7 @@ addTool('wires', {
         <span><i style="width:${(cut / longest) * 100}%;background:${colour.hex}"></i>
         <small>${esc(net || 'no net')}, (${a}) to (${b})</small></span><em>${cut} mm</em></button>`;
     const sums = totals.map(({ colour, mm }) => `${(mm / 10).toFixed(0)} cm ${colour}`).join(', ');
-    return `<p class="fine">Cut them all first. The length includes ${BARE_ENDS} mm to strip at each end. Solid wire of 0.5 mm (AWG 24) suits signals, 0.6 mm (AWG 22) or more suits supplies.</p>
+    return `<p class="fine">Cut them all first. The length includes ${bareEnds(doc)} mm to strip at each end. Solid wire of 0.5 mm (AWG 24) suits signals, 0.6 mm (AWG 22) or more suits supplies.</p>
       ${wires.map(row).join('')}<p class="fine">You need ${sums}.</p>
       <div class="row"><button class="primary" data-cutsheet>${ic('printer')}Sheet to cut on, 1:1</button></div>`;
   },

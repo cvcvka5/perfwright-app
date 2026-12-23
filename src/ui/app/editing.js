@@ -84,25 +84,49 @@ for (const [id, v] of [
     from = null;
     render();
   };
-$('kind').onchange = () => {
-  const on = $('kind').value === 'strip',
-    r = toStrip(doc, on, cat, { autoPlace, route }),
-    hand = [...doc.routes.traces, ...doc.routes.wires].some(c => c.manual);
+// Another kind of board. Parts and nets stay, the layout is made again because the rules differ.
+function remade(kind) {
+  if (kind === 'bread') return toBread(doc, cat);
+  if (!doc.board.bread) return toStrip(doc, kind === 'strip', cat, { autoPlace, route });
+  const back = fromBread(doc, cat);
+  return back.error || kind === 'perf' ? back : toStrip(back.doc, true, cat, { autoPlace, route });
+}
+function changeBoard(kind) {
+  if (kind === boardKind(doc.board)) return;
+  const r = remade(kind);
+  if (r.error) {
+    $('kind').value = boardKind(doc.board);
+    tab = 'checks';
+    out(note('error', esc(r.error)));
+    return toast(r.error, true);
+  }
+  const hand = [...doc.routes.traces, ...doc.routes.wires].some(c => c.manual),
+    drilled = kind === 'bread' && doc.board.mounts;
   leaveModes();
   zoomed = false;
   selected = null;
   multi = [];
+  lastOut = null;
   setTool('select');
   commit(r.doc);
+  const done = {
+    bread: 'Plugged onto a breadboard and wired with jumpers',
+    strip: 'Arranged and routed for stripboard',
+    perf: 'Routed for perfboard',
+  }[kind];
+  const empty = {
+    bread: 'A breadboard with rows of five.',
+    strip: 'Strips run left to right.',
+    perf: 'Back to single pads.',
+  };
   toast(
     !doc.parts.length
-      ? on
-        ? 'Strips run left to right.'
-        : 'Back to single pads.'
-      : `${on ? 'Arranged and routed for stripboard' : 'Routed for perfboard'}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}${hand ? '. Hand wiring was removed' : ''}. Undo brings the old board back.`,
+      ? empty[kind]
+      : `${done}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}${hand ? '. Hand wiring was removed' : ''}${drilled ? '. Mounting holes were removed' : ''}. Undo brings the old board back.`,
     r.failed.length,
   );
-};
+}
+$('kind').onchange = () => changeBoard($('kind').value);
 $('resize').onclick = () => {
   const within = (id, most) => Math.max(6, Math.min(most, +$(id).value | 0)),
     d = clone(doc);
@@ -117,7 +141,7 @@ $('route').onclick = () => {
   out(
     note(
       r.failed.length ? 'warning' : 'ok',
-      `<b>Routed${doc.board.strip ? '' : ` (${$('profile').selectedOptions[0].text})`}</b>${doc.board.strip ? r.stats.cuts + ' track cuts' : r.stats.bridges + ' solder bridges'}, ${r.stats.wires} jumpers (${r.stats.wireLen} holes), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
+      `<b>Routed${boardKind(doc.board) === 'perf' ? ` (${$('profile').selectedOptions[0].text})` : ''}</b>${doc.board.bread ? '' : doc.board.strip ? r.stats.cuts + ' track cuts, ' : r.stats.bridges + ' solder bridges, '}${r.stats.wires} jumpers (${r.stats.wireLen} holes), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
     ),
   );
   tab = 'checks';
@@ -146,7 +170,7 @@ const drawTools = () => {
     .join('');
 };
 drawTools();
-let toolsFor = false;
+let toolsFor = 'perf';
 $('tools').onclick = e => {
   const b = e.target.closest('button');
   if (b) setTool(b.dataset.tool);

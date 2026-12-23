@@ -177,6 +177,7 @@ $('stage').onclick = ev => {
   }
   if (tool !== 'select') {
     const h = holeAt(s, ev);
+    if (doc.board.bread && !holeExists(doc.board, ...h)) return toast('There is no hole there.', true);
     if (!from) {
       from = h;
       rubber(s);
@@ -274,12 +275,13 @@ function ghost(s) {
   s.querySelector('.ghost')?.remove();
   if (!mouse) return;
   const def = cat.get(armed);
-  const part = snap(doc, cat, armed, mouse[0], mouse[1], armedRot);
+  const turn = doc.board.bread ? breadRot(def, armedRot) : armedRot,
+    part = snap(doc, cat, armed, mouse[0], mouse[1], turn);
   if (!part) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
   g.innerHTML =
-    `<g transform="translate(${cx(part.x)} ${cy(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` +
+    `<g transform="translate(${cx(part.x)} ${cy(part.y)}) rotate(${turn * 90})">${artBody(def, CELL)}</g>` +
     pinHoles(part, cat)
       .map(h => `<circle cx="${cx(h.x)}" cy="${cy(h.y)}" r="${CELL * 0.2}" fill="#fff"/>`)
       .join('') +

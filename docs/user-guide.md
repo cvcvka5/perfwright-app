@@ -123,6 +123,16 @@ Choose **Stripboard** in the toolbar, next to the board size. The parts are arra
 
 Parts with two rows of pins side by side, such as double-row headers, need the copper cut between neighbouring holes. Route marks these knife cuts with a short line, and Build tells you which two holes to part. Check each one with a meter.
 
+## Breadboard
+
+Try a circuit on a solderless breadboard before you solder it. Choose **Move to breadboard** (press `Ctrl`+`K`, or pick Breadboard in the board list). The parts and nets stay as they are, the parts get new places, and jumpers make the connections. Undo brings the old board back.
+
+The board has the usual copper: in each column, rows a to e are one strip and rows f to j another, with a gap between them, and a plus and a minus rail run along the top and along the bottom. There are two sizes, 30 and 63 columns. Ground and the supplies go on the rails.
+
+Checks works as on a soldered board and also reports a leg over a place with no hole, two legs in one hole, and two nets joined through one row. Build gives the steps in the names printed on a breadboard, such as `e12` or `+ rail 5`. Nothing is soldered. The cut list allows 7 mm at each end of a jumper.
+
+Some parts cannot go on a breadboard, mostly connectors and modules with two rows of pins side by side (their two pins would share a strip) and Raspberry Pi boards. The message names them. **Move to perfboard**, on the Checks tab, takes the same parts and nets back.
+
 ## Working on several parts
 
 Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.

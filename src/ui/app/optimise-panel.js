@@ -77,6 +77,7 @@ addTool('opt', {
   colour: '#8fd17a',
   html() {
     if (!doc.parts.length) return note('info', 'Place some parts first.');
+    if (doc.board.bread) return note('info', 'This works on perfboard and stripboard. Move to perfboard first.');
     const about = `<p class="fine">Moves, turns and swaps parts, then routes them again. Parts kept in place, mounting holes and copper laid by hand stay where they are.</p>`;
     const again = `<div class="row">${searchButton('start', 'Find a better layout', 'class="primary"')}</div>`;
     if (!search) return about + again;
