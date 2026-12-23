@@ -1,5 +1,5 @@
 {
- "note": "Pins compared by hand against the maker's datasheet. pins: the catalogue's names at the time, so a later change drops the mark. datasheet: the maker's names in catalogue pin order. Only pins are covered, not body sizes.",
+ "note": "Pins compared by hand against a maker's datasheet or pinout diagram. pins: the catalogue's names at the time, so a later change drops the mark. datasheet: the maker's names in catalogue pin order. Only pins are covered, not body sizes.",
  "parts": {
   "7805": {
    "url": "https://www.ti.com/lit/ds/symlink/lm340.pdf",
@@ -7,6 +7,13 @@
    "pins": "IN GND OUT",
    "datasheet": "INPUT, GND, OUTPUT",
    "compared": "TO-220 (NDE) pins of the LM340 / LM7805 sheet"
+  },
+  "7809": {
+   "url": "https://www.onsemi.com/pdf/datasheet/mc7800-d.pdf",
+   "date": "2026-12-23",
+   "pins": "IN GND OUT",
+   "datasheet": "Input, Ground, Output",
+   "compared": "TO-220 pins 1 to 3 of the onsemi MC7809"
   },
   "7812": {
    "url": "https://www.ti.com/lit/ds/symlink/lm340.pdf",
@@ -245,6 +252,104 @@
    "pins": "A K",
    "datasheet": "anode, cathode (band)",
    "compared": "polarity only: the band marks the cathode; the sheet numbers no pins"
+  },
+  "rpi-pico": {
+   "url": "https://pip-assets.raspberrypi.com/categories/610-raspberry-pi-pico/documents/RP-008309-DS-1-Pico-R3-A4-Pinout.pdf",
+   "date": "2026-12-23",
+   "pins": "GP0 GP1 GND GP2 GP3 GP4 GP5 GND GP6 GP7 GP8 GP9 GND GP10 GP11 GP12 GP13 GND GP14 GP15 VBUS VSYS GND 3V3_EN 3V3 ADC_VREF GP28 AGND GP27 GP26 RUN GP22 GND GP21 GP20 GP19 GP18 GND GP17 GP16",
+   "datasheet": "GP0, GP1, GND, GP2, GP3, GP4, GP5, GND, GP6, GP7, GP8, GP9, GND, GP10, GP11, GP12, GP13, GND, GP14, GP15, VBUS, VSYS, GND, 3V3_EN, 3V3(OUT), ADC_VREF, GP28, AGND, GP27, GP26, RUN, GP22, GND, GP21, GP20, GP19, GP18, GND, GP17, GP16",
+   "compared": "all 40 pins by position in the maker’s pinout diagram: left side top down, then right side top down (40 to 21)"
+  },
+  "rpi-pico-2": {
+   "url": "https://pip-assets.raspberrypi.com/categories/1005-raspberry-pi-pico-2/documents/RP-008301-DS-1-Pico-2-Pinout.pdf",
+   "date": "2026-12-23",
+   "pins": "GP0 GP1 GND GP2 GP3 GP4 GP5 GND GP6 GP7 GP8 GP9 GND GP10 GP11 GP12 GP13 GND GP14 GP15 VBUS VSYS GND 3V3_EN 3V3 ADC_VREF GP28 AGND GP27 GP26 RUN GP22 GND GP21 GP20 GP19 GP18 GND GP17 GP16",
+   "datasheet": "GP0, GP1, GND, GP2, GP3, GP4, GP5, GND, GP6, GP7, GP8, GP9, GND, GP10, GP11, GP12, GP13, GND, GP14, GP15, VBUS, VSYS, GND, 3V3_EN, 3V3(OUT), ADC_VREF, GP28, AGND, GP27, GP26, RUN, GP22, GND, GP21, GP20, GP19, GP18, GND, GP17, GP16",
+   "compared": "all 40 pins by position in the maker’s pinout diagram: left side top down, then right side top down (40 to 21)"
+  },
+  "rpi-pico-w": {
+   "url": "https://pip-assets.raspberrypi.com/categories/686-raspberry-pi-pico-w/documents/RP-008315-DS-1-PicoW-A4-Pinout.pdf",
+   "date": "2026-12-23",
+   "pins": "GP0 GP1 GND GP2 GP3 GP4 GP5 GND GP6 GP7 GP8 GP9 GND GP10 GP11 GP12 GP13 GND GP14 GP15 VBUS VSYS GND 3V3_EN 3V3 ADC_VREF GP28 AGND GP27 GP26 RUN GP22 GND GP21 GP20 GP19 GP18 GND GP17 GP16",
+   "datasheet": "GP0, GP1, GND, GP2, GP3, GP4, GP5, GND, GP6, GP7, GP8, GP9, GND, GP10, GP11, GP12, GP13, GND, GP14, GP15, VBUS, VSYS, GND, 3V3_EN, 3V3(OUT), ADC_VREF, GP28, AGND, GP27, GP26, RUN, GP22, GND, GP21, GP20, GP19, GP18, GND, GP17, GP16",
+   "compared": "all 40 pins by position in the maker’s pinout diagram: left side top down, then right side top down (40 to 21)"
+  },
+  "arduino-nano": {
+   "url": "https://docs.arduino.cc/resources/pinouts/A000005-full-pinout.pdf",
+   "date": "2026-12-23",
+   "pins": "D1 D0 RST GND D2 D3 D4 D5 D6 D7 D8 D9 D10 D11 D12 VIN GND RST 5V A7 A6 A5 A4 A3 A2 A1 A0 AREF 3V3 D13",
+   "datasheet": "D1/TX, D0/RX, RESET, GND, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, VIN, GND, RESET, +5V, A7, A6, A5, A4, A3, A2, A1, A0, AREF, +3V3, D13",
+   "compared": "all 30 header pins by position in the maker’s pinout diagram, turned so D1 is top left"
+  },
+  "ld1117v33": {
+   "url": "https://www.st.com/resource/en/datasheet/ld1117.pdf",
+   "date": "2026-12-23",
+   "pins": "GND OUT IN",
+   "datasheet": "ADJ/GND, VOUT, VIN",
+   "compared": "TO-220 pins 1 to 3 in the pin connections figure"
+  },
+  "irlz44n": {
+   "url": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-irlz44n-datasheet-en.pdf",
+   "date": "2026-12-23",
+   "pins": "G D S",
+   "datasheet": "Gate, Drain, Source",
+   "compared": "TO-220 pins 1 to 3 in the symbol on page 1"
+  },
+  "4n35": {
+   "url": "https://docs.broadcom.com/doc/AV02-0773EN",
+   "date": "2026-12-23",
+   "pins": "A K ~ E C B",
+   "datasheet": "Anode, Cathode, NC, Emitter, Collector, Base",
+   "compared": "all six pins (Broadcom 4N35)"
+  },
+  "pc817": {
+   "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8886/PC817X.pdf",
+   "date": "2026-12-23",
+   "pins": "A K E C",
+   "datasheet": "Anode, Cathode, Emitter, Collector",
+   "compared": "all four pins in Sharp’s connection diagram (PC817X sheet)"
+  },
+  "uln2803": {
+   "url": "https://www.st.com/resource/en/datasheet/uln2803a.pdf",
+   "date": "2026-12-23",
+   "pins": "1B 2B 3B 4B 5B 6B 7B 8B GND COM 8C 7C 6C 5C 4C 3C 2C 1C",
+   "datasheet": "IN 1, IN 2, IN 3, IN 4, IN 5, IN 6, IN 7, IN 8, GND, COMMON, OUT 8, OUT 7, OUT 6, OUT 5, OUT 4, OUT 3, OUT 2, OUT 1",
+   "compared": "all 18 pins in the pin connections figure (ST ULN2803A)"
+  },
+  "74hc32": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc32.pdf",
+   "date": "2026-12-23",
+   "pins": "1A 1B 1Y 2A 2B 2Y GND 3Y 3A 3B 4Y 4A 4B VCC",
+   "datasheet": "1A, 1B, 1Y, 2A, 2B, 2Y, GND, 3Y, 3A, 3B, 4Y, 4A, 4B, VCC",
+   "compared": "every pin number and name, 14-pin package"
+  },
+  "74hc74": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc74.pdf",
+   "date": "2026-12-23",
+   "pins": "1CLR 1D 1CLK 1PRE 1Q 1nQ GND 2nQ 2Q 2PRE 2CLK 2D 2CLR VCC",
+   "datasheet": "1CLR, 1D, 1CLK, 1PRE, 1Q, 1/Q, GND, 2/Q, 2Q, 2PRE, 2CLK, 2D, 2CLR, VCC",
+   "compared": "every pin number and name, 14-pin package"
+  },
+  "74hc245": {
+   "url": "https://www.ti.com/lit/ds/symlink/sn74hc245.pdf",
+   "date": "2026-12-23",
+   "pins": "DIR A1 A2 A3 A4 A5 A6 A7 A8 GND B8 B7 B6 B5 B4 B3 B2 B1 nOE VCC",
+   "datasheet": "DIR, A1, A2, A3, A4, A5, A6, A7, A8, GND, B8, B7, B6, B5, B4, B3, B2, B1, OE, VCC",
+   "compared": "every pin number and name, 20-pin package"
+  },
+  "tl072": {
+   "url": "https://www.ti.com/lit/ds/symlink/tl072.pdf",
+   "date": "2026-12-23",
+   "pins": "OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+",
+   "datasheet": "1OUT, 1IN-, 1IN+, VCC-, 2IN+, 2IN-, 2OUT, VCC+",
+   "compared": "every pin number and name, 8-pin package"
+  },
+  "ne556": {
+   "url": "https://www.ti.com/lit/ds/symlink/ne556.pdf",
+   "date": "2026-12-23",
+   "pins": "DIS1 THR1 CTRL1 RESET1 OUT1 TRIG1 GND TRIG2 OUT2 RESET2 CTRL2 THR2 DIS2 VCC",
+   "datasheet": "DISCH, THRES, CONT, RESET, OUT, TRIG, GND, TRIG, OUT, RESET, CONT, THRES, DISCH, VCC",
+   "compared": "every pin number and name, 14-pin package"
   }
  }
 }

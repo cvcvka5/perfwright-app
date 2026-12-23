@@ -151,7 +151,7 @@ Your parts are saved in your library and travel inside project files. A part of 
 
 The **Part** panel says what each pinout rests on.
 
-- **Pins checked against datasheet** means that someone compared the pin names, one by one, with the maker's datasheet. **Datasheet** opens it. The mark covers the pins only, not the body size, and it goes away when you give the part your own pin order. 35 of the common chips, transistors, regulators and diodes carry it; a part without the mark may still be right, it just has not been compared.
+- **Pins checked against datasheet** means that someone compared the pin names, one by one, with the maker's datasheet. **Datasheet** opens it. The mark covers the pins only, not the body size, and it goes away when you give the part your own pin order. 50 common chips, boards, transistors, regulators and diodes carry it; a part without the mark may still be right, it just has not been compared.
 - **1:1 footprint** saves a sheet with the holes and the body at true size. Print it at 100 %, measure the 50 mm line, and lay your module on it.
 - **Measure mine**: modules differ from seller to seller. Enter the pin spacing and the body size you measured. The part keeps its pins and names and takes your size, in this project and on new boards, and it shows under **Yours**. Projects you share carry the size with them.
 - **Report wrong pinout** opens a GitHub issue with the part filled in. Nothing is sent until you submit it there.
