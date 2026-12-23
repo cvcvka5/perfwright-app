@@ -8,7 +8,7 @@
 [![Desktop](https://github.com/cvcvka5/perfwright-app/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright-app/actions/workflows/desktop.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 
-[Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Features](#features) · [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ![A sentence becomes a wired board, and the Arduino sketch blinks its LEDs](docs/images/demo.gif)
 
@@ -18,7 +18,22 @@
 
 </div>
 
-539 parts are included, and you can describe your own. 436 of them work in the simulator, connectors included.
+## Features
+
+| | |
+|---|---|
+| **Parts** | 539 built in, 436 of them in the simulator (connectors included). Describe your own, or set the pin order printed on your module |
+| **Layout** | Perfboard and stripboard, mounting holes, multi-part editing, reusable blocks |
+| **Auto** | A dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
+| **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, schematic view |
+| **From a sentence** | `555 blinker 2 Hz`, `divider 9 to 3.3`, `BME280 with Pico`. Fixed recipes, no language model |
+| **Checks** | Board rules, electrical faults, and copper that does not match the nets |
+| **Simulate** | Voltages on the copper, a four-channel scope, a timeline of the pins and buses |
+| **Code** | Arduino on a Nano, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables. Compiled `.hex` files run too |
+| **Build** | Step-by-step soldering, read aloud, foot pedal, printed guide, 1:1 wire cut sheet |
+| **At the bench** | Fault finder, real part tolerances, parts drawer, photo overlay |
+| **In and out** | KiCad netlists and Wokwi projects in. SPICE, BOM, shopping list, SVG, PNG and programs out |
+| **Runs on** | Windows, Linux, macOS, any modern browser and phone screens. Offline, no account |
 
 ## Lay it out
 
@@ -102,7 +117,7 @@ A wrong pinout, a missing part, an unclear sentence: all of it helps, and many f
 
 ```sh
 git clone https://github.com/cvcvka5/perfwright-app.git
-cd perfwright && npm ci
+cd perfwright-app && npm ci
 npm run dev        # http://localhost:5173, reloads when you save
 ```
 

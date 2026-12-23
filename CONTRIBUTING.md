@@ -20,7 +20,7 @@ You need [Node.js](https://nodejs.org) 22 or later and [Rust](https://rustup.rs)
 
 ```sh
 git clone https://github.com/cvcvka5/perfwright-app.git
-cd perfwright
+cd perfwright-app
 npm ci
 rustup target add wasm32-unknown-unknown
 npm run dev

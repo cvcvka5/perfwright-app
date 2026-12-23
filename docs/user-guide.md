@@ -53,6 +53,8 @@ With **Auto** on, a dropped part snaps to a free spot and gets what it needs: su
 
 ![A dropped LED with its resistor and supply added](images/auto-drop.png)
 
+Deleting a part also removes what Auto added for it. A motor supply above 5 V is yours to connect.
+
 Turn Auto off to do all of this by hand.
 
 ## Wiring
@@ -90,7 +92,7 @@ Choose **Stripboard** in the toolbar, next to the board size. The parts are arra
 
 ![The 555 blinker on stripboard](images/stripboard.png)
 
-Double-row headers cannot sit on stripboard, because their two rows would be joined.
+Parts with two rows of pins side by side, such as double-row headers, need a cut between neighbouring holes. The app cannot make that cut, so Auto tells you to use a knife, or take perfboard.
 
 ## Working on several parts
 
