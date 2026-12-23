@@ -51,7 +51,7 @@ export const RECIPES = [
       const u = P('ne555', 10, 6),
         r1 = P('res-quarter', 4, 4, 0, fmtOhm(R1)),
         r2 = P('res-quarter', 4, 8, 0, fmtOhm(R2)),
-        c1 = P(C >= 1e-6 ? 'cap-elec-16' : 'cap-disc', 4, 12, 0, fmtF(C)),
+        c1 = P(C >= 1e-6 ? 'cap-elec-6v3' : 'cap-disc', 4, 12, 0, fmtF(C)),
         c2 = P('cap-disc', 16, 6, 0, '10n'),
         r3 = P('res-quarter', 20, 4, 0, '470'),
         l = P('led-5mm', 22, 8),
@@ -226,7 +226,7 @@ export const RECIPES = [
       const u = P('lm317t', 12, 6),
         r1 = P('res-quarter', 17, 6, 0, fmtOhm(R1)),
         ci = P('cap-disc', 6, 6, 0, '100n'),
-        co = P('cap-elec-16', 20, 9, 0, '10u'),
+        co = P('cap-elec-6v3', 20, 9, 0, '10u'),
         input = P('hdr-1x2', 3, 12),
         output = P('hdr-1x2', 24, 12);
       const ground = [input + '.2', output + '.2', ci + '.2', co + '.2'];

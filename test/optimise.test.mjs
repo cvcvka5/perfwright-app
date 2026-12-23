@@ -100,7 +100,7 @@ test('mounting holes stay free', () => {
 });
 
 test('a stripboard layout gets better too', () => {
-  const start = toStrip(gen('555 blinker 2 Hz').doc, true, cat, { autoPlace, route }).doc,
+  const start = toStrip(gen('555 tone 440 Hz').doc, true, cat, { autoPlace, route }).doc,
     made = optimise(start, cat);
   assert.ok(made.improved);
   assert.ok(made.doc.board.strip);

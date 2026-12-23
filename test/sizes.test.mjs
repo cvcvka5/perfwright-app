@@ -103,3 +103,11 @@ test('stepper driver carriers have their rows 0.5 in apart', () => {
     assert.equal(Math.max(...xs) - Math.min(...xs), 5, id);
   }
 });
+
+test('a generated circuit uses a capacitor can that fits its value, not the 16 mm one', () => {
+  for (const text of ['555 blinker 2 Hz', '3.7v regulator']) {
+    const cans = generate(text, cat).doc.parts.filter(p => p.id.startsWith('cap-elec'));
+    assert.ok(cans.length, text);
+    assert.deepEqual([...new Set(cans.map(p => p.id))], ['cap-elec-6v3'], text);
+  }
+});
