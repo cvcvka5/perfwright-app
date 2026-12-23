@@ -7,6 +7,7 @@ const KEYS = [
       ['Ctrl K', 'Search commands, parts and projects'],
       ['Ctrl O', 'Projects'],
       ['Ctrl S', 'Save the project to a file'],
+      ['Ctrl P', 'Print the board at true size'],
       ['Ctrl Z', 'Undo'],
       ['Ctrl Y', 'Redo'],
       ['?', 'This list'],

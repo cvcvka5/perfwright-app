@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Print button and `Ctrl P`: both sides of the board at true size, straight from the app. The wire cut sheet, drill template and footprint sheets can be printed too.
 - Note tool (`N`): write labels on the board, and drag part name tags out of the way. Both print with the board and the build guide.
 
 ### Fixed

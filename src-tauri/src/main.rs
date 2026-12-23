@@ -30,6 +30,12 @@ async fn save_bytes(app: AppHandle, name: String, data: Vec<u8>) -> Result<(), S
     save(app, name, data).await
 }
 
+/// The system print dialog; window.print() does nothing in the macOS webview.
+#[tauri::command]
+fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.print().map_err(|e| e.to_string())
+}
+
 /// Used by CI: with PERFWRIGHT_SMOKE set, the page checks itself, writes the
 /// result there and the app exits.
 #[tauri::command]
@@ -168,7 +174,7 @@ fn main() {
                 let _ = webview.eval(SMOKE);
             }
         })
-        .invoke_handler(tauri::generate_handler![save_file, save_bytes, smoke_report])
+        .invoke_handler(tauri::generate_handler![save_file, save_bytes, print_page, smoke_report])
         .run(tauri::generate_context!())
         .expect("error while running Perfwright");
 }

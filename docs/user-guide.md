@@ -442,6 +442,12 @@ The app does not judge the solder, it shows you where to look. The photo stays o
 
 The shapes are simple on purpose. A module is drawn inside the body size the catalogue states, so a module that overhangs its pins on your desk can look smaller here. A browser without WebGL says so, and the .glb export still works.
 
+## Print
+
+The printer button, or `Ctrl P`, prints both sides of the board at true size, each on its own page. In the print dialog keep the scale at 100 %, not "fit to page", and lay the sheet on the board to check it. A board larger than A4 needs larger paper.
+
+**Wires to cut**, **Case and drilling** and the footprint of a part have print buttons of their own.
+
 ## Import and export
 
 **Import** takes a Perfwright project (`.json`), a KiCad schematic (`.kicad_sch`, KiCad 6 and newer) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.

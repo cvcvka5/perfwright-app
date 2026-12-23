@@ -2758,3 +2758,41 @@ h4 .link {
 .row.trust a.dl {
   margin: 0;
 }
+
+/* what the printer sees while a sheet is being printed */
+#printarea {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 8mm;
+  }
+  html:has(#printarea > *),
+  body:has(#printarea > *) {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+    color: #000;
+  }
+  body:has(#printarea > *) > :not(#printarea) {
+    display: none !important;
+  }
+  #printarea {
+    display: block;
+    font:
+      10pt/1.4 system-ui,
+      sans-serif;
+  }
+  #printarea img,
+  #printarea svg {
+    display: block;
+    break-inside: avoid;
+  }
+  #printarea > img + img {
+    break-before: page;
+  }
+  #printarea figure {
+    margin: 0 0 6mm;
+    break-inside: avoid;
+  }
+}

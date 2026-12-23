@@ -32,11 +32,12 @@ function trustFacts(def) {
     // the mark is for the pins as the catalogue has them
     checked = sheet?.checked && !changedPins(def);
   return `${checked ? `<span class="badge good">${ic('badge-check')}pins checked against datasheet</span>` : ''}${def.measured ? `<span class="badge">${ic('ruler')}your measurements</span>` : ''}
-    <div class="row trust">${sheet ? outLink(sheet.url, 'external-link', 'Datasheet') : ''}<button data-footprint="${def.id}">${ic('file-down')}1:1 footprint</button>${own ? '' : `<button data-measure="${def.id}">${ic('ruler')}Measure mine</button>${outLink(wrongPinoutUrl(def, '__VERSION__'), 'flag', 'Report wrong pinout')}`}</div>`;
+    <div class="row trust">${sheet ? outLink(sheet.url, 'external-link', 'Datasheet') : ''}<button data-footprint="${def.id}">${ic('file-down')}1:1 footprint</button><button class="sq" data-print-footprint="${def.id}" title="Print the footprint" aria-label="Print the footprint">${ic('printer')}</button>${own ? '' : `<button data-measure="${def.id}">${ic('ruler')}Measure mine</button>${outLink(wrongPinoutUrl(def, '__VERSION__'), 'flag', 'Report wrong pinout')}`}</div>`;
 }
 function trustClick(e) {
   const link = e.target.closest('a[data-out]'),
     print = e.target.closest('[data-footprint]'),
+    out = e.target.closest('[data-print-footprint]'),
     measure = e.target.closest('[data-measure]');
   // the desktop window does not open web pages, so it hands over the address
   if (link && window.__TAURI__) {
@@ -48,8 +49,9 @@ function trustClick(e) {
     const def = cat.get(print.dataset.footprint);
     saveNow({ name: `footprint-${def.id}.svg`, text: footprintSheet(def) });
   }
+  if (out) printSheets(footprintSheet(cat.get(out.dataset.printFootprint)));
   if (measure) measurePart(measure.dataset.measure);
-  return !!(link || print || measure);
+  return !!(link || print || out || measure);
 }
 
 // ---- Measure mine ----
