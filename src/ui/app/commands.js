@@ -4,15 +4,13 @@ const clickOn = id => () => $(id).click();
 function commands(q) {
   const list = [
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
-    {
-      group: 'Board',
-      title: doc.board.strip ? 'Change to perfboard' : 'Change to stripboard',
-      icon: 'rows-3',
-      run: () => {
-        $('kind').value = doc.board.strip ? 'perf' : 'strip';
-        $('kind').onchange();
-      },
-    },
+    ...[
+      ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
+      ['strip', doc.board.bread ? 'Move to stripboard' : 'Change to stripboard'],
+      ['bread', 'Move to breadboard'],
+    ]
+      .filter(([kind]) => kind !== boardKind(doc.board))
+      .map(([kind, title]) => ({ group: 'Board', title, icon: 'rows-3', run: () => changeBoard(kind) })),
     { group: 'Board', title: 'Mounting holes in the corners', icon: 'circle-dot', run: drillCorners },
     { group: 'Board', title: 'Clear routes', icon: 'eraser', run: clickOn('clearroute') },
     { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },

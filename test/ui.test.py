@@ -1176,6 +1176,82 @@ with sync_playwright() as p:
     check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())
     pg.screenshot(path=str(root / "dist" / "mounts.png"))
     pg.click('#tabs button[data-t="checks"]')
+    # the layout optimiser, also where the page may not start a worker (the desktop window)
+    page_file = root / "dist" / "index.html"
+    held_back = root / "dist" / "no-worker.html"
+    held_back.write_text(
+        page_file.read_text(encoding="utf-8").replace(
+            "<head>", '<head><meta http-equiv="Content-Security-Policy" content="worker-src \'none\'">', 1
+        ),
+        encoding="utf-8",
+    )
+    for where, address in (("in a worker", page_file), ("without a worker", held_back)):
+        ctx = b.new_context(viewport={"width": 1500, "height": 900})
+        opt = ctx.new_page()
+        opt.on("pageerror", lambda e: logs.append("OPTIMISE " + str(e)))
+        opt.goto(address.as_uri())
+        opt.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        layout = "JSON.stringify(window.__pw.doc.parts.map(p => [p.ref, p.x, p.y, p.rot || 0]))"
+        was = opt.evaluate(layout)
+        opt.click('#tabs button[data-t="smart"]')
+        opt.click('[data-s="opt"]')
+        opt.click('[data-opt="start"]')
+        opt.wait_for_selector('[data-opt="stop"]')
+        opt.wait_for_selector('#panel [role="progressbar"]')
+        workers = len(opt.workers)
+        check(f"the layout search runs {where}", workers == (1 if address == page_file else 0), workers)
+        opt.wait_for_selector('[data-opt="apply"]', timeout=180000)
+        check(f"it shows numbers before and after, {where}", "Jumpers" in opt.inner_text("#panel table"))
+        check("the board is not touched before Apply", opt.evaluate(layout) == was)
+        opt.click('[data-opt="apply"]')
+        check(f"Apply takes the new layout, {where}", opt.evaluate(layout) != was)
+        opt.click("#undo")
+        check("one undo brings the old layout back", opt.evaluate(layout) == was)
+        if address == page_file:
+            opt.click('[data-opt="start"]')
+            opt.click('[data-opt="stop"]')
+            check("Stop ends the search", opt.locator('[data-opt="stop"]').count() == 0)
+        ctx.close()
+    held_back.unlink()
+    # the breadboard stage: move there, follow the guide, come back
+    for width, height in ((1500, 900), (390, 844)):
+        ctx = b.new_context(viewport={"width": width, "height": height})
+        bb = ctx.new_page()
+        bb.on("pageerror", lambda e: logs.append("BREADBOARD " + str(e)))
+        bb.on("console", lambda m: logs.append(m.text) if m.type == "error" else None)
+        bb.goto(page_file.as_uri())
+        bb.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        circuit = "JSON.stringify([window.__pw.doc.parts.map(p => [p.ref, p.id]), window.__pw.doc.nets])"
+        was = bb.evaluate(circuit)
+        bb.keyboard.press("Control+k")
+        bb.keyboard.type("Move to breadboard")
+        bb.keyboard.press("Enter")
+        bb.wait_for_function("window.__pw.doc.board.bread === true")
+        check(f"Move to breadboard keeps parts and nets, {width} px", bb.evaluate(circuit) == was)
+        check(
+            f"and everything on it is wired with jumpers, {width} px",
+            bb.evaluate(
+                "window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.doc.routes.traces.length"
+            ),
+        )
+        check(f"a breadboard has no solder pads, {width} px", bb.locator("#stage svg pattern#pad").count() == 0)
+        sideways = bb.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+        check(f"the page does not scroll sideways, {width} px", sideways <= 0, sideways)
+        bb.click('#tabs button[data-t="guide"]')
+        words = bb.inner_text("#panel")
+        check(
+            f"the guide names breadboard holes and needs no iron, {width} px",
+            "Push in" in words and "jumper from" in words and "solder" not in words.lower(),
+            words[:300],
+        )
+        bb.screenshot(path=str(root / "dist" / f"breadboard-{width}.png"))
+        if width > 800:
+            bb.click('#tabs button[data-t="checks"]')
+            check("nothing to solder, ready to plug in", "Ready to plug in" in bb.inner_text("#panel"))
+            bb.click('#panel [data-move]')
+            bb.wait_for_function("!window.__pw.doc.board.bread")
+            check("and back to perfboard with the same circuit", bb.evaluate(circuit) == was)
+        ctx.close()
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))

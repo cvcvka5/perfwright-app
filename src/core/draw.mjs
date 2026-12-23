@@ -1,5 +1,7 @@
 // Draws the board as SVG.
 import { segments } from './copper.mjs';
+import { BREAD, RAILS, breadStrips, rowName } from './breadboard.mjs';
+import { wireColour } from './cutlist.mjs';
 import { PITCH, bodyRect, pinHoles, partDef } from './doc.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
 import { artBody } from './art.mjs';
@@ -34,15 +36,46 @@ export function placeLabel(r, w, h, taken, bodies, W, H) {
 }
 // Hole numbers outside the edges, counted like the (x,y) of the build steps, so no one has to count holes.
 // Small boards on screen show every fifth. The numbers take no clicks and take the colour of the page around them.
-function ruler({ cols, rows }, cell, X, Y) {
+function ruler({ cols, rows, bread }, cell, X, Y) {
   const every = cell < 16 ? 5 : 1,
     size = Math.max(8, Math.min(12, cell * 0.5)), // no larger at any zoom, so the room left for them is enough
     gap = Math.min(3, cell * 0.2);
   const number = (x, y, anchor, n) => `<text x="${x}" y="${y}" text-anchor="${anchor}">${n}</text>`;
   const marks = [];
-  for (let x = 0; x < cols; x += every) marks.push(number(X(x), -gap, 'middle', x));
-  for (let y = 0; y < rows; y += every) marks.push(number(-gap, Y(y) + size * 0.36, 'end', y));
+  if (bread) {
+    // columns from 1 and rows by letter, as printed on the board
+    for (let x = 0; x < cols; x += 1)
+      if (every === 1 || !x || (x + 1) % every === 0) marks.push(number(X(x), -gap, 'middle', x + 1));
+    for (let y = 0; y < BREAD.rows; y++) {
+      const name = rowName(y);
+      if (name) marks.push(number(-gap, Y(y) + size * 0.36, 'end', name.length > 1 ? name.at(-6) : name));
+    }
+  } else {
+    for (let x = 0; x < cols; x += every) marks.push(number(X(x), -gap, 'middle', x));
+    for (let y = 0; y < rows; y += every) marks.push(number(-gap, Y(y) + size * 0.36, 'end', y));
+  }
   return `<g class="ruler" fill="currentColor" font-family="Plex Mono, monospace" font-size="${size}" pointer-events="none">${marks.join('')}</g>`;
+}
+// The plastic of a breadboard: its holes, the channel down the middle and the lines along the rails
+function breadFace(board, cell, X, Y) {
+  const W = board.cols * cell,
+    holes = breadStrips(board).flatMap(s => s.cells),
+    line = (y, colour, shift) =>
+      `<path d="M${cell * 0.5} ${Y(y) + shift * cell}H${W - cell * 0.5}" stroke="${colour}" stroke-width="${cell * 0.08}"/>`;
+  return (
+    `<g class="breadboard"><rect y="${8 * cell + cell * 0.2}" width="${W}" height="${2 * cell - cell * 0.4}" fill="#cfccc2"/>` +
+    line(RAILS.plus[0], '#c8463c', -0.42) +
+    line(RAILS.minus[0], '#3566b8', 0.42) +
+    line(RAILS.plus[1], '#c8463c', -0.42) +
+    line(RAILS.minus[1], '#3566b8', 0.42) +
+    holes
+      .map(
+        ([x, y]) =>
+          `<rect x="${X(x) - cell * 0.17}" y="${Y(y) - cell * 0.17}" width="${cell * 0.34}" height="${cell * 0.34}" rx="${cell * 0.08}" fill="#4a4d52"/>`,
+      )
+      .join('') +
+    '</g>'
+  );
 }
 export function svg(
   doc,
@@ -51,7 +84,9 @@ export function svg(
 ) {
   const W = doc.board.cols * cell,
     H = doc.board.rows * cell,
-    bottom = view === 'bottom';
+    bread = doc.board.bread,
+    // a breadboard has no solder side
+    bottom = view === 'bottom' && !bread;
   const X = x => (bottom ? doc.board.cols - 1 - x : x) * cell + cell / 2,
     Y = y => y * cell + cell / 2;
   const colour = n => {
@@ -62,8 +97,10 @@ export function svg(
   };
   const o = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"${numbered ? ' overflow="visible"' : ''}>`,
-    `<defs><pattern id="pad" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.25}" fill="${bottom ? '#cfd5db' : '#c99c3f'}"/><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.11}" fill="#0d1f16"/></pattern></defs>`,
-    `<rect width="${W}" height="${H}" rx="${cell * 0.5}" fill="${doc.board.strip ? (bottom ? '#a8794a' : '#c39a68') : '#17503a'}"/>`,
+    bread
+      ? ''
+      : `<defs><pattern id="pad" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.25}" fill="${bottom ? '#cfd5db' : '#c99c3f'}"/><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.11}" fill="#0d1f16"/></pattern></defs>`,
+    `<rect width="${W}" height="${H}" rx="${cell * 0.5}" fill="${bread ? '#e4e1d8' : doc.board.strip ? (bottom ? '#a8794a' : '#c39a68') : '#17503a'}"/>`,
   ];
   if (doc.board.strip)
     for (const s of segments(doc)) {
@@ -74,9 +111,11 @@ export function svg(
       );
     }
   o.push(
-    doc.board.strip
-      ? `<defs><pattern id="hole" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.13}" fill="#2a1a0c"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#hole)"/>`
-      : `<rect width="${W}" height="${H}" fill="url(#pad)"/>`,
+    bread
+      ? breadFace(doc.board, cell, X, Y)
+      : doc.board.strip
+        ? `<defs><pattern id="hole" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.13}" fill="#2a1a0c"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#hole)"/>`
+        : `<rect width="${W}" height="${H}" fill="url(#pad)"/>`,
   );
   if (doc.board.strip)
     (doc.routes.cuts || []).forEach((c, i) => {
@@ -110,7 +149,7 @@ export function svg(
     for (const w of doc.routes.wires) {
       const l = `x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke-linecap="round" pointer-events="none"`;
       o.push(
-        `<line ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><line ${l} stroke="${colour(w.net)}" stroke-width="${cell * 0.19}"/>`,
+        `<line ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><line ${l} stroke="${bread ? wireColour(doc, w.net).hex : colour(w.net)}" stroke-width="${cell * 0.19}"/>`,
       );
     }
   };

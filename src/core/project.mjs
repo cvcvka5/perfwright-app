@@ -3,6 +3,7 @@ import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
 import { canStand, unusedNet } from './doc.mjs';
+import { BREAD } from './breadboard.mjs';
 
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
@@ -67,7 +68,13 @@ export function parseProject(text, cat) {
       ...(c.manual ? { manual: true } : {}),
     }));
   }
-  const mounts = list(j.board.mounts ?? [], 40, 'mounting holes').map(hole);
+  if (j.board.bread === true) {
+    // breadboards come in two sizes, have no holes to drill and are never stripboard
+    if (!BREAD.sizes.includes(d.board.cols) || d.board.rows !== BREAD.rows || j.board.strip === true)
+      fail('no breadboard of that size');
+    d.board.bread = true;
+  }
+  const mounts = list(d.board.bread ? [] : (j.board.mounts ?? []), 40, 'mounting holes').map(hole);
   if (mounts.length) d.board.mounts = mounts;
   if (typeof j.ran === 'string' && /^[a-z0-9]{1,10}$/.test(j.ran)) d.ran = j.ran;
   if (j.readings && typeof j.readings === 'object') {

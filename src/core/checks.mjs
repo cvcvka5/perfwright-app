@@ -1,7 +1,8 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
 import { allPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
 import { key } from './util.mjs';
-import { segments } from './copper.mjs';
+import { boardStrips } from './copper.mjs';
+import { breadFindings } from './breadboard.mjs';
 import { boardOf, standsVolts } from './boards.mjs';
 import { pinLimits } from './limits.mjs';
 import { moduleOf } from './modules.mjs';
@@ -30,8 +31,10 @@ export function lvs(doc, cat) {
   for (const t of doc.routes.traces)
     for (let i = 1; i < t.cells.length; i++) uni(key(...t.cells[i - 1]), key(...t.cells[i]));
   for (const w of doc.routes.wires) uni(key(...w.a), key(...w.b));
-  if (doc.board.strip)
-    for (const s of segments(doc)) for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
+  for (const s of boardStrips(doc)) {
+    const cells = s.cells || Array.from({ length: s.x1 - s.x0 + 1 }, (_, i) => [s.x0 + i, s.y]);
+    for (let i = 1; i < cells.length; i++) uni(key(...cells[i - 1]), key(...cells[i]));
+  }
   const opens = [],
     shorts = [];
   const groupNets = new Map();
@@ -126,6 +129,7 @@ export function drc(doc, cat) {
           s.a.ref,
           s.b.ref,
         ]);
+  if (doc.board.bread) for (const [sev, code, msg, refs] of breadFindings(doc, cat)) out.push({ sev, code, msg, refs });
   const l = lvs(doc, cat);
   for (const o of l.opens) W('unrouted', `net ${o.net} is in ${o.pieces} separate pieces`);
   for (const s of l.shorts) E('net-short', `nets ${s.join(' and ')} are joined by copper`);

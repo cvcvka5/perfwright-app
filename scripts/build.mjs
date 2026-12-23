@@ -26,6 +26,17 @@ const coreNames = Object.keys(await import('../src/core/index.mjs'));
 const app = APP.map(name => read(`src/ui/app/${name}.js`)).join('\n');
 const page = read('src/ui/index.html');
 
+// the layout search runs in a worker, which gets its code from the page as text
+const worker = buildSync({
+  entryPoints: [root + 'src/ui/worker/optimise.mjs'],
+  bundle: true,
+  minifySyntax: true,
+  minifyWhitespace: true,
+  charset: 'utf8',
+  format: 'iife',
+  write: false,
+}).outputFiles[0].text;
+
 // ---- data the page carries ----
 const catalogFields = ['id', 'name', 'cat', 'desc', 'fp', 'flag', 'g', 'verified', 'sheet'];
 const pick = (from, fields) => Object.fromEntries(fields.map(field => [field, from[field]]));
@@ -46,6 +57,7 @@ const data = {
   CATALOG: { parts: catalog },
   SIMWASM: base64('sim/target/wasm32-unknown-unknown/release/perfsim.wasm'),
   PINWALK: read('firmware/pinwalk.hex'),
+  OPTWORKER: worker,
 };
 // "</script>" inside a string would end the script
 const literal = value => JSON.stringify(value).replaceAll('</', '<\\/');

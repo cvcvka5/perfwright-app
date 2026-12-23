@@ -17,10 +17,13 @@ function verdict(rules, electrical, wiring) {
   const errors = count('error'),
     warnings = count('warning');
   const say = (sev, head, text) => note(sev, `<b class="verdict">${head}</b>${text}`);
-  if (errors) return say('error', `${plural(errors, 'error')} to fix`, 'Fix these before you solder.');
+  const bread = doc.board.bread;
+  if (errors)
+    return say('error', `${plural(errors, 'error')} to fix`, `Fix these before you ${bread ? 'build' : 'solder'}.`);
   if (doc.nets.length && !wiring.ok) return say('warning', 'Not fully wired', 'Press Route to lay the copper.');
   if (warnings) return say('warning', `${plural(warnings, 'thing')} to look at`, 'It can be built. Read these first.');
-  return say('ok', 'Ready to solder', 'No errors or warnings.<br><button data-s="guide">Start the build</button>');
+  const ready = bread ? 'Ready to plug in' : 'Ready to solder';
+  return say('ok', ready, 'No errors or warnings.<br><button data-s="guide">Start the build</button>');
 }
 function wiringNote({ ok, matched, opens, shorts }) {
   if (!doc.nets.length) return note('info', 'No nets yet. Click one pin, then another.');
@@ -35,12 +38,17 @@ addPanel('checks', {
     const rules = drc(doc, cat),
       electrical = erc(doc, cat),
       wiring = lvs(doc, cat);
-    return `${lastOut || ''}${verdict(rules, electrical, wiring)}
+    const move = doc.board.bread
+      ? '<div class="row"><button data-move="perf">Move to perfboard</button></div><p class="fine">When it works on the breadboard, the same parts and nets go on a board for soldering.</p>'
+      : '';
+    return `${lastOut || ''}${verdict(rules, electrical, wiring)}${move}
       <h4>${ic('ruler')}Board rules (${rules.length})</h4>${findings(rules)}
       <h4>${ic('zap')}Electrical (${electrical.length})</h4>${findings(electrical)}
       <h4>${ic('cable')}Wiring matches the nets</h4>${wiringNote(wiring)}`;
   },
   click(e) {
+    const move = e.target.closest('[data-move]');
+    if (move) return (changeBoard(move.dataset.move), true);
     const netlist = e.target.closest('[data-netlist]');
     if (netlist) return (answerUpdate(netlist.dataset.netlist), true);
     const fix = e.target.closest('[data-fix]');

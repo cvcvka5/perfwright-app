@@ -2,6 +2,7 @@
 import { key, clone } from './util.mjs';
 import { netMap, allPins, unusedNet } from './doc.mjs';
 import { mountsOf } from './mounts.mjs';
+import { breadStrips } from './breadboard.mjs';
 
 // where strips are broken: at the track cuts, and where a mounting hole is drilled
 const cutSet = doc =>
@@ -27,6 +28,8 @@ export function segments(doc, cuts = cutSet(doc)) {
   }
   return out;
 }
+// the copper a board comes with: the strips of stripboard, or what is inside a breadboard
+export const boardStrips = doc => (doc.board.strip ? segments(doc) : doc.board.bread ? breadStrips(doc.board) : []);
 // Which holes are electrically joined by copper. Returns find(holeKey) -> group id.
 export function copperGroups(routes, strips = []) {
   const par = new Map();
@@ -42,14 +45,17 @@ export function copperGroups(routes, strips = []) {
   for (const t of routes.traces)
     for (let i = 1; i < t.cells.length; i++) uni(key(...t.cells[i - 1]), key(...t.cells[i]));
   for (const w of routes.wires) uni(key(...w.a), key(...w.b));
-  for (const s of strips) for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
+  for (const s of strips) {
+    if (s.cells) for (let i = 1; i < s.cells.length; i++) uni(key(...s.cells[i - 1]), key(...s.cells[i]));
+    else for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
+  }
   return find;
 }
 const headKey = c => key(...(c.cells ? c.cells[0] : c.a));
 // Each conductor takes the name of the one net its copper reaches; '' when it reaches none or several.
 export function relabel(doc, cat) {
   const d = clone(doc),
-    find = copperGroups(d.routes, d.board.strip ? segments(d) : []),
+    find = copperGroups(d.routes, boardStrips(d)),
     nm = netMap(d),
     nets = new Map();
   for (const p of allPins(d, cat)) {
@@ -86,7 +92,7 @@ export function addConductor(doc, cat, kind, [a, b]) {
     kind === 'wire' ? { net: '', a: [...a], b: [...b], manual: true } : { net: '', cells: lPath(a, b), manual: true };
   d.routes[kind === 'wire' ? 'wires' : 'traces'].push(c);
   // Wiring pins together by hand also declares them as one net, unless that would merge two existing nets.
-  const find = copperGroups(d.routes, d.board.strip ? segments(d) : []),
+  const find = copperGroups(d.routes, boardStrips(d)),
     g = find(headKey(c)),
     nm = netMap(d);
   const pins = allPins(d, cat).filter(p => find(key(p.x, p.y)) === g);

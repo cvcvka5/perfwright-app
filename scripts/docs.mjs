@@ -5,14 +5,17 @@ import { APP } from '../src/ui/app/order.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LAYERS = {
-  Basics: ['util', 'names', 'doc', 'mounts', 'pinout', 'measured', 'copper', 'layout', 'project', 'appstate'],
+  Basics: ['util', 'names', 'doc', 'mounts', 'pinout', 'measured', 'breadboard', 'copper', 'layout', 'project', 'appstate'],
   Design: [
     'smart',
     'hookup',
     'recipes',
     'place',
+    'optimise',
     'route',
     'strip',
+    'breadlayout',
+    'breadmove',
     'parts',
     'group',
     'arrange',
@@ -22,7 +25,7 @@ const LAYERS = {
     'zip',
   ],
   Judge: ['checks', 'limits', 'review', 'explain', 'flow'],
-  'Build and test': ['guide', 'soldering', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
+  'Build and test': ['guide', 'breadguide', 'soldering', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
   'Show and export': [
     'art',
     'draw',

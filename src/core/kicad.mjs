@@ -2,7 +2,7 @@
 import { arrange, MOST_PARTS } from './arrange.mjs';
 import { allPins, keepManual, newDoc, nextRef, unusedNet, withRoutes } from './doc.mjs';
 import { relabel } from './copper.mjs';
-import { resized } from './mounts.mjs';
+import { canGrow, resized } from './mounts.mjs';
 import { route } from './route.mjs';
 import { pruneSheet, renameOnSheet } from './sheet.mjs';
 import { snap } from './smart.mjs';
@@ -289,7 +289,7 @@ function place(doc, part, cat) {
       taken,
     );
     if (spot) return { board, part: { ...part, x: spot.x, y: spot.y, rot: spot.rot } };
-    if (board.cols >= 120 && board.rows >= 80) throw new Error(`There is no room left on the board for ${part.ref}.`);
+    if (!canGrow(board)) throw new Error(`There is no room left on the board for ${part.ref}.`);
   }
 }
 // Gives the parts of the board the references the netlist has for them now.
