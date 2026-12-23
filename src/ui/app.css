@@ -1909,6 +1909,7 @@ button:disabled {
 .row {
   display: flex;
   gap: 6px;
+  flex-wrap: wrap;
   align-items: center;
   margin: 6px 0;
 }

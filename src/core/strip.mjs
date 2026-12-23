@@ -1,6 +1,6 @@
 // Stripboard: every row is one copper strip from left to right, broken where a track is cut.
 // Joining needs jumpers between strips; separating needs a cut hole between two pins of the same row.
-import { allPins, netMap, pinHoles, bodyRect } from './doc.mjs';
+import { allPins, partDef, netMap, pinHoles, bodyRect } from './doc.mjs';
 import { routeStats } from './copper.mjs';
 import { clone, mulberry32 } from './util.mjs';
 import { layoutPenalty } from './layout.mjs';
@@ -36,7 +36,10 @@ export function stripRoute(doc, cat) {
       ...wires.flatMap(w => [at(...w.a), at(...w.b)]),
     ]),
     cuts = [...hand],
-    isCut = new Set([...hand.map(c => at(c.x, c.y)), ...mountsOf(doc.board).map(c => at(...c))]),
+    isCut = new Set([
+      ...hand.filter(c => !c.between).map(c => at(c.x, c.y)),
+      ...mountsOf(doc.board).map(c => at(...c)),
+    ]),
     failed = new Set(),
     rows = new Map();
   for (const p of pins) (rows.get(p.y) || rows.set(p.y, []).get(p.y)).push(p);
@@ -58,15 +61,19 @@ export function stripRoute(doc, cat) {
         if (isCut.has(at(x, y))) done = true;
         else if (!taken.has(at(x, y))) free.push(x);
       }
+      if (hand.some(c => c.between && c.y === y && c.x >= a.x && c.x < b.x)) {
+        room = gap;
+        continue;
+      }
       if (done) {
         room = 0;
         for (let x = b.x - 1; x > a.x && !isCut.has(at(x, y)); x--) room++;
         continue;
       }
+      // no hole to spare: cut the copper between the two instead
       if (!free.length) {
-        for (const n of [ownNet(nm, a), ownNet(nm, b)]) if (n[0] !== '#') failed.add(n);
-        if (!nm.get(a.id) && !nm.get(b.id)) failed.add(`${a.id} and ${b.id}`);
-        room = 0;
+        cuts.push({ x: a.x, y, between: true });
+        room = gap;
         continue;
       }
       const nextGap = i + 1 < list.length ? list[i + 1].x - b.x - 1 : doc.board.cols - 1 - b.x,
@@ -174,7 +181,7 @@ export function stripPlace(doc, cat, { seed = 7, iters = 0 } = {}) {
   const free = d.parts.filter(p => !p.fixed),
     pick = () => free[Math.floor(rnd() * free.length)];
   for (const p of [...free].sort((a, b) => cat.get(b.id).pins.length - cat.get(a.id).pins.length)) {
-    p.rot = stripRot(cat.get(p.id));
+    p.rot = stripRot(partDef(p, cat));
     p.x = p.y = 0;
     const r = bodyRect(p, cat),
       h = pinHoles(p, cat),
@@ -240,6 +247,7 @@ export function stripPlace(doc, cat, { seed = 7, iters = 0 } = {}) {
       r.stats.wires * 4 +
       r.stats.wireLen * 0.35 +
       r.routes.cuts.length * 0.6 +
+      r.routes.cuts.filter(c => c.between).length * 3 +
       8 * layoutPenalty(d, cat)
     );
   };
@@ -311,14 +319,16 @@ export function toStrip(doc, on, cat, { autoPlace, route }) {
   }
   return best;
 }
-// a hand cut: adds one, or removes the one that is there
-export function toggleCut(doc, cat, x, y) {
+// a hand cut: adds one, or removes the one that is there. `between` is a knife cut to the right of the hole.
+export function toggleCut(doc, cat, x, y, between = false) {
   // a click in the margin beside the board must not add a cut that the build steps would list
   if (x < 0 || y < 0 || x >= doc.board.cols || y >= doc.board.rows) return null;
-  if (allPins(doc, cat).some(p => p.x === x && p.y === y) || underScrew(doc.board, x, y)) return null;
+  const drilled = () => allPins(doc, cat).some(p => p.x === x && p.y === y) || underScrew(doc.board, x, y);
+  if (between ? x === doc.board.cols - 1 : drilled()) return null;
   const d = clone(doc),
     cuts = d.routes.cuts || [];
-  const i = cuts.findIndex(c => c.x === x && c.y === y);
-  d.routes.cuts = i < 0 ? [...cuts, { x, y, manual: true }] : cuts.filter((_, k) => k !== i);
+  const i = cuts.findIndex(c => c.x === x && c.y === y && !!c.between === between);
+  d.routes.cuts =
+    i < 0 ? [...cuts, { x, y, ...(between ? { between } : {}), manual: true }] : cuts.filter((_, k) => k !== i);
   return d;
 }

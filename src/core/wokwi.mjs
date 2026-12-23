@@ -148,7 +148,15 @@ function nameOf(pins, taken) {
 
 // Returns { doc, notes, skipped: [{ what, why }], failed: [net] }, the same as importKicad
 export function importWokwi(text, cat, sketch = '') {
-  const { parts, connections } = JSON.parse(text);
+  let diagram;
+  try {
+    diagram = JSON.parse(text);
+  } catch {
+    diagram = null;
+  }
+  const { parts, connections } = diagram || {};
+  if (!Array.isArray(parts) || !Array.isArray(connections) || !connections.every(Array.isArray))
+    throw new Error('Not a Wokwi diagram: it needs a list of parts and a list of connections.');
   if (parts.length > MOST_PARTS * 2)
     throw new Error(`This project has ${parts.length} parts. Perfwright can take up to ${MOST_PARTS}.`);
   const doc = newDoc(40, 24),

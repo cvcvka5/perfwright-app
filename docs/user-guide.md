@@ -65,6 +65,10 @@ Deleting a part also removes what Auto added for it. A motor supply above 5 V is
 
 Turn Auto off to do all of this by hand.
 
+## Standing parts
+
+A resistor or an axial diode can stand on end, over two neighbouring holes, when there is no room to lay it down. Select it and press `U`, or use **Stand up or lay flat** in the part panel or the right-click menu. The body sits over pin 1 and the other lead bends down into the next hole. The height limit counts the standing height, and the build step tells you which way to bend. Press `U` again to lay it flat.
+
 ## Keeping a part in place
 
 A connector often has to sit at the edge where the case has its opening. Put it there, then press `L` or choose **Keep in place** in the part menu. **Auto-place** and a change to or from stripboard arrange the other parts round it. A dashed frame marks it on screen. You can still drag or rotate it yourself. **Free to move** undoes this, and a copy of the part is never kept.
@@ -100,13 +104,13 @@ Choose **Stripboard** in the toolbar, next to the board size. The parts are arra
 
 - Two pins in the same row are connected, unless the strip is cut between them. Rows of pins, such as headers, are turned across the strips.
 - **Route** adds the track cuts and the jumpers. Cuts are shown as crosses.
-- **Cut track** (`T`) cuts the strip at the hole you click. Click again to undo. Your own cuts are kept.
+- **Cut track** (`T`) cuts the strip at the hole you click. `Shift`-click cuts with a knife between that hole and the one to its right. Click again to undo. Your own cuts are kept.
 - Checks reports pins that share a strip and should not.
 - Build starts with the cuts, seen from the copper side.
 
 ![The 555 blinker on stripboard](images/stripboard.png)
 
-Parts with two rows of pins side by side, such as double-row headers, need a cut between neighbouring holes. The app cannot make that cut, so Auto tells you to use a knife, or take perfboard.
+Parts with two rows of pins side by side, such as double-row headers, need the copper cut between neighbouring holes. Route marks these knife cuts with a short line, and Build tells you which two holes to part. Check each one with a meter.
 
 ## Working on several parts
 
@@ -293,7 +297,9 @@ The app does not judge the solder, it shows you where to look. The photo stays o
 
 **Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
 
-**Changed the schematic?** Export the netlist again and import it with the board open. If at least half of its parts are already there, Perfwright asks whether to update the board or start a new project. An update keeps your placed parts and hand-laid copper, takes new values, places new parts and routes again. Parts are matched by their reference, such as R1. A part that now is something else is placed again. A part that left the netlist stays, and is named so you can delete it. Connections come from the netlist, so wiring you added between two netlist parts is replaced. Ctrl+Z undoes the whole update.
+**Changed the schematic?** Export the netlist again and import it with the board open. If at least half of its parts are already there, Perfwright asks whether to update the board or start a new project. An update keeps your placed parts and hand-laid copper, takes new values, places new parts and routes again. Parts are matched by KiCad's own id of the symbol, so renumbering the schematic keeps them where they are. Without an id they are matched by reference, such as R1. Connections the netlist no longer has are listed. A part that now is something else is placed again. A part that left the netlist stays, and is named so you can delete it. Connections come from the netlist, so wiring you added between two netlist parts is replaced. Ctrl+Z undoes the whole update.
+
+Older symbol names such as `CONN_4X2`, `CRYSTAL` or `FUSE` are recognised, and a 74LS or 74HCT chip is placed as the 74HC part with the same pins, with a note to check the voltage levels.
 
 It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip` or as `diagram.json` together with `sketch.ino`. Breadboards disappear: whatever they connect becomes a net. An Arduino Uno becomes a Nano, which has the same chip and fits on a perfboard. The sketch comes along and runs in Simulate. Files can also be dropped onto the window.
 

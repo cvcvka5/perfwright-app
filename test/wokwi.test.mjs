@@ -188,3 +188,15 @@ test('zip archives: stored and packed files, damaged ones refused', async () => 
     /damaged/,
   );
 });
+test('a damaged diagram.json is refused in words', () => {
+  const parts = [{ type: 'wokwi-led', id: 'led1', attrs: {} }];
+  for (const bad of [
+    '{',
+    'null',
+    '{}',
+    '{"parts":1}',
+    JSON.stringify({ parts }),
+    JSON.stringify({ parts, connections: [1] }),
+  ])
+    assert.throws(() => importWokwi(bad, cat), /Not a Wokwi diagram/, bad);
+});

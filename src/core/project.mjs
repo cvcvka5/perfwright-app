@@ -1,17 +1,23 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
-import { unusedNet } from './doc.mjs';
+import { canStand, unusedNet } from './doc.mjs';
 
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
-  const j = typeof text === 'string' ? JSON.parse(text) : text;
   const fail = what => {
     throw new Error('Not a valid Perfwright project: ' + what);
   };
+  let j = text;
+  try {
+    if (typeof text === 'string') j = JSON.parse(text);
+  } catch {
+    fail('the file is cut off or not JSON');
+  }
   const int = (v, lo, hi, what) => (Number.isInteger(v) && v >= lo && v <= hi ? v : fail(what));
   const list = (v, max, what) => (Array.isArray(v) && v.length <= max ? v : fail(what));
   if (!j?.board) fail('no board');
+  const entry = (v, what) => (v && typeof v === 'object' ? v : fail(what));
   const hole = c => [int(list(c, 2, 'hole')[0], 0, 199, 'hole'), int(c[1], 0, 199, 'hole')];
   const d = {
     board: {
@@ -24,6 +30,7 @@ export function parseProject(text, cat) {
     routes: { traces: [], wires: [] },
   };
   for (const p of list(j.parts, 1000, 'parts')) {
+    entry(p, 'parts');
     if (!cat.get(p.id)) fail('unknown part ' + cleanText(p.id));
     const q = {
       ref: /^[A-Za-z]{1,6}\d{1,4}$/.test(p.ref) ? p.ref : fail('part reference'),
@@ -34,25 +41,28 @@ export function parseProject(text, cat) {
     };
     if (p.fixed === true) q.fixed = true;
     if (p.value != null) q.value = cleanText(p.value);
+    if (p.up === true && canStand(cat.get(p.id))) q.up = true;
+    if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
     if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply;
     d.parts.push(q);
   }
-  for (const n of list(j.nets, 2000, 'nets'))
+  for (const n of list(j.nets, 2000, 'nets').map(n => entry(n, 'nets')))
     d.nets.push({
       name: cleanText(n.name) || unusedNet(d.nets),
       pins: list(n.pins, 2000, 'net pins').map(x => (/^[A-Za-z]{1,6}\d{1,4}\.\d{1,3}$/.test(x) ? x : fail('pin id'))),
     });
   const meta = c => ({ net: cleanText(c.net), ...(c.manual ? { manual: true } : {}) });
-  for (const t of list(j.routes?.traces ?? [], 5000, 'traces'))
+  for (const t of list(j.routes?.traces ?? [], 5000, 'traces').map(t => entry(t, 'traces')))
     d.routes.traces.push({ ...meta(t), cells: list(t.cells, 2000, 'trace').map(hole) });
-  for (const w of list(j.routes?.wires ?? [], 5000, 'wires'))
+  for (const w of list(j.routes?.wires ?? [], 5000, 'wires').map(w => entry(w, 'wires')))
     d.routes.wires.push({ ...meta(w), a: hole(w.a), b: hole(w.b) });
   if (j.board.strip === true) {
     d.board.strip = true;
     d.routes.cuts = list(j.routes?.cuts ?? [], 5000, 'track cuts').map(c => ({
       x: int(c?.x, 0, 199, 'track cut'),
       y: int(c?.y, 0, 199, 'track cut'),
+      ...(c.between === true ? { between: true } : {}),
       ...(c.manual ? { manual: true } : {}),
     }));
   }

@@ -182,7 +182,29 @@ export function screenBox(d) {
 }
 
 // Draw in the part's own frame: origin = pin 1 hole, u = pixels per hole.
+// seen from above, a part on end is a disc over one hole with its bent lead running to the other
+function standingBody(d, u, value) {
+  const r = -d.g.body.x * u,
+    diode = d.cat === 'diode';
+  return [
+    '<g class="standing">',
+    L(0, 0, u, 0, '#aab3bd', u * 0.13),
+    C(u * 0.08, u * 0.14, r, '#000', 'fill-opacity=".32"'),
+    C(0, 0, r, diode ? '#2b2f36' : '#d9b98a', EDGE),
+    // the colour you meet first: the top band of a resistor, the cathode ring of a diode
+    C(
+      0,
+      0,
+      r * 0.62,
+      'none',
+      `stroke="${diode ? '#c8ccd2' : (bands(value)[0] ?? '#c9a23c')}" stroke-width="${n2(r * 0.28)}"`,
+    ),
+    C(0, 0, r * 0.2, '#aab3bd'),
+    '</g>',
+  ].join('');
+}
 export function artBody(d, u, value) {
+  if (d.up) return standingBody(d, u, value);
   const g = d.g,
     b = g.body,
     pins = g.pins.map(([x, y]) => [x * u, y * u]);

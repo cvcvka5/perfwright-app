@@ -50,6 +50,8 @@ function answerUpdate(how) {
       `<h4>${ic('file-down')}Board updated from KiCad</h4>` +
         note('ok', 'Placed parts stayed where they were. Ctrl+Z undoes the update.') +
         line('info', 'Added', r.added) +
+        line('info', 'Renumbered', r.renamed) +
+        line('warning', 'No longer connected, as the netlist says', r.dropped) +
         line('warning', 'Changed to another part, placed again', r.replaced) +
         line('warning', 'Not in the netlist, kept. Delete them if you no longer need them', r.extra) +
         line('warning', 'Could not route', r.failed) +

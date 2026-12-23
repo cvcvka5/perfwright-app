@@ -46,3 +46,13 @@ test('every example project opens, is fully wired and has no errors', () => {
     );
   }
 });
+test('empty entries in a damaged file give the app’s own message', () => {
+  const board = { cols: 20, rows: 10 };
+  for (const bad of [
+    { board, parts: [null], nets: [] },
+    { board, parts: [], nets: [null] },
+    { board, parts: [], nets: [], routes: { traces: [null] } },
+    { board, parts: [], nets: [], routes: { wires: [null] } },
+  ])
+    assert.throws(() => parseProject(JSON.stringify(bad), cat), /Not a valid Perfwright project/);
+});

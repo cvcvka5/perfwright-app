@@ -1,7 +1,7 @@
 // The soldering order: low parts first, then bridges and wires.
 import { bandNames } from './art.mjs';
 import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
-import { PITCH, allPins, pinHoles } from './doc.mjs';
+import { PITCH, allPins, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountPlan } from './mounts.mjs';
 import { isResistor } from './names.mjs';
 import { materials, needsBareWire, solderTip } from './soldering.mjs';
@@ -14,6 +14,7 @@ const PHASE = def =>
       : def.g.h <= 12
         ? [3, 'Medium parts']
         : [4, 'Tall parts'];
+const STAND = ' Stand it on end: the body sits over pin 1, and the other lead bends over and down into the next hole.';
 const bandText = (def, value) => {
   const b = isResistor(def.id) && bandNames(value);
   return b ? ', bands ' + b : '';
@@ -40,7 +41,7 @@ export function guide(doc, cat) {
       ),
     });
   const items = doc.parts
-    .map(p => ({ p, def: cat.get(p.id) }))
+    .map(p => ({ p, def: cat.get(p.id) && partDef(p, cat) }))
     .filter(x => x.def)
     .sort((a, b) => PHASE(a.def)[0] - PHASE(b.def)[0] || a.p.ref.localeCompare(b.p.ref, undefined, { numeric: true }));
   for (const { p, def } of items) {
@@ -49,29 +50,45 @@ export function guide(doc, cat) {
     steps.push({
       phase: ph,
       ref: p.ref,
-      key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`,
+      key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}${def.up ? ',up' : ''}`,
       side: 'parts',
-      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.`,
+      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.${def.up ? STAND : ''}`,
       tip: solderTip(def, holes),
     });
   }
   if (doc.board.strip) {
     // cut before anything is in the way; one step per row
     const rows = new Map();
-    for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c.x);
-    steps.splice(
-      mounts.length ? 2 : 1,
-      0,
-      ...[...rows]
-        .sort((a, b) => a[0] - b[0])
-        .map(([y, xs]) => ({
-          phase: 'Track cuts',
-          key: `cut:${y}:${xs.sort((a, b) => a - b)}`,
-          side: 'solder',
-          holes: xs.map(x => [x, y]),
-          text: `Row ${y}: cut the strip at hole${xs.length > 1 ? 's' : ''} ${xs.map(x => `(${x},${y})`).join(', ')}. Turn a 4 mm drill bit in the hole by hand until no copper joins the two sides.`,
-        })),
-    );
+    for (const c of doc.routes.cuts || []) (rows.get(c.y) || rows.set(c.y, []).get(c.y)).push(c);
+    const cutStep = ([y, cuts]) => {
+      cuts.sort((a, b) => a.x - b.x);
+      const drilled = cuts.filter(c => !c.between).map(c => c.x),
+        knifed = cuts.filter(c => c.between).map(c => c.x),
+        say = [];
+      if (drilled.length)
+        say.push(
+          `cut the strip at hole${drilled.length > 1 ? 's' : ''} ${drilled.map(x => `(${x},${y})`).join(', ')}. Turn a 4 mm drill bit in the hole by hand until no copper joins the two sides.`,
+        );
+      if (knifed.length)
+        say.push(
+          `cut through the copper between ${knifed.map(x => `(${x},${y}) and (${x + 1},${y})`).join(', and between ')} with a sharp knife: two scores, then lift the sliver. Check with a meter that the holes are apart.`,
+        );
+      return {
+        phase: 'Track cuts',
+        key: `cut:${y}:${cuts.map(c => (c.between ? c.x + 'k' : c.x))}`,
+        side: 'solder',
+        holes: cuts.flatMap(c =>
+          c.between
+            ? [
+                [c.x, y],
+                [c.x + 1, y],
+              ]
+            : [[c.x, y]],
+        ),
+        text: `Row ${y}: ${say.join(' Then ')}`,
+      };
+    };
+    steps.splice(mounts.length ? 2 : 1, 0, ...[...rows].sort((a, b) => a[0] - b[0]).map(cutStep));
   }
   for (const t of doc.routes.traces)
     steps.push({

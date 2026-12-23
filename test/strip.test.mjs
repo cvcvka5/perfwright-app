@@ -4,7 +4,7 @@ import { newDoc, addPart, withRoutes } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
 import { generate } from '../src/core/recipes.mjs';
 import { route } from '../src/core/route.mjs';
-import { autoPlace } from '../src/core/place.mjs';
+import { autoPlace, fitBoard } from '../src/core/place.mjs';
 import { drc, erc, lvs } from '../src/core/checks.mjs';
 import { svg } from '../src/core/draw.mjs';
 import { guide } from '../src/core/guide.mjs';
@@ -123,6 +123,48 @@ test('damaged cuts in a file are refused', () => {
   for (const cuts of [[{ x: -1, y: 0 }], [null], 'no', [{ x: 1.5, y: 1 }]])
     assert.throws(() => parseProject(JSON.stringify({ ...d, routes: { ...d.routes, cuts } }), cat));
 });
+
+test('neighbours on one strip are parted by a knife cut between their holes', () => {
+  let d = newDoc(30, 20);
+  d.board.strip = true;
+  d = addPart(d, cat, 'hdr-2x3', 10, 8);
+  d = withRoutes(d, route(d, cat).routes);
+  const knife = d.routes.cuts.filter(c => c.between);
+  assert.equal(knife.length, 3);
+  assert.deepEqual(stripShorts(d, cat), []);
+  const row = segments(d).filter(s => s.y === knife[0].y);
+  assert.deepEqual(
+    row.map(s => [s.x0, s.x1]),
+    [
+      [0, knife[0].x],
+      [knife[0].x + 1, 29],
+    ],
+  );
+  assert.deepEqual(parseProject(JSON.stringify(d), cat).routes.cuts, d.routes.cuts);
+  assert.match(guide(d, cat).steps.find(s => s.phase === 'Track cuts').text, /knife/);
+  assert.ok(svg(d, cat, { view: 'bottom' }).includes('class="knife"'));
+});
+
+test('a knife cut can be made and undone by hand, and Route keeps it', () => {
+  let d = newDoc(20, 10);
+  d.board.strip = true;
+  d = addPart(d, cat, 'res-quarter', 5, 3);
+  const cut = toggleCut(d, cat, 5, 3, true);
+  assert.deepEqual(cut.routes.cuts, [{ x: 5, y: 3, between: true, manual: true }]);
+  assert.deepEqual(stripShorts(cut, cat), []);
+  assert.deepEqual(route(cut, cat).routes.cuts, cut.routes.cuts);
+  assert.equal(toggleCut(cut, cat, 5, 3, true).routes.cuts.length, 0);
+  assert.equal(toggleCut(d, cat, 19, 3, true), null, 'nothing to the right of the last hole');
+});
+
+test('Smallest board finds a size on stripboard too', () => {
+  const d = toStrip(generate('555 blinker 2 Hz', cat).doc, true, cat, tools).doc,
+    best = fitBoard(d, cat).at(-1);
+  assert.ok(best.fits, `${best.cols} × ${best.rows}`);
+  assert.deepEqual(stripShorts(best.doc, cat), []);
+  assert.ok(best.cols * best.rows <= d.board.cols * d.board.rows);
+});
+
 test('a click beside the board cuts nothing', () => {
   const d = { ...newDoc(10, 6), board: { cols: 10, rows: 6, strip: true } };
   for (const [x, y] of [

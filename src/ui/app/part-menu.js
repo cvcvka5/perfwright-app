@@ -3,15 +3,18 @@
 // what can be done with a part that is on the board: [action, icon, name, key]
 const PART_ACTIONS = [
   ['r', 'rotate-cw', 'Rotate', 'R'],
+  ['u', 'arrow-up-from-line', 'Stand up or lay flat', 'U'],
   ['d', 'copy', 'Duplicate', 'Ctrl D'],
   ['l', 'lock', 'Keep in place', 'L'],
   ['info', 'microchip', 'Pinout and value', ''],
   ['Delete', 'trash-2', 'Remove', 'Del'],
 ];
-// the entry that switches Keep in place off says so
+// Stand up is only offered for parts that can, and the Keep in place entry that switches it off says so
 const partActions = ref => {
-  const kept = doc.parts.find(p => p.ref === ref)?.fixed;
-  return PART_ACTIONS.map(a => (a[0] === 'l' && kept ? ['l', 'lock-open', 'Free to move', 'L'] : a));
+  const part = doc.parts.find(p => p.ref === ref);
+  return PART_ACTIONS.filter(([act]) => act !== 'u' || canStand(cat.get(part?.id))).map(a =>
+    a[0] === 'l' && part?.fixed ? ['l', 'lock-open', 'Free to move', 'L'] : a,
+  );
 };
 function partAction(act, ref) {
   selected = ref;

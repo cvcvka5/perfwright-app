@@ -1,6 +1,6 @@
 // Draws the board as SVG.
 import { segments } from './copper.mjs';
-import { PITCH, bodyRect, pinHoles } from './doc.mjs';
+import { PITCH, bodyRect, pinHoles, partDef } from './doc.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
 import { artBody } from './art.mjs';
 
@@ -82,6 +82,13 @@ export function svg(
     (doc.routes.cuts || []).forEach((c, i) => {
       const r = cell * 0.4,
         k = r * 0.55;
+      if (c.between) {
+        const x = (X(c.x) + X(c.x + 1)) / 2;
+        o.push(
+          `<g ${erase ? `class="cu" data-c="cut:${i}"` : ''}><path class="knife" d="M${x} ${Y(c.y) - r}v${2 * r}" stroke="#2a1a0c" stroke-width="${cell * 0.14}"/><path d="M${x} ${Y(c.y) - r}v${2 * r}" stroke="#ffd9a8" stroke-width="${cell * 0.05}"/></g>`,
+        );
+        return;
+      }
       o.push(
         `<g ${erase ? `class="cu" data-c="cut:${i}"` : ''}><circle cx="${X(c.x)}" cy="${Y(c.y)}" r="${r}" fill="${bottom ? '#6b4a2a' : '#7d5a35'}" stroke="#2a1a0c" stroke-width="${cell * 0.05}"/><path d="M${X(c.x) - k} ${Y(c.y) - k}l${2 * k} ${2 * k}m0 ${-2 * k}l${-2 * k} ${2 * k}" stroke="#ffd9a8" stroke-width="${cell * 0.09}" stroke-linecap="round"/></g>`,
       );
@@ -110,7 +117,7 @@ export function svg(
   if (bottom) wires();
   if (!bottom) {
     for (const p of doc.parts) {
-      const def = cat.get(p.id);
+      const def = partDef(p, cat);
       if (!def) continue;
       const r = bodyRect(p, cat);
       const hit = `<rect class="hit" x="${(r.x0 + 0.5) * cell}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0"/>`;

@@ -205,3 +205,18 @@ test('a two-row header on stripboard says that it needs a cut between holes', ()
   assert.match(r.added.join(' '), /side by side on one strip/);
   assert.doesNotMatch(drop(d, cat, 'res-quarter', 10, 8).added.join(' '), /side by side/);
 });
+test('deleting a module takes along the two supply headers that only shared ground', () => {
+  for (const id of ['adafruit-adxl345', 'esp32-devkitc']) {
+    const one = drop(newDoc(60, 40), cat, id, 34, 14);
+    assert.equal(one.doc.parts.filter(p => p.supply).length, 2, id);
+    assert.deepEqual(removeWithHelpers(one.doc, one.ref).parts, [], id);
+  }
+});
+test('one header stays to feed ground when a remaining part needs it', () => {
+  const uln = drop(newDoc(60, 40), cat, 'uln2003', 12, 28),
+    both = drop(uln.doc, cat, 'adafruit-adxl345', 34, 14),
+    d = removeWithHelpers(both.doc, both.ref),
+    ground = d.nets.find(n => n.name === 'GND');
+  assert.equal(d.parts.filter(p => p.supply).length, 1);
+  assert.ok(ground.pins.some(p => p.startsWith(uln.ref + '.')));
+});
