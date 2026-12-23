@@ -12,7 +12,6 @@
 
 - [Contributing](../CONTRIBUTING.md): setup, tests, pull requests
 - [Architecture](architecture.md): how the code is laid out and the rules it keeps
-- [Design system](design-system.md): colours, spacing, type and states of the interface
 - [Adding parts](adding-parts.md): the catalogue format
 - [Project file format](file-format.md)
 - [Releasing](releasing.md)
