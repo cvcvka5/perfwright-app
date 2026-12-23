@@ -49,6 +49,7 @@ function setTool(t) {
 }
 // makes a changed document the open one, as a step that can be undone
 function commit(d) {
+  d = withNewLeads(doc, d, cat); // a case pin that was just connected gets its pad
   past.push(doc);
   if (past.length > 80) past.shift();
   future = [];

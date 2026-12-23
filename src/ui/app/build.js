@@ -44,6 +44,8 @@ function buildPanel() {
     'Solder bridges': 'spline',
     Parts: 'microchip',
     'Jumper wires': 'cable',
+    'Case parts': 'box',
+    'Flying leads': 'cable',
     Test: 'activity',
     'Before power': 'shield-check',
     'Power on': 'zap',

@@ -69,6 +69,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `breadmove` | Moves a circuit between a breadboard and a board for soldering |
 | `parts` | Parts the user describes: pins, row spacing and body size |
 | `group` | Working on several parts at once: move, copy, and keep a group as a reusable block |
+| `leads` | Parts mounted on the case: moving them off the board and back, and finding and moving the pads of their leads |
+| `enclosure` | The case: stock boxes, where the parts and the board sit in it, what collides, and the drill template |
 | `arrange` | Puts imported parts on a board that only has nets so far: starts small and grows until everything is placed and routed |
 | `kicad` | Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard |
 | `kicadsch` | Reads a KiCad schematic (.kicad_sch, KiCad 6 and newer) and works out which pins are connected |
@@ -199,6 +201,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `view3d` | The 3D view: the board drawn with WebGL, turned by mouse, fingers or keys, and saved as a picture or a .glb |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
+| `case-parts` | Parts on the case, on the page: moving one off the board and back, its leads, and dragging their pads |
 | `nets-panel` | The Nets panel: rename nets and take pins off them |
 | `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
 | `optimise-panel` | The Smart tool that searches for a smaller layout: runs it, shows what it found, and applies it |
@@ -228,6 +231,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `live-bench` | Live bench (experimental): a real board on a USB serial port, next to the simulated one |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
+| `case-tool` | The case and drill template tool: choose a box, place the parts and the board in it, and export the holes |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
 | `imports` | Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects |

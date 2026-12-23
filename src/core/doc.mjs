@@ -39,22 +39,46 @@ export function partDef(part, cat) {
   };
   return { ...def, up: true, g };
 }
+const pinInfo = (part, p) => ({ ref: part.ref, pin: p.n, name: p.name, role: p.role, id: part.ref + '.' + p.n });
+// Every pin with the hole it is soldered to. A part on the case (part.onCase) takes no holes for itself: a pin of it
+// has one only where a lead comes down to the board, at part.leads[pin].
 export function pinHoles(part, cat) {
   const def = partDef(part, cat);
+  if (part.onCase)
+    return def.pins.flatMap(p => {
+      const pad = part.leads?.[p.n];
+      return pad ? [{ ...pinInfo(part, p), x: pad[0], y: pad[1] }] : [];
+    });
   return def.pins.map((p, i) => {
     const [dx, dy] = rotXY(def.g.pins[i][0], def.g.pins[i][1], part.rot || 0);
-    return {
-      ref: part.ref,
-      pin: p.n,
-      name: p.name,
-      role: p.role,
-      x: part.x + dx,
-      y: part.y + dy,
-      id: part.ref + '.' + p.n,
-    };
+    return { ...pinInfo(part, p), x: part.x + dx, y: part.y + dy };
   });
 }
+// The pins of the circuit, also those of a case part that have no pad yet (they have no x and y).
+export const circuitPins = (doc, cat) =>
+  doc.parts.flatMap(part => {
+    if (!part.onCase) return pinHoles(part, cat);
+    const placed = new Map(pinHoles(part, cat).map(h => [h.pin, h]));
+    return partDef(part, cat).pins.map(p => placed.get(p.n) || pinInfo(part, p));
+  });
+// A part moved by whole holes. The pads of a case part move with it.
+export const shifted = (part, dx, dy) => ({
+  ...part,
+  x: part.x + dx,
+  y: part.y + dy,
+  ...(part.leads
+    ? { leads: Object.fromEntries(Object.entries(part.leads).map(([n, [x, y]]) => [n, [x + dx, y + dy]])) }
+    : {}),
+});
+// The room a part takes on the board. For a part on the case that is no body, only the box around its pads:
+// checks that are about bodies must leave such a part out.
 export function bodyRect(part, cat) {
+  if (part.onCase) {
+    const pads = Object.values(part.leads || {}),
+      xs = pads.length ? pads.map(p => p[0]) : [part.x],
+      ys = pads.length ? pads.map(p => p[1]) : [part.y];
+    return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  }
   const b = partDef(part, cat).g.body,
     c = [
       [b.x, b.y],
@@ -149,6 +173,7 @@ export function nameNet(doc, pin, name) {
 export function removePart(doc, ref) {
   const d = clone(doc);
   d.parts = d.parts.filter(p => p.ref !== ref);
+  delete d.enclosure?.place?.[ref]; // its hole in the case goes with it
   for (const n of d.nets) n.pins = n.pins.filter(p => !p.startsWith(ref + '.'));
   d.nets = d.nets.filter(n => n.pins.length > 1);
   d.routes = keepManual(d.routes);

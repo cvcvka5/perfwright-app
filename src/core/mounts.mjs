@@ -31,7 +31,7 @@ function obstacle(doc, cat, [x, y]) {
   if (doc.board.bread) return 'A breadboard is not drilled.';
   if (!onBoard(doc.board, [x, y])) return 'It is too close to the edge.';
   const pin = allPins(doc, cat).find(p => covers([x, y], p.x, p.y)),
-    part = pin?.ref || doc.parts.find(p => overlap(roomOf([x, y]), bodyRect(p, cat)))?.ref;
+    part = pin?.ref || doc.parts.find(p => !p.onCase && overlap(roomOf([x, y]), bodyRect(p, cat)))?.ref;
   if (part) return `${part} is in the way of the screw.`;
   if (mountsOf(doc.board).some(([mx, my]) => Math.abs(mx - x) < 3 && Math.abs(my - y) < 3))
     return 'Another mounting hole is too close.';

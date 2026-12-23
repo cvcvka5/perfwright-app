@@ -1518,6 +1518,166 @@ with sync_playwright() as p:
     moved = tip.evaluate("window.__pw.doc.sheet && window.__pw.doc.sheet.symbols.R1")
     check("a finger drags the selected symbol", moved and moved[1] >= 100, moved)
     tip.close()
+    # parts on the case: pots, jacks and a switch off the board, their leads, and the box they go in
+    case = b.new_page(viewport={"width": 1500, "height": 900})
+    case.on("console", lambda m: logs.append(m.text) if m.type in ("error", "warning") else None)
+    case.on("pageerror", lambda e: logs.append("PAGEERROR " + str(e)))
+    case.goto(pg.url)
+    case.evaluate("localStorage.clear()")
+    case.reload()
+    case.wait_for_selector("#stage svg")
+    kinds = ["pot-panel", "pot-panel", "pot-panel", "dc-jack-panel", "dc-jack-panel", "toggle-spdt"]
+    refs = ["R1", "R2", "R3", "J1", "J2", "SW1"]
+    project = {
+        "board": {"cols": 30, "rows": 20, "maxH": 0},
+        "parts": [
+            {"ref": ref, "id": kind, "x": 2 + 4 * (i % 4), "y": 2 + 7 * (i // 4), "rot": 0}
+            for i, (ref, kind) in enumerate(zip(refs, kinds))
+        ]
+        + [{"ref": f"R{4 + i}", "id": "res-quarter", "x": 20, "y": 3 + 3 * i, "rot": 0} for i in range(3)],
+        "nets": [
+            {"name": name, "pins": pins.split()}
+            for name, pins in [
+                ("VCC", "J1.1 SW1.2"),
+                ("GND", "J1.2 J2.2 R1.1 R2.1 R3.1"),
+                ("SIG", "SW1.1 R4.1"),
+                ("A", "R4.2 R1.3"),
+                ("B", "R1.2 R5.1"),
+                ("C", "R5.2 R2.3 R2.2"),
+                ("D", "R3.2 R6.1"),
+                ("OUT", "R6.2 R3.3 J2.1"),
+            ]
+        ],
+    }
+    case.set_input_files(
+        "#file", files=[{"name": "pedal.json", "mimeType": "application/json", "buffer": json.dumps(project).encode()}]
+    )
+    case.wait_for_function("window.__pw.doc.parts.length === 9")
+    for ref in refs:
+        case.click(f'#stage g[data-ref="{ref}"] .hit', button="right", force=True)
+        case.click('#ctx [data-act="case"]')
+    moved = case.evaluate("window.__pw.doc.parts.filter(p => p.onCase).map(p => p.ref)")
+    check("Move to case takes pots, jacks and a switch off the board", moved == refs, moved)
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    case.click('#panel [data-s="place"]')
+    case.click("#route")
+    status = case.inner_text("#foot")
+    check("with case parts Auto-place wires the board up", "0 errors" in status and "wiring complete" in status, status)
+    drawn = case.evaluate(
+        "[document.querySelectorAll('#stage .tray [data-ref]').length, document.querySelectorAll('#stage .tray .lead').length, document.querySelectorAll('#stage [data-pad]').length]"
+    )
+    check("the wiring view shows each case part, its leads and pads", drawn[0] == 6 and drawn[1] == drawn[2] >= 13, drawn)
+    case.screenshot(path=str(root / "dist" / "case-wiring.png"))
+
+    # a pad is dragged to another hole, and undo puts it back
+    pad_of = "String(window.__pw.doc.parts.find(p => p.ref === 'SW1').leads[2])"
+    before = case.evaluate(pad_of)
+    spot = case.evaluate(
+        """() => { const c = document.querySelector('#stage [data-pad="SW1.2"]').getBoundingClientRect();
+                   const s = document.querySelector('#stage svg').getBoundingClientRect();
+                   return { x: c.x + c.width / 2, y: c.y + c.height / 2, hole: s.width / window.__pw.doc.board.cols,
+                            left: s.x, top: s.y }; }"""
+    )
+    to = case.evaluate(
+        """() => { const d = window.__pw.doc, used = new Set();
+                   for (const p of d.parts) for (const h of Object.values(p.leads || {})) used.add(String(h));
+                   for (let y = d.board.rows - 2; y > 0; y--) for (let x = d.board.cols - 2; x > 0; x--)
+                     if (!used.has(x + ',' + y)) return [x, y]; }"""
+    )
+    case.mouse.move(spot["x"], spot["y"])
+    case.mouse.down()
+    case.mouse.move(spot["left"] + (to[0] + 0.5) * spot["hole"], spot["top"] + (to[1] + 0.5) * spot["hole"], steps=5)
+    case.mouse.up()
+    after = case.evaluate(pad_of)
+    check("a pad can be dragged", after == f"{to[0]},{to[1]}", (before, after, to))
+    case.click("#undo")
+    check("and undo puts it back", case.evaluate(pad_of) == before)
+
+    # the Part panel: take a lead away, it is reported, give it back, set the length
+    case.dispatch_event('#stage g[data-ref="SW1"] .hit', "click")
+    case.uncheck('#panel [data-lead="2"]')
+    check("a connected pin without a lead is an error", "0 errors" not in case.inner_text("#foot"))
+    case.check('#panel [data-lead="2"]')
+    check("ticking it brings the lead back", "0 errors" in case.inner_text("#foot"), case.inner_text("#foot"))
+    case.fill("#panel [data-leadlen]", "240")
+    case.press("#panel [data-leadlen]", "Tab")
+    check("the lead length can be set", "240 mm" in case.inner_html("#stage"))
+
+    # cut list, printed guide and the case
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    if case.locator("#panel [data-tools-back]").count():
+        case.click("#panel [data-tools-back]")
+    case.click('#panel [data-s="wires"]')
+    listed = case.locator("#panel .cutwire", has_text="pad (").count()
+    check("Wires to cut lists every lead", listed == drawn[1], (listed, drawn))
+    with case.expect_download() as got:
+        case.click("#panel [data-wiring]")
+    check("the wiring diagram downloads", got.value.suggested_filename == "wiring.svg")
+    case.select_option("#exp", "guide")
+    case.wait_for_selector("#panel textarea.filetext")
+    page = case.input_value("#panel textarea.filetext")
+    check("the printed guide has a wiring page", "<h2>Wiring</h2>" in page and "<h2>Flying leads</h2>" in page)
+
+    # the simulator presses a switch on its card, and Build walks through the leads
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\\\"sim\\\"]').click()")
+    case.wait_for_timeout(1500)
+    # the copper is coloured by voltage, so throwing the switch shows on it
+    colours = "[...document.querySelectorAll('#stage svg [stroke]')].map(el => el.getAttribute('stroke')).join()"
+    was = case.evaluate(colours)
+    case.dispatch_event('#stage g[data-ref="SW1"] .hit', "click")
+    case.wait_for_timeout(1500)
+    check("a switch on the case can be thrown in the simulator", case.evaluate(colours) != was)
+    case.screenshot(path=str(root / "dist" / "case-sim.png"))
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\\\"guide\\\"]').click()")
+    case.wait_for_selector("#panel .step")
+    case.locator("#panel .step", has_text="from pad (").first.click()
+    check("a lead step marks its pad", case.locator("#stage #ov circle").count() >= 1)
+    case.screenshot(path=str(root / "dist" / "case-build.png"))
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    if case.locator("#panel [data-tools-back]").count():
+        case.click("#panel [data-tools-back]")
+    case.click('#panel [data-s="case"]')
+    case.select_option('#panel [data-case="box"]', "1590BB")
+    text = case.inner_text("#panel")
+    check("the case tool places the parts in a stock box", "Everything fits" in text, text[:600])
+    faces = case.locator("#panel .face svg").count()
+    check("and draws the faces that get holes", faces >= 2 and case.locator("#panel .face [data-hole]").count() == 6)
+    case.fill('#panel [data-case="R1.x"]', "300")
+    case.press('#panel [data-case="R1.x"]', "Tab")
+    check("a hole off the face is warned about", "R1" in case.inner_text("#panel .item.warning >> nth=0"))
+    case.click("#undo")
+    start = case.evaluate("[window.__pw.doc.enclosure.place.R1.x, window.__pw.doc.enclosure.place.R1.y]")
+    knob = case.locator('#panel .face [data-hole="R1"]').bounding_box()
+    case.mouse.move(knob["x"] + knob["width"] / 2, knob["y"] + knob["height"] / 2)
+    case.mouse.down()
+    case.mouse.move(knob["x"] + knob["width"] / 2 + 12, knob["y"] + knob["height"] / 2 + 8, steps=4)
+    case.mouse.up()
+    end = case.evaluate("[window.__pw.doc.enclosure.place.R1.x, window.__pw.doc.enclosure.place.R1.y]")
+    check("a hole can be dragged in the drawing", end[0] > start[0] and end[1] > start[1], (start, end))
+    case.click("#undo")
+    for button, name in (("data-case-svg", "drill-template.svg"), ("data-case-sheet", "drill-sheet.html")):
+        with case.expect_download() as got:
+            case.click(f"#panel [{button}]")
+        out = pathlib.Path(got.value.path()).read_text()
+        check(f"{name} downloads with a line to check the print", "This line must measure 50 mm." in out)
+    case.screenshot(path=str(root / "dist" / "case-tool.png"))
+    case.dispatch_event('#stage g[data-ref="J2"] .hit', "click")
+    case.keyboard.press("Delete")
+    left = case.evaluate(
+        "[window.__pw.doc.parts.some(p => p.ref === 'J2'), !!window.__pw.doc.enclosure.place.J2, document.querySelectorAll('#stage [data-pad^=\"J2.\"]').length]"
+    )
+    check("deleting a case part removes its pads and its hole", left == [False, False, 0], left)
+    case.set_viewport_size({"width": 390, "height": 844})
+    case.wait_for_timeout(300)
+    case.dispatch_event('#stage g[data-ref="R1"] .hit', "click")
+    wide = case.evaluate("document.documentElement.scrollWidth")
+    check("at 390 px the page does not scroll sideways", wide == 390, wide)
+    case.screenshot(path=str(root / "dist" / "case-phone-part.png"))
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    if case.locator("#panel [data-tools-back]").count() == 0:
+        case.click('#panel [data-s="case"]')
+    case.screenshot(path=str(root / "dist" / "case-phone-tool.png"))
+    case.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     for width in (1280, 1400, 1401, 1440, 1500, 1600, 1601, 1680):

@@ -6,9 +6,13 @@ import { clone, mulberry32 } from './util.mjs';
 import { bodyRect, withRoutes } from './doc.mjs';
 import { hpwl, layoutPenalty } from './layout.mjs';
 import { resized } from './mounts.mjs';
+import { aroundCase } from './leads.mjs';
 import { route } from './route.mjs';
 
 export function autoPlace(doc, cat, opts = {}) {
+  return aroundCase(doc, cat, board => placeBoard(board, cat, opts));
+}
+function placeBoard(doc, cat, opts) {
   // parts that do not fit a breadboard stay where they are, and the checks say so
   if (doc.board.bread) return breadPlace(doc, cat, { seed: opts.seed }) || clone(doc);
   if (doc.board.strip) return stripPlace(doc, cat, { seed: opts.seed, iters: opts.iters });

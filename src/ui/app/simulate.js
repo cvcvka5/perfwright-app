@@ -189,8 +189,9 @@ function paintSim() {
     const p = doc.parts.find(q => q.ref === it.ref);
     if (!p) continue;
     const r = bodyRect(p, cat),
-      mx = ((r.x0 + r.x1) / 2) * CELL + CELL / 2,
-      my = ((r.y0 + r.y1) / 2) * CELL + CELL / 2,
+      card = p.onCase && s.querySelector(`[data-ref="${p.ref}"] .hit`), // drawn below the board
+      mx = card ? card.x.baseVal.value + card.width.baseVal.value / 2 : ((r.x0 + r.x1) / 2) * CELL + CELL / 2,
+      my = card ? card.y.baseVal.value + card.height.baseVal.value / 2 : ((r.y0 + r.y1) / 2) * CELL + CELL / 2,
       cur = i[it.index];
     if (it.kind === 'led') {
       const b = Math.max(0, Math.min(1, cur / 0.012));

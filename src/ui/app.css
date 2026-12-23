@@ -2134,6 +2134,70 @@ h4 .link {
   flex: 1;
   min-width: 0;
 }
+.leadrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.leadrow span {
+  flex: 1;
+  min-width: 0;
+}
+.leadrow small,
+.leadrow em {
+  color: var(--m);
+  font-style: normal;
+}
+.casegrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+.casegrid.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.casegrid.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.casegrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.casegrid small {
+  color: var(--m);
+}
+.casegrid input,
+.casegrid select {
+  width: 100%;
+  min-width: 0;
+}
+.face {
+  margin: 10px 0;
+}
+.face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  border-radius: var(--r-s);
+  color: #000;
+  touch-action: none;
+}
+.face .drill {
+  cursor: move;
+  pointer-events: bounding-box;
+}
+.face figcaption {
+  color: var(--m);
+  font-size: 12px;
+  margin-top: 2px;
+}
+#stage [data-pad] {
+  cursor: move;
+}
 .netname {
   width: 110px;
   height: 28px;

@@ -1,8 +1,14 @@
 // Commands that change the board: copy, move, undo, route, clear, and dropping parts.
 
 function duplicate() {
-  const p = doc.parts.find(q => q.ref === selected),
-    at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0);
+  const p = doc.parts.find(q => q.ref === selected);
+  if (p.onCase) {
+    // another one on the case, with pads of its own
+    const d = addPart(doc, cat, p.id, p.x, p.y, p.rot || 0, p.value);
+    selected = d.parts.at(-1).ref;
+    return commit(CASE.arrangeCase(toCase(d, cat, selected), cat));
+  }
+  const at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0);
   if (!at) {
     tab = 'checks';
     return out(note('warning', 'No free space for a copy. Enlarge the board.'));
@@ -14,10 +20,9 @@ function duplicate() {
 // one hole at a time; stays put if the part would leave the board or overlap
 function nudge(dx, dy) {
   const d = clone(doc),
-    p = d.parts.find(q => q.ref === selected),
-    x = p.x + dx,
-    y = p.y + dy;
-  Object.assign(p, { x, y });
+    i = d.parts.findIndex(q => q.ref === selected),
+    p = shifted(d.parts[i], dx, dy); // the pads of a case part move together
+  d.parts[i] = p;
   if (!fits(d, cat, p)) return;
   commitMoved(d);
 }
@@ -40,6 +45,7 @@ function drillCorners() {
 // With Auto on, a change is wired up again at once.
 const commitWired = d => {
   useParts(cat, d);
+  d = withNewLeads(doc, d, cat); // the pads have to be there before anything is routed to them
   commit(auto ? rewire(d, cat, $('profile').value).doc : d);
 };
 // Parts have moved, so only copper laid by hand can stay.

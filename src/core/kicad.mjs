@@ -322,6 +322,10 @@ function renumber(old, parts) {
   }
   for (const n of board.nets) n.pins = n.pins.map(pin => pin.replace(/^[^.]+/, now));
   if (board.sheet) board.sheet = renameOnSheet(board.sheet, now);
+  if (board.enclosure)
+    board.enclosure.place = Object.fromEntries(
+      Object.entries(board.enclosure.place).map(([ref, at]) => [now(ref), at]),
+    );
   return { board, renamed };
 }
 // Connections between parts that stayed, which the new nets no longer make

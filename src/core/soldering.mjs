@@ -45,7 +45,7 @@ export function materials(doc, cat) {
     bare = long.reduce((sum, trace) => sum + (trace.cells.length - 1) * PITCH, 0);
   const list = [
     `${doc.parts.length} part${doc.parts.length > 1 ? 's' : ''}`,
-    ...cutList(doc).totals.map(({ colour, mm }) => `${cm(mm)} of ${colour} wire`),
+    ...cutList(doc, cat).totals.map(({ colour, mm }) => `${cm(mm)} of ${colour} wire`),
     ...(bare
       ? [`${cm(bare)} of bare wire for ${long.length > 1 ? `${long.length} long bridges` : 'one long bridge'}`]
       : []),

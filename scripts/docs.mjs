@@ -30,6 +30,8 @@ const LAYERS = {
     'breadmove',
     'parts',
     'group',
+    'leads',
+    'enclosure',
     'arrange',
     'kicad',
     'kicadsch',

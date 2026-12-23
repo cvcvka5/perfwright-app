@@ -1,5 +1,5 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
-import { allPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
+import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
 import { key } from './util.mjs';
 import { boardStrips } from './copper.mjs';
 import { breadFindings } from './breadboard.mjs';
@@ -49,7 +49,7 @@ export function lvs(doc, cat) {
     const g = new Set(
       n.pins.map(id => {
         const p = pins.find(q => q.id === id);
-        return p && find(key(p.x, p.y));
+        return p ? find(key(p.x, p.y)) : id; // a pin without a hole is a piece of its own
       }),
     );
     if (g.size > 1) opens.push({ net: n.name, pieces: g.size });
@@ -77,6 +77,7 @@ export function drc(doc, cat) {
       if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x},${h.y})`, [p.ref]);
       else seen.set(k, h.id);
     }
+    if (p.onCase) continue; // no body on the board
     const b = bodyRect(p, cat);
     if (b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > cols - 0.49 || b.y1 > rows - 0.49)
       W('body-overhang', `${p.ref} sticks out past the board edge; move it inward or check that your case has room`, [
@@ -89,7 +90,7 @@ export function drc(doc, cat) {
     for (let j = i + 1; j < doc.parts.length; j++) {
       const a = doc.parts[i],
         b = doc.parts[j];
-      if (!cat.get(a.id) || !cat.get(b.id)) continue;
+      if (!cat.get(a.id) || !cat.get(b.id) || a.onCase || b.onCase) continue;
       if (overlap(bodyRect(a, cat), bodyRect(b, cat)))
         E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
     }
@@ -98,10 +99,12 @@ export function drc(doc, cat) {
   for (const p of doc.parts)
     if (
       cat.get(p.id) &&
-      (bodyMeetsScrew(doc.board, bodyRect(p, cat)) || pinHoles(p, cat).some(h => underScrew(doc.board, h.x, h.y)))
+      ((!p.onCase && bodyMeetsScrew(doc.board, bodyRect(p, cat))) ||
+        pinHoles(p, cat).some(h => underScrew(doc.board, h.x, h.y)))
     )
       E('mount-blocked', `${p.ref} is in the way of a mounting screw`, [p.ref]);
   const nm = netMap(doc);
+  checkLeads(doc, cat, nm, E);
   const known = new Set(doc.parts.map(p => p.ref));
   for (const n of doc.nets)
     for (const pin of n.pins)
@@ -135,6 +138,24 @@ export function drc(doc, cat) {
   for (const s of l.shorts) E('net-short', `nets ${s.join(' and ')} are joined by copper`);
   return out;
 }
+// Parts on the case: every connected pin needs its lead, and a pad must be free for the soldering iron.
+function checkLeads(doc, cat, nm, E) {
+  const onBoard = doc.parts.filter(p => !p.onCase && cat.get(p.id));
+  for (const part of doc.parts.filter(p => p.onCase && cat.get(p.id))) {
+    for (const pin of cat.get(part.id).pins) {
+      const id = `${part.ref}.${pin.n}`;
+      if (nm.has(id) && !part.leads[pin.n])
+        E('missing-lead', `${id} (${pin.name}) is on ${nm.get(id)} but has no lead to the board`, [part.ref]);
+    }
+    for (const pad of pinHoles(part, cat)) {
+      const over = onBoard.find(p => {
+        const b = bodyRect(p, cat);
+        return pad.x > b.x0 + 0.05 && pad.x < b.x1 - 0.05 && pad.y > b.y0 + 0.05 && pad.y < b.y1 - 0.05;
+      });
+      if (over) E('pad-under-part', `the pad of ${pad.id} is under ${over.ref}; move the pad`, [part.ref, over.ref]);
+    }
+  }
+}
 // the minus side of a supply, also when a battery names it '-'
 const isMinus = net => net === '-' || isGround(net);
 const isFixed = net => isGround(net) || isSupply(net);
@@ -143,7 +164,7 @@ export function erc(doc, cat) {
   const out = [];
   const W = (code, msg, refs = []) => out.push({ sev: 'warning', code, msg, refs }),
     E = (code, msg, refs = []) => out.push({ sev: 'error', code, msg, refs });
-  const pins = allPins(doc, cat);
+  const pins = circuitPins(doc, cat); // what is connected matters here, not where it is soldered
   const nm = netMap(doc);
   const byId = new Map(pins.map(p => [p.id, p]));
   const netPins = new Map(doc.nets.map(n => [n.name, n.pins.map(i => byId.get(i)).filter(Boolean)]));

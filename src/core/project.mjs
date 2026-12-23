@@ -4,6 +4,7 @@ import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
 import { canStand, unusedNet } from './doc.mjs';
 import { BREAD } from './breadboard.mjs';
+import { readEnclosure } from './enclosure.mjs';
 
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
@@ -47,6 +48,19 @@ export function parseProject(text, cat) {
     if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
     if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply;
+    if (p.onCase === true) {
+      // on the case: no holes of its own, a pad on the board for each lead
+      const pins = new Set(cat.get(p.id).pins.map(pin => String(pin.n)));
+      delete q.up;
+      q.onCase = true;
+      q.leads = Object.fromEntries(
+        Object.entries(entry(p.leads ?? {}, 'leads')).map(([n, at]) => [
+          pins.has(n) ? n : fail('lead of a pin the part does not have'),
+          hole(at),
+        ]),
+      );
+      if (p.lead != null) q.lead = int(p.lead, 10, 2000, 'lead length');
+    }
     d.parts.push(q);
   }
   for (const n of list(j.nets, 2000, 'nets').map(n => entry(n, 'nets')))
@@ -121,6 +135,7 @@ export function parseProject(text, cat) {
     d.done = list(j.done, 4000, 'build progress').map(k =>
       typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'),
     );
+  if (j.enclosure != null) d.enclosure = readEnclosure(j.enclosure, fail);
   if (j.name != null) d.name = cleanText(j.name).slice(0, 60);
   return { ...d, format: 1 };
 }
