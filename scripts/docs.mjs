@@ -33,6 +33,7 @@ const LAYERS = {
     'roles',
     'sketch',
     'pystarter',
+    'share',
   ],
   Simulate: [
     'sim',

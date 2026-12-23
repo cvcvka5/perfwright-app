@@ -47,6 +47,18 @@ Build a board on the computer, then open the project file on the phone and follo
 
 Type the name at the top. Work is saved as you go. The folder button lists every project, where you can open, duplicate or delete them. A new project never overwrites the one before. A demo you have not changed is not kept.
 
+## Sharing a board
+
+**Share** (the button next to Import, or Ctrl+K) makes a link that holds the whole project: parts, wiring, the program, your own parts and your build progress. Photos are left out. Nothing is uploaded. Everything is in the part of the address after `#`, which browsers do not send to a server. Anyone who has the link can read it, so do not share a program with a password in it.
+
+Opening a link shows the board, its parts and its nets, read only. **Open a copy** adds it to your projects, next to the ones you have. No program runs until you open the copy and go to Simulate.
+
+A link needs the page to be on the web. If you use the single file or the desktop app, the link points to `https://cvcvka5.github.io/perfwright-app/`, and works once the page is published there. A large project makes a long link, which some chat apps cut; export the file then.
+
+## Using it without a network
+
+The single file `index.html` works from your disk as it always has. A copy on a web server (the folder `dist/web` after a build) also keeps itself in the browser, so it opens without a network and can be installed from the browser's menu.
+
 ## Hole numbers
 
 The build steps name holes as `(column, row)`, counted from `(0,0)` at the top left of the component side. The same numbers run along the top and left of the board, so you can find a hole without counting. On the solder side the column numbers run from right to left, as the holes do when you turn the board over. A small board on screen shows every fifth number.

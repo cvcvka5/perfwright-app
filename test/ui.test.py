@@ -1268,6 +1268,120 @@ with sync_playwright() as p:
                        return !t.width || z.left >= t.right || z.bottom <= t.top; }"""
         )
         check(f"tool bar and zoom do not overlap at {width} px", clear)
+    # ---- share links and the hosted copy ----
+    import base64, functools, gzip, http.server, threading
+
+    page_url = (root / "dist" / "index.html").as_uri()
+    link_of = lambda project: "#share=1." + base64.urlsafe_b64encode(gzip.compress(project.encode())).decode().rstrip("=")
+    said = []
+
+    def fresh(width=1500, height=900):
+        context = b.new_context(viewport={"width": width, "height": height})
+        page = context.new_page()
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append("PAGEERROR " + str(e)))
+        return context, page
+
+    ctx, one = fresh()
+    one.goto(page_url)
+    one.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    one.click("#sharebtn")
+    link = one.input_value("#sharelink")
+    notes = one.inner_text("#sharenotes")
+    check("Share gives a link to the hosted page", link.startswith("https://cvcvka5.github.io/perfwright-app/#share=1."), link[:80])
+    check(
+        "the share dialog says what the link holds and why the address differs",
+        "including its code" in notes and "Photos are left out" in notes and "needs the hosted page" in notes,
+        notes,
+    )
+    one.screenshot(path=str(root / "dist" / "share.png"))
+    one.click("#share [data-close]")
+    theirs = link.split("/perfwright-app/")[1]
+    one.click("#demos")
+    one.click('#gallery [data-demo="divider 9 to 3.3"]')
+    one.fill("#pname", "Mine")
+    one.press("#pname", "Enter")
+    saved = lambda: one.evaluate("[localStorage.getItem('perfwright'), localStorage.getItem('perfwright-projects')]")
+    before = saved()
+    one.goto(page_url + theirs)
+    one.wait_for_selector("#shared[open] .sharedpic")
+    check("a link shows the board with its parts and nets", "NE555" in one.inner_text("#sharedbody") and "GND" in one.inner_text("#sharedbody"))
+    check("looking at a link saves nothing", saved() == before)
+    one.wait_for_function("document.querySelector('.sharedpic').naturalWidth > 0")
+    one.screenshot(path=str(root / "dist" / "shared.png"))
+    one.set_viewport_size({"width": 390, "height": 800})
+    one.screenshot(path=str(root / "dist" / "shared-phone.png"))
+    check("the shared board fits a phone", one.evaluate("document.querySelector('#shared').scrollWidth <= 390"))
+    one.set_viewport_size({"width": 1500, "height": 900})
+    one.click("#sharedopen")
+    names = one.evaluate("Object.values(JSON.parse(localStorage.getItem('perfwright-projects')).items).map(p => p.name)")
+    check("Open a copy adds a project and keeps mine", "Mine" in names and len(names) == 2, names)
+    check("the address is clean again", "#" not in one.url, one.url[-60:])
+    before = saved()
+    for broken in (theirs[: len(theirs) // 2], "#share=1.AAAA", "#share=1." + "A" * 200000):
+        one.evaluate("hash => { location.hash = hash }", broken)
+        one.wait_for_selector("#shared[open] .item.error")
+        check("a damaged or huge link says so in words", "This link" in one.inner_text("#sharedbody") and one.is_hidden("#sharedopen"))
+        one.click("#shared [data-close]")
+    check("and leaves saved projects alone", saved() == before)
+    ctx.close()
+
+    evil = '"><img src=x onerror="window.pwned=1">'
+    hostile = json.dumps(
+        {
+            "name": evil,
+            "board": {"cols": 20, "rows": 12},
+            "parts": [
+                {"ref": "R1", "id": "res-quarter", "x": 2, "y": 2, "value": evil},
+                {"ref": "U1", "id": "own-1", "x": 2, "y": 6},
+            ],
+            "nets": [{"name": evil, "pins": ["R1.1", "U1.1"]}],
+            "own": [{"id": "own-1", "name": evil, "rows": 1, "count": 1, "width": 5, "length": 5, "height": 5, "pins": [{"name": evil}]}],
+            "sketch": "</textarea><img src=x onerror=window.pwned=1>",
+        }
+    )
+    ctx, bad_page = fresh()
+    bad_page.goto(page_url + link_of(hostile))
+    bad_page.wait_for_selector("#shared[open] .sharedpic")
+    harmless = lambda: bad_page.evaluate("!window.pwned && !document.querySelector('img[src=x]')")
+    check("markup in a link stays text", harmless())
+    bad_page.click("#sharedopen")
+    for panel in ("nets", "checks", "guide"):
+        bad_page.click(f'#tabs button[data-t="{panel}"]')
+    bad_page.wait_for_timeout(200)
+    check("and still does in the copy", harmless())
+    ctx.close()
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    handler = functools.partial(Quiet, directory=str(root / "dist" / "web"))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_address[1]}/"
+    ctx, web = fresh()
+    web.goto(address)
+    web.wait_for_selector("#stage svg")
+    web.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    wrong = ctx.new_cdp_session(web).send("Page.getInstallabilityErrors")["installabilityErrors"]
+    check("the hosted copy can be installed", all(e["errorId"] == "in-incognito" for e in wrong), wrong)
+    web.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    web.click("#sharebtn")
+    check(
+        "a hosted copy links to itself, without the warning",
+        web.input_value("#sharelink").startswith(address + "#share=1.") and "needs the hosted page" not in web.inner_text("#sharenotes"),
+    )
+    server.shutdown()
+    server.server_close()
+    ctx.set_offline(True)
+    web.reload()
+    web.wait_for_selector("#stage svg")
+    check("the hosted copy opens without a network", web.evaluate("window.__pw.doc.parts.length") > 0)
+    ctx.close()
+    wrong = [line for line in said if "favicon" not in line]
+    check("no console errors with links or the hosted copy", not wrong, wrong[:5])
+
     b.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)

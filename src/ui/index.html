@@ -42,6 +42,8 @@
           <select id="exp" aria-label="Export"></select
           ><button class="sq" id="imp" title="Import a project, a KiCad netlist or a Wokwi project" aria-label="Import">
             <s data-ic="upload"></s></button
+          ><button class="sq" id="sharebtn" title="Share a link to this board" aria-label="Share a link to this board">
+            <s data-ic="share-2"></s></button
           ><button class="sq" id="clear" title="New project" aria-label="New project">
             <s data-ic="file-plus-2"></s></button
           ><input id="hexfile" type="file" accept=".hex" hidden /><input
@@ -234,6 +236,25 @@
         ><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
       </header>
       <div id="projlist" class="db"></div>
+    </dialog>
+    <dialog id="share" aria-labelledby="shareh">
+      <header class="dh">
+        <h3 id="shareh">Share this board</h3>
+        <button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+      </header>
+      <div class="db">
+        <textarea id="sharelink" class="filetext" readonly aria-label="Link to this board"></textarea>
+        <div class="row"><button id="sharecopy" class="primary"></button></div>
+        <div id="sharenotes"></div>
+      </div>
+    </dialog>
+    <dialog id="shared" aria-labelledby="sharedh">
+      <header class="dh">
+        <h3 id="sharedh">Shared board</h3>
+        <button id="sharedopen" class="primary"><s data-ic="copy"></s>Open a copy</button
+        ><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+      </header>
+      <div id="sharedbody" class="db"></div>
     </dialog>
     <dialog id="keys" aria-labelledby="keysh">
       <header class="dh">

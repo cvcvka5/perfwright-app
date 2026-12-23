@@ -44,3 +44,19 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `own` | Parts described by the user, in the form `makeOwn` in `src/core/parts.mjs` takes |
 
 A block is saved in the same form.
+
+## Share links
+
+A link carries one project file in the part of the address after `#`:
+
+```
+https://example.org/perfwright/#share=1.H4sIAAAA…
+```
+
+| Piece | Meaning |
+|---|---|
+| `#share=` | Marks a share link |
+| `1.` | Version of the link format |
+| the rest | The project file as UTF-8, compressed with gzip, in base64url without `=` |
+
+It is read like any other project file. A link of more than 200 000 characters, or one that unpacks to more than 1 000 000 bytes, is refused.

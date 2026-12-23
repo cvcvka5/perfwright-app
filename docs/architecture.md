@@ -105,6 +105,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `roles` | Works out what is wired to each pin of a board, for the programs that are written from the wiring |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
 | `pystarter` | Writes a Python program with this board's pin numbers and a small test for what is wired to them |
+| `share` | Puts a project into a link and reads it back |
 
 **Simulate**
 
@@ -212,6 +213,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click |
+| `share` | Share a board as a link, and look at a board someone sent as one |
+| `offline` | The hosted copy stays in the browser, so it opens without a network and can be installed |
 | `start` | Opens the last board and draws the page for the first time |
 <!-- end -->
 
@@ -230,6 +233,8 @@ addTool('score', {
 
 ## How it is built
 
+`scripts/web.mjs` then writes `dist/web` for a web server, with a manifest and a service worker.
+
 `scripts/build.mjs` bundles the core with esbuild, joins the files of the page in the order of `app/order.mjs`, and puts fonts, icons, catalogue and simulator into `dist/index.html`. The files of the page share one scope. The core has one runtime dependency, [avr8js](https://github.com/wokwi/avr8js). There is no framework: `render()` redraws the page from the document.
 
 ## The simulator
@@ -241,7 +246,7 @@ The fault finder is built on it: change the document to contain a fault, simulat
 ## Rules the code keeps
 
 - `src/core/` never touches the page, the network or storage.
-- The page makes no network requests.
+- The page makes no network requests. The hosted copy in `dist/web` only fetches its own files, through `src/ui/sw.js`.
 - Project files and netlists are untrusted. They go through `parseProject`, `parseWithOwn` or `importKicad`, which keep known fields only and refuse the rest. Text is escaped again when it is shown.
 - Copper laid by hand is never removed or moved by the router.
 - Part data is not guessed. What is unknown is marked or left out.

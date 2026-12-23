@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
 import { APP } from '../src/ui/app/order.mjs';
+import { writeWeb } from './web.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = file => fs.readFileSync(root + file, 'utf8').replaceAll('\r\n', '\n');
@@ -76,4 +77,5 @@ for (const dir of ['dist/', 'dist/app/']) {
   fs.mkdirSync(root + dir, { recursive: true });
   fs.writeFileSync(root + dir + 'index.html', html);
 }
+writeWeb(root, html, version);
 console.log(`dist/index.html ${(html.length / 1024).toFixed(0)} KB, ${iconNames.length} icons`);

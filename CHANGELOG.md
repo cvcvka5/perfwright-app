@@ -4,6 +4,11 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Share: a link that holds the whole project. Opening one shows the board read only, with Open a copy. The link needs the page to be on the web.
+- The build also writes `dist/web`, a folder for a web server. That copy opens without a network and can be installed.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added

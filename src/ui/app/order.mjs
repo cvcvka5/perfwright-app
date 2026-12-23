@@ -44,5 +44,7 @@ export const APP = [
   'commands',
   'keyboard',
   'part-menu',
+  'share',
+  'offline',
   'start',
 ];

@@ -66,6 +66,7 @@ export { canReorder, orderOf, setPinout, usePinouts } from './pinout.mjs';
 export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';
 export { generate } from './recipes.mjs';
+export { SHARE_ADDRESS, isShare, packShare, readShare, shareAddress } from './share.mjs';
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
 export { regulatorOf, regulatorState } from './regulators.mjs';
 export { route, compareRouters, minimizeJumpers } from './route.mjs';
