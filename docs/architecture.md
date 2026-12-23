@@ -48,6 +48,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
 | `measured` | The size a part really has on your desk: your own measurements take the place of the catalogue's |
+| `dims` | What a project can change about the board itself, in mm |
 | `breadboard` | The solderless breadboard: which holes there are, which the board joins, their names, and what goes wrong on it |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
@@ -217,6 +218,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `own-parts` | Parts the user describes |
 | `my-pins` | Your module has its pins in another order than the catalogue: say so once, and boards follow |
 | `trust` | What a part's numbers can be trusted for: the datasheet mark, your own measurements, the footprint sheet and reports |
+| `board-settings` | Settings: the dimensions of the board and of the parts on it, to fit what is on the desk |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
 | `progress` | The progress bar above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |

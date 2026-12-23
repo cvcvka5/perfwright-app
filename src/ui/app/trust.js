@@ -58,17 +58,17 @@ let measuring = null, // the part
 function measurePart(id) {
   measuring = id;
   const { spacing, ...size } = sizeOf(doc, cat.byId.get(id));
-  form = { ...size, ...(spacing ? { spacing: +(spacing * PITCH).toFixed(2) } : {}) };
+  form = { ...size, ...(spacing ? { spacing: +(spacing * pitchNow()).toFixed(2) } : {}) };
   runTool('measure');
 }
 // the pin spacing has to be a whole number of holes, as the part has to go into the board
 function formSize() {
   const size = { width: +form.width, length: +form.length, height: +form.height };
   if (form.spacing === undefined) return size;
-  const holes = Math.round(form.spacing / PITCH);
-  if (!(Math.abs(form.spacing / PITCH - holes) <= 0.2))
+  const holes = Math.round(form.spacing / pitchNow());
+  if (!(Math.abs(form.spacing / pitchNow() - holes) <= 0.2))
     throw new Error(
-      `${form.spacing} mm does not fit the holes, which are ${PITCH} mm apart. The nearest is ${(holes * PITCH).toFixed(2)} mm.`,
+      `${form.spacing} mm does not fit the holes, which are ${pitchNow()} mm apart. The nearest is ${(holes * pitchNow()).toFixed(2)} mm.`,
     );
   return { spacing: holes, ...size };
 }
@@ -92,7 +92,7 @@ addTool('measure', {
       spacing = measurable(def),
       num = (key, label) =>
         `<label>${label}<input data-size="${key}" type="number" step="0.1" min="0" value="${form[key]}"></label>`;
-    return `<h3>${esc(def.name)}</h3><p class="fine">Measure your module with calipers or a ruler. Pins and names stay as they are. One hole is ${PITCH} mm.</p>
+    return `<h3>${esc(def.name)}</h3><p class="fine">Measure your module with calipers or a ruler. Pins and names stay as they are. One hole is ${pitchNow()} mm.</p>
       <div class="labform">${spacing ? num('spacing', spacing.kind === 'rows' ? 'Between the two rows, pin to pin, mm' : 'From one pin to the next, mm') : ''}
       ${num('width', 'Body width, mm')}${num('length', 'Body length, mm')}${num('height', 'Height, mm')}</div>
       <div id="sizepv">${measurePreview()}</div>

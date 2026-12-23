@@ -1,5 +1,6 @@
 // The case: stock boxes, where the parts and the board sit in it, what collides, and the drill template.
 import { PITCH, partDef } from './doc.mjs';
+import { boardSize, dimsOf } from './dims.mjs';
 import { clone, esc } from './util.mjs';
 
 // All sizes are in mm. Box sizes and hole diameters are read from the manufacturer's drawing named beside them.
@@ -63,8 +64,7 @@ export const FACE_NAMES = {
   right: 'Right end',
 };
 // Under the board: room for the solder joints. The board is taken as 1.6 mm thick.
-const STANDOFF = 3,
-  THICK = 1.6;
+const STANDOFF = 3;
 const SLACK = 30; // mm of lead on top of the shortest way, for bends and both joints
 const UNKNOWN_DEPTH = 10; // how far behind the panel to aim a lead at a part with no drawing
 
@@ -123,7 +123,7 @@ function bodyRoom(b, part, place) {
 
 const tallest = (doc, cat) =>
   Math.max(0, ...doc.parts.filter(p => !p.onCase && cat.get(p.id)).map(p => partDef(p, cat).g.h));
-export const boardSize = board => [board.cols * PITCH, board.rows * PITCH];
+export { boardSize };
 const boardPlace = doc => ({ face: 'lid', x: 0, y: 0, ...doc.enclosure?.board });
 // A point of the board, given in holes, in the space of the box. The components look away from the face the board
 // is fixed to, so seen from that side of the box the board is the right way round.
@@ -138,9 +138,10 @@ function boardPoint(doc, b, [hx, hy], above) {
 }
 function boardRoom(doc, cat, b) {
   const [w, h] = boardSize(doc.board),
-    last = [doc.board.cols - 0.5, doc.board.rows - 0.5],
-    height = STANDOFF + THICK + tallest(doc, cat);
-  return { ...room(boardPoint(doc, b, [-0.5, -0.5], 0), boardPoint(doc, b, last, height)), w, h, height };
+    edge = dimsOf(doc.board).border / PITCH,
+    last = [doc.board.cols - 1 + edge, doc.board.rows - 1 + edge],
+    height = STANDOFF + dimsOf(doc.board).thickness + tallest(doc, cat);
+  return { ...room(boardPoint(doc, b, [-edge, -edge], 0), boardPoint(doc, b, last, height)), w, h, height };
 }
 
 // How long the lead from a part to its pad should be, to the next 10 mm. 0 while the part has no place in a box.
@@ -150,7 +151,7 @@ export function leadLength(doc, part, pad) {
   if (!b || !place) return 0;
   const depth = PANEL[part.id]?.depth ?? UNKNOWN_DEPTH,
     from = inSpace(b, place.face, place.x, place.y, wallOf(b, place.face) + depth),
-    to = boardPoint(doc, b, pad, STANDOFF + THICK),
+    to = boardPoint(doc, b, pad, STANDOFF + dimsOf(doc.board).thickness),
     way = from.reduce((sum, v, i) => sum + Math.abs(v - to[i]), 0); // leads follow the walls, not the diagonal
   return Math.ceil((way + SLACK) / 10) * 10;
 }

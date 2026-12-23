@@ -1,5 +1,5 @@
 // Parts the user describes: pins, row spacing and body size. Kept apart from the checked catalogue.
-import { PITCH } from './doc.mjs';
+import { UNIT } from './doc.mjs';
 import { cleanText } from './util.mjs';
 import { parseProject } from './project.mjs';
 
@@ -30,8 +30,8 @@ export function makeOwn(spec, id) {
     count = whole(spec.count, 1, 40, 'Pins per row');
   const spacing = rows === 2 ? whole(spec.spacing, 1, 40, 'Row spacing') : 0,
     total = rows * count;
-  const w = range(spec.width, 1, 150, 'Width') / PITCH,
-    h = range(spec.length, 1, 150, 'Length') / PITCH,
+  const w = range(spec.width, 1, 150, 'Width') / UNIT,
+    h = range(spec.length, 1, 150, 'Length') / UNIT,
     tall = range(spec.height, 0.5, 100, 'Height');
   if (!Array.isArray(spec.pins) || spec.pins.length !== total) fail(`This part needs ${total} pins`);
   const pins = spec.pins.map((p, i) => ({
@@ -46,7 +46,7 @@ export function makeOwn(spec, id) {
   const [sx, sy] = rows === 1 ? [count - 1, 0] : [spacing, count - 1];
   if (w < sx || h < sy)
     fail(
-      `The body is smaller than the pins: at least ${(sx * PITCH + 0.1).toFixed(1)} x ${(sy * PITCH + 0.1).toFixed(1)} mm`,
+      `The body is smaller than the pins: at least ${(sx * UNIT + 0.1).toFixed(1)} x ${(sy * UNIT + 0.1).toFixed(1)} mm`,
     );
   const edge = rows === 1 && ['above', 'below'].includes(spec.edge) ? spec.edge : 'centre',
     r = v => Math.round(v * 1000) / 1000;

@@ -3,7 +3,8 @@ import { bandNames } from './art.mjs';
 import { holeName } from './breadboard.mjs';
 import { breadGuide } from './breadguide.mjs';
 import { BARE_ENDS, bareEnds, cutOf, leadList, wireKey } from './cutlist.mjs';
-import { PITCH, allPins, partDef, pinHoles } from './doc.mjs';
+import { boardSize } from './dims.mjs';
+import { allPins, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountPlan } from './mounts.mjs';
 import { isResistor } from './names.mjs';
 import { materials, needsBareWire, solderTip } from './soldering.mjs';
@@ -28,7 +29,7 @@ export function guide(doc, cat) {
     phase: 'Prepare',
     key: 'prepare',
     side: 'parts',
-    text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side. The numbers along the edges of the board count the holes this way.`,
+    text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${boardSize(doc.board)[0].toFixed(0)} x ${boardSize(doc.board)[1].toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side. The numbers along the edges of the board count the holes this way.`,
     tip: materials(doc, cat),
   });
   const { mounts, distances } = mountPlan(doc.board);

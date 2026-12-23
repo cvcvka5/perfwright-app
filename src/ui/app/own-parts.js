@@ -51,7 +51,7 @@ addTool('own', {
     const pick = (key, list) =>
       `<select data-own="${key}">${list.map(([v, t]) => `<option value="${v}" ${String(own[key]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     const num = (key, step = 1) => `<input data-own="${key}" type="number" step="${step}" min="0" value="${own[key]}">`;
-    return `<div class="labform"><p class="fine">Take the numbers from the datasheet or measure the part with calipers. One hole is ${PITCH} mm.</p>
+    return `<div class="labform"><p class="fine">Take the numbers from the datasheet or measure the part with calipers. One hole is ${pitchNow()} mm.</p>
       <label>Name<input data-own="name" value="${esc(own.name)}" maxlength="40" placeholder="Flow sensor YF-S201"></label>
       <label>Pins in${pick('rows', [
         [1, 'one row'],

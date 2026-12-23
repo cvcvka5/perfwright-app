@@ -9,7 +9,9 @@ function genText(t) {
   let d = withMyPins(g.doc);
   useParts(cat, d);
   const strip = doc.board.strip;
-  if (d.board.cols <= 30 && !doc.board.bread) d.board = { ...doc.board, strip: undefined, mounts: undefined };
+  // a demo is laid out for the usual spacing
+  if (d.board.cols <= 30 && !doc.board.bread)
+    d.board = { ...doc.board, strip: undefined, mounts: undefined, pitch: undefined, border: undefined };
   const rt = route(d, cat);
   d = strip ? toStrip(d, true, cat, { autoPlace, route }).doc : withRoutes(d, rt.routes);
   // on a breadboard the circuit stays on one, unless a part cannot go there

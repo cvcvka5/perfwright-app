@@ -29,6 +29,7 @@ export const APP = [
   'own-parts',
   'my-pins',
   'trust',
+  'board-settings',
   'blocks',
   'progress',
   'trace',

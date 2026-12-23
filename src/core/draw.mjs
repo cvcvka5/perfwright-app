@@ -1,4 +1,5 @@
 // Draws the board as SVG.
+import { dimsOf } from './dims.mjs';
 import { segments } from './copper.mjs';
 import { BREAD, RAILS, breadStrips, rowName } from './breadboard.mjs';
 import { leadList, wireColour } from './cutlist.mjs';
@@ -87,11 +88,13 @@ export function svg(
     H = doc.board.rows * cell,
     bread = doc.board.bread,
     // a breadboard has no solder side
-    bottom = view === 'bottom' && !bread;
+    bottom = view === 'bottom' && !bread,
+    // how far the board reaches past half a hole spacing from its outer holes
+    past = bread ? 0 : (dimsOf(doc.board).border / PITCH - 0.5) * cell;
   const X = x => (bottom ? doc.board.cols - 1 - x : x) * cell + cell / 2,
     Y = y => y * cell + cell / 2;
   // parts on the case are drawn below the board, with their leads
-  const band = tray ? caseBand(doc, cat, cell, X, Y, W, H) : null;
+  const band = tray ? caseBand(doc, cat, cell, X, Y, W, H + Math.max(0, past)) : null;
   const colour = n => {
     if (!n) return '#9aa9bc';
     let h = 0;
@@ -99,11 +102,11 @@ export function svg(
     return `hsl(${h} 72% 58%)`;
   };
   const o = [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + (band?.height || 0)}" width="${W}" height="${H + (band?.height || 0)}"${numbered ? ' overflow="visible"' : ''}>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + (band?.height || 0)}" width="${W}" height="${H + (band?.height || 0)}"${numbered || past > 0 ? ' overflow="visible"' : ''}>`,
     bread
       ? ''
       : `<defs><pattern id="pad" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.25}" fill="${bottom ? '#cfd5db' : '#c99c3f'}"/><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.11}" fill="#0d1f16"/></pattern></defs>`,
-    `<rect width="${W}" height="${H}" rx="${cell * 0.5}" fill="${bread ? '#e4e1d8' : doc.board.strip ? (bottom ? '#a8794a' : '#c39a68') : '#17503a'}"/>`,
+    `<rect x="${-past}" y="${-past}" width="${W + 2 * past}" height="${H + 2 * past}" rx="${cell * 0.5}" fill="${bread ? '#e4e1d8' : doc.board.strip ? (bottom ? '#a8794a' : '#c39a68') : '#17503a'}"/>`,
   ];
   if (doc.board.strip)
     for (const s of segments(doc)) {

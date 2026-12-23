@@ -22,7 +22,6 @@ export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
 export {
-  PITCH,
   makeCatalog,
   newDoc,
   pinHoles,
@@ -58,6 +57,7 @@ export { isZip, readZip } from './zip.mjs';
 export { cornerMounts, resized, toggleMount } from './mounts.mjs';
 export { MOVES, measure } from './measure.mjs';
 export { measurable, sizeOf, setMeasured, useParts } from './measured.mjs';
+export { DIMS, dimsOf, setDim, boardSize, pitchNow } from './dims.mjs';
 export { footprintSheet } from './footprint.mjs';
 export { wrongPinoutUrl } from './report.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';

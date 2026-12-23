@@ -59,9 +59,16 @@ const fit = () => {
   const rows = doc.parts.some(p => p.onCase)
     ? boardPicture(doc, { cell: 10 }).match(/viewBox="0 0 [\d.]+ ([\d.]+)/)[1] / 10
     : doc.board.rows;
+  // a wide edge around the outer holes takes room too
+  const past = doc.board.bread ? 0 : Math.max(0, (2 * dimsOf(doc.board).border) / pitchNow() - 1);
   CELL = Math.max(
     CELL_MIN,
-    Math.min(40, Math.floor(Math.min((el.clientWidth - margin) / doc.board.cols, (el.clientHeight - margin) / rows))),
+    Math.min(
+      40,
+      Math.floor(
+        Math.min((el.clientWidth - margin) / (doc.board.cols + past), (el.clientHeight - margin) / (rows + past)),
+      ),
+    ),
   );
 };
 $('zoom').onclick = e => {

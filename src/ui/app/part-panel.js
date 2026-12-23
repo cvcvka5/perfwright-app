@@ -50,7 +50,7 @@ function placedPart(def, part) {
     ${bands ? `<p class="muted">Colour bands: ${bands}, then tolerance</p>` : ''}`;
 }
 function partFacts({ fp, g }) {
-  const mm = holes => (holes * PITCH).toFixed(1);
+  const mm = holes => (holes * pitchNow()).toFixed(1);
   const fact = (label, value) => `<div><small>${label}</small><b>${value}</b></div>`;
   return `<div class="facts">${fact('Package', fp.length > 12 ? 'module' : fp)}
     ${fact('Body, mm', `${mm(g.body.w)} × ${mm(g.body.h)}`)}${fact('Height, mm', g.h)}</div>`;

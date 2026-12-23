@@ -9,6 +9,7 @@ const L = (x1, y1, x2, y2, stroke, w, extra = '') =>
 const P = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
 const T = (x, y, s, size, fill, extra = '') =>
   `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(size)}" fill="${fill}" text-anchor="middle" dominant-baseline="central" font-family="Plex Mono, monospace" font-weight="500" ${extra}>${String(s).replace(/[<>&]/g, '')}</text>`;
+import { UNIT, PITCH } from './doc.mjs';
 export const METAL = '#c9d0d8',
   EPOXY = '#23272e';
 const EDGE = 'stroke="#000" stroke-opacity=".45" stroke-width="1"';
@@ -212,6 +213,8 @@ export function artBody(d, u, value) {
     y = b.y * u,
     w = b.w * u,
     h = b.h * u;
+  // sizes that are a part's own, not the holes it sits in, are so many mm on any spacing
+  const s = (u * UNIT) / PITCH;
   const cx = x + w / 2,
     cy = y + h / 2,
     k = kindOf(d),
@@ -242,8 +245,8 @@ export function artBody(d, u, value) {
   const span = () => Math.hypot(pins.at(-1)[0] - pins[0][0], pins.at(-1)[1] - pins[0][1]);
   const mid = [(pins[0][0] + pins.at(-1)[0]) / 2, (pins[0][1] + pins.at(-1)[1]) / 2];
   if (k === 'resistor') {
-    const len = Math.max(u * 1.5, span() * 0.66),
-      th = u * (/2w/.test(d.id) ? 1 : /eighth/.test(d.id) ? 0.55 : 0.78);
+    const len = Math.max(s * 1.5, span() * 0.66),
+      th = s * (/2w/.test(d.id) ? 1 : /eighth/.test(d.id) ? 0.55 : 0.78);
     axial(
       len,
       th,
@@ -255,8 +258,8 @@ export function artBody(d, u, value) {
         R(ax + len * 0.76, ay, len * 0.08, th, '#c9a23c'),
     );
   } else if (k === 'diode') {
-    const len = Math.max(u * 1.4, span() * 0.55),
-      th = u * 0.8,
+    const len = Math.max(s * 1.4, span() * 0.55),
+      th = s * 0.8,
       glass = /4148|914|bzx|zener/i.test(d.id);
     axial(
       len,
@@ -266,8 +269,8 @@ export function artBody(d, u, value) {
         R(ax + len * (/^A$/i.test(d.pins[0].name) ? 0.74 : 0.14), ay, len * 0.12, th, glass ? '#1b1b1b' : '#d7dce2'),
     );
   } else if (k === 'inductor') {
-    const len = Math.max(u * 1.5, span() * 0.62),
-      th = u * 0.95;
+    const len = Math.max(s * 1.5, span() * 0.62),
+      th = s * 0.95;
     axial(
       len,
       th,
@@ -279,11 +282,11 @@ export function artBody(d, u, value) {
     );
   } else if (k === 'ferrite') {
     const len = span() * 0.55,
-      th = u;
+      th = s;
     axial(len, th, (ax, ay) => R(ax, ay, len, th, '#3a3f47', u * 0.15, EDGE));
   } else if (k === 'fuse') {
     const len = span() * 0.82,
-      th = u * 1.5;
+      th = s * 1.5;
     axial(
       len,
       th,
@@ -294,7 +297,7 @@ export function artBody(d, u, value) {
         L(ax + len * 0.17, 0, ax + len * 0.83, 0, '#77828e', 1.2),
     );
   } else if (k === 'elcap') {
-    const r = Math.max(u * 0.95, Math.min(u * 2.2, span() * 0.75 + u * 0.4));
+    const r = Math.min(w, h) / 2;
     leads();
     o.push(
       C(mid[0] + u * 0.1, mid[1] + u * 0.18, r, '#000', 'fill-opacity=".32"'),
@@ -309,7 +312,7 @@ export function artBody(d, u, value) {
       T(mid[0] - r * 0.02, mid[1] + r * 0.45, value || '', r * 0.3, '#3b4754'),
     );
   } else if (k === 'disc') {
-    const r = Math.max(u * 0.62, Math.min(u * 1.2, span() * 0.6));
+    const r = Math.max(s * 0.62, Math.min(s * 1.2, span() * 0.6));
     leads();
     const col = /ntc|ptc|therm/.test(d.id) ? '#3d4652' : /varistor/.test(d.id) ? '#2563a8' : '#e39b2d';
     o.push(
@@ -318,7 +321,7 @@ export function artBody(d, u, value) {
     );
   } else if (k === 'film') {
     const len = span() * 0.95 + u * 0.3,
-      th = u * 1.2;
+      th = s * 1.2;
     axial(
       len,
       th,
@@ -327,11 +330,11 @@ export function artBody(d, u, value) {
     );
   } else if (k === 'tant') {
     leads();
-    o.push(C(mid[0], mid[1], u * 0.8, '#e8b923', EDGE), T(mid[0], mid[1], '+', u * 0.7, '#3a2d05'));
+    o.push(C(mid[0], mid[1], s * 0.8, '#e8b923', EDGE), T(mid[0], mid[1], '+', u * 0.7, '#3a2d05'));
   } else if (k === 'ldr') {
     leads();
     o.push(
-      C(mid[0], mid[1], u * 1.05, '#e9d5a8', EDGE),
+      C(mid[0], mid[1], s * 1.05, '#e9d5a8', EDGE),
       P(
         `M${n2(mid[0] - u * 0.6)} ${n2(mid[1] - u * 0.5)} h${n2(u * 1.2)} v${n2(u * 0.25)} h-${n2(u * 1.2)} v${n2(u * 0.25)} h${n2(u * 1.2)} v${n2(u * 0.25)} h-${n2(u * 1.2)}`,
         'none',
@@ -345,7 +348,7 @@ export function artBody(d, u, value) {
     } else {
       leads();
       const len = span() + u * 1.1,
-        th = u * 1.15;
+        th = s * 1.15;
       axial(
         len,
         th,
@@ -356,7 +359,7 @@ export function artBody(d, u, value) {
       );
     }
   } else if (k === 'led') {
-    const r = u * (/3mm/.test(d.id) ? 0.72 : 1.02),
+    const r = s * (/3mm/.test(d.id) ? 0.72 : 1.02),
       px = (x0 + x1) / 2,
       py = (y0 + y1) / 2;
     leads();
@@ -795,8 +798,7 @@ export function artBox(d) {
   if (k === 'boxhdr') ext(Math.min(...xs) - 1.1, top - 1.1, Math.max(...xs) + 1.1, Math.max(...ys) + 1.1);
   if (k === 'jst') ext(Math.min(...xs) - 0.8, top - 1.1, Math.max(...xs) + 0.8, top + 0.9);
   if (k === 'elcap') {
-    const span = Math.hypot(xs.at(-1) - xs[0], ys.at(-1) - ys[0]),
-      r = Math.max(0.95, Math.min(2.2, span * 0.75 + 0.4)),
+    const r = Math.min(g.body.w, g.body.h) / 2,
       cx = (xs[0] + xs.at(-1)) / 2,
       cy = (ys[0] + ys.at(-1)) / 2;
     ext(cx - r, cy - r, cx + r + 0.15, cy + r + 0.25);

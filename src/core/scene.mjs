@@ -4,10 +4,12 @@
 import { bands, kindOf, ledColour, pcbColour, EPOXY, METAL } from './art.mjs';
 import { segments } from './copper.mjs';
 import { wireColour } from './cutlist.mjs';
+import { dimsOf } from './dims.mjs';
 import { PITCH, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
 
 export const BOARD_MM = 1.6;
+let thick = BOARD_MM; // of the scene being built
 const GOLD = '#e7c15a',
   LEAD = '#aab3bd',
   SOLDER = '#d3dae1',
@@ -171,7 +173,7 @@ function axial(s, kind, def, value) {
   const ends = [a, z].sort((p, q) => (alongX ? p[0] - q[0] : p[1] - q[1]));
   ends.forEach((p, i) => {
     const up = [p[0], y, p[1]];
-    bar(s.mesh(LEAD, 'lead'), [p[0], -BOARD_MM - 1.2, p[1]], up, 0.3);
+    bar(s.mesh(LEAD, 'lead'), [p[0], -thick - 1.2, p[1]], up, 0.3);
     bar(s.mesh(LEAD, 'lead'), up, point(i ? length : 0), 0.3);
   });
   const paint = {
@@ -214,10 +216,9 @@ function standing(s, def, value) {
   column(s.mesh(LEAD), a[0], a[1], 0.35, top, s.h);
   const over = s.h - 0.35;
   bar(s.mesh(LEAD, 'lead'), [a[0], over, a[1]], [z[0], over, z[1]], 0.3);
-  bar(s.mesh(LEAD, 'lead'), [z[0], over, z[1]], [z[0], -BOARD_MM - 1.2, z[1]], 0.3);
+  bar(s.mesh(LEAD, 'lead'), [z[0], over, z[1]], [z[0], -thick - 1.2, z[1]], 0.3);
 }
-const legs = (s, y) =>
-  s.pins.forEach(([x, z]) => bar(s.mesh(LEAD, 'lead'), [x, -BOARD_MM - 1.2, z], [x, y, z], 0.3, 6));
+const legs = (s, y) => s.pins.forEach(([x, z]) => bar(s.mesh(LEAD, 'lead'), [x, -thick - 1.2, z], [x, y, z], 0.3, 6));
 function ledLamp(s, def, value) {
   const r = Math.min(s.w, s.d) * 0.46,
     bend = Math.min(r, s.h * 0.45);
@@ -245,7 +246,7 @@ function dip(s, kind) {
   for (const [x, z] of s.pins) {
     const toward = x < mid ? s.x0 + 0.2 : s.x1 - 0.2;
     box(s.mesh(LEAD, 'lead'), Math.min(x, toward), 1.6, z - 0.3, Math.max(x, toward), 2, z + 0.3);
-    box(s.mesh(LEAD, 'lead'), x - 0.25, -BOARD_MM - 1.2, z - 0.3, x + 0.25, 2, z + 0.3);
+    box(s.mesh(LEAD, 'lead'), x - 0.25, -thick - 1.2, z - 0.3, x + 0.25, 2, z + 0.3);
   }
   const top = s.h - 0.12,
     z = s.z0 + 0.15;
@@ -310,14 +311,14 @@ function header(s, kind) {
   const post = (x, z, top, colour = GOLD) => {
     const inside = x - 0.32 >= s.x0 && x + 0.32 <= s.x1 && z - 0.32 >= s.z0 && z + 0.32 <= s.z1;
     box(s.mesh(colour, inside ? 'body' : 'lead'), x - 0.32, 0, z - 0.32, x + 0.32, top, z + 0.32);
-    box(s.mesh(colour, 'lead'), x - 0.32, -BOARD_MM - 1.2, z - 0.32, x + 0.32, 0, z + 0.32);
+    box(s.mesh(colour, 'lead'), x - 0.32, -thick - 1.2, z - 0.32, x + 0.32, 0, z + 0.32);
   };
   const strip = Math.min(2.5, s.h * 0.35);
   if (kind === 'femhdr') {
     box(s.mesh('#20242b'), s.x0, 0, s.z0, s.x1, s.h - 0.1, s.z1);
     for (const [x, z] of s.pins) {
       box(s.mesh(BLACK), x - 0.7, s.h - 0.1, z - 0.7, x + 0.7, s.h, z + 0.7);
-      box(s.mesh(GOLD, 'lead'), x - 0.32, -BOARD_MM - 1.2, z - 0.32, x + 0.32, 0, z + 0.32);
+      box(s.mesh(GOLD, 'lead'), x - 0.32, -thick - 1.2, z - 0.32, x + 0.32, 0, z + 0.32);
     }
     return;
   }
@@ -361,7 +362,7 @@ function terminal(s) {
       shoulder + 0.6,
       s.cz + s.d * 0.22 + 0.2,
     );
-    bar(s.mesh(LEAD, 'lead'), [x, -BOARD_MM - 1.2, z], [x, 0, z], 0.4, 6);
+    bar(s.mesh(LEAD, 'lead'), [x, -thick - 1.2, z], [x, 0, z], 0.4, 6);
   }
   column(s.mesh('#14603f'), s.cx, s.cz - s.d * 0.25, Math.min(0.8, s.d * 0.15), s.h - 0.3, s.h, 8);
 }
@@ -485,7 +486,7 @@ function module3d(s, def) {
     top = lift + thick;
   for (const [x, z] of s.pins) {
     box(mesh('#1a1d23', 'lead'), x - 1.2, 0, z - 1.2, x + 1.2, lift, z + 1.2);
-    bar(mesh(GOLD, 'lead'), [x, -BOARD_MM - 1.2, z], [x, top + 0.02, z], 0.35, 6);
+    bar(mesh(GOLD, 'lead'), [x, -thick - 1.2, z], [x, top + 0.02, z], 0.35, 6);
     ring(mesh(GOLD, 'lead'), x, top + 0.03, z, 0.8, 0, true);
   }
   box(mesh(pcbColour(def)), x0, lift, z0, x1, top, z1);
@@ -592,15 +593,16 @@ export function partNode(part, cat) {
 function boardNode(doc) {
   const { cols, rows, strip, bread } = doc.board,
     out = node('Board', 'board'),
-    under = -BOARD_MM;
+    under = -thick,
+    edge = dimsOf(doc.board).border;
   box(
     out.mesh(bread ? '#e4e1d8' : strip ? '#c39a68' : '#17503a'),
-    -PITCH / 2,
+    -edge,
     under,
-    -PITCH / 2,
-    (cols - 0.5) * PITCH,
+    -edge,
+    (cols - 1) * PITCH + edge,
     0,
-    (rows - 0.5) * PITCH,
+    (rows - 1) * PITCH + edge,
   );
   if (strip)
     for (const s of segments(doc))
@@ -647,7 +649,7 @@ function boardNode(doc) {
 // joints under every pin that is in a hole, and the solder traces
 function solderNode(doc, cat) {
   const out = node('Solder', 'solder'),
-    under = -BOARD_MM,
+    under = -thick,
     m = () => out.mesh(SOLDER);
   const { cols, rows } = doc.board;
   for (const part of doc.parts) {
@@ -673,8 +675,8 @@ function wireNodes(doc) {
   const { bread } = doc.board;
   return doc.routes.wires.map((w, i) => {
     const out = node(`W${i + 1}`, 'wire'),
-      face = bread ? 0 : -BOARD_MM,
-      deep = bread ? 1.4 + (i % 4) * 0.5 : -BOARD_MM - 1.4 - (i % 4) * 0.5,
+      face = bread ? 0 : -thick,
+      deep = bread ? 1.4 + (i % 4) * 0.5 : -thick - 1.4 - (i % 4) * 0.5,
       colour = wireColour(doc, w.net).hex;
     const ends = [w.a, w.b].map(([x, y]) => [x * PITCH, y * PITCH]);
     for (const [x, z] of ends) {
@@ -687,6 +689,7 @@ function wireNodes(doc) {
 }
 
 export function buildScene(doc, cat) {
+  thick = dimsOf(doc.board).thickness;
   const parts = [];
   for (const part of doc.parts) {
     if (part.onCase) continue; // it hangs on the case, not on the board
@@ -700,6 +703,6 @@ export function buildScene(doc, cat) {
   return {
     nodes: nodes.filter(n => n.meshes.length).map(({ mesh, ...rest }) => rest),
     size: { w: doc.board.cols * PITCH, d: doc.board.rows * PITCH },
-    centre: [((doc.board.cols - 1) * PITCH) / 2, -BOARD_MM / 2, ((doc.board.rows - 1) * PITCH) / 2],
+    centre: [((doc.board.cols - 1) * PITCH) / 2, -thick / 2, ((doc.board.rows - 1) * PITCH) / 2],
   };
 }

@@ -1981,6 +1981,39 @@ with sync_playwright() as p:
             check(f"{at}: no console errors", not said, said[:3])
             view.close()
         solid.close()
+    # the board's own dimensions
+    sizes = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    for width, height in [(1500, 900), (390, 844)]:
+        at = f"board settings at {width} px"
+        page = sizes.new_page(viewport={"width": width, "height": height})
+        said = []
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append(str(e)))
+        page.goto((root / "dist" / "index.html").as_uri())
+        page.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        body = "(w => [w.cat.get('ne555').g.body.w, w.doc.routes.length])(window.__pw)"
+        was = page.evaluate(body)
+        page.click("#dimsbtn")
+        page.fill('#panel [data-dim="pitch"]', "5.08")
+        page.locator('#panel [data-dim="pitch"]').press("Tab")
+        now = page.evaluate(body)
+        check(f"{at}: wider holes, the same part in mm and the same wires", abs(now[0] - was[0] / 2) < 1e-9 and now[1] == was[1], (was, now))
+        check(f"{at}: the panel says how big the board is now", page.evaluate("(b => `${(b.cols * 5.08).toFixed(1)} × ${(b.rows * 5.08).toFixed(1)} mm`)(window.__pw.doc.board)") in page.inner_text("#panel"))
+        check(f"{at}: parts on the board can be resized from here", page.locator("#panel [data-measure]").count() >= 3)
+        page.fill('#panel [data-dim="thickness"]', "99")
+        page.locator('#panel [data-dim="thickness"]').press("Tab")
+        check(f"{at}: a value out of range is refused", page.input_value('#panel [data-dim="thickness"]') == "1.6")
+        page.reload()
+        page.wait_for_selector("#stage svg")
+        check(f"{at}: the spacing survives a reload", page.evaluate("window.__pw.doc.board.pitch") == 5.08)
+        page.click("#dimsbtn")
+        page.click("#panel [data-dims-reset]")
+        check(f"{at}: the usual board comes back", page.evaluate(body) == was)
+        wide = page.evaluate("document.documentElement.scrollWidth")
+        check(f"{at}: nothing sticks out", wide == width, wide)
+        check(f"{at}: no console errors", not said, said[:3])
+        page.context.close()
+    sizes.close()
     # parts you can trust: measure mine, the footprint sheet and the report link
     trust = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     for width, height in [(1500, 900), (390, 844)]:

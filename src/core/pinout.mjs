@@ -1,4 +1,5 @@
 // The same module comes with its pins in different orders. This changes a part to match the one on the desk.
+import { PITCH } from './doc.mjs';
 import { clone } from './util.mjs';
 
 // parts whose holes all sit in one row or column, so any order fits the same place
@@ -22,7 +23,13 @@ const NONE = {};
 export function usePinouts(cat, pinouts = NONE) {
   if (cat.pinouts === pinouts) return;
   cat.pinouts = pinouts;
-  const plain = (cat.plain ||= id => cat.sized?.get(id) || cat.byId.get(id));
+  const plain = (cat.plain ||= id => {
+    const def = cat.sized?.get(id) || cat.byId.get(id);
+    if (!def || !cat.fit) return def;
+    if (cat.fitted?.by !== PITCH) cat.fitted = { by: PITCH, defs: new Map() };
+    if (cat.fitted.defs.get(id)?.from !== def) cat.fitted.defs.set(id, { from: def, def: cat.fit(def) });
+    return cat.fitted.defs.get(id).def;
+  });
   const changed = new Map();
   for (const [id, order] of Object.entries(pinouts)) {
     const def = plain(id);

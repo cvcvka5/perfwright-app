@@ -12,6 +12,7 @@ const LAYERS = {
     'mounts',
     'pinout',
     'measured',
+    'dims',
     'breadboard',
     'copper',
     'layout',

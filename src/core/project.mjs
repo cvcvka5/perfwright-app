@@ -1,4 +1,5 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
+import { readDims } from './dims.mjs';
 import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
@@ -27,6 +28,7 @@ export function parseProject(text, cat) {
       cols: int(j.board.cols, 6, 120, 'board size'),
       rows: int(j.board.rows, 6, 80, 'board size'),
       maxH: Number(j.board.maxH) || 0,
+      ...readDims(j.board),
     },
     parts: [],
     nets: [],

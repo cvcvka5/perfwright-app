@@ -2,9 +2,11 @@
 import { isResistor } from './names.mjs';
 import { clone, cleanText } from './util.mjs';
 
-// Positions and sizes are in holes of 2.54 mm.
+// Positions are in holes. The catalogue draws its bodies in holes of UNIT mm; PITCH is what the open board has.
 // A document is { board:{cols,rows,maxH}, parts:[{ref,id,x,y,rot,value?}], nets:[{name,pins:["U1.3",..]}], routes:{traces,wires} }.
-export const PITCH = 2.54;
+export const UNIT = 2.54;
+export let PITCH = UNIT;
+export const setPitch = mm => (PITCH = mm);
 const rotXY = (dx, dy, rot) =>
   [
     [dx, dy],

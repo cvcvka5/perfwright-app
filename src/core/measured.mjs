@@ -1,7 +1,8 @@
 // The size a part really has on your desk: your own measurements take the place of the catalogue's.
 // Pin names and everything a part does stay as they are, so wiring and simulation work as before.
 // A project keeps them as doc.measured = { id: { spacing?, width, length, height } }: spacing in holes, sizes in mm.
-import { PITCH } from './doc.mjs';
+import { UNIT, PITCH, setPitch } from './doc.mjs';
+import { dimsOf } from './dims.mjs';
 import { usePinouts } from './pinout.mjs';
 import { clone } from './util.mjs';
 
@@ -53,8 +54,8 @@ export function measuredDef(def, size) {
   // the body keeps its place beside the pins: the middle of the one stays as far from the middle of the other
   const middle = (list, axis) => (Math.min(...list.map(p => p[axis])) + Math.max(...list.map(p => p[axis]))) / 2,
     b = def.g.body,
-    w = width / PITCH,
-    h = length / PITCH,
+    w = width / UNIT,
+    h = length / UNIT,
     cx = b.x + b.w / 2 - middle(def.g.pins, 0) + middle(pins, 0),
     cy = b.y + b.h / 2 - middle(def.g.pins, 1) + middle(pins, 1);
   return {
@@ -70,8 +71,8 @@ export function sizeOf(doc, def) {
   return (
     doc.measured?.[def.id] || {
       ...(spacing ? { spacing: spacing.holes } : {}),
-      width: round(def.g.body.w * PITCH),
-      length: round(def.g.body.h * PITCH),
+      width: round(def.g.body.w * UNIT),
+      length: round(def.g.body.h * UNIT),
       height: def.g.h,
     }
   );
@@ -91,7 +92,26 @@ export function cleanSizes(sizes, cat) {
   return Object.keys(out).length ? out : null;
 }
 // Makes the catalogue answer with the sizes and then the pin orders a document uses
+// A body is so many mm, so it covers more or fewer holes on a board with another spacing.
+function atPitch(def) {
+  const k = UNIT / PITCH,
+    b = def.g.body,
+    middle = axis => (Math.min(...def.g.pins.map(p => p[axis])) + Math.max(...def.g.pins.map(p => p[axis]))) / 2,
+    scale = (start, side, axis) => middle(axis) + (b[start] + b[side] / 2 - middle(axis)) * k - (b[side] * k) / 2;
+  return {
+    ...def,
+    g: { ...def.g, body: { x: scale('x', 'w', 0), y: scale('y', 'h', 1), w: b.w * k, h: b.h * k } },
+  };
+}
 export function useParts(cat, doc) {
+  if (doc.board) {
+    const { pitch } = dimsOf(doc.board);
+    if (pitch !== PITCH) {
+      setPitch(pitch);
+      cat.pinouts = null;
+    }
+    cat.fit = pitch === UNIT ? null : atPitch;
+  }
   const sizes = doc.measured;
   if (cat.sizes !== sizes) {
     cat.sizes = sizes;
