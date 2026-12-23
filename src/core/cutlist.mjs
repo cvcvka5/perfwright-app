@@ -1,5 +1,6 @@
 // The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on.
 import { PITCH, netMap, pinHoles } from './doc.mjs';
+import { holeName } from './breadboard.mjs';
 import { leadLength } from './enclosure.mjs';
 import { isGround, isSupply, railVolts } from './names.mjs';
 import { esc } from './util.mjs';
@@ -7,6 +8,8 @@ import { esc } from './util.mjs';
 export const BARE_ENDS = 3; // mm without insulation at each end of a wire
 const PLUG_ENDS = 7; // mm for an end that is pushed into a breadboard
 export const bareEnds = doc => (doc.board.bread ? PLUG_ENDS : BARE_ENDS);
+// how a lead's place on the board is written: a breadboard has its holes named
+export const padName = (doc, pad) => (doc.board.bread ? holeName(...pad) : `pad (${pad})`);
 export const LEAD_MM = 100; // the length of a flying lead when neither the part nor the case says
 // Red and orange are for supplies and black is for ground, never for signals.
 const SIGNAL = [
@@ -82,7 +85,7 @@ export function cutSheet(doc, title = 'board', cat) {
       end = left + Math.min(wire.cut, room);
     const bar = (x0, x1, stroke, width) =>
       `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${stroke}" stroke-width="${width}"/>`;
-    const where = `${wire.net || 'no net'}: ${wire.pad ? `pad (${wire.pad}) to ${wire.ref} ${wire.name}` : `(${wire.a}) to (${wire.b})`}`;
+    const where = `${wire.net || 'no net'}: ${wire.pad ? `${padName(doc, wire.pad)} to ${wire.ref} ${wire.name}` : `(${wire.a}) to (${wire.b})`}`;
     return [
       text(10, y + 1, wire.label, 3.6, 'font-weight="bold"'),
       bar(left, end, '#9a9a9a', 0.7),

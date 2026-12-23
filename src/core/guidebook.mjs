@@ -1,7 +1,7 @@
 // The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture.
 import { thumb } from './art.mjs';
 import { partList } from './bom.mjs';
-import { bareEnds, cutList, leadList } from './cutlist.mjs';
+import { bareEnds, cutList, leadList, padName } from './cutlist.mjs';
 import { svg } from './draw.mjs';
 import { marksOf } from './guide.mjs';
 import { esc } from './util.mjs';
@@ -109,7 +109,7 @@ function wiringPage(doc, cat) {
     .replace(/url\(#(pad|hole)\)/g, 'url(#$1-wiring)');
   const rows = leads.map(
     l =>
-      `<tr><td>${l.label}</td><td><i class="swatch" style="background:${l.colour.hex}"></i>${l.colour.name}</td><td>${l.cut} mm</td><td>pad (${l.pad})</td><td>${l.ref} pin ${l.pin} (${esc(l.name)})</td><td>${esc(l.net)}</td></tr>`,
+      `<tr><td>${l.label}</td><td><i class="swatch" style="background:${l.colour.hex}"></i>${l.colour.name}</td><td>${l.cut} mm</td><td>${padName(doc, l.pad)}</td><td>${l.ref} pin ${l.pin} (${esc(l.name)})</td><td>${esc(l.net)}</td></tr>`,
   );
   return `<h2>Wiring</h2><figure class="wiring">${drawing}<figcaption>The board from the component side, and the parts on the case with their leads. The lengths in the drawing leave out the ${bareEnds(doc)} mm of bare wire at each end.</figcaption></figure>
     <table><tr><th></th><th>Colour</th><th>Cut</th><th>Board</th><th>Case part</th><th>Net</th></tr>${rows.join('')}</table>`;
@@ -123,7 +123,7 @@ export function guidebook(doc, cat, steps, title) {
     `<figure><svg viewBox="${size}" role="img" aria-label="${caption}"><use href="#side-${name}"/></svg><figcaption>${caption}</figcaption></figure>`;
   const bread = doc.board.bread,
     about = bread
-      ? `${doc.parts.length} parts on a breadboard with ${cols} columns, ${steps.length} steps. Nothing is soldered.`
+      ? `${doc.parts.length} parts on a breadboard with ${cols} columns, ${steps.length} steps. Nothing on the breadboard is soldered.`
       : `${doc.parts.length} parts on ${cols} × ${rows} holes, ${steps.length} steps. Pictures of the solder side are mirrored, as you see the board when you turn it over.`;
   let phase = '';
   const list = steps.map(step => {

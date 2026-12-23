@@ -190,7 +190,7 @@ Try a circuit on a solderless breadboard before you solder it. Choose **Move to 
 
 The board has the usual copper: in each column, rows a to e are one strip and rows f to j another, with a gap between them, and a plus and a minus rail run along the top and along the bottom. There are two sizes, 30 and 63 columns. Ground and the supplies go on the rails.
 
-Checks works as on a soldered board and also reports a leg over a place with no hole, two legs in one hole, and two nets joined through one row. Build gives the steps in the names printed on a breadboard, such as `e12` or `+ rail 5`. Nothing is soldered. The cut list allows 7 mm at each end of a jumper.
+Checks works as on a soldered board and also reports a leg over a place with no hole, two legs in one hole, and two nets joined through one row. Build gives the steps in the names printed on a breadboard, such as `e12` or `+ rail 5`. Nothing on the board is soldered. The cut list allows 7 mm at each end of a jumper.
 
 Some parts cannot go on a breadboard, mostly connectors and modules with two rows of pins side by side (their two pins would share a strip) and Raspberry Pi boards. The message names them. **Move to perfboard**, on the Checks tab, takes the same parts and nets back.
 

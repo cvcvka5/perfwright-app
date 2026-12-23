@@ -5,6 +5,8 @@ import { groupOf, holeExists, isRail } from '../src/core/breadboard.mjs';
 import { fromBread, toBread } from '../src/core/breadmove.mjs';
 import { drc, lvs } from '../src/core/checks.mjs';
 import { addPart, allPins, netMap, newDoc, pinHoles } from '../src/core/doc.mjs';
+import { cutSheet } from '../src/core/cutlist.mjs';
+import { guidebook } from '../src/core/guidebook.mjs';
 import { guide } from '../src/core/guide.mjs';
 import { moveLead, toCase } from '../src/core/leads.mjs';
 import { optimise, trimBoard } from '../src/core/optimise.mjs';
@@ -103,6 +105,8 @@ test('the breadboard build guide plugs the leads in and names their holes', () =
     texts = guide(d, cat).steps.map(s => s.text);
   assert.ok(texts.some(t => /L1.*plug one end into [a-j]\d+|L1.*plug one end into .*rail \d+/.test(t)));
   assert.ok(!texts.some(t => /Push in R1 /.test(t)));
+  for (const out of [cutSheet(d, 't', cat), guidebook(d, cat, guide(d, cat).steps, 't')])
+    assert.ok(!/pad \(\d/.test(out), 'holes are named, not numbered');
 });
 
 test('the 3D view draws no body on the board for a part on the case', () => {

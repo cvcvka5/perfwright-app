@@ -27,7 +27,7 @@ function leadFields(part) {
     const id = `${part.ref}.${pin.n}`,
       pad = part.leads[pin.n];
     return `<label class="leadrow"><input type="checkbox" data-lead="${pin.n}" data-of="${part.ref}" ${pad ? 'checked' : ''}>
-      <span><b>${esc(pin.name)}</b> <small>${esc(nm.get(id) || 'not connected')}</small></span><em>${pad ? `pad (${pad})` : 'no lead'}</em></label>`;
+      <span><b>${esc(pin.name)}</b> <small>${esc(nm.get(id) || 'not connected')}</small></span><em>${pad ? padName(doc, pad) : 'no lead'}</em></label>`;
   };
   return `<h4>${ic('cable')}Leads</h4><p class="fine">On the case. Each ticked pin has a pad on the board; drag a pad to move it.</p>
     ${cat.get(part.id).pins.map(row).join('')}
