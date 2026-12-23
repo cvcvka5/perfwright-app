@@ -8,7 +8,7 @@
 [![Desktop](https://github.com/cvcvka5/perfwright-app/actions/workflows/desktop.yml/badge.svg)](https://github.com/cvcvka5/perfwright-app/actions/workflows/desktop.yml)
 [![Licence](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 
-[Features](#features) · [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[**Open the web app**](https://cvcvka5.github.io/perfwright-app/) · [Features](#features) · [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Contribute](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ![A sentence becomes a wired board, and the Arduino sketch blinks its LEDs](docs/images/demo.gif)
 
@@ -113,6 +113,8 @@ Get the newest version from [Releases](https://github.com/cvcvka5/perfwright-app
 | Other Linux | `Perfwright_…_amd64.AppImage` |
 | macOS 11+, Apple silicon | `Perfwright_…_aarch64.dmg` |
 | Any system | `perfwright-….html`, opened in a browser |
+
+Or use it without installing: [cvcvka5.github.io/perfwright-app](https://cvcvka5.github.io/perfwright-app/) works offline after the first visit.
 
 The installers are not signed with a paid certificate yet, so Windows and macOS warn you on first start. [Installing](docs/install.md) shows how to get past that and how to check a download.
 
