@@ -1,6 +1,6 @@
 // Stripboard: every row is one copper strip from left to right, broken where a track is cut.
 // Joining needs jumpers between strips; separating needs a cut hole between two pins of the same row.
-import { allPins, netMap, pinHoles, bodyRect } from './doc.mjs';
+import { allPins, partDef, netMap, pinHoles, bodyRect } from './doc.mjs';
 import { routeStats } from './copper.mjs';
 import { clone, mulberry32 } from './util.mjs';
 import { layoutPenalty } from './layout.mjs';
@@ -179,7 +179,7 @@ export function stripPlace(doc, cat, { seed = 7, iters = 0 } = {}) {
     cy = 1,
     high = 0;
   for (const p of [...d.parts].sort((a, b) => cat.get(b.id).pins.length - cat.get(a.id).pins.length)) {
-    p.rot = stripRot(cat.get(p.id));
+    p.rot = stripRot(partDef(p, cat));
     p.x = p.y = 0;
     const r = bodyRect(p, cat),
       h = pinHoles(p, cat),

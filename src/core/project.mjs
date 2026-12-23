@@ -1,7 +1,7 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
-import { unusedNet } from './doc.mjs';
+import { canStand, unusedNet } from './doc.mjs';
 
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
@@ -40,6 +40,7 @@ export function parseProject(text, cat) {
       rot: int(p.rot ?? 0, 0, 3, 'rotation'),
     };
     if (p.value != null) q.value = cleanText(p.value);
+    if (p.up === true && canStand(cat.get(p.id))) q.up = true;
     if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
     if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply;

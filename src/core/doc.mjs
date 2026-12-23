@@ -1,4 +1,5 @@
 // The document: a catalogue, an empty board, and editing parts and nets. Every edit returns a new document.
+import { isResistor } from './names.mjs';
 import { clone, cleanText } from './util.mjs';
 
 // Positions and sizes are in holes of 2.54 mm.
@@ -21,8 +22,25 @@ export const newDoc = (cols = 40, rows = 24) => ({
   nets: [],
   routes: { traces: [], wires: [] },
 });
-export function pinHoles(part, cat) {
+export const canStand = def => !!def && /^axial/.test(def.fp) && (def.cat === 'diode' || isResistor(def.id));
+// A resistor or diode stood on end: the body sits over pin 1 and the other lead bends down into the next hole.
+export function partDef(part, cat) {
   const def = cat.get(part.id);
+  if (!part.up || !canStand(def)) return def;
+  const r = Math.max(0.45, def.g.body.h / 2);
+  const g = {
+    pins: [
+      [0, 0],
+      [1, 0],
+    ],
+    body: { x: -r, y: -r, w: r + 1.2, h: 2 * r },
+    h: Math.round(def.g.body.w * PITCH + 3), // the body end to end, plus the bend
+    dims: def.g.dims,
+  };
+  return { ...def, up: true, g };
+}
+export function pinHoles(part, cat) {
+  const def = partDef(part, cat);
   return def.pins.map((p, i) => {
     const [dx, dy] = rotXY(def.g.pins[i][0], def.g.pins[i][1], part.rot || 0);
     return {
@@ -37,7 +55,7 @@ export function pinHoles(part, cat) {
   });
 }
 export function bodyRect(part, cat) {
-  const b = cat.get(part.id).g.body,
+  const b = partDef(part, cat).g.body,
     c = [
       [b.x, b.y],
       [b.x + b.w, b.y],

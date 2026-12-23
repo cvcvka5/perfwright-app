@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Resistors and axial diodes can stand on end over two neighbouring holes (`U`), with the height and the build step to match.
 - Stripboard: knife cuts between two holes. Route makes them where there is no hole to spare, so double-row headers and modules now work, and `Shift`-click with Cut track makes one by hand.
 - Netlist update follows renumbered parts and lists the connections that are gone.
 - KiCad import knows older symbol names and the other 74 logic families.

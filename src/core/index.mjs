@@ -31,6 +31,8 @@ export {
   renameNet,
   withRoutes,
   partMatches,
+  canStand,
+  partDef,
 } from './doc.mjs';
 export { svg } from './draw.mjs';
 export { sayAmps, explain, working } from './explain.mjs';

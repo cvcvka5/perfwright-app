@@ -1,5 +1,5 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
-import { allPins, netMap, pinHoles, bodyRect, overlap } from './doc.mjs';
+import { allPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
 import { key } from './util.mjs';
 import { segments } from './copper.mjs';
 import { boardOf, standsVolts } from './boards.mjs';
@@ -79,7 +79,7 @@ export function drc(doc, cat) {
       W('body-overhang', `${p.ref} sticks out past the board edge; move it inward or check that your case has room`, [
         p.ref,
       ]);
-    const def = cat.get(p.id);
+    const def = partDef(p, cat);
     if (maxH && def.g.h > maxH) W('too-tall', `${p.ref} is ${def.g.h} mm tall, over the ${maxH} mm limit`, [p.ref]);
   }
   for (let i = 0; i < doc.parts.length; i++)

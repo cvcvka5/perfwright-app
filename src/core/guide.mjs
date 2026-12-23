@@ -1,7 +1,7 @@
 // The soldering order: low parts first, then bridges and wires.
 import { bandNames } from './art.mjs';
 import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
-import { PITCH, allPins, pinHoles } from './doc.mjs';
+import { PITCH, allPins, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountPlan } from './mounts.mjs';
 import { isResistor } from './names.mjs';
 import { materials, needsBareWire, solderTip } from './soldering.mjs';
@@ -14,6 +14,7 @@ const PHASE = def =>
       : def.g.h <= 12
         ? [3, 'Medium parts']
         : [4, 'Tall parts'];
+const STAND = ' Stand it on end: the body sits over pin 1, and the other lead bends over and down into the next hole.';
 const bandText = (def, value) => {
   const b = isResistor(def.id) && bandNames(value);
   return b ? ', bands ' + b : '';
@@ -40,7 +41,7 @@ export function guide(doc, cat) {
       ),
     });
   const items = doc.parts
-    .map(p => ({ p, def: cat.get(p.id) }))
+    .map(p => ({ p, def: cat.get(p.id) && partDef(p, cat) }))
     .filter(x => x.def)
     .sort((a, b) => PHASE(a.def)[0] - PHASE(b.def)[0] || a.p.ref.localeCompare(b.p.ref, undefined, { numeric: true }));
   for (const { p, def } of items) {
@@ -49,9 +50,9 @@ export function guide(doc, cat) {
     steps.push({
       phase: ph,
       ref: p.ref,
-      key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`,
+      key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}${def.up ? ',up' : ''}`,
       side: 'parts',
-      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.`,
+      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.${def.up ? STAND : ''}`,
       tip: solderTip(def, holes),
     });
   }

@@ -41,7 +41,8 @@ function placedPart(def, part) {
   const hint = def.cat === 'led' ? 'red, green, blue' : '330, 4.7k, 100u 16V';
   const bands = isResistor(def.id) && bandNames(part.value);
   return `${partStory(part.ref)}
-    <div class="row">${PART_ACTIONS.filter(([act]) => act !== 'info')
+    <div class="row">${actionsFor(part.ref)
+      .filter(([act]) => act !== 'info')
       .map(([act, icon, text]) => `<button data-act="${act}">${ic(icon)}${text}</button>`)
       .join('')}</div>
     <label class="field">Value<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>
@@ -72,7 +73,7 @@ addPanel('part', {
       <button data-own-del="${def.id}">${ic('trash-2')}Delete</button></div>`;
     return `<div class="hero">${thumb(def, 320, 190, part?.value)}</div>
       <h3>${part ? part.ref + ' · ' : ''}${esc(def.name)}</h3><p class="muted">${esc(kind)}</p>${checkedBadge(def)}${isSimulated(cat, def.id) ? '' : `<span class="badge">${ic('circle-help')}not simulated</span>`}
-      ${part ? placedPart(def, part) : ''}${partFacts(def)}${drawerField(def.id, part)}
+      ${part ? placedPart(def, part) : ''}${partFacts(part ? { ...def, g: { ...def.g, h: partDef(part, cat).g.h } } : def)}${drawerField(def.id, part)}
       ${PART_WARNING[def.verified] ? note('warning', PART_WARNING[def.verified]) : ''}${def.cat === 'own' ? ownButtons : ''}
       <h4>${ic('list')}Pinout</h4>${pinout(def)}${canReorder(def) ? myPinsButton(def) : ''}
       <p class="fine">Pins are numbered by position on the package, which can differ from the maker's numbering.</p>`;

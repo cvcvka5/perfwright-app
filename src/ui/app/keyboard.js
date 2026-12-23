@@ -34,6 +34,7 @@ const KEYS = [
     'Selected part',
     [
       ['R', 'Rotate'],
+      ['U', 'Stand a resistor or diode up'],
       ['← ↑ → ↓', 'Move one hole'],
       ['Ctrl D', 'Duplicate'],
       ['Del', 'Remove'],
@@ -107,6 +108,15 @@ document.addEventListener('keydown', e => {
       p.rot = ((p.rot || 0) + 1) % 4;
       commitMoved(d);
     }
+  }
+  if ((e.key === 'u' || e.key === 'U') && selected) {
+    const d = clone(doc);
+    const p = d.parts.find(q => q.ref === selected);
+    if (canStand(cat.get(p.id))) {
+      if (p.up) delete p.up;
+      else p.up = true;
+      commitMoved(d);
+    } else toast('Only resistors and axial diodes can stand on end.', true);
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
     const d = removeWithHelpers(doc, selected);

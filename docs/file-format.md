@@ -26,6 +26,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `parts[].id` | Part id from the catalogue, or `own-…` |
 | `parts[].x`, `y` | Hole of pin 1. `(0, 0)` is top left, seen from the component side |
 | `parts[].rot` | Quarter turns clockwise, 0 to 3 |
+| `parts[].up` | `true` for a resistor or axial diode standing on end |
 | `parts[].for`, `supply` | Set by Auto: the part this one was added for, or the rail it feeds |
 | `parts[].uid` | Set by netlist import: KiCad's own id of the symbol, so a renumbered part is still found |
 | `nets[].pins` | `ref.pin`. Pins count from 1 by position on the package |

@@ -3,10 +3,16 @@
 // what can be done with a part that is on the board: [action, icon, name, key]
 const PART_ACTIONS = [
   ['r', 'rotate-cw', 'Rotate', 'R'],
+  ['u', 'arrow-up-from-line', 'Stand up or lay flat', 'U'],
   ['d', 'copy', 'Duplicate', 'Ctrl D'],
   ['info', 'microchip', 'Pinout and value', ''],
   ['Delete', 'trash-2', 'Remove', 'Del'],
 ];
+// standing up is only offered for parts that can
+function actionsFor(ref) {
+  const part = doc.parts.find(p => p.ref === ref);
+  return PART_ACTIONS.filter(([act]) => act !== 'u' || canStand(cat.get(part?.id)));
+}
 function partAction(act, ref) {
   selected = ref;
   if (act === 'info') {
@@ -29,7 +35,7 @@ function partMenu(ev, ref) {
   const m = $('ctx');
   m.dataset.ref = ref;
   multi = [];
-  m.innerHTML = `<small>${ref}</small>${PART_ACTIONS.map(item).join('')}`;
+  m.innerHTML = `<small>${ref}</small>${actionsFor(ref).map(item).join('')}`;
   m.hidden = false;
   m.style.left = Math.min(ev.clientX, innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.min(ev.clientY, innerHeight - m.offsetHeight - 8) + 'px';

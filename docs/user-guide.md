@@ -64,6 +64,10 @@ Deleting a part also removes what Auto added for it. A motor supply above 5 V is
 
 Turn Auto off to do all of this by hand.
 
+## Standing parts
+
+A resistor or an axial diode can stand on end, over two neighbouring holes, when there is no room to lay it down. Select it and press `U`, or use **Stand up or lay flat** in the part panel or the right-click menu. The body sits over pin 1 and the other lead bends down into the next hole. The height limit counts the standing height, and the build step tells you which way to bend. Press `U` again to lay it flat.
+
 ## Wiring
 
 | To | Do |

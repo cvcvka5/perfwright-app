@@ -1,6 +1,6 @@
 // Draws the board as SVG.
 import { segments } from './copper.mjs';
-import { PITCH, bodyRect, pinHoles } from './doc.mjs';
+import { PITCH, bodyRect, pinHoles, partDef } from './doc.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
 import { artBody } from './art.mjs';
 
@@ -113,7 +113,7 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
   if (bottom) wires();
   if (!bottom) {
     for (const p of doc.parts) {
-      const def = cat.get(p.id);
+      const def = partDef(p, cat);
       if (!def) continue;
       const r = bodyRect(p, cat);
       const hit = `<rect class="hit" x="${(r.x0 + 0.5) * cell}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0"/>`;
