@@ -188,8 +188,9 @@ function padMarks(doc, cat, cell, X, Y, bottom, labels) {
       const hex = wireColour(doc, nm.get(h.id) || '').hex,
         x = X(h.x),
         y = Y(h.y),
+        // above the pad, but below it in the top row, where there is no room above
         text = labels
-          ? `<text x="${x}" y="${y - cell * 0.42}" text-anchor="middle" font-size="${fs}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${fs * 0.3}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${h.id}</text>`
+          ? `<text x="${x}" y="${h.y ? y - cell * 0.42 : y + cell * 0.66}" text-anchor="middle" font-size="${fs}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${fs * 0.3}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${h.id}</text>`
           : '';
       // the solder side shows where to solder, but clicks and drags belong to the component side
       const hooks = bottom ? '' : ` data-pin="${h.id}" data-pad="${h.id}"`;
