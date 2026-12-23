@@ -381,8 +381,8 @@ impl Sim {
                         let vd = limit(raw, *last, nvt, *is);
                         limited |= (vd - raw).abs() > 1e-6;
                         *last = vd;
-                        let e = (vd / nvt).min(80.0).exp();
-                        let g = *is * e / nvt + GMIN;
+                        let (e, slope) = junction(vd / nvt, *is);
+                        let g = *is * slope / nvt + GMIN;
                         let cur = *is * (e - 1.0) + GMIN * vd;
                         m.conductance(n[0], n[1], g);
                         m.inject(n[0], g * vd - cur);
@@ -594,11 +594,19 @@ impl Sim {
                     let given = (REG_G * (volts.abs() - out + to).min(input - out - *drop)).clamp(0.0, *amps);
                     self.i[k] = if *region == 0 { 0.0 } else { s * given };
                 }
-                Kind::Diode { is, n, .. } => self.i[k] = *is * ((across / (*n * VT)).min(80.0).exp() - 1.0),
+                Kind::Diode { is, n, .. } => self.i[k] = *is * (junction(across / (*n * VT), *is).0 - 1.0),
                 _ => {}
             }
         }
     }
+}
+
+/// The diode exponential and its slope. Past 100 A it goes on as a straight line: a diode across a supply would
+/// otherwise draw so much that rounding alone keeps the voltages from settling.
+fn junction(x: f64, is: f64) -> (f64, f64) {
+    let top = (100.0 / is).ln().min(80.0);
+    let e = x.min(top).exp();
+    (e * (1.0 + (x - top).max(0.0)), e)
 }
 
 /// SPICE-style junction voltage limiting, which keeps the exponential from overflowing Newton.

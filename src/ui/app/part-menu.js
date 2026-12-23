@@ -22,6 +22,8 @@ const partActions = ref => {
 };
 function partAction(act, ref) {
   selected = ref;
+  // the action is for this part, not for one still waiting to be placed
+  armed = null;
   if (act === 'case') return moveToCase(ref);
   if (act === 'info') {
     panelFor = doc.parts.find(p => p.ref === ref)?.id;

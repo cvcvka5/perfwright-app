@@ -20,6 +20,17 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - Parts can go on the case: **Wire off board** takes a pot, jack, switch, LED or battery off the board and joins its pins to pads by flying leads. The board drawing shows lugs, wire colours and lengths, and the leads are in the checks, Route and Auto-place, the build steps, the printed guide, the cut sheet and the parts list.
 - Case and drill template: place the case parts and the board in a stock box or one of your own size, see what collides, and print the holes 1:1.
 
+### Changed
+
+- Body sizes were checked part by part against maker drawings and product pages: 352 of 539 parts now have a sourced size, and `src/catalog/sizes.json` lists the other 187 as unverified with the reason. Many bodies are now larger, for example the Arduino Nano, chips in DIP, box headers, right-angle headers, capacitors, screw terminals and several module boards, so a layout that was tight may now report overlapping parts.
+
+### Fixed
+
+- Imported modules and dev boards are drawn where their board really is around the pins, not centred on them (for example the LCD 16x2 and the ESP32-DevKitC).
+- The simulator settles when a diode or LED sits straight across a supply.
+- Moving to a breadboard keeps the supply capacitor of a chip within reach of it.
+- Rotate and the other buttons in the Part panel act on the selected part even while a part is still being placed.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added

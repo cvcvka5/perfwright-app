@@ -701,7 +701,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#photo image", state="attached")
     check("the photo lies over the plan", pg.locator(".spot").count() >= 3)
     off = pg.evaluate(
-        """async () => { const { photo, holeOnScreen, doc } = window.__pw, W = photo.flat.width, k = W / 30, d = photo.flat.getContext('2d').getImageData(0, 0, W, photo.flat.height).data, lum = (x, y) => { const o = (Math.round((y + .5) * k) * W + Math.round((x + .5) * k)) * 4; return d[o] + d[o + 1] + d[o + 2]; }; const t = doc.routes.traces[0].cells, [a, b] = t.map(holeOnScreen); return lum((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - lum(a[0] + 5.5, a[1] + 6.5); }"""
+        """async () => { const { photo, holeOnScreen, doc } = window.__pw, W = photo.flat.width, k = W / 30, d = photo.flat.getContext('2d').getImageData(0, 0, W, photo.flat.height).data, lum = (x, y) => { const o = (Math.round((y + .5) * k) * W + Math.round((x + .5) * k)) * 4; return d[o] + d[o + 1] + d[o + 2]; }; const t = doc.routes.traces[0].cells, [a, b] = t.map(holeOnScreen); return lum((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - lum(a[0] + (a[0] + 5.5 > doc.board.cols - 1 ? -5.5 : 5.5), a[1] + (a[1] + 6.5 > doc.board.rows - 1 ? -6.5 : 6.5)); }"""
     )
     check("and fits hole for hole", off > 200, off)
     pg.click('.spot:has-text("Joined")')
@@ -1311,6 +1311,8 @@ with sync_playwright() as p:
     phone.tap('#panel [data-act="r"]')
     rot = phone.evaluate("window.__pw.doc.parts.some(p => p.id === 'led-5mm' && p.rot === 1)")
     check("the Part panel rotates without a keyboard", rot)
+    turned = phone.evaluate("window.__pw.doc.parts.filter(p => p.id === 'led-5mm').at(-1).rot")
+    check("and it is the selected part that turns", turned == 1, turned)
     phone.screenshot(path=str(root / "dist" / "phone.png"))
     phone.set_viewport_size({"width": 844, "height": 390})
     size = phone.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")

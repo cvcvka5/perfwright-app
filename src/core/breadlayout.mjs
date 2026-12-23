@@ -2,6 +2,7 @@
 import { allPins, bodyRect, keepManual, netMap, pinHoles } from './doc.mjs';
 import { BREAD, RAILS, covers, groupOf, holeExists, isRail } from './breadboard.mjs';
 import { routeStats } from './copper.mjs';
+import { REACH, supplyPin } from './decoupling.mjs';
 import { isGround, isSupply, railVolts } from './names.mjs';
 import { clone, key, mulberry32 } from './util.mjs';
 
@@ -144,7 +145,17 @@ function lay(order, doc, cat, choices, held) {
     rails = railsOf(doc.nets),
     size = new Map(doc.nets.map(n => [n.name, n.pins.length])),
     seated = new Map(held),
-    wired = keepManual(doc.routes).wires.flatMap(w => [w.a, w.b]);
+    wired = keepManual(doc.routes).wires.flatMap(w => [w.a, w.b]),
+    supplies = new Set(doc.parts.map(p => supplyPin(p, cat)).filter(Boolean));
+  // how far a capacitor in this seat is beyond reach of the chip supply pins it could serve
+  const beyond = (seat, i) => {
+    if (!/^cap-/.test(doc.parts[i].id)) return 0;
+    const chips = [...seated.values()].flatMap(s => s.pins).filter(q => supplies.has(q.id));
+    const ways = seat.pins.flatMap(p =>
+      chips.filter(q => nm.get(q.id) === nm.get(p.id)).map(q => Math.hypot(p.x - q.x, p.y - q.y)),
+    );
+    return ways.length ? Math.max(0, Math.min(...ways) - REACH) : 0;
+  };
   const fits = seat => {
     for (const other of seated.values()) {
       const a = seat.body,
@@ -212,7 +223,8 @@ function lay(order, doc, cat, choices, held) {
       low = Infinity;
     for (const seat of choices[i]) {
       if (!fits(seat)) continue;
-      const cost = price(seat);
+      const far = beyond(seat, i),
+        cost = price(seat) + (far && 10 + far);
       if (cost >= low) continue;
       const tight = room(seat);
       if (tight === null || cost + tight * 2 >= low) continue;
@@ -248,8 +260,10 @@ export function breadPlace(doc, cat, { seed = 7, tries = 8 } = {}) {
         }
         return held.has(i) ? [] : seats(p, cat, d.board).filter(seat => apart(seat, own));
       });
-    // the large parts first, then those that share nets with what is down
-    const weight = i => d.parts[i] && pinHoles(d.parts[i], cat).length;
+    // the large parts first, then the capacitors that have to sit by a chip, then the rest
+    const supplied = new Set(d.parts.map(p => nm.get(supplyPin(p, cat))).filter(Boolean)),
+      decouples = p => /^cap-/.test(p.id) && pinHoles(p, cat).some(q => supplied.has(nm.get(q.id)));
+    const weight = i => pinHoles(d.parts[i], cat).length + (decouples(d.parts[i]) ? 0.5 : 0);
     const first = d.parts.map((_, i) => i).sort((a, b) => weight(b) - weight(a) || a - b);
     let order = first,
       best = null;

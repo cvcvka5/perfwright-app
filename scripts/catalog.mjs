@@ -1,6 +1,7 @@
 // Builds catalog.json from catalog.txt: footprints, pin roles, families. Run: npm run catalog
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { applySizes } from './sizes.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const lines = fs
   .readFileSync(root + 'src/catalog/catalog.txt', 'utf8')
@@ -209,7 +210,10 @@ export function importGeom(fp, n) {
     bh = Math.max(bh, +dims[2] / 2.54);
     h = +dims[3];
   }
-  body = { x: (x0 + x1) / 2 - bw / 2, y: (y0 + y1) / 2 - bh / 2, w: bw, h: bh };
+  // "-o{x}x{y}": where the middle of the board sits from the middle of the pins, in mm
+  const off = /-o(-?\d+(?:\.\d+)?)x(-?\d+(?:\.\d+)?)/.exec(fp);
+  const [ox, oy] = off ? [+off[1] / 2.54, +off[2] / 2.54] : [0, 0];
+  body = { x: (x0 + x1) / 2 - bw / 2 + ox, y: (y0 + y1) / 2 - bh / 2 + oy, w: bw, h: bh };
   return {
     key: fp,
     pins: pins.map(([dx, dy], i) => ({ n: i + 1, dx, dy })),
@@ -619,6 +623,7 @@ for (const p of parts) {
   p.g = { pins: f.pins.map(q => [q.dx, q.dy]), body: f.body, h: f.h, dims: f.note };
 }
 p_verified_fix();
+errors.push(...applySizes(parts, JSON.parse(fs.readFileSync(root + 'src/catalog/sizes.json', 'utf8'))));
 // parts whose pins were compared with the maker's datasheet; a mark only stands while the pins are the ones compared
 const sheets = JSON.parse(fs.readFileSync(root + 'src/catalog/datasheets.json', 'utf8')).parts;
 for (const [id, sheet] of Object.entries(sheets)) {

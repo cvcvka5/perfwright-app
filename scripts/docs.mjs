@@ -38,7 +38,7 @@ const LAYERS = {
     'wokwi',
     'zip',
   ],
-  Judge: ['checks', 'limits', 'review', 'explain', 'flow'],
+  Judge: ['checks', 'decoupling', 'limits', 'review', 'explain', 'flow'],
   'Build and test': ['guide', 'breadguide', 'soldering', 'cutlist', 'measure', 'bench', 'tolerance', 'photo'],
   'Show and export': [
     'art',

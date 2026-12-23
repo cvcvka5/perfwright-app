@@ -1,6 +1,7 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
 import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
 import { key } from './util.mjs';
+import { REACH, supplyPin } from './decoupling.mjs';
 import { boardStrips } from './copper.mjs';
 import { breadFindings } from './breadboard.mjs';
 import { boardOf, standsVolts } from './boards.mjs';
@@ -356,15 +357,13 @@ export function erc(doc, cat) {
   }
   // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
   for (const part of doc.parts) {
-    const def = cat.get(part.id);
-    if (!def || !['logic', 'analog', 'timer', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver'].includes(def.cat))
-      continue;
-    const pw = pinHoles(part, cat).find(p => p.role === 'power');
+    const id = supplyPin(part, cat),
+      pw = id && pinHoles(part, cat).find(p => p.id === id);
     if (!pw) continue;
     const net = nm.get(pw.id);
     if (!net) continue;
     const caps = (netPins.get(net) || []).filter(p => /^cap-/.test(doc.parts.find(q => q.ref === p.ref).id));
-    const near = caps.some(c => Math.hypot(c.x - pw.x, c.y - pw.y) <= 8);
+    const near = caps.some(c => Math.hypot(c.x - pw.x, c.y - pw.y) <= REACH);
     if (!caps.length)
       W(
         'no-decoupling',

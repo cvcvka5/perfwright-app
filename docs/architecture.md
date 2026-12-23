@@ -82,6 +82,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `checks` | The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs) |
+| `decoupling` | The decoupling rule: each chip with a supply pin wants a capacitor on that net close by |
 | `limits` | What the pins of a board must not get or give: too many volts, or a load that draws too much |
 | `review` | Estimates about a finished design: supply load, risky controller pins, and a score |
 | `explain` | Says in plain words what a part does in this circuit |

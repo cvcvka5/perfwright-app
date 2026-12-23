@@ -1,0 +1,1685 @@
+[
+ {
+  "ids": [
+   "arduino-nano"
+  ],
+  "w": 18,
+  "d": 45.04,
+  "dy": 0.92,
+  "source": "https://docs.arduino.cc/resources/datasheets/A000005-datasheet.pdf",
+  "note": "board 43.2 x 18; the USB plug stands about 1.8 past the end by D12/D13, read off the drawing"
+ },
+ {
+  "ids": [
+   "rpi-pico",
+   "rpi-pico-w",
+   "rpi-pico-2",
+   "rpi-pico-2-w"
+  ],
+  "w": 21,
+  "d": 52.3,
+  "dy": -0.65,
+  "source": "https://cdn.sparkfun.com/assets/7/b/1/b/1/pico-datasheet.pdf",
+  "note": "board 51 x 21, micro-USB 1.3 past the pin 1 end; the W and 2 boards are taken to have the same outline"
+ },
+ {
+  "ids": [
+   "pro-micro"
+  ],
+  "d": 33,
+  "source": "https://www.sparkfun.com/products/12640",
+  "note": "1.3 in long"
+ },
+ {
+  "ids": [
+   "pro-mini"
+  ],
+  "d": 33,
+  "source": "https://www.sparkfun.com/products/11114",
+  "note": "0.7 x 1.3 in"
+ },
+ {
+  "fps": [
+   "dip8"
+  ],
+  "chips": true,
+  "w": 6.35,
+  "d": 9.81,
+  "source": "https://www.ti.com/lit/ds/symlink/lm358.pdf",
+  "note": "DIP-8 body"
+ },
+ {
+  "fps": [
+   "dip14"
+  ],
+  "chips": true,
+  "w": 6.4,
+  "d": 19.3,
+  "source": "https://www.ti.com/lit/ds/symlink/sn74hc00.pdf",
+  "note": "DIP-14 body"
+ },
+ {
+  "fps": [
+   "dip16",
+   "dip-16"
+  ],
+  "chips": true,
+  "w": 6.35,
+  "d": 19.3,
+  "source": "https://www.ti.com/lit/ds/symlink/uln2003a.pdf",
+  "note": "DIP-16 body"
+ },
+ {
+  "fps": [
+   "dip20"
+  ],
+  "chips": true,
+  "w": 6.35,
+  "d": 24.33,
+  "source": "https://www.ti.com/lit/ds/symlink/sn74hc245.pdf",
+  "note": "DIP-20 body"
+ },
+ {
+  "fps": [
+   "to220"
+  ],
+  "w": 10.28,
+  "source": "https://www.onsemi.com/pdf/datasheet/mc7800-d.pdf",
+  "note": "case 221AB, widest"
+ },
+ {
+  "fps": [
+   "to92"
+  ],
+  "d": 4.19,
+  "dy": -0.762,
+  "h": 5.33,
+  "source": "https://www.onsemi.com/pdf/datasheet/2n3903-d.pdf",
+  "note": "case 29-11, largest"
+ },
+ {
+  "ids": [
+   "1n5408"
+  ],
+  "d": 5.3,
+  "h": 5.3,
+  "source": "https://www.vishay.com/docs/88516/1n5400.pdf",
+  "note": "DO-201AD diameter"
+ },
+ {
+  "ids": [
+   "1n5822"
+  ],
+  "d": 5.3,
+  "h": 5.3,
+  "source": "https://www.vishay.com/docs/88526/1n5820.pdf",
+  "note": "DO-201AD diameter"
+ },
+ {
+  "ids": [
+   "res-half"
+  ],
+  "d": 3.3,
+  "h": 3.3,
+  "source": "https://cdn.sparkfun.com/assets/a/9/3/0/e/yageo-cfr_datasheet.pdf",
+  "note": "CFR-50 diameter"
+ },
+ {
+  "ids": [
+   "res-1w"
+  ],
+  "d": 4.5,
+  "h": 4.5,
+  "source": "https://cdn.sparkfun.com/assets/a/9/3/0/e/yageo-cfr_datasheet.pdf",
+  "note": "CFR-100 diameter"
+ },
+ {
+  "ids": [
+   "res-2w"
+  ],
+  "d": 5.0,
+  "h": 5.0,
+  "source": "https://cdn.sparkfun.com/assets/a/9/3/0/e/yageo-cfr_datasheet.pdf",
+  "note": "CFR-200 diameter"
+ },
+ {
+  "fps": [
+   "led5"
+  ],
+  "w": 5.9,
+  "d": 5.9,
+  "source": "https://asset.conrad.com/media10/add/160267/c1/-/en/000180140DS01/datasheet-180140-kingbright-l-7113gd-led-wired-green-circular-5-mm-20-mcd-30-20-ma-22-v.pdf",
+  "note": "Kingbright L-7113GD flange"
+ },
+ {
+  "ids": [
+   "tact-6x6"
+  ],
+  "w": 6,
+  "d": 6,
+  "source": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+  "note": "B3F-1000"
+ },
+ {
+  "ids": [
+   "tact-12x12"
+  ],
+  "w": 12,
+  "d": 12,
+  "source": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+  "note": "B3F-4000"
+ },
+ {
+  "ids": [
+   "pot-trimmer-3296",
+   "bourns-3296w"
+  ],
+  "w": 9.53,
+  "d": 4.83,
+  "h": 10.03,
+  "source": "https://www.bourns.com/docs/Product-Datasheets/3296.pdf",
+  "note": "Bourns 3296W"
+ },
+ {
+  "ids": [
+   "cap-elec-6v3"
+  ],
+  "w": 6.8,
+  "d": 6.8,
+  "source": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+  "note": "6.3 can plus 0.5"
+ },
+ {
+  "ids": [
+   "cap-elec-10"
+  ],
+  "w": 10.5,
+  "d": 10.5,
+  "h": 14,
+  "source": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+  "note": "10 can plus 0.5, 12.5 long plus 1.5"
+ },
+ {
+  "ids": [
+   "cap-elec-16"
+  ],
+  "w": 16.5,
+  "d": 16.5,
+  "h": 26.5,
+  "source": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uvr.pdf",
+  "note": "16 can plus 0.5, 25 long plus 1.5"
+ },
+ {
+  "ids": [
+   "jst-xh-2"
+  ],
+  "w": 7.4,
+  "d": 5.75,
+  "h": 9.8,
+  "source": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+  "note": "top entry header with the housing plugged in; drawn centred on the pins"
+ },
+ {
+  "ids": [
+   "jst-xh-3"
+  ],
+  "w": 9.9,
+  "d": 5.75,
+  "h": 9.8,
+  "source": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+  "note": "top entry header with the housing plugged in; drawn centred on the pins"
+ },
+ {
+  "ids": [
+   "jst-xh-4"
+  ],
+  "w": 12.4,
+  "d": 5.75,
+  "h": 9.8,
+  "source": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+  "note": "top entry header with the housing plugged in; drawn centred on the pins"
+ },
+ {
+  "ids": [
+   "jst-xh-5"
+  ],
+  "w": 14.9,
+  "d": 5.75,
+  "h": 9.8,
+  "source": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+  "note": "top entry header with the housing plugged in; drawn centred on the pins"
+ },
+ {
+  "ids": [
+   "terminal-2-508"
+  ],
+  "w": 10.16,
+  "d": 9.8,
+  "dy": 0.3,
+  "h": 13.8,
+  "source": "https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-mkds-15-2-508-1715721",
+  "note": "Phoenix Contact MKDS 1,5 dimensional drawing"
+ },
+ {
+  "ids": [
+   "terminal-3-508"
+  ],
+  "w": 15.24,
+  "d": 9.8,
+  "dy": 0.3,
+  "h": 13.8,
+  "source": "https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-mkds-15-2-508-1715721",
+  "note": "Phoenix Contact MKDS 1,5 dimensional drawing"
+ },
+ {
+  "ids": [
+   "terminal-4-508"
+  ],
+  "w": 20.32,
+  "d": 9.8,
+  "dy": 0.3,
+  "h": 13.8,
+  "source": "https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-mkds-15-2-508-1715721",
+  "note": "Phoenix Contact MKDS 1,5 dimensional drawing"
+ },
+ {
+  "ids": [
+   "terminal-5-508"
+  ],
+  "w": 25.4,
+  "d": 9.8,
+  "dy": 0.3,
+  "h": 13.8,
+  "source": "https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-mkds-15-2-508-1715721",
+  "note": "Phoenix Contact MKDS 1,5 dimensional drawing"
+ },
+ {
+  "ids": [
+   "terminal-6-508"
+  ],
+  "w": 30.48,
+  "d": 9.8,
+  "dy": 0.3,
+  "h": 13.8,
+  "source": "https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-mkds-15-2-508-1715721",
+  "note": "Phoenix Contact MKDS 1,5 dimensional drawing"
+ },
+ {
+  "ids": [
+   "lcd-2004"
+  ],
+  "w": 98,
+  "d": 60,
+  "dx": 19.95,
+  "dy": 27.5,
+  "h": 13.6,
+  "source": "https://ece-classes.usc.edu/ee459/library/datasheets/Adafruit499.pdf",
+  "note": "Winstar WH2004A contour drawing; pin row 2.5 from the edge, pin 1 about 10 from the end"
+ },
+ {
+  "ids": [
+   "hc-sr04"
+  ],
+  "w": 45,
+  "d": 15,
+  "dy": 4.5,
+  "h": 20,
+  "source": "https://cdn.sparkfun.com/assets/a/8/9/c/a/HC-SR04-33_Datasheet.pdf",
+  "note": "45 x 20 x 15; which side of the pins the two cans are on is assumed"
+ },
+ {
+  "ids": [
+   "hdr-1x2",
+   "power-header-2"
+  ],
+  "w": 5.08,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 2 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x2"
+  ],
+  "w": 5.58,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x3",
+   "servo-header",
+   "servo-sg90",
+   "fan-3pin"
+  ],
+  "w": 7.62,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 3 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x3"
+  ],
+  "w": 8.12,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x4"
+  ],
+  "w": 10.16,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 4 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x4"
+  ],
+  "w": 10.66,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x5"
+  ],
+  "w": 12.7,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 5 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x5"
+  ],
+  "w": 13.2,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x6"
+  ],
+  "w": 15.24,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 6 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x6"
+  ],
+  "w": 15.74,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x7"
+  ],
+  "w": 17.78,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 7 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x7"
+  ],
+  "w": 18.28,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x8"
+  ],
+  "w": 20.32,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 8 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x8"
+  ],
+  "w": 20.82,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x9"
+  ],
+  "w": 22.86,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 9 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x9"
+  ],
+  "w": 23.36,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x10"
+  ],
+  "w": 25.4,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 10 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x10"
+  ],
+  "w": 25.9,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x12"
+  ],
+  "w": 30.48,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 12 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x12"
+  ],
+  "w": 30.98,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x14"
+  ],
+  "w": 35.56,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 14 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x14"
+  ],
+  "w": 36.06,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x16"
+  ],
+  "w": 40.64,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 16 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x16"
+  ],
+  "w": 41.14,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x20"
+  ],
+  "w": 50.8,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 20 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x20"
+  ],
+  "w": 51.3,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "hdr-1x40"
+  ],
+  "w": 101.6,
+  "d": 2.54,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411121.pdf",
+  "note": "pin header, 40 x 2.54 long, 2.54 wide"
+ },
+ {
+  "ids": [
+   "fhdr-1x40"
+  ],
+  "w": 102.1,
+  "d": 2.5,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411821.pdf",
+  "note": "socket strip, 0.5 longer than its pitches"
+ },
+ {
+  "ids": [
+   "rahdr-1x2"
+  ],
+  "w": 5.08,
+  "d": 10.36,
+  "dy": 4.86,
+  "h": 2.54,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411021.pdf",
+  "note": "right-angle header: reaches 10 mm from the pin row, toward +y at rotation 0"
+ },
+ {
+  "ids": [
+   "rahdr-1x3",
+   "ra-header-1x3"
+  ],
+  "w": 7.62,
+  "d": 10.36,
+  "dy": 4.86,
+  "h": 2.54,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411021.pdf",
+  "note": "right-angle header: reaches 10 mm from the pin row, toward +y at rotation 0"
+ },
+ {
+  "ids": [
+   "rahdr-1x4",
+   "ra-header-1x4"
+  ],
+  "w": 10.16,
+  "d": 10.36,
+  "dy": 4.86,
+  "h": 2.54,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411021.pdf",
+  "note": "right-angle header: reaches 10 mm from the pin row, toward +y at rotation 0"
+ },
+ {
+  "ids": [
+   "rahdr-1x5"
+  ],
+  "w": 12.7,
+  "d": 10.36,
+  "dy": 4.86,
+  "h": 2.54,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411021.pdf",
+  "note": "right-angle header: reaches 10 mm from the pin row, toward +y at rotation 0"
+ },
+ {
+  "ids": [
+   "rahdr-1x6",
+   "ra-header-1x6"
+  ],
+  "w": 15.24,
+  "d": 10.36,
+  "dy": 4.86,
+  "h": 2.54,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411021.pdf",
+  "note": "right-angle header: reaches 10 mm from the pin row, toward +y at rotation 0"
+ },
+ {
+  "ids": [
+   "rahdr-1x8"
+  ],
+  "w": 20.32,
+  "d": 10.36,
+  "dy": 4.86,
+  "h": 2.54,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411021.pdf",
+  "note": "right-angle header: reaches 10 mm from the pin row, toward +y at rotation 0"
+ },
+ {
+  "ids": [
+   "rahdr-1x10"
+  ],
+  "w": 25.4,
+  "d": 10.36,
+  "dy": 4.86,
+  "h": 2.54,
+  "source": "https://www.we-online.com/components/products/datasheet/61300411021.pdf",
+  "note": "right-angle header: reaches 10 mm from the pin row, toward +y at rotation 0"
+ },
+ {
+  "ids": [
+   "hdr-2x2"
+  ],
+  "w": 5.08,
+  "d": 5.08,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x3",
+   "isp-2x3"
+  ],
+  "w": 5.08,
+  "d": 7.62,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x4"
+  ],
+  "w": 5.08,
+  "d": 10.16,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x5"
+  ],
+  "w": 5.08,
+  "d": 12.7,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x6"
+  ],
+  "w": 5.08,
+  "d": 15.24,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x7"
+  ],
+  "w": 5.08,
+  "d": 17.78,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x8"
+  ],
+  "w": 5.08,
+  "d": 20.32,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x9"
+  ],
+  "w": 5.08,
+  "d": 22.86,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x10"
+  ],
+  "w": 5.08,
+  "d": 25.4,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide"
+ },
+ {
+  "ids": [
+   "hdr-2x13",
+   "rpi-1-b",
+   "rpi-1-a"
+  ],
+  "w": 5.08,
+  "d": 33.02,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide; for a Raspberry Pi this header is all that stands on the perfboard"
+ },
+ {
+  "ids": [
+   "hdr-2x20",
+   "rpi-5",
+   "rpi-4-b",
+   "rpi-3-b-plus",
+   "rpi-3-b",
+   "rpi-3-a-plus",
+   "rpi-2-b",
+   "rpi-1-b-plus",
+   "rpi-1-a-plus",
+   "rpi-zero-2-w",
+   "rpi-zero-w",
+   "rpi-zero",
+   "rpi-500-plus",
+   "rpi-500",
+   "rpi-400"
+  ],
+  "w": 5.08,
+  "d": 50.8,
+  "h": 8.5,
+  "source": "https://www.we-online.com/components/products/datasheet/61300421121.pdf",
+  "note": "two-row pin header, 5.08 wide; for a Raspberry Pi this header is all that stands on the perfboard"
+ },
+ {
+  "ids": [
+   "box-2x3"
+  ],
+  "w": 9.0,
+  "d": 15.28,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x4"
+  ],
+  "w": 9.0,
+  "d": 17.82,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x5"
+  ],
+  "w": 9.0,
+  "d": 20.36,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x7"
+  ],
+  "w": 9.0,
+  "d": 25.44,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x8"
+  ],
+  "w": 9.0,
+  "d": 27.98,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x10"
+  ],
+  "w": 9.0,
+  "d": 33.06,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x13"
+  ],
+  "w": 9.0,
+  "d": 40.68,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x17"
+  ],
+  "w": 9.0,
+  "d": 50.84,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "box-2x20"
+  ],
+  "w": 9.0,
+  "d": 58.46,
+  "h": 9.1,
+  "source": "https://www.we-online.com/components/products/datasheet/61201021621.pdf",
+  "note": "shrouded box header, 7.66 longer than its pitches"
+ },
+ {
+  "ids": [
+   "pc817"
+  ],
+  "w": 6.5,
+  "d": 4.6,
+  "h": 4.15,
+  "source": "https://global.sharp/products/device/lineup/data/pdf/datasheet/PC817XxNSZ1B_e.pdf",
+  "note": "DIP-4 body"
+ },
+ {
+  "ids": [
+   "4n25",
+   "4n35",
+   "moc3021"
+  ],
+  "w": 6.5,
+  "d": 7.12,
+  "source": "https://www.vishay.com/docs/83725/4n25.pdf",
+  "note": "DIP-6 body"
+ },
+ {
+  "ids": [
+   "uln2803",
+   "pic16f628a",
+   "pic16f84a",
+   "lm3914",
+   "mcp2515"
+  ],
+  "w": 7.1,
+  "d": 23.24,
+  "source": "https://www.st.com/resource/en/datasheet/uln2801a.pdf",
+  "note": "DIP-18 body, largest"
+ },
+ {
+  "ids": [
+   "max7219"
+  ],
+  "w": 7.87,
+  "d": 32.04,
+  "source": "https://www.ti.com/lit/ml/mpdi004/mpdi004.pdf",
+  "note": "narrow DIP-24, largest (package drawing NT)"
+ },
+ {
+  "ids": [
+   "mcp23017",
+   "atmega328p",
+   "atmega8"
+  ],
+  "w": 8.0,
+  "d": 36.2,
+  "source": "https://www.ti.com/lit/ml/mpdi004/mpdi004.pdf",
+  "note": "narrow DIP-28, largest (package drawing NT)"
+ },
+ {
+  "ids": [
+   "atmega32",
+   "pic16f877a"
+  ],
+  "w": 14.22,
+  "d": 53.09,
+  "source": "https://www.ti.com/lit/ml/mpdi008/mpdi008.pdf",
+  "note": "wide DIP-40, largest (JEDEC MS-011)"
+ },
+ {
+  "ids": [
+   "1n4148",
+   "1n914",
+   "bat85",
+   "bzx55c3v3",
+   "bzx55c5v1",
+   "bzx55c12",
+   "bzx55c15"
+  ],
+  "d": 1.75,
+  "h": 1.75,
+  "source": "https://www.vishay.com/docs/81857/1n4148.pdf",
+  "note": "DO-35 diameter"
+ },
+ {
+  "ids": [
+   "1n4001",
+   "1n4004",
+   "1n4007",
+   "1n5817",
+   "1n5819",
+   "1n4733a",
+   "1n4742a"
+  ],
+  "d": 2.35,
+  "h": 2.35,
+  "source": "https://www.vishay.com/docs/88503/1n4001.pdf",
+  "note": "DO-41 diameter, middle of 2.0 to 2.7: two side by side on neighbouring rows fit"
+ },
+ {
+  "ids": [
+   "p6ke6v8",
+   "p6ke15"
+  ],
+  "d": 3.6,
+  "h": 3.6,
+  "source": "https://www.vishay.com/docs/88369/p6ke.pdf",
+  "note": "DO-15 diameter"
+ },
+ {
+  "ids": [
+   "res-eighth"
+  ],
+  "d": 1.9,
+  "h": 1.9,
+  "source": "https://cdn.sparkfun.com/assets/a/9/3/0/e/yageo-cfr_datasheet.pdf",
+  "note": "CFR-12 diameter"
+ },
+ {
+  "ids": [
+   "res-quarter"
+  ],
+  "d": 2.4,
+  "h": 2.4,
+  "source": "https://cdn.sparkfun.com/assets/a/9/3/0/e/yageo-cfr_datasheet.pdf",
+  "note": "CFR-25 diameter, nominal of 2.4 +/- 0.2"
+ },
+ {
+  "ids": [
+   "bd139",
+   "bd140"
+  ],
+  "w": 7.8,
+  "d": 3.0,
+  "h": 11.1,
+  "source": "https://www.onsemi.com/pdf/datasheet/bd135-d.pdf",
+  "note": "TO-225 (TO-126) body"
+ },
+ {
+  "ids": [
+   "sa56-11",
+   "sc56-11"
+  ],
+  "w": 19.05,
+  "d": 12.7,
+  "h": 8,
+  "source": "https://www.kingbrightusa.com/images/catalog/spec/sa56-11ewa.pdf",
+  "note": "0.56 in single digit"
+ },
+ {
+  "ids": [
+   "ca56-12",
+   "cc56-12"
+  ],
+  "w": 19,
+  "d": 50.3,
+  "h": 8.1,
+  "source": "https://www.kingbright.com/attachments/file/psearch/000/00/20160808bak/CA56-11SEKWA(Ver.4A).pdf",
+  "note": "0.56 in four digits"
+ },
+ {
+  "ids": [
+   "led-3mm"
+  ],
+  "w": 3.2,
+  "d": 3.2,
+  "h": 5.4,
+  "source": "https://www.kingbright.com/attachments/file/psearch/000/00/00/L-7104EC(Ver.21A).pdf",
+  "note": "T-1 lamp, flange diameter"
+ },
+ {
+  "ids": [
+   "rgb-led-cc",
+   "rgb-led-ca",
+   "rgb-led-5mm-cc",
+   "rgb-led-5mm-ca",
+   "rgb-led-5mm-cc-kingbright",
+   "rgb-led-5mm-ca-kingbright"
+  ],
+  "w": 5.9,
+  "d": 5.9,
+  "h": 8.6,
+  "source": "https://www.kingbright.com/attachments/file/psearch/000/00/watermark00/L-154A4SURKQBDZGW(Ver.10A).pdf",
+  "note": "5 mm four-lead lamp, flange diameter; the leads spread wider than the lamp"
+ },
+ {
+  "ids": [
+   "crystal-hc49u"
+  ],
+  "w": 11.35,
+  "d": 4.65,
+  "h": 13.46,
+  "source": "https://www.ecsxtal.com/store/pdf/HC-49UX.pdf",
+  "note": "HC-49U can, largest"
+ },
+ {
+  "ids": [
+   "crystal-hc49us"
+  ],
+  "w": 11.35,
+  "d": 4.65,
+  "h": 3.5,
+  "source": "https://www.ecsxtal.com/store/pdf/hc-49usx.pdf",
+  "note": "low HC-49 can, largest"
+ },
+ {
+  "ids": [
+   "res-array-sip6"
+  ],
+  "w": 15.19,
+  "d": 2.49,
+  "h": 5.08,
+  "source": "https://www.bourns.com/pdfs/4600x.pdf",
+  "note": "4600X SIP, largest"
+ },
+ {
+  "ids": [
+   "res-array-sip9"
+  ],
+  "w": 22.81,
+  "d": 2.49,
+  "h": 5.08,
+  "source": "https://www.bourns.com/pdfs/4600x.pdf",
+  "note": "4600X SIP, largest"
+ },
+ {
+  "ids": [
+   "tsop38238"
+  ],
+  "w": 5,
+  "d": 4.8,
+  "dy": 1.2,
+  "h": 8.25,
+  "source": "https://www.vishay.com/docs/82491/tsop382.pdf",
+  "note": "lens toward +y at rotation 0; height to the lens with the bent leads"
+ },
+ {
+  "ids": [
+   "tcrt5000"
+  ],
+  "w": 10.2,
+  "d": 5.8,
+  "h": 7,
+  "source": "https://www.vishay.com/docs/83760/tcrt5000.pdf",
+  "note": "reflective sensor body"
+ },
+ {
+  "ids": [
+   "power-terminal-2"
+  ],
+  "w": 10.16,
+  "d": 9.8,
+  "dy": 0.3,
+  "h": 13.8,
+  "source": "https://www.phoenixcontact.com/en-us/products/printed-circuit-board-terminal-mkds-15-2-508-1715721",
+  "note": "MKDS 1,5 two-way, as the other 5.08 screw terminals"
+ },
+ {
+  "ids": [
+   "adafruit-bh1750"
+  ],
+  "w": 25.3,
+  "d": 17.7,
+  "dy": -6.31,
+  "source": "https://www.adafruit.com/product/4681",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-vl53l0x"
+  ],
+  "w": 21,
+  "d": 18,
+  "dy": -6.46,
+  "source": "https://www.adafruit.com/product/3317",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-vl53l1x"
+  ],
+  "w": 25.5,
+  "d": 17.5,
+  "dy": -6.21,
+  "source": "https://www.adafruit.com/product/3967",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-lsm6ds3"
+  ],
+  "w": 25.3,
+  "d": 17.8,
+  "dy": -6.36,
+  "source": "https://www.adafruit.com/product/4503",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-sht31"
+  ],
+  "w": 18,
+  "d": 12.7,
+  "dy": -3.81,
+  "source": "https://www.adafruit.com/product/2857",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-bno055"
+  ],
+  "w": 27,
+  "d": 20,
+  "dy": -7.46,
+  "source": "https://www.adafruit.com/product/2472",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-rfm9x-lora"
+  ],
+  "w": 29,
+  "d": 25,
+  "dy": -9.96,
+  "source": "https://www.adafruit.com/product/3072",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-tcs34725"
+  ],
+  "w": 20.44,
+  "d": 20.28,
+  "dy": -7.6,
+  "source": "https://www.adafruit.com/product/1334",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-apds9960"
+  ],
+  "w": 25.4,
+  "d": 17.8,
+  "dy": -6.36,
+  "source": "https://www.adafruit.com/product/3595",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-ccs811"
+  ],
+  "w": 25.4,
+  "d": 17.8,
+  "dy": -6.36,
+  "source": "https://www.adafruit.com/product/3566",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-tmc2209"
+  ],
+  "w": 26.6,
+  "d": 24.1,
+  "dy": -9.51,
+  "h": 10.3,
+  "source": "https://www.adafruit.com/product/6121",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-max98357"
+  ],
+  "w": 19.4,
+  "d": 17.8,
+  "dy": -6.36,
+  "source": "https://www.adafruit.com/product/3006",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-bmp280"
+  ],
+  "w": 17.9,
+  "d": 19.2,
+  "dy": -7.06,
+  "source": "https://www.adafruit.com/product/2651",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-ina219-stemma-qt"
+  ],
+  "w": 25.6,
+  "d": 20.4,
+  "dy": -7.66,
+  "source": "https://www.adafruit.com/product/904",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-scd4x"
+  ],
+  "w": 25.5,
+  "d": 22.8,
+  "dy": -8.86,
+  "source": "https://www.adafruit.com/product/5187",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-tft-1-14"
+  ],
+  "w": 32,
+  "d": 27.8,
+  "dy": -11.36,
+  "source": "https://www.adafruit.com/product/4383",
+  "note": "maker board size; pin row taken as 2.54 from a long edge"
+ },
+ {
+  "ids": [
+   "adafruit-max9814"
+  ],
+  "w": 14,
+  "d": 26,
+  "dy": -11.6,
+  "source": "https://www.adafruit.com/product/1713",
+  "note": "26 x 14 board, pin row by one short edge as in the imported footprint"
+ },
+ {
+  "ids": [
+   "adafruit-tca9548a"
+  ],
+  "w": 17.6,
+  "d": 30.6,
+  "source": "https://www.adafruit.com/product/2717",
+  "note": "maker board size"
+ },
+ {
+  "ids": [
+   "adafruit-ads1115"
+  ],
+  "w": 17.8,
+  "d": 25.4,
+  "source": "https://www.adafruit.com/product/1085",
+  "note": "maker board size"
+ },
+ {
+  "ids": [
+   "adafruit-pcf8574-qt"
+  ],
+  "w": 25.5,
+  "d": 17.7,
+  "source": "https://www.adafruit.com/product/5545",
+  "note": "maker board size"
+ },
+ {
+  "ids": [
+   "lcd-1602"
+  ],
+  "w": 80.6,
+  "d": 36,
+  "dx": 12.95,
+  "dy": 15.5,
+  "source": "https://www.adafruit.com/product/181",
+  "note": "80.6 x 36 board; its height is not taken from this page"
+ },
+ {
+  "ids": [
+   "pololu-a4988"
+  ],
+  "w": 15.24,
+  "d": 20.32,
+  "source": "https://www.pololu.com/product/1182",
+  "note": "0.6 x 0.8 in carrier"
+ },
+ {
+  "ids": [
+   "pololu-drv8825"
+  ],
+  "w": 15.24,
+  "d": 20.32,
+  "source": "https://www.pololu.com/product/2133",
+  "note": "0.6 x 0.8 in carrier"
+ },
+ {
+  "ids": [
+   "sparkfun-tb6612fng"
+  ],
+  "w": 20.32,
+  "d": 20.32,
+  "source": "https://www.sparkfun.com/products/14451",
+  "note": "0.8 x 0.8 in board"
+ },
+ {
+  "ids": [
+   "sparkfun-temt6000"
+  ],
+  "w": 10,
+  "d": 10,
+  "dy": -2.46,
+  "source": "https://www.sparkfun.com/products/8688",
+  "note": "1 x 1 cm board; pin row taken as 2.54 from an edge"
+ },
+ {
+  "ids": [
+   "sparkfun-thumb-joystick"
+  ],
+  "w": 25.4,
+  "d": 31.75,
+  "dy": -14.61,
+  "source": "https://www.sparkfun.com/products/9110",
+  "note": "1 x 1.25 in board"
+ },
+ {
+  "ids": [
+   "sparkfun-logic-level-converter"
+  ],
+  "w": 16.05,
+  "d": 13.33,
+  "source": "https://www.sparkfun.com/products/12009",
+  "note": "16.05 x 13.33 board"
+ },
+ {
+  "ids": [
+   "seeed-xiao-esp32c3"
+  ],
+  "w": 17.8,
+  "d": 21,
+  "source": "https://wiki.seeedstudio.com/XIAO_ESP32C3_Getting_Started/",
+  "note": "21 x 17.8 board"
+ },
+ {
+  "ids": [
+   "wemos-d1-mini"
+  ],
+  "w": 25.6,
+  "d": 34.2,
+  "source": "https://www.wemos.cc/en/latest/d1/d1_mini.html",
+  "note": "34.2 x 25.6 board"
+ },
+ {
+  "ids": [
+   "esp32-devkitc"
+  ],
+  "w": 27.94,
+  "d": 54.3,
+  "dy": -3,
+  "source": "https://dl.espressif.com/dl/schematics/esp32_devkitc_v4_dimensions.pdf",
+  "note": "27.94 x 48.26 board and the antenna 6.04 past it"
+ },
+ {
+  "ids": [
+   "sevenseg-1d-ca",
+   "sevenseg-1d-cc",
+   "sevenseg-4d-cc",
+   "st7789-13",
+   "sh1106-oled",
+   "stepper-28byj",
+   "dht11",
+   "dht22",
+   "jsn-sr04t",
+   "hc-sr501",
+   "fc-51",
+   "ky-038",
+   "mq-2",
+   "mq-135",
+   "soil-moisture",
+   "bmp280",
+   "bme280",
+   "mpu6050",
+   "adxl345",
+   "bh1750",
+   "vl53l0x",
+   "ina219",
+   "ads1115",
+   "max6675",
+   "hx711",
+   "rc522",
+   "nrf24l01",
+   "hc-05",
+   "hc-06",
+   "neo6m",
+   "esp01",
+   "lm2596-mod",
+   "mt3608-mod",
+   "mp1584-mod",
+   "sdcard-bo",
+   "coin-holder-keystone-1067",
+   "adafruit-ina219",
+   "gl5528",
+   "ntc-mf52",
+   "ssd1306-i2c-gnd-vcc",
+   "ssd1306-i2c-vcc-gnd",
+   "lcd-1602-i2c",
+   "max7219-matrix",
+   "tm1637-display",
+   "ds3231-rtc",
+   "micro-sd-module",
+   "pca9685-servo-driver",
+   "adafruit-aht20",
+   "adafruit-adxl345",
+   "sparkfun-max30105",
+   "adafruit-mcp4725",
+   "adafruit-max31855",
+   "adafruit-hmc5883l",
+   "adafruit-as5600",
+   "adafruit-qmc5883p",
+   "sparkfun-ad8232",
+   "adafruit-mpr121",
+   "hc-12",
+   "max485-module",
+   "uln2003-board",
+   "rc522-module",
+   "sensor-board-3pin",
+   "sensor-board-4pin",
+   "ky-053-ads1115",
+   "gy-bmp280",
+   "gy-bme280",
+   "gy-bme280-3v3",
+   "adafruit-bme280",
+   "adafruit-bmp280-stemma-qt",
+   "reed-switch-glass",
+   "ds1307-tiny-rtc",
+   "st7735-tft-18",
+   "adafruit-ili9341-tft",
+   "nokia-5110",
+   "ttp223-touch",
+   "esp32-devkit-v1",
+   "esp32-c3-devkitm-1",
+   "esp32-s3-devkitc-1",
+   "esp32-cam",
+   "sparkfun-pro-mini",
+   "sparkfun-pro-micro",
+   "sparkfun-encoder-breakout",
+   "sparkfun-hx711",
+   "dfplayer-mini",
+   "seeed-xiao-rp2040",
+   "nodemcu-devkit-1.0",
+   "lm2596-module",
+   "pololu-drv8833",
+   "adafruit-drv8871",
+   "adafruit-max4466",
+   "sparkfun-acs712",
+   "sparkfun-soil-moisture"
+  ],
+  "unverified": true,
+  "note": "no size found on a maker page or drawing"
+ },
+ {
+  "ids": [
+   "pot-9mm",
+   "thermistor-ntc",
+   "thermistor-ptc",
+   "varistor-7mm",
+   "ldr-gl5528",
+   "cap-disc",
+   "cap-mlcc-2p54",
+   "cap-mlcc-5p08",
+   "cap-film-5",
+   "cap-film-10",
+   "cap-film-15",
+   "cap-tantalum",
+   "supercap-5v5",
+   "ind-axial",
+   "ferrite-bead",
+   "fuse-5x20",
+   "crystal-hc49",
+   "crystal-32k",
+   "resonator-3p",
+   "osc-can-14",
+   "osc-can-8",
+   "buzzer-active",
+   "buzzer-passive",
+   "ds3231",
+   "a4988",
+   "drv8825",
+   "ky-009-rgb-led",
+   "ky-016-rgb-led",
+   "ky-011-two-colour-led",
+   "ws2812b-strip",
+   "ptc-radial",
+   "rv09-pot",
+   "bourns-78f101j",
+   "ky-051-level-shifter"
+  ],
+  "unverified": true,
+  "note": "no maker drawing opened for this body"
+ },
+ {
+  "ids": [
+   "slide-spdt",
+   "toggle-spdt",
+   "dipsw-2",
+   "dipsw-4",
+   "dipsw-6",
+   "dipsw-8",
+   "dipsw-10",
+   "sw-520d",
+   "keypad-4x4",
+   "ky-023-joystick",
+   "ky-040-encoder",
+   "ec11-encoder",
+   "ss-12d00"
+  ],
+  "unverified": true,
+  "note": "switch: no maker drawing opened"
+ },
+ {
+  "ids": [
+   "speaker-8r",
+   "motor-dc",
+   "battery-9v",
+   "battery-aa-2",
+   "battery-18650",
+   "battery-9v-clip",
+   "battery-aa-holder",
+   "dc-jack-panel",
+   "pot-panel",
+   "dc-motor-130",
+   "piezo-disc-7bb",
+   "tp4056-module",
+   "mt3608-boost",
+   "xl6009-boost",
+   "ams1117-33-module"
+  ],
+  "unverified": true,
+  "note": "no body on the board: only pads or wires, the part itself sits off it"
+ },
+ {
+  "ids": [
+   "ftdi-6",
+   "usb-micro-bo",
+   "usb-c-bo",
+   "dc-jack-55x21",
+   "jst-xh-2-side",
+   "jst-xh-3-side",
+   "jst-xh-4-side",
+   "kk254-2",
+   "kk254-3",
+   "kk254-4",
+   "kk254-5",
+   "kk254-6",
+   "kk254-8",
+   "ra-female-header-1x4",
+   "ra-female-header-1x6",
+   "ftdi-basic",
+   "l298n-board"
+  ],
+  "unverified": true,
+  "note": "connector: no maker drawing read for this body"
+ },
+ {
+  "ids": [
+   "skt-dip8",
+   "skt-dip14",
+   "skt-dip16",
+   "skt-dip18",
+   "skt-dip20",
+   "skt-dip24",
+   "skt-dip28",
+   "skt-dip40",
+   "soic-adapter-8",
+   "soic-adapter-14",
+   "soic-adapter-16",
+   "soic-adapter-20",
+   "soic-adapter-28"
+  ],
+  "unverified": true,
+  "note": "IC socket or adapter: no maker drawing opened"
+ },
+ {
+  "ids": [
+   "srd-05vdc-sl-c",
+   "srd-12vdc-sl-c",
+   "relay-module-1ch"
+  ],
+  "unverified": true,
+  "note": "relay: no drawing from the maker could be opened"
+ }
+]
