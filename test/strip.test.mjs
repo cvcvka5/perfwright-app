@@ -123,3 +123,13 @@ test('damaged cuts in a file are refused', () => {
   for (const cuts of [[{ x: -1, y: 0 }], [null], 'no', [{ x: 1.5, y: 1 }]])
     assert.throws(() => parseProject(JSON.stringify({ ...d, routes: { ...d.routes, cuts } }), cat));
 });
+test('a click beside the board cuts nothing', () => {
+  const d = { ...newDoc(10, 6), board: { cols: 10, rows: 6, strip: true } };
+  for (const [x, y] of [
+    [-1, 2],
+    [10, 2],
+    [3, -1],
+    [3, 6],
+  ])
+    assert.equal(toggleCut(d, cat, x, y), null, `${x},${y}`);
+});
