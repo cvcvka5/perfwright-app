@@ -1,7 +1,7 @@
 import os, pathlib
 
 # Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
-import sys, json
+import sys, json, subprocess
 from playwright.sync_api import sync_playwright
 
 errs = []
@@ -1258,6 +1258,38 @@ with sync_playwright() as p:
         (code, side, close),
     )
     hand.close()
+    # a KiCad schematic with a sheet: refused without the sheet, imported with it, then recognised as an update
+    ki = b.new_page(viewport={"width": 1500, "height": 900})
+    ki.goto(pg.url)
+    ki.evaluate("localStorage.clear()")
+    ki.reload()
+    ki.wait_for_selector("#stage svg")
+    made = subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            "import {sheets} from './test/schematics.mjs'; console.log(JSON.stringify([...sheets()]))",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    files = [
+        {"name": name, "mimeType": "text/plain", "buffer": text.encode()} for name, text in json.loads(made.stdout)
+    ]
+    ki.set_input_files("#file", files[:1])
+    ki.wait_for_selector("#panel .item.error")
+    check("a schematic without its sheet is refused by name", "child.kicad_sch" in ki.inner_text("#panel"))
+    ki.set_input_files("#file", files)
+    ki.wait_for_selector('#panel h4:has-text("From KiCad")')
+    got = ki.evaluate("[window.__pw.doc.parts.length, window.__pw.doc.nets.length]")
+    check("a KiCad schematic with sheets is imported", got == [4, 3], got)
+    ki.set_input_files("#file", files)
+    ki.wait_for_selector('#panel [data-netlist="update"]')
+    check("the same schematic again offers an update", "schematic matches" in ki.inner_text("#panel"))
+    ki.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     for width in (1280, 1400, 1401, 1440, 1500, 1600, 1601, 1680):

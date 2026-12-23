@@ -32,7 +32,7 @@ function commands(q) {
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
     {
       group: 'Project',
-      title: 'Import a project, KiCad netlist or Wokwi project',
+      title: 'Import a project, KiCad schematic or netlist, or Wokwi project',
       icon: 'upload',
       run: () => $('file').click(),
     },

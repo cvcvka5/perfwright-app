@@ -66,6 +66,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `group` | Working on several parts at once: move, copy, and keep a group as a reusable block |
 | `arrange` | Puts imported parts on a board that only has nets so far: starts small and grows until everything is placed and routed |
 | `kicad` | Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard |
+| `kicadsch` | Reads a KiCad schematic (.kicad_sch, KiCad 6 and newer) and works out which pins are connected |
 | `wokwi` | Reads a Wokwi project (diagram.json, with its sketch) and lays it out on perfboard |
 | `zip` | Reads the text files in a zip archive |
 
@@ -208,7 +209,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
-| `imports` | Everything that comes into the app as a file: projects, KiCad netlists and Wokwi projects |
+| `imports` | Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click |

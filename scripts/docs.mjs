@@ -17,6 +17,7 @@ const LAYERS = {
     'group',
     'arrange',
     'kicad',
+    'kicadsch',
     'wokwi',
     'zip',
   ],

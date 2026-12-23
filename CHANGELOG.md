@@ -4,6 +4,10 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Import of KiCad schematics (`.kicad_sch`), with their sheets: no netlist export needed. Updating a board works as it does with a netlist.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added

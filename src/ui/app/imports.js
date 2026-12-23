@@ -1,4 +1,4 @@
-// Everything that comes into the app as a file: projects, KiCad netlists and Wokwi projects.
+// Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects.
 
 function showImport(from, { doc: made, notes, skipped, failed }, name, help) {
   startDoc(made, name);
@@ -17,11 +17,12 @@ function showImport(from, { doc: made, notes, skipped, failed }, name, help) {
 }
 // A newer netlist of the open board: ask first, because a new project would lose the placement.
 let waiting = null;
+// text: a netlist, or what was read from a schematic
 function askUpdate(text, name) {
   waiting = { text, name };
   setTab('checks');
   out(
-    `<h4>${ic('file-down')}This netlist matches the open board</h4>` +
+    `<h4>${ic('file-down')}This ${typeof text === 'string' ? 'netlist' : 'schematic'} matches the open board</h4>` +
       note(
         'info',
         'Update keeps your placed parts and hand-laid copper.<br><button class="primary" data-netlist="update">Update this board</button> <button data-netlist="new">Open as a new project</button>',
@@ -75,13 +76,22 @@ function openOwnFormat(text, fallbackName) {
   renderList();
   toast(`Added to your parts: ${added.map(part => part.name).join(', ')}. Check them before you solder.`);
 }
+// a netlist, or what was read from a schematic: a newer version of the open board, or a new one
+function openDesign(text, name) {
+  if (doc.parts.length && plainly(() => isUpdateOf(doc, text, cat))) askUpdate(text, name);
+  else newFromKicad({ text, name });
+}
+// files: the text of one schematic, or file name to text for one with several sheets
+function openSchematic(files, name) {
+  const read = readSchematic(files);
+  openDesign(read, name || read.root.replace(/^.*\/|\.kicad_sch$/g, '') || 'KiCad import');
+}
 // sketch: the code that came along with a Wokwi diagram
 function openText(text, name, sketch) {
   try {
-    if (isKicad(text)) {
-      if (doc.parts.length && plainly(() => isUpdateOf(doc, text, cat))) askUpdate(text, name);
-      else newFromKicad({ text, name });
-    } else if (isWokwi(text))
+    if (isKicad(text)) openDesign(text, name);
+    else if (isSchematic(text) || isOldSchematic(text)) openSchematic(text, name);
+    else if (isWokwi(text))
       showImport(
         'Wokwi',
         plainly(() => importWokwi(text, cat, sketch)),
@@ -102,13 +112,23 @@ async function openFiles(files) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (!isZip(bytes)) texts.set(file.name, new TextDecoder().decode(bytes));
       else
-        for (const [name, text] of await readZip(bytes, inside => /\.(json|ino|py)$/i.test(inside)))
+        for (const [name, text] of await readZip(
+          bytes,
+          inside => /\.(json|ino|py|kicad_sch|sch)$/i.test(inside) && !/(^|\/)(__MACOSX|_autosave-|\._)/.test(inside),
+        ))
           texts.set(name, text);
     }
+    // a schematic with sheets is several files that belong together
+    const sheets = new Map([...texts].filter(([name]) => /\.(kicad_)?sch$/i.test(name)));
+    if (sheets.size)
+      return openSchematic(
+        sheets.size === 1 ? [...sheets.values()][0] : sheets,
+        sheets.size === 1 ? [...sheets.keys()][0].replace(/^.*\/|\.(kicad_)?sch$/gi, '') : '',
+      );
     const names = [...texts.keys()],
       sketch = texts.get(names.find(name => /\.ino$|(^|\/)main\.py$/i.test(name))),
       main = names.find(name => /diagram\.json$/i.test(name)) || names.find(name => /\.(json|net)$/i.test(name));
-    if (!main) throw new Error('There is no project in this file. Choose a .json, .net or .zip file.');
+    if (!main) throw new Error('There is no project in this file. Choose a .json, .net, .kicad_sch or .zip file.');
     const title = /diagram\.json$/i.test(main) ? files[0].name : main;
     openText(texts.get(main), title.replace(/^diagram\.json$|(\.perfwright)?\.(json|net|zip)$/i, ''), sketch);
   } catch (e) {
