@@ -212,7 +212,7 @@ export function busPin(def, name) {
   if (/^st77/.test(def.id) || def.pins.some(pin => /^(MOSI|DC)$/.test(pin.name))) return null;
   const both = i2cModel(def.id);
   if (/SDA/i.test(name) || (both && name === 'SDI')) return 'SDA';
-  return /SCL/i.test(name) || (both && name === 'SCK') ? 'SCL' : null;
+  return /SCL(?!K)/i.test(name) || (both && name === 'SCK') ? 'SCL' : null;
 }
 
 // the address a part has in a finished circuit. netOf(pattern): the net of its pin with a name like that

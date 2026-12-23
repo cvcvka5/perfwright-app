@@ -1220,6 +1220,14 @@ with sync_playwright() as p:
     hand.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
+    for width in (1280, 1400, 1401, 1440, 1500, 1600, 1601, 1680):
+        pg.set_viewport_size({"width": width, "height": 900})
+        pg.wait_for_timeout(100)
+        clear = pg.evaluate(
+            """() => { const [t, z] = ['#tools', '#zoom'].map(q => document.querySelector(q).getBoundingClientRect());
+                       return !t.width || z.left >= t.right || z.bottom <= t.top; }"""
+        )
+        check(f"tool bar and zoom do not overlap at {width} px", clear)
     b.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)

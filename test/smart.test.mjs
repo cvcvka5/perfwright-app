@@ -24,7 +24,6 @@ test('a dropped LED arrives with resistor, supply and routing', () => {
   assert.equal(r.doc.parts.length, 3);
   assert.deepEqual(r.failed, []);
   clean(r.doc);
-  assert.equal(removeWithHelpers(r.doc, r.ref).parts.length, 1);
   assert.equal(parseProject(JSON.stringify(r.doc), cat).parts.filter(p => p.for).length, 1);
 });
 test('a 555 gets supply, reset tie and decoupling', () => {
@@ -167,4 +166,42 @@ test('"<part> with a board" places both and says what is left to wire', () => {
   }
   for (const text of ['555 blinker 2 Hz', 'arduino', 'flux capacitor with arduino', 'traffic light arduino'])
     assert.equal(withBoard(text, cat), null, text);
+});
+
+test('no part in the catalogue is left with an unconnected supply pin', () => {
+  const open = cat.parts
+    .filter(p => {
+      const r = dropGrow(newDoc(48, 32), cat, p.id, 24, 14);
+      // VMOT wants its own 8 V or more, so Auto says so instead of tying it to 5 V
+      if (r.error || p.pins.some(q => q.name === 'VMOT')) return false;
+      return erc(r.doc, cat).some(x => x.code === 'supply-pin-open');
+    })
+    .map(p => p.id);
+  assert.deepEqual(open, []);
+});
+test('a motor supply is left to the user, and said so', () => {
+  assert.match(drop(newDoc(48, 32), cat, 'a4988', 24, 14).added.join(' '), /VMOT is not wired/);
+});
+test('a DS1302 is not taken for an I2C part', () => {
+  const r = drop(newDoc(48, 32), cat, 'ds1302', 24, 14);
+  assert.ok(!r.doc.nets.some(n => n.name === 'SCL'));
+});
+test('backup battery pins are grounded and a DS1307 stays on 5 V beside a Pico', () => {
+  assert.equal(netMap(drop(newDoc(48, 32), cat, 'ds1307', 24, 14).doc).get('U1.3'), 'GND');
+  let d = drop(newDoc(60, 40), cat, 'rpi-pico', 2, 2).doc;
+  d = drop(d, cat, 'ds1307', 30, 20).doc;
+  assert.equal(netMap(d).get('U1.8'), 'VCC');
+});
+test('deleting the last part takes its supply header along, but not a shared one', () => {
+  const one = drop(newDoc(48, 32), cat, 'led-5mm', 24, 14);
+  assert.equal(removeWithHelpers(one.doc, one.ref).parts.length, 0);
+  const two = drop(one.doc, cat, 'ne555', 12, 20);
+  assert.ok(removeWithHelpers(two.doc, two.ref).parts.some(p => p.supply));
+});
+test('a two-row header on stripboard says that it needs a cut between holes', () => {
+  const d = newDoc(30, 20);
+  d.board.strip = true;
+  const r = drop(d, cat, 'hdr-2x3', 10, 8);
+  assert.match(r.added.join(' '), /side by side on one strip/);
+  assert.doesNotMatch(drop(d, cat, 'res-quarter', 10, 8).added.join(' '), /side by side/);
 });
