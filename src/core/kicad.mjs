@@ -4,14 +4,15 @@ import { allPins, keepManual, newDoc, nextRef, unusedNet, withRoutes } from './d
 import { relabel } from './copper.mjs';
 import { resized } from './mounts.mjs';
 import { route } from './route.mjs';
+import { pruneSheet, renameOnSheet } from './sheet.mjs';
 import { snap } from './smart.mjs';
 import { stripRot } from './strip.mjs';
 import { clone, cleanText } from './util.mjs';
 
 export const isKicad = text => /^\s*\(export\b/.test(text);
 // S-expressions as nested arrays of strings
-export function readSexpr(text) {
-  if (text.length > 5e6) throw new Error('This netlist is too large.');
+export function readSexpr(text, what = 'netlist') {
+  if (text.length > 2e7 || (what === 'netlist' && text.length > 5e6)) throw new Error(`This ${what} is too large.`);
   const root = [],
     stack = [root],
     re = /\s*(?:([()])|"((?:[^"\\]|\\.)*)"|([^\s()"]+))/gy;
@@ -21,13 +22,13 @@ export function readSexpr(text) {
       const a = [];
       stack.at(-1).push(a);
       stack.push(a);
-      if (stack.length > 60) throw new Error('This is not a KiCad netlist.');
+      if (stack.length > 60) throw new Error(`This is not a KiCad ${what}.`);
     } else if (m[1] === ')') {
       stack.pop();
-      if (!stack.length) throw new Error('This is not a KiCad netlist.');
+      if (!stack.length) throw new Error(`This is not a KiCad ${what}.`);
     } else stack.at(-1).push(m[2] !== undefined ? m[2].replace(/\\(.)/g, '$1') : m[3]);
   }
-  if (stack.length !== 1) throw new Error('This netlist is cut off.');
+  if (stack.length !== 1) throw new Error(`This ${what} is cut off.`);
   return root[0];
 }
 const kids = (n, tag) => (n || []).filter(x => Array.isArray(x) && x[0] === tag),
@@ -195,8 +196,10 @@ const netName = raw => {
 };
 
 // What the netlist describes, not yet placed: { d, notes, skipped: [{ ref, what, why }] }
-function readDesign(text, cat) {
-  const { comps, nets } = readNetlist(text),
+// source: the text of a netlist, or { comps, nets } as read from a schematic
+function readDesign(source, cat) {
+  const kind = typeof source === 'string' ? 'netlist' : 'schematic',
+    { comps, nets } = typeof source === 'string' ? readNetlist(source) : source,
     notes = [],
     skipped = [],
     pinsOf = new Map(),
@@ -204,7 +207,7 @@ function readDesign(text, cat) {
     pinMap = new Map();
   for (const n of nets) for (const x of n.nodes) (pinsOf.get(x.ref) || pinsOf.set(x.ref, []).get(x.ref)).push(x);
   if (comps.length > MOST_PARTS)
-    throw new Error(`This netlist has ${comps.length} parts. Perfwright can take up to ${MOST_PARTS}.`);
+    throw new Error(`This ${kind} has ${comps.length} parts. Perfwright can take up to ${MOST_PARTS}.`);
   let d = newDoc(40, 24);
   for (const c of comps) {
     if (
@@ -240,7 +243,7 @@ function readDesign(text, cat) {
     pinMap.set(c.ref, map);
     if (m.note) notes.push(`${c.ref} (${c.part}) became ${m.note}.`);
   }
-  if (!d.parts.length) throw new Error('None of the parts in this netlist are in the catalogue.');
+  if (!d.parts.length) throw new Error(`None of the parts in this ${kind} are in the catalogue.`);
   for (const n of nets) {
     const pins = [
       ...new Set(n.nodes.filter(x => pinMap.has(x.ref)).map(x => `${refs.get(x.ref)}.${pinMap.get(x.ref).get(x.pin)}`)),
@@ -253,14 +256,14 @@ function readDesign(text, cat) {
   return { d, notes, skipped };
 }
 // Returns { doc, notes, skipped, failed: [net] }
-export function importKicad(text, cat) {
-  const { d, notes, skipped } = readDesign(text, cat),
+export function importKicad(source, cat) {
+  const { d, notes, skipped } = readDesign(source, cat),
     { doc, failed } = arrange(d, cat);
   return { doc, notes, skipped, failed };
 }
 // Is this netlist a newer version of the board? Yes if half of its parts are already on it.
-export function isUpdateOf(doc, text, cat) {
-  const { d } = readDesign(text, cat),
+export function isUpdateOf(doc, source, cat) {
+  const { d } = readDesign(source, cat),
     same = d.parts.filter(p => doc.parts.some(q => q.ref === p.ref && q.id === p.id));
   return same.length > 0 && same.length * 2 >= d.parts.length;
 }
@@ -318,6 +321,7 @@ function renumber(old, parts) {
     if (p.for) p.for = now(p.for);
   }
   for (const n of board.nets) n.pins = n.pins.map(pin => pin.replace(/^[^.]+/, now));
+  if (board.sheet) board.sheet = renameOnSheet(board.sheet, now);
   return { board, renamed };
 }
 // Connections between parts that stayed, which the new nets no longer make
@@ -333,8 +337,8 @@ function parted(before, after, stayed) {
 // The board as it is, brought up to a newer netlist. Placed parts and hand-laid copper stay.
 // Parts the netlist does not know stay too, because they may be your own work; they are named in `extra`.
 // Returns { doc, notes, skipped, failed, added: [ref], replaced: [ref], extra: [ref], renamed, dropped }
-export function updateFromKicad(before, text, cat) {
-  const { d, notes, skipped } = readDesign(text, cat),
+export function updateFromKicad(before, source, cat) {
+  const { d, notes, skipped } = readDesign(source, cat),
     { board: old, renamed } = renumber(before, d.parts),
     was = new Map(old.parts.map(p => [p.ref, p])),
     wanted = new Set(d.parts.map(p => p.ref)),
@@ -382,6 +386,7 @@ export function updateFromKicad(before, text, cat) {
     doc = withRoutes(doc, r.routes);
     failed = r.failed;
   }
+  doc = pruneSheet(doc); // wires of the schematic that the netlist no longer makes
   const dropped = parted(old.nets, nets, new Set(kept.map(p => p.ref)));
   return { doc, notes, skipped, failed, added, replaced, extra, renamed, dropped };
 }

@@ -102,6 +102,31 @@ Wiring two loose pins by hand also puts them on one net. A wire that joins two d
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
 
+## The schematic
+
+**Schematic** above the board shows the same project as symbols. There is only one circuit: what you wire or label here changes the nets, so the board, the checks and the simulator follow. `Ctrl` + `Z` undoes changes from either view.
+
+A board you have not arranged is drawn by itself, with the name of the net at every pin. Drag a symbol and it stays where you put it, also in the saved project.
+
+| To | Do |
+|---|---|
+| Add a part | Pick it in the library and click the sheet. It gets a free place on the board and no connections |
+| Move a symbol | Drag it, or use the arrow keys (`Shift` for bigger steps) |
+| Turn a symbol | `R`. The part on the board does not turn |
+| Draw a wire | Click one pin, then another pin or a wire |
+| Name a net at a pin | `N` or **Label**, click the pin, type the name. The same name elsewhere is the same net, and `GND` and `VCC` draw their symbols |
+| Rename a net | Click one of its wires and type the new name |
+| Delete a wire or label | Click it and press `Del` or the bin |
+| Let the program place the symbols again | **Arrange automatically** |
+
+Deleting a wire disconnects what it joined, unless something else still joins it: another wire, or a label at both ends. Deleting a label takes the pin, and what is wired to it, off that net.
+
+With the keyboard, `Tab` reaches symbols, pins, wires and labels, and `Enter` chooses one, as a click does. On a phone, tap a symbol before you drag it; anywhere else a finger scrolls the sheet.
+
+What you choose in one view stays chosen in the other: a part, a pin, or the net of a wire. The **Part** panel also shows a small picture of the part in the other view. Click it to go there.
+
+To build a circuit from nothing: start a new project, open Schematic, add the parts and set their values in **Part**, wire and label them, then run **Smart > Auto-place** and **Route**.
+
 ## Mounting holes
 
 **Smart > Mounting holes** puts a hole for an M3 screw in each corner. With **Mounting hole** (`M`) you click where you want one, and click again to take it away.
@@ -325,9 +350,11 @@ The app does not judge the solder, it shows you where to look. The photo stays o
 
 ## Import and export
 
-**Import** takes a Perfwright project (`.json`) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
+**Import** takes a Perfwright project (`.json`), a KiCad schematic (`.kicad_sch`, KiCad 6 and newer) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
 
-**Changed the schematic?** Export the netlist again and import it with the board open. If at least half of its parts are already there, Perfwright asks whether to update the board or start a new project. An update keeps your placed parts and hand-laid copper, takes new values, places new parts and routes again. Parts are matched by KiCad's own id of the symbol, so renumbering the schematic keeps them where they are. Without an id they are matched by reference, such as R1. Connections the netlist no longer has are listed. A part that now is something else is placed again. A part that left the netlist stays, and is named so you can delete it. Connections come from the netlist, so wiring you added between two netlist parts is replaced. Ctrl+Z undoes the whole update.
+A schematic is read directly, so there is nothing to export first. If it has sheets in other files, choose all the `.kicad_sch` files together, or a zip of the project folder. A missing sheet is named. Wires, junctions, local, global and hierarchical labels, power symbols, buses and no-connect marks are followed as KiCad follows them. Annotate the schematic first. A bus that has another name inside a sheet than outside is matched wire by wire, in order. If the two have different widths, the import is refused. Schematics of KiCad 5 (`.sch`) have to be saved with a newer KiCad. The drawing itself is not taken over, only parts and connections.
+
+**Changed the schematic?** Import it, or export the netlist and import that, with the board open. If at least half of its parts are already there, Perfwright asks whether to update the board or start a new project. An update keeps your placed parts and hand-laid copper, takes new values, places new parts and routes again. Parts are matched by KiCad's own id of the symbol, so renumbering the schematic keeps them where they are. Without an id they are matched by reference, such as R1. Connections the netlist no longer has are listed. A part that now is something else is placed again. A part that left the netlist stays, and is named so you can delete it. Connections come from the netlist, so wiring you added between two netlist parts is replaced. Ctrl+Z undoes the whole update.
 
 Older symbol names such as `CONN_4X2`, `CRYSTAL` or `FUSE` are recognised, and a 74LS or 74HCT chip is placed as the 74HC part with the same pins, with a note to check the voltage levels.
 
@@ -352,6 +379,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 
 | Key | |
 |---|---|
+| `N`, `R`, `Del` in Schematic | label a pin, turn a symbol, delete |
 | `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
 | `V`, `T`, `J`, `M`, `E` | select, solder trace, jumper, mounting hole, erase |
 | `R`, arrows, `Del` | rotate, move one hole, remove |

@@ -9,6 +9,9 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - Live bench (experimental): connect a board over USB in Chrome or Edge, read and send serial text, run a program on a Pico with MicroPython or save it as `main.py`, and see where its output differs from the simulator’s. Not yet tried on a real board.
 - Share: a link that holds the whole project. Opening one shows the board read only, with Open a copy. The link needs the page to be on the web.
 - The build also writes `dist/web`, a folder for a web server. That copy opens without a network and can be installed.
+- Import of KiCad schematics (`.kicad_sch`), with their sheets: no netlist export needed. Updating a board works as it does with a netlist.
+- The schematic can be edited: move and turn symbols, draw and delete wires, label pins and add parts. It edits the same nets as the board, and undo covers both.
+- A part, pin or net chosen in one view stays marked in the other, and the Part panel shows a small picture of the other view.
 
 ## [1.57.0] - 2026-12-23
 

@@ -54,6 +54,17 @@ const KEYS = [
     ],
   ],
   [
+    'Schematic',
+    [
+      ['V', 'Select and wire'],
+      ['N', 'Label a pin'],
+      ['R', 'Turn the symbol'],
+      ['← ↑ → ↓', 'Move the symbol, Shift for more'],
+      ['Tab, Enter', 'Reach and choose pins, wires and symbols'],
+      ['Del', 'Delete the wire, label or part'],
+    ],
+  ],
+  [
     'Build mode',
     [
       ['← →', 'Previous or next step'],
@@ -75,6 +86,7 @@ $('keysbtn').onclick = showKeys;
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
   if (/TEXTAREA/.test(e.target.tagName)) return;
+  if (sheetKey(e)) return;
   if (groupKey(e)) {
     e.preventDefault();
     return;

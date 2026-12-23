@@ -38,6 +38,10 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `manual` | Laid by hand, so the router leaves it alone |
 | `pinouts` | Parts whose pins sit in another order than in the catalogue: by part id, the usual number of the pin in each place, such as `[2, 1, 3, 4]` |
 | `done` | Build steps ticked off |
+| `sheet` | Optional: how the schematic is drawn. Without it the drawing is automatic. It never says what is connected, `nets` does |
+| `sheet.symbols` | `{ "R1": [x, y, turns] }`: where a symbol is, in drawing units from the top left (0 to 100000), and its quarter turns, 0 to 3 |
+| `sheet.wires` | Pairs of pins of one net that are drawn with a line, such as `[["R1.2", "D1.1"]]`. A pair that is no longer on one net is dropped |
+| `sheet.labels` | Pins whose wire was given the net's name by hand |
 | `ran` | Fingerprint of the circuit that was last simulated |
 | `readings` | Meter readings by net: a voltage, or `"moving"` |
 | `sketch` | The program, as text: an Arduino sketch or Python, as the board needs it |

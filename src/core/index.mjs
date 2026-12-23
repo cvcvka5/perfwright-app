@@ -44,6 +44,7 @@ export { guide, marksOf, spoken } from './guide.mjs';
 export { guidebook } from './guidebook.mjs';
 export { hpwl } from './layout.mjs';
 export { isKicad, importKicad, isUpdateOf, updateFromKicad } from './kicad.mjs';
+export { isSchematic, isOldSchematic, readSchematic } from './kicadsch.mjs';
 export { isWokwi, importWokwi } from './wokwi.mjs';
 export { isZip, readZip } from './zip.mjs';
 export { cornerMounts, resized, toggleMount } from './mounts.mjs';
@@ -73,6 +74,19 @@ export { powerBudget, mcuPinCheck, score } from './review.mjs';
 export { regulatorOf, regulatorState } from './regulators.mjs';
 export { route, compareRouters, minimizeJumpers } from './route.mjs';
 export { schematic, printSheet } from './schematic.mjs';
+export {
+  addFromSheet,
+  drawWire,
+  eraseLabel,
+  eraseWire,
+  labelPin,
+  moveSymbol,
+  pruneSheet,
+  sheetLayout,
+  shownDrawing,
+  tidySheet,
+  turnSymbol,
+} from './sheet.mjs';
 export { Signals, bytesOf, nameTalk, sayTalk, spiWires } from './signals.mjs';
 export { isSimulated, simNetlist } from './sim.mjs';
 export { exportSketch } from './sketch.mjs';

@@ -66,6 +66,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `group` | Working on several parts at once: move, copy, and keep a group as a reusable block |
 | `arrange` | Puts imported parts on a board that only has nets so far: starts small and grows until everything is placed and routed |
 | `kicad` | Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard |
+| `kicadsch` | Reads a KiCad schematic (.kicad_sch, KiCad 6 and newer) and works out which pins are connected |
 | `wokwi` | Reads a Wokwi project (diagram.json, with its sketch) and lays it out on perfboard |
 | `zip` | Reads the text files in a zip archive |
 
@@ -97,7 +98,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
 | `draw` | Draws the board as SVG |
-| `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
+| `schematic` | The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire |
+| `sheet` | The schematic as it is edited: where the symbols are, and drawing or deleting wires and labels |
+| `sheetwires` | Finds the way of each wire on the schematic: straight pieces on a grid, round symbols and apart from other nets |
 | `bom` | The parts a board needs, with equal ones on one line |
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
@@ -179,6 +182,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
 | `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
+| `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
@@ -212,7 +216,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
-| `imports` | Everything that comes into the app as a file: projects, KiCad netlists and Wokwi projects |
+| `imports` | Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click |

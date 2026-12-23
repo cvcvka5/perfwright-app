@@ -58,6 +58,7 @@ const keepText = d => {
 function undo() {
   if (past.length) {
     future.push(doc);
+    sheetReset();
     doc = keepText(past.pop());
     save();
     render();
@@ -66,6 +67,7 @@ function undo() {
 function redo() {
   if (future.length) {
     past.push(doc);
+    sheetReset();
     doc = keepText(future.pop());
     save();
     render();
@@ -80,6 +82,7 @@ for (const [id, v] of [
 ])
   $(id).onclick = () => {
     setView(v);
+    sheetReset();
     armed = null;
     from = null;
     render();
@@ -218,7 +221,7 @@ addEventListener('pointermove', e => {
   if (!press.on) {
     press.on = true;
     leaveModes();
-    if (view !== 'top') setView('top');
+    if (view === 'bottom') setView('top');
     armed = press.id;
     armedRot = 0;
     tool = 'select';
@@ -229,7 +232,14 @@ addEventListener('pointermove', e => {
   }
   const s = S(),
     r = $('stage').getBoundingClientRect();
-  if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
+  if (
+    s &&
+    view !== 'schematic' &&
+    e.clientX > r.left &&
+    e.clientX < r.right &&
+    e.clientY > r.top &&
+    e.clientY < r.bottom
+  ) {
     mouse = holeAt(s, e);
     ghost(s);
   }
@@ -254,7 +264,8 @@ addEventListener('pointerup', e => {
     r = $('stage').getBoundingClientRect();
   if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
     armed = null;
-    place(p.id, ...holeAt(s, e));
+    if (view === 'schematic') sheetPlace(p.id, ...sheetPoint(e));
+    else place(p.id, ...holeAt(s, e));
   } else {
     armed = null;
     render();

@@ -8,6 +8,7 @@ export const APP = [
   'board',
   'small-screen',
   'editing',
+  'sheet-editor',
   'demos',
   'exports',
   'checks-panel',

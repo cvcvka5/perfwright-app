@@ -452,6 +452,84 @@ aside {
   background: var(--a);
   color: var(--a-ink);
 }
+/* the schematic has its own tools, where the board has the wiring tools */
+#sheettools {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + var(--code, 0px));
+  padding: 3px;
+  max-width: calc(100% - 16px);
+}
+#sheettools[hidden] {
+  display: none;
+}
+#sheettools > div,
+#sheettools form {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+}
+#sheettools form {
+  gap: 6px;
+  padding: 3px 3px 6px;
+}
+#sheettools input {
+  height: 34px;
+  min-width: 0;
+  width: 160px;
+  padding: 0 10px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+}
+#sheettools > div button {
+  border: 0;
+  background: transparent;
+}
+#sheettools > div button.on {
+  background: var(--a);
+  color: var(--a-ink);
+}
+#sheettools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* the card that says what is being placed lies over the sheet and must not take the click */
+#placing {
+  pointer-events: none;
+}
+#stage .sheet [data-pin-of],
+#stage .sheet [data-wire],
+#stage .sheet [data-label] {
+  cursor: crosshair;
+}
+#stage .sheet [data-wire],
+#stage .sheet [data-label] {
+  cursor: pointer;
+}
+#stage .sheet :focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  #stage .sheet [data-pin-of] {
+    r: 13px;
+  }
+}
+.otherview {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 4px;
+  overflow: hidden;
+}
+.otherview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  pointer-events: none;
+}
 #tools kbd {
   background: transparent;
   border-color: currentColor;
