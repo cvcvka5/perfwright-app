@@ -4,8 +4,11 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
 ### Added
 
+- Board settings, the gear next to the board size: hole spacing, the edge beyond the outer holes, board thickness, size, and your own size for any part on the board. Saved with the project.
 - Live bench (experimental): connect a board over USB in Chrome or Edge, read and send serial text, run a program on a Pico with MicroPython or save it as `main.py`, and see where its output differs from the simulator’s. Not yet tried on a real board.
 - Share: a link that holds the whole project. Opening one shows the board read only, with Open a copy. The link needs the page to be on the web.
 - The build also writes `dist/web`, a folder for a web server. That copy opens without a network and can be installed.
@@ -22,10 +25,15 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
-- Body sizes were checked part by part against maker drawings and product pages: 352 of 539 parts now have a sourced size, and `src/catalog/sizes.json` lists the other 187 as unverified with the reason. Many bodies are now larger, for example the Arduino Nano, chips in DIP, box headers, right-angle headers, capacitors, screw terminals and several module boards, so a layout that was tight may now report overlapping parts.
+- Body sizes were checked part by part against maker drawings and product pages: 411 of 539 parts now have a sourced size, and `src/catalog/sizes.json` lists the other 128 as unverified with the reason. Many bodies are now larger, for example the Arduino Nano, chips in DIP, box headers, right-angle headers, capacitors, screw terminals and several module boards, so a layout that was tight may now report overlapping parts.
+- Generated circuits use a 6.3 mm electrolytic capacitor where they used the 16 mm one, and capacitors are drawn at their listed diameter.
+- The plain A4988 and DRV8825 carriers have their pin rows 0.5 in apart, as the real modules do. A saved project with one keeps its nets, but the copper to that module needs routing again.
 
 ### Fixed
 
+- Auto-place and stripboard layouts no longer leave a body hanging over the right or bottom edge of the board.
+- Parts that sit close together can be moved as a group.
+- A share link opened right after closing another one is no longer lost.
 - Imported modules and dev boards are drawn where their board really is around the pins, not centred on them (for example the LCD 16x2 and the ESP32-DevKitC).
 - The simulator settles when a diode or LED sits straight across a supply.
 - Moving to a breadboard keeps the supply capacitor of a chip within reach of it.

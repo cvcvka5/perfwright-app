@@ -22,6 +22,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | Field | Meaning |
 |---|---|
 | `board` | Size in holes: 6 to 120 columns, 6 to 80 rows |
+| `board.pitch`, `border`, `thickness` | Optional, in mm: hole spacing (1 to 10), edge beyond the outer holes (0.5 to 15) and board thickness (0.4 to 5). Left out when usual: 2.54, half the spacing, 1.6 |
 | `parts[].ref` | Letters and a number, such as `U1`. Unique |
 | `parts[].id` | Part id from the catalogue, or `own-…` |
 | `parts[].x`, `y` | Hole of pin 1. `(0, 0)` is top left, seen from the component side |

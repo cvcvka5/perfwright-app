@@ -29,6 +29,10 @@
 |---|---|
 | ![The blinker on a solderless breadboard](docs/images/breadboard.png) | **Optimise layout** moves, turns and swaps parts for less wire and fewer jumpers. It shows the numbers before and after and undoes in one step |
 
+| Your board, your numbers | Real part sizes |
+|---|---|
+| ![Board settings: hole spacing, edge, thickness and part sizes](docs/images/board-settings.png) | 411 of 539 parts have a body size taken from a maker's drawing or product page. The other 128 are marked unverified. Overlaps are checked against these sizes |
+
 - **Schematic.** Edit it: move symbols, draw wires, label pins. Board and schematic share the same nets.
 - **KiCad schematics** open directly, no netlist export.
 - **Share a link** that holds the whole project.
@@ -40,7 +44,7 @@
 | | |
 |---|---|
 | **Parts** | 539 built in, and 436 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
-| **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, standing resistors and diodes, multi-part editing, reusable blocks, parts that Auto-place leaves where you put them |
+| **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, multi-part editing, reusable blocks, parts that Auto-place leaves where you put them |
 | **Auto** | A dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, editable schematic |
 | **From a sentence** | `555 blinker 2 Hz`, `divider 9 to 3.3`, `BME280 with Pico`. Fixed recipes, no language model |
@@ -128,7 +132,7 @@ The installers are not signed with a paid certificate yet, so Windows and macOS 
 
 ## Before you solder
 
-Part data is **not taken from datasheets**. 138 chips, transistors, diodes and regulators were compared pin by pin with the KiCad library, the rest passed script rules or come from an existing catalogue. Each part shows how well it was checked. Compare the pinout with the datasheet of the part in your hand. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not for mains wiring.
+Part data is **not taken from datasheets**. 138 chips, transistors, diodes and regulators were compared pin by pin with the KiCad library, the rest passed script rules or come from an existing catalogue. Each part shows how well it was checked. 128 body sizes are unverified, so measure those before you build around them. Compare the pinout with the datasheet of the part in your hand. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not for mains wiring.
 
 ## Contribute
 
