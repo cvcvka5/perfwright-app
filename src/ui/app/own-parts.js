@@ -125,9 +125,13 @@ addTool('own', {
   },
 });
 function removeOwn(id) {
-  const used = [doc, ...past, ...future, ...blocks.map(b => b.doc), ...Object.values(store.items).map(p => p.doc)].some(
-    d => d.parts.some(p => p.id === id),
-  );
+  const used = [
+    doc,
+    ...past,
+    ...future,
+    ...blocks.map(b => b.doc),
+    ...Object.values(store.items).flatMap(p => [p, ...(p.versions ?? [])].map(v => v.doc)),
+  ].some(d => d.parts.some(p => p.id === id));
   if (used) return toast('A project or block still uses this part, so it stays in your library.', true);
   dropOwn(cat, id);
   saveOwn();

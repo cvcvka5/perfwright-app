@@ -54,7 +54,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
-| `appstate` | Saved projects and command search |
+| `appstate` | Saved projects, their versions and command search |
 
 **Design**
 
@@ -241,6 +241,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `case-tool` | The case and drill template tool: choose a box, place the parts and the board in it, and export the holes |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
+| `versions` | Version history: keep the board under a name and go back to it |
 | `imports` | Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |

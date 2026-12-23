@@ -33,6 +33,8 @@
         <div class="projname">
           <button class="sq" id="projbtn" title="Projects (Ctrl+O)" aria-label="Projects">
             <s data-ic="folder-open"></s></button
+          ><button class="sq" id="verbtn" title="Version history" aria-label="Version history">
+            <s data-ic="history"></s></button
           ><input id="pname" maxlength="60" aria-label="Project name" spellcheck="false" /><small id="psave"></small>
         </div>
         <button id="cmdkbtn" title="Search commands (Ctrl+K)" aria-label="Search commands">
@@ -295,6 +297,19 @@
         ><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
       </header>
       <div id="projlist" class="db"></div>
+    </dialog>
+    <dialog id="versions" aria-labelledby="verh">
+      <header class="dh">
+        <h3 id="verh">Version history</h3>
+        <button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+      </header>
+      <div class="db">
+        <form id="verform">
+          <input id="vername" maxlength="60" placeholder="Name, e.g. before stripboard" aria-label="Version name" />
+          <button class="primary">Save this version</button>
+        </form>
+        <div id="verlist"></div>
+      </div>
     </dialog>
     <dialog id="share" aria-labelledby="shareh">
       <header class="dh">

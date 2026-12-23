@@ -9,6 +9,8 @@ export {
   duplicateProject,
   removeProject,
   findCommands,
+  addVersion,
+  removeVersion,
 } from './appstate.mjs';
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';

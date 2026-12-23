@@ -211,6 +211,10 @@ Checks works as on a soldered board and also reports a leg over a place with no 
 
 Some parts cannot go on a breadboard, mostly connectors and modules with two rows of pins side by side (their two pins would share a strip) and Raspberry Pi boards. The message names them. **Move to perfboard**, on the Checks tab, takes the same parts and nets back.
 
+## Version history
+
+The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board back, and one Undo returns to where you were. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
+
 ## Notes and name tags
 
 Pick **Note** in the toolbar, or press `N`. Click a hole to write there: a supply, a signal, where the motor goes. Click a note to change or remove it, and drag it to move it.

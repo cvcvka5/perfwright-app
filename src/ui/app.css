@@ -1198,6 +1198,26 @@ dialog::backdrop {
 .proj .open span {
   min-width: 0;
 }
+.proj .ver {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.proj .ver span {
+  min-width: 0;
+}
+#verform {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#verform input {
+  flex: 1;
+  min-width: 180px;
+}
 .proj b {
   display: block;
   overflow: hidden;
@@ -2811,7 +2831,8 @@ h4 .link {
 /* a phone has no room for these two: the search button finds them */
 @media (max-width: 600px) {
   #printbtn,
-  #lookbtn {
+  #lookbtn,
+  #verbtn {
     display: none;
   }
 }

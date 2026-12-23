@@ -1,4 +1,5 @@
 // Saved projects and command search. Pure functions, so node can test them.
+import { cleanText } from './util.mjs';
 export const UNTITLED = 'Untitled board';
 export const emptyStore = () => ({ current: 'p1', items: {} });
 export function readStore(text) {
@@ -36,6 +37,14 @@ export function removeProject(store, id) {
   delete items[id];
   return { ...store, items };
 }
+// Versions live on their project, so duplicating, deleting and backing up take them along.
+export const MAX_VERSIONS = 30;
+export function addVersion(item, name, doc, now) {
+  const old = item.versions ?? [];
+  const next = freeName({ items: old }, cleanText(name) || `Version ${old.length + 1}`);
+  return { ...item, versions: [...old, { name: next, at: now, doc: structuredClone(doc) }].slice(-MAX_VERSIONS) };
+}
+export const removeVersion = (item, i) => ({ ...item, versions: item.versions.filter((_, n) => n !== i) });
 // every word must appear; a title that starts with the query comes first, then a word that does
 export function findCommands(commands, query) {
   const q = query.toLowerCase().trim(),
