@@ -13,6 +13,7 @@ const DT = 1e-4;
 let code = null,
   nano = null,
   serial = '',
+  serialFromStart = '', // the first of it, for the live bench
   simPace = 1;
 function loadCode(name, text) {
   try {
@@ -38,7 +39,7 @@ function resetSim() {
   if (code && code.language !== languageName()) code = null; // the board was swapped for another
   simNet = simNetlist(doc, cat, simState, { mcu: !!code });
   nano = null;
-  serial = '';
+  serial = serialFromStart = '';
   simKey = circuitKey();
   simError = '';
   const bytes = new TextEncoder().encode(simNet.text),
@@ -63,7 +64,9 @@ function resetSim() {
       { step, pin: (k, v, o) => simx.sim_pin(k, v, o), volts: simVolts },
       simNet.mcu,
       b => {
-        serial = (serial + decoder.decode(Uint8Array.of(b), { stream: true })).slice(-12000);
+        const text = decoder.decode(Uint8Array.of(b), { stream: true });
+        serial = (serial + text).slice(-12000);
+        if (serialFromStart.length < 20000) serialFromStart += text;
       },
     );
     if (code.sketch) nano.breaks = breaks;

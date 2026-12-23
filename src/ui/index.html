@@ -42,6 +42,8 @@
           <select id="exp" aria-label="Export"></select
           ><button class="sq" id="imp" title="Import a project, a KiCad netlist or a Wokwi project" aria-label="Import">
             <s data-ic="upload"></s></button
+          ><button class="sq" id="sharebtn" title="Share a link to this board" aria-label="Share a link to this board">
+            <s data-ic="share-2"></s></button
           ><button class="sq" id="clear" title="New project" aria-label="New project">
             <s data-ic="file-plus-2"></s></button
           ><input id="hexfile" type="file" accept=".hex" hidden /><input
@@ -173,7 +175,8 @@
             <div class="cside">
               <div class="ctabs">
                 <button data-side="serial">Serial</button><button data-side="plot">Plot</button
-                ><button data-side="vars">Variables</button>
+                ><button data-side="vars">Variables</button
+                ><button data-side="bench" title="A real board over USB (experimental)">Bench</button>
               </div>
               <pre id="cserial" tabindex="0" aria-label="Serial output"></pre>
               <div id="cplot" hidden>
@@ -181,6 +184,38 @@
                 <div id="cplotkey" class="legendline"></div>
               </div>
               <div id="cvars" hidden></div>
+              <div id="cbench" aria-label="Live bench" hidden>
+                <p class="benchtitle"><b>Live bench</b><small>experimental</small></p>
+                <p class="fine" id="bnone">
+                  This browser has no Web Serial, so it cannot reach a board. Chrome and Edge on a computer can.
+                </p>
+                <div class="benchbar">
+                  <button data-bench="connect">Connect</button
+                  ><select id="bbaud" aria-label="Speed of the port"></select
+                  ><button data-bench="run"><s data-ic="play"></s>Run on board</button
+                  ><button data-bench="stop"><s data-ic="square"></s>Stop</button><button data-bench="save"></button>
+                </div>
+                <p id="bstatus" role="status"></p>
+                <div class="ctabs">
+                  <button data-bench="monitor">Monitor</button><button data-bench="compare">Compare</button
+                  ><button data-bench="clear">Clear</button>
+                </div>
+                <pre id="bserial" tabindex="0" aria-label="Output of the real board"></pre>
+                <div id="bcompare">
+                  <p class="fine" id="bsummary"></p>
+                  <canvas id="bplot" role="img" aria-label="Numbers of the board and the simulator as curves"></canvas>
+                  <div id="bkey" class="legendline"></div>
+                  <div id="blines"></div>
+                </div>
+                <p class="fine" id="bnote"></p>
+                <form id="bin">
+                  <input id="bsend" placeholder="Send to the board" aria-label="Send to the board" /><select
+                    id="bend"
+                    aria-label="Line ending"
+                  ></select
+                  ><button>Send</button>
+                </form>
+              </div>
               <form id="cin">
                 <input id="csend" placeholder="Send over serial" aria-label="Send over serial" /><button>Send</button>
               </form>
@@ -234,6 +269,25 @@
         ><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
       </header>
       <div id="projlist" class="db"></div>
+    </dialog>
+    <dialog id="share" aria-labelledby="shareh">
+      <header class="dh">
+        <h3 id="shareh">Share this board</h3>
+        <button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+      </header>
+      <div class="db">
+        <textarea id="sharelink" class="filetext" readonly aria-label="Link to this board"></textarea>
+        <div class="row"><button id="sharecopy" class="primary"></button></div>
+        <div id="sharenotes"></div>
+      </div>
+    </dialog>
+    <dialog id="shared" aria-labelledby="sharedh">
+      <header class="dh">
+        <h3 id="sharedh">Shared board</h3>
+        <button id="sharedopen" class="primary"><s data-ic="copy"></s>Open a copy</button
+        ><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+      </header>
+      <div id="sharedbody" class="db"></div>
     </dialog>
     <dialog id="keys" aria-labelledby="keysh">
       <header class="dh">

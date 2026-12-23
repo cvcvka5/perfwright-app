@@ -47,6 +47,18 @@ Build a board on the computer, then open the project file on the phone and follo
 
 Type the name at the top. Work is saved as you go. The folder button lists every project, where you can open, duplicate or delete them. A new project never overwrites the one before. A demo you have not changed is not kept.
 
+## Sharing a board
+
+**Share** (the button next to Import, or Ctrl+K) makes a link that holds the whole project: parts, wiring, the program, your own parts and your build progress. Photos are left out. Nothing is uploaded. Everything is in the part of the address after `#`, which browsers do not send to a server. Anyone who has the link can read it, so do not share a program with a password in it.
+
+Opening a link shows the board, its parts and its nets, read only. **Open a copy** adds it to your projects, next to the ones you have. No program runs until you open the copy and go to Simulate.
+
+A link needs the page to be on the web. If you use the single file or the desktop app, the link points to `https://cvcvka5.github.io/perfwright-app/`, and works once the page is published there. A large project makes a long link, which some chat apps cut; export the file then.
+
+## Using it without a network
+
+The single file `index.html` works from your disk as it always has. A copy on a web server (the folder `dist/web` after a build) also keeps itself in the browser, so it opens without a network and can be installed from the browser's menu.
+
 ## Hole numbers
 
 The build steps name holes as `(column, row)`, counted from `(0,0)` at the top left of the component side. The same numbers run along the top and left of the board, so you can find a hole without counting. On the solder side the column numbers run from right to left, as the holes do when you turn the board over. A small board on screen shows every fifth number.
@@ -242,6 +254,24 @@ They are short versions with the same names. A program can write and read files.
 A program on a Raspberry Pi is over after its last line, and gpiozero lets go of its pins then. End it with `pause()` if buttons or lights should go on. On a Pico, timers and interrupts go on by themselves.
 
 Wi-Fi, Bluetooth, PIO programs, UART devices, the camera and `match` are not simulated.
+
+### Live bench (experimental)
+
+The **Bench** tab under the code editor (or Ctrl+K, "Live bench") connects a real board on a USB port. It has been tested against recorded sessions and MicroPython on a computer, **not yet on a real board**.
+
+It needs Web Serial, which Chrome and Edge on a computer have. Safari, Firefox and the macOS and Linux desktop windows do not, and the tab says so. Connecting sends nothing. Close Thonny or the Arduino IDE first, as only one program can use a port.
+
+For a Raspberry Pi Pico with MicroPython:
+
+- **Run on board** stops what the board is doing, restarts MicroPython and runs the program in the editor from memory. Nothing is stored.
+- **Stop** sends Ctrl+C.
+- **Save as main.py** replaces the `main.py` on the board, which then runs at every power-up. Press it twice.
+
+Libraries your program imports, such as a display driver, must already be on the board. The simulator has its own; the board does not get them from here.
+
+For any board, **Monitor** shows what it prints, and the field below sends a line to it. Arduino sketches cannot be uploaded from here; upload with the Arduino IDE, close its serial monitor, then connect.
+
+**Compare** sets what the board printed beside what the simulator printed, line by line from the start, and draws the numbers as curves: solid for the board, dashed for the simulator. Lines that differ are marked. Numbers within 5 % count as the same. Run the program in the simulator too. **Clear** starts the board's side again.
 
 ### What to expect
 

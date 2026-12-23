@@ -2410,3 +2410,135 @@ h4 .link {
     display: none;
   }
 }
+
+/* Sharing a board as a link */
+#sharelink {
+  height: 110px;
+  resize: vertical;
+}
+#shared {
+  width: min(760px, calc(100vw - 24px));
+}
+.sharedpic {
+  display: block;
+  width: 100%;
+  max-height: 44vh;
+  object-fit: contain;
+}
+#sharedbody .pinrow > span {
+  flex: 1;
+}
+#sharedbody .pinrow > small {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Live bench: a real board over USB, in the code editor's side column, which gets wider for it */
+.cside:has(> #cbench:not([hidden])) {
+  width: 55%;
+  max-width: 640px;
+}
+#cbench {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+}
+#cbench[hidden],
+#bcompare[hidden] {
+  display: none;
+}
+#cbench > * {
+  flex: none;
+}
+#cbench p {
+  margin: 4px 0;
+}
+.benchtitle {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.benchtitle small {
+  color: var(--warn);
+  font-size: 11px;
+}
+.benchbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#cbench .ctabs {
+  padding: 0;
+}
+#cbench > #bserial {
+  flex: 1 0 70px;
+  height: 70px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  font:
+    500 12px/1.5 'Plex Mono',
+    monospace;
+}
+#bplot {
+  width: 100%;
+  height: 130px;
+  display: block;
+}
+#bplot[hidden] {
+  display: none;
+}
+#blines div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+#blines span {
+  font:
+    500 12px/1.6 'Plex Mono',
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#blines .differs {
+  background: var(--s3);
+  color: var(--warn);
+}
+#blines svg.i {
+  width: 13px;
+  height: 13px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+#cbench :is(.benchbar button, select) {
+  height: 28px;
+}
+@media (max-width: 600px) {
+  .cbody:has(#cbench:not([hidden])) {
+    grid-template-rows: minmax(0, 25fr) minmax(0, 75fr);
+  }
+  .cbody > .cside:has(> #cbench:not([hidden])) {
+    width: auto;
+    max-width: none;
+  }
+}
+#bin {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0;
+  position: sticky;
+  bottom: 0;
+  background: var(--s1);
+  margin-top: auto;
+}
+#bin input {
+  flex: 1;
+  min-width: 0;
+}
+#bin select {
+  width: 90px;
+}

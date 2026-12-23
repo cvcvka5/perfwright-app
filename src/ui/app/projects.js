@@ -59,6 +59,7 @@ addEventListener('storage', e => {
 function leaveBoard() {
   leaveModes();
   closeTool();
+  liveForget();
   code = null;
   codeOpen = false;
   codeError = null;

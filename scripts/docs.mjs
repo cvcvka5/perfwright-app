@@ -33,6 +33,7 @@ const LAYERS = {
     'roles',
     'sketch',
     'pystarter',
+    'share',
   ],
   Simulate: [
     'sim',
@@ -62,6 +63,8 @@ const LAYERS = {
     'signals',
     'regulators',
     'plot',
+    'serial',
+    'compare',
   ],
   Python: [
     'pyparse',

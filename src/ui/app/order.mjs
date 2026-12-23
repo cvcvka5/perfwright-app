@@ -36,6 +36,7 @@ export const APP = [
   'languages',
   'code-complete',
   'code-editor',
+  'live-bench',
   'photo',
   'wires',
   'drawer',
@@ -44,5 +45,7 @@ export const APP = [
   'commands',
   'keyboard',
   'part-menu',
+  'share',
+  'offline',
   'start',
 ];
