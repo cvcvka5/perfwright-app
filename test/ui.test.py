@@ -1333,7 +1333,7 @@ with sync_playwright() as p:
         facts = page.inner_text("#panel")
         check(
             f"{at}: a compared part says so and links its datasheet",
-            "pins checked against datasheet" in facts.lower() and page.locator('#panel a[href*="ti.com"]').count() == 1,
+            "pins checked against datasheet" in facts.lower() and page.locator('#panel a[href^="https://www.ti.com/"]').count() == 1,
         )
         link = page.locator('#panel a[href*="/issues/new"]')
         check(
