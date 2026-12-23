@@ -20,6 +20,7 @@ const LAYERS = {
     'project',
     'appstate',
     'backup',
+    'search',
   ],
   Design: [
     'smart',

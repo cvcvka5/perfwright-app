@@ -80,17 +80,19 @@ $('q').oninput = () => {
 };
 function renderList() {
   const q = $('q').value.toLowerCase().trim(),
-    g = GROUPS.find(x => x.k === catFilter);
+    g = GROUPS.find(x => x.k === catFilter),
+    { list: found, value } = searchParts(CATALOG.parts, q);
   const hit = p =>
     p.name.toLowerCase().startsWith(q) || p.id.startsWith(q)
       ? 0
       : (p.id + ' ' + p.name).toLowerCase().includes(q)
         ? 1
         : 2;
-  const list = CATALOG.parts
+  const list = found
     // parts you have measured are yours too
-    .filter(p => (!g.cats || g.cats.includes(p.cat) || (g.k === 'own' && mySizes[p.id])) && partMatches(p, q))
-    .sort((a, b) => (q ? hit(a) - hit(b) : rank(a) - rank(b)));
+    .filter(p => !g.cats || g.cats.includes(p.cat) || (g.k === 'own' && mySizes[p.id]))
+    // a search by value has its own order
+    .sort((a, b) => (value ? 0 : q ? hit(a) - hit(b) : rank(a) - rank(b)));
   $('plist').innerHTML =
     (catFilter === 'own' && !q ? blockList() : '') +
     `<div class="count">${list.length} of ${CATALOG.parts.length} parts</div><div class="cards">` +
@@ -98,7 +100,7 @@ function renderList() {
       .slice(0, limit)
       .map(
         p =>
-          `<button class="part ${armed === p.id ? 'sel' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.pins.length} pins"><span class="art">${thumb(cat.get(p.id), 128, 68)}</span><span class="nm">${esc(p.name)}</span><span class="sub"><span>${esc(p.desc === 'from the original catalogue' ? p.cat : p.desc)}</span><span>${p.pins.length}p</span></span></button>`,
+          `<button class="part ${armed === p.id ? 'sel' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.pins.length} pins"><span class="art">${thumb(cat.get(p.id), 128, 68)}</span><span class="nm">${esc(p.name)}${value ? ` · ${esc(value)}` : ''}</span><span class="sub"><span>${esc(p.desc === 'from the original catalogue' ? p.cat : p.desc)}</span><span>${p.pins.length}p</span></span></button>`,
       )
       .join('') +
     '</div>' +
@@ -132,6 +134,7 @@ $('plist').onclick = e => {
   if (!el) return;
   armed = armed === el.dataset.id ? null : el.dataset.id;
   armedRot = 0;
+  armedValue = searchParts(CATALOG.parts, $('q').value).value;
   pinA = null;
   $('peek').hidden = true;
   $('gallery').hidden = true;

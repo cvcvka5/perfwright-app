@@ -36,7 +36,6 @@ export {
   connect,
   renameNet,
   withRoutes,
-  partMatches,
   canStand,
   partDef,
   shifted,
@@ -126,3 +125,4 @@ export { clone, cleanText, esc } from './util.mjs';
 // running code on a board
 export * as MCU from './mcu.mjs';
 export { makeBackup, readBackup, isBackup } from './backup.mjs';
+export { searchParts } from './search.mjs';

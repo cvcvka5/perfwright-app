@@ -209,13 +209,15 @@ function place(id, x, y) {
   const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
   if (r.error) {
     useParts(cat, doc);
-    return toast(r.error, true);
+    toast(r.error, true);
+    return false;
   }
   if (r.doc.board.cols !== doc.board.cols || r.doc.board.rows !== doc.board.rows) {
     zoomed = false;
     $('cols').value = r.doc.board.cols;
     $('rows').value = r.doc.board.rows;
   }
+  if (armedValue) r.doc.parts.find(p => p.ref === r.ref).value = armedValue;
   commit(r.doc);
   selected = r.ref;
   $('gallery').hidden = true;
@@ -225,6 +227,7 @@ function place(id, x, y) {
     `${r.ref} placed${r.added.length ? ': ' + r.added.join(', ') : ''}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}`,
     r.failed.length,
   );
+  return true;
 }
 let toastT;
 function toast(msg, bad) {
@@ -256,6 +259,7 @@ addEventListener('pointermove', e => {
     if (view === 'bottom') setView('top');
     armed = press.id;
     armedRot = 0;
+    armedValue = searchParts(CATALOG.parts, $('q').value).value;
     tool = 'select';
     from = null;
     $('gallery').hidden = true;

@@ -4,6 +4,15 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Search understands values and everyday words: `220 ohm`, `10uF`, `button`, `red led`. A part placed this way gets the value. Small typos still find it.
+- `Ctrl K` offers what you can do with the selected part, and finds zoom and mirror.
+
+### Changed
+
+- A part chosen in the list is placed once per click. Hold `Shift` to place several.
+
 ### Fixed
 
 - Dragging on the board no longer highlights the page's text or turns the pointer into a text cursor.
