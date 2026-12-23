@@ -34,10 +34,11 @@ addTool('mounts', {
   run: drillCorners,
 });
 
-// stripboard has a router of its own, so there is nothing to compare
+// stripboard and breadboard have routers of their own, so there is nothing to compare
 const onlyPerfboard = run => () => {
-  if (!doc.board.strip) return run();
-  toast('Stripboard has one router, and it already looks for the fewest jumpers. Try Auto-place.', true);
+  if (boardKind(doc.board) === 'perf') return run();
+  const name = doc.board.bread ? 'A breadboard' : 'Stripboard';
+  toast(`${name} has one router, and it already looks for the fewest jumpers. Try Auto-place.`, true);
 };
 const styleName = profile => $('profile').querySelector(`[value="${profile}"]`)?.text || profile;
 addTool('cmp', {
@@ -85,6 +86,7 @@ addTool('fit', {
   icon: 'minimize-2',
   colour: '#67d3d9',
   run() {
+    if (doc.board.bread) return toast('A breadboard comes in two sizes. Move to perfboard to find the smallest.', true);
     const tried = fitBoard(doc, cat),
       best = tried.at(-1);
     const rows = tried.map(r => [`${r.cols} × ${r.rows}`, r.fits ? 'yes' : 'no', r.wires ?? '']);

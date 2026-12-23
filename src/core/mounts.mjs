@@ -1,13 +1,14 @@
 // Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size.
 import { PITCH, allPins, bodyRect, overlap } from './doc.mjs';
 import { clone, key } from './util.mjs';
+import { BREAD, breadSize } from './breadboard.mjs';
 
 // A hole for an M3 screw replaces one hole of the grid. board.mounts lists them as [x, y].
 export const MOUNT = { screw: 'M3', drill: 3.2 }; // mm, the close fit for M3 in ISO 273
 const HEAD = 5.6; // mm, an M3 pan head (ISO 7045). It covers the eight holes around the screw.
-const REACH = HEAD / 2 / PITCH;
+const reach = () => HEAD / 2 / PITCH;
 export const mountsOf = board => board.mounts || [];
-const roomOf = ([x, y]) => ({ x0: x - REACH, y0: y - REACH, x1: x + REACH, y1: y + REACH });
+const roomOf = ([x, y]) => ({ x0: x - reach(), y0: y - reach(), x1: x + reach(), y1: y + reach() });
 const covers = ([mx, my], x, y) => Math.abs(mx - x) <= 1 && Math.abs(my - y) <= 1;
 // Every hole of the grid that is drilled away or lies under a screw head.
 export const holesUnderScrews = board =>
@@ -21,15 +22,16 @@ export const wireMeetsScrew = (board, [ax, ay], [bx, by]) =>
     const dx = bx - ax,
       dy = by - ay,
       along = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-    return Math.hypot(ax + along * dx - x, ay + along * dy - y) < REACH;
+    return Math.hypot(ax + along * dx - x, ay + along * dy - y) < reach();
   });
 export const onBoard = ({ cols, rows }, [x, y]) => x >= 1 && y >= 1 && x <= cols - 2 && y <= rows - 2;
 
 // What is in the way of a hole at [x, y], in words, or '' when it can be drilled there. Routed copper moves aside.
 function obstacle(doc, cat, [x, y]) {
+  if (doc.board.bread) return 'A breadboard is not drilled.';
   if (!onBoard(doc.board, [x, y])) return 'It is too close to the edge.';
   const pin = allPins(doc, cat).find(p => covers([x, y], p.x, p.y)),
-    part = pin?.ref || doc.parts.find(p => overlap(roomOf([x, y]), bodyRect(p, cat)))?.ref;
+    part = pin?.ref || doc.parts.find(p => !p.onCase && overlap(roomOf([x, y]), bodyRect(p, cat)))?.ref;
   if (part) return `${part} is in the way of the screw.`;
   if (mountsOf(doc.board).some(([mx, my]) => Math.abs(mx - x) < 3 && Math.abs(my - y) < 3))
     return 'Another mounting hole is too close.';
@@ -55,6 +57,7 @@ export function toggleMount(doc, cat, x, y) {
 }
 // A hole in each corner, where there is room. Returns { doc, added, blocked: [reason] }.
 export function cornerMounts(doc, cat) {
+  if (doc.board.bread) return { doc, added: 0, blocked: ['A breadboard is not drilled.'] };
   const { cols, rows } = doc.board,
     blocked = [];
   let d = doc,
@@ -75,8 +78,12 @@ export function cornerMounts(doc, cat) {
   }
   return { doc: d, added, blocked };
 }
+// Can a board be made any larger?
+export const canGrow = board => (board.bread ? board.cols < BREAD.sizes.at(-1) : board.cols < 120 || board.rows < 80);
 // The board in another size. Each mounting hole keeps its distance to the edge it is nearest to.
 export function resized(board, cols, rows) {
+  // breadboards come in two sizes
+  if (board.bread) return { ...board, cols: breadSize(cols), rows: BREAD.rows };
   const next = { ...board, cols, rows };
   if (board.mounts)
     next.mounts = board.mounts.map(([x, y]) => [

@@ -27,11 +27,16 @@ const TOOLBAR = [
   ['erase', 'Erase', 'eraser', 'E'],
 ];
 // on stripboard the solder trace tool becomes the track cutter
+// a breadboard takes no solder and no screws
 const toolbar = () =>
-  TOOLBAR.map(t => (t[0] === 'trace' && doc.board.strip ? ['trace', 'Cut track', 'scissors', 'T'] : t));
+  TOOLBAR.filter(t => !(doc.board.bread && (t[0] === 'trace' || t[0] === 'mount'))).map(t =>
+    t[0] === 'trace' && doc.board.strip ? ['trace', 'Cut track', 'scissors', 'T'] : t,
+  );
+const boardKind = board => (board.bread ? 'bread' : board.strip ? 'strip' : 'perf');
 let tool = 'select',
   from = null;
 function setTool(t) {
+  if (!toolbar().some(([key]) => key === t)) return;
   leaveModes();
   tool = t;
   from = null;
@@ -44,6 +49,7 @@ function setTool(t) {
 }
 // makes a changed document the open one, as a step that can be undone
 function commit(d) {
+  d = withNewLeads(doc, d, cat); // a case pin that was just connected gets its pad
   past.push(doc);
   if (past.length > 80) past.shift();
   future = [];
@@ -51,8 +57,9 @@ function commit(d) {
     d = { ...d };
     delete d.readings;
   }
-  usePinouts(cat, d.pinouts);
-  doc = relabel(d, cat);
+  useParts(cat, d);
+  sheetReset();
+  doc = relabel(pruneSheet(d), cat);
   save();
   render();
 }

@@ -1,13 +1,16 @@
 // Draws the whole page from the document. Called after every change.
 
 function render() {
-  usePinouts(cat, doc.pinouts);
-  if (toolsFor !== !!doc.board.strip) {
-    toolsFor = !!doc.board.strip;
+  useParts(cat, doc);
+  const kind = boardKind(doc.board);
+  if (toolsFor !== kind) {
+    toolsFor = kind;
     drawTools();
   }
-  $('kind').value = toolsFor ? 'strip' : 'perf';
-  $('profile').hidden = toolsFor;
+  $('kind').value = kind;
+  $('profile').hidden = kind !== 'perf';
+  $('vbot').disabled = kind === 'bread';
+  if (kind === 'bread' && view === 'bottom') setView('top');
   [...$('tools').children].forEach(b => {
     b.classList.toggle('on', b.dataset.tool === tool);
     b.setAttribute('aria-pressed', b.dataset.tool === tool);
@@ -19,6 +22,7 @@ function render() {
   if (!zoomed) fit();
   $('tools').hidden = modeOn() || view === 'schematic';
   $('zoom').hidden = view === 'schematic';
+  drawSheetTools();
   const scroll = $('panel').scrollTop;
   $('panel').innerHTML = PANELS[tab].html();
   $('panel').scrollTop = scroll;
@@ -27,7 +31,7 @@ function render() {
   pl.hidden = !armed;
   if (armed) {
     const p = cat.get(armed);
-    pl.innerHTML = `<span class="art">${thumb(p, 88, 56)}</span><div><b>Placing ${esc(p.name)}</b><small>Drop or click on the board. <kbd>R</kbd> rotate, <kbd>Esc</kbd> stop.</small></div>`;
+    pl.innerHTML = `<span class="art">${thumb(p, 88, 56)}</span><div><b>Placing ${esc(p.name)}</b><small>Drop or click on the ${view === 'schematic' ? 'sheet' : 'board'}. <kbd>R</kbd> rotate, <kbd>Esc</kbd> stop.</small></div>`;
     $('gallery').hidden = true;
   }
   const st = routeStats(doc.routes),
@@ -35,7 +39,7 @@ function render() {
     l = lvs(doc, cat),
     de = d.filter(x => x.sev === 'error').length;
   $('foot').innerHTML =
-    `<span>${ic('microchip')}${doc.parts.length} parts</span><span>${ic('cable')}${doc.nets.length} nets</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${(doc.board.cols * PITCH).toFixed(0)} × ${(doc.board.rows * PITCH).toFixed(0)} mm</span><span>${ic(doc.board.strip ? 'scissors' : 'spline')}${doc.board.strip ? st.cuts + ' cuts' : st.bridges + ' bridges'}, ${st.wires} jumpers</span><span class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${de} errors</span><span class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint"><i>v__VERSION__ ·</i> ${tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there, Shift-click to cut with a knife to its right. Again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw, or to undo that.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
+    `<span>${ic('microchip')}${doc.parts.length} parts</span><span>${ic('cable')}${doc.nets.length} nets</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${boardSize(doc.board)[0].toFixed(0)} × ${boardSize(doc.board)[1].toFixed(0)} mm</span><span>${ic(doc.board.bread ? 'cable' : doc.board.strip ? 'scissors' : 'spline')}${doc.board.bread ? '' : doc.board.strip ? st.cuts + ' cuts, ' : st.bridges + ' bridges, '}${st.wires} jumpers</span><span class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${de} errors</span><span class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint"><i>v__VERSION__ ·</i> ${view === 'schematic' ? sheetHint() : tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there, Shift-click to cut with a knife to its right. Again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw, or to undo that.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
   $('cols').value = doc.board.cols;
   $('rows').value = doc.board.rows;
   drawFlow();

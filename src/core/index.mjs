@@ -12,13 +12,16 @@ export {
 } from './appstate.mjs';
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
-export { cutList, cutSheet, BARE_ENDS } from './cutlist.mjs';
+export { cutList, cutSheet, bareEnds, padName } from './cutlist.mjs';
+export { toBread, fromBread } from './breadmove.mjs';
+export { holeExists, breadRot } from './breadboard.mjs';
+export * as CASE from './enclosure.mjs';
+export { toCase, toBoard, moveLead, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
 export { boardOf, brainOf, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, removeConductor, routeStats } from './copper.mjs';
 export {
-  PITCH,
   makeCatalog,
   newDoc,
   pinHoles,
@@ -34,8 +37,12 @@ export {
   partMatches,
   canStand,
   partDef,
+  shifted,
 } from './doc.mjs';
 export { svg } from './draw.mjs';
+export { buildScene } from './scene.mjs';
+export { glb } from './gltf.mjs';
+export * as VIEW3D from './camera.mjs';
 export { sayAmps, explain, working } from './explain.mjs';
 export { exportNetlist, exportSpice, exportBom, exportShopping, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';
@@ -44,10 +51,15 @@ export { guide, marksOf, spoken } from './guide.mjs';
 export { guidebook } from './guidebook.mjs';
 export { hpwl } from './layout.mjs';
 export { isKicad, importKicad, isUpdateOf, updateFromKicad } from './kicad.mjs';
+export { isSchematic, isOldSchematic, readSchematic } from './kicadsch.mjs';
 export { isWokwi, importWokwi } from './wokwi.mjs';
 export { isZip, readZip } from './zip.mjs';
 export { cornerMounts, resized, toggleMount } from './mounts.mjs';
 export { MOVES, measure } from './measure.mjs';
+export { measurable, sizeOf, setMeasured, useParts } from './measured.mjs';
+export { DIMS, dimsOf, setDim, boardSize, pitchNow } from './dims.mjs';
+export { footprintSheet } from './footprint.mjs';
+export { wrongPinoutUrl } from './report.mjs';
 export { parseValue, isGround, isResistor } from './names.mjs';
 export {
   PIN_ROLES,
@@ -62,14 +74,31 @@ export {
 } from './parts.mjs';
 export { perspective, spans, straighten, lookAt } from './photo.mjs';
 export { autoPlace, fitBoard } from './place.mjs';
-export { canReorder, orderOf, setPinout, usePinouts } from './pinout.mjs';
+export { optimiseSteps, trimBoard } from './optimise.mjs';
+export { canReorder, orderOf, setPinout } from './pinout.mjs';
 export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';
 export { generate } from './recipes.mjs';
+export { SerialLink } from './serial.mjs';
+export { compareOutput } from './compare.mjs';
+export { SHARE_ADDRESS, isShare, packShare, readShare, shareAddress } from './share.mjs';
 export { powerBudget, mcuPinCheck, score } from './review.mjs';
 export { regulatorOf, regulatorState } from './regulators.mjs';
 export { route, compareRouters, minimizeJumpers } from './route.mjs';
 export { schematic, printSheet } from './schematic.mjs';
+export {
+  addFromSheet,
+  drawWire,
+  eraseLabel,
+  eraseWire,
+  labelPin,
+  moveSymbol,
+  pruneSheet,
+  sheetLayout,
+  shownDrawing,
+  tidySheet,
+  turnSymbol,
+} from './sheet.mjs';
 export { Signals, bytesOf, nameTalk, sayTalk, spiWires } from './signals.mjs';
 export { isSimulated, simNetlist } from './sim.mjs';
 export { exportSketch } from './sketch.mjs';

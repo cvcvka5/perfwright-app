@@ -1,10 +1,11 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
-import { newDoc, nextRef, bodyRect, removePart } from './doc.mjs';
+import { shareMeasured } from './measured.mjs';
+import { newDoc, nextRef, bodyRect, removePart, shifted } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { sharePinouts } from './pinout.mjs';
-import { resized } from './mounts.mjs';
+import { canGrow, resized } from './mounts.mjs';
 import { fits } from './smart.mjs';
 
 const shared = n => isGround(n) || isSupply(n); // nets a copy joins instead of duplicating
@@ -23,7 +24,7 @@ export function extract(doc, cat, refs) {
     Math.min(80, Math.max(6, Math.ceil(y1 - y0) + 1)),
   );
   d.parts = clone(parts).map(p => {
-    const q = { ...p, x: p.x - x0, y: p.y - y0 };
+    const q = shifted(p, -x0, -y0);
     if (q.for && !set.has(q.for)) delete q.for;
     return q;
   });
@@ -32,6 +33,8 @@ export function extract(doc, cat, refs) {
     .filter(n => n.pins.length > 1 || (n.pins.length && shared(n.name)));
   const orders = Object.entries(doc.pinouts || {}).filter(([id]) => d.parts.some(p => p.id === id));
   if (orders.length) d.pinouts = Object.fromEntries(orders);
+  const sizes = Object.entries(doc.measured || {}).filter(([id]) => d.parts.some(p => p.id === id));
+  if (sizes.length) d.measured = Object.fromEntries(sizes);
   return d;
 }
 
@@ -40,12 +43,12 @@ export function extract(doc, cat, refs) {
 export function insertBlock(doc, cat, block, x, y) {
   const both = sharePinouts(doc, block, cat);
   block = both.block;
-  let base = clone(both.doc),
+  let base = clone(shareMeasured(both.doc, block)),
     grown = false;
   for (;;) {
     const at = nearest(base, cat, block, x, y);
     if (at) return { ...build(base, cat, block, at), grown };
-    if (base.board.cols >= 120 && base.board.rows >= 80) return null;
+    if (!canGrow(base.board)) return null;
     base.board = resized(base.board, Math.min(120, base.board.cols + 10), Math.min(80, base.board.rows + 6));
     grown = true;
   }
@@ -59,7 +62,7 @@ function nearest(doc, cat, block, x, y) {
       const far = Math.hypot(ox - x, oy - y);
       if (far >= dist) continue;
       const ok = block.parts.every(p => {
-        const q = { ...p, ref: '?', x: p.x + ox, y: p.y + oy },
+        const q = { ...shifted(p, ox, oy), ref: '?' },
           b = bodyRect(q, cat);
         return b.x0 > -0.6 && b.y0 > -0.6 && b.x1 < cols - 0.4 && b.y1 < rows - 0.4 && fits(doc, cat, q);
       });
@@ -76,7 +79,7 @@ function build(doc, cat, block, [ox, oy]) {
   for (const p of block.parts) {
     const ref = nextRef(d, cat, p.id);
     names.set(p.ref, ref);
-    const copy = { ...clone(p), ref, x: p.x + ox, y: p.y + oy };
+    const copy = { ...shifted(clone(p), ox, oy), ref };
     delete copy.fixed; // a copy is new and free to be placed
     d.parts.push(copy);
   }
@@ -102,13 +105,12 @@ function build(doc, cat, block, [ox, oy]) {
 // moves all of them, or returns null when one would leave the board or land on another part
 export function moveGroup(doc, cat, refs, dx, dy) {
   const d = clone(doc),
-    set = new Set(refs),
-    moved = d.parts.filter(p => set.has(p.ref));
-  for (const p of moved) {
-    p.x += dx;
-    p.y += dy;
-  }
-  return moved.every(p => fits(d, cat, p)) ? d : null;
+    set = new Set(refs);
+  d.parts = d.parts.map(p => (set.has(p.ref) ? shifted(p, dx, dy) : p));
+  const moved = d.parts.filter(p => set.has(p.ref));
+  // those that move together keep their places to each other, so only the board and the others can be in the way
+  const others = d.parts.filter(p => !set.has(p.ref));
+  return moved.every(p => fits({ ...d, parts: [...others, p] }, cat, p)) ? d : null;
 }
 export const removeGroup = (doc, refs) => refs.reduce((d, r) => removePart(d, r), doc);
 export const partsInside = (doc, cat, a, b) => {

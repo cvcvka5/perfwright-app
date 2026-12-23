@@ -1,7 +1,10 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
-import { allPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
+import { overhang } from './layout.mjs';
+import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
 import { key } from './util.mjs';
-import { segments } from './copper.mjs';
+import { REACH, supplyPin } from './decoupling.mjs';
+import { boardStrips } from './copper.mjs';
+import { breadFindings } from './breadboard.mjs';
 import { boardOf, standsVolts } from './boards.mjs';
 import { pinLimits } from './limits.mjs';
 import { moduleOf } from './modules.mjs';
@@ -30,8 +33,10 @@ export function lvs(doc, cat) {
   for (const t of doc.routes.traces)
     for (let i = 1; i < t.cells.length; i++) uni(key(...t.cells[i - 1]), key(...t.cells[i]));
   for (const w of doc.routes.wires) uni(key(...w.a), key(...w.b));
-  if (doc.board.strip)
-    for (const s of segments(doc)) for (let x = s.x0 + 1; x <= s.x1; x++) uni(key(x - 1, s.y), key(x, s.y));
+  for (const s of boardStrips(doc)) {
+    const cells = s.cells || Array.from({ length: s.x1 - s.x0 + 1 }, (_, i) => [s.x0 + i, s.y]);
+    for (let i = 1; i < cells.length; i++) uni(key(...cells[i - 1]), key(...cells[i]));
+  }
   const opens = [],
     shorts = [];
   const groupNets = new Map();
@@ -46,7 +51,7 @@ export function lvs(doc, cat) {
     const g = new Set(
       n.pins.map(id => {
         const p = pins.find(q => q.id === id);
-        return p && find(key(p.x, p.y));
+        return p ? find(key(p.x, p.y)) : id; // a pin without a hole is a piece of its own
       }),
     );
     if (g.size > 1) opens.push({ net: n.name, pieces: g.size });
@@ -74,8 +79,9 @@ export function drc(doc, cat) {
       if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x},${h.y})`, [p.ref]);
       else seen.set(k, h.id);
     }
+    if (p.onCase) continue; // no body on the board
     const b = bodyRect(p, cat);
-    if (b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > cols - 0.49 || b.y1 > rows - 0.49)
+    if (overhang(doc.board, b))
       W('body-overhang', `${p.ref} sticks out past the board edge; move it inward or check that your case has room`, [
         p.ref,
       ]);
@@ -86,7 +92,7 @@ export function drc(doc, cat) {
     for (let j = i + 1; j < doc.parts.length; j++) {
       const a = doc.parts[i],
         b = doc.parts[j];
-      if (!cat.get(a.id) || !cat.get(b.id)) continue;
+      if (!cat.get(a.id) || !cat.get(b.id) || a.onCase || b.onCase) continue;
       if (overlap(bodyRect(a, cat), bodyRect(b, cat)))
         E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
     }
@@ -95,10 +101,12 @@ export function drc(doc, cat) {
   for (const p of doc.parts)
     if (
       cat.get(p.id) &&
-      (bodyMeetsScrew(doc.board, bodyRect(p, cat)) || pinHoles(p, cat).some(h => underScrew(doc.board, h.x, h.y)))
+      ((!p.onCase && bodyMeetsScrew(doc.board, bodyRect(p, cat))) ||
+        pinHoles(p, cat).some(h => underScrew(doc.board, h.x, h.y)))
     )
       E('mount-blocked', `${p.ref} is in the way of a mounting screw`, [p.ref]);
   const nm = netMap(doc);
+  checkLeads(doc, cat, nm, E);
   const known = new Set(doc.parts.map(p => p.ref));
   for (const n of doc.nets)
     for (const pin of n.pins)
@@ -126,10 +134,29 @@ export function drc(doc, cat) {
           s.a.ref,
           s.b.ref,
         ]);
+  if (doc.board.bread) for (const [sev, code, msg, refs] of breadFindings(doc, cat)) out.push({ sev, code, msg, refs });
   const l = lvs(doc, cat);
   for (const o of l.opens) W('unrouted', `net ${o.net} is in ${o.pieces} separate pieces`);
   for (const s of l.shorts) E('net-short', `nets ${s.join(' and ')} are joined by copper`);
   return out;
+}
+// Parts on the case: every connected pin needs its lead, and a pad must be free for the soldering iron.
+function checkLeads(doc, cat, nm, E) {
+  const onBoard = doc.parts.filter(p => !p.onCase && cat.get(p.id));
+  for (const part of doc.parts.filter(p => p.onCase && cat.get(p.id))) {
+    for (const pin of cat.get(part.id).pins) {
+      const id = `${part.ref}.${pin.n}`;
+      if (nm.has(id) && !part.leads[pin.n])
+        E('missing-lead', `${id} (${pin.name}) is on ${nm.get(id)} but has no lead to the board`, [part.ref]);
+    }
+    for (const pad of pinHoles(part, cat)) {
+      const over = onBoard.find(p => {
+        const b = bodyRect(p, cat);
+        return pad.x > b.x0 + 0.05 && pad.x < b.x1 - 0.05 && pad.y > b.y0 + 0.05 && pad.y < b.y1 - 0.05;
+      });
+      if (over) E('pad-under-part', `the pad of ${pad.id} is under ${over.ref}; move the pad`, [part.ref, over.ref]);
+    }
+  }
 }
 // the minus side of a supply, also when a battery names it '-'
 const isMinus = net => net === '-' || isGround(net);
@@ -139,7 +166,7 @@ export function erc(doc, cat) {
   const out = [];
   const W = (code, msg, refs = []) => out.push({ sev: 'warning', code, msg, refs }),
     E = (code, msg, refs = []) => out.push({ sev: 'error', code, msg, refs });
-  const pins = allPins(doc, cat);
+  const pins = circuitPins(doc, cat); // what is connected matters here, not where it is soldered
   const nm = netMap(doc);
   const byId = new Map(pins.map(p => [p.id, p]));
   const netPins = new Map(doc.nets.map(n => [n.name, n.pins.map(i => byId.get(i)).filter(Boolean)]));
@@ -331,15 +358,13 @@ export function erc(doc, cat) {
   }
   // decoupling: each IC with a supply pin wants a capacitor on the same rail, near it
   for (const part of doc.parts) {
-    const def = cat.get(part.id);
-    if (!def || !['logic', 'analog', 'timer', 'mcu', 'interface', 'adc', 'memory', 'rtc', 'driver'].includes(def.cat))
-      continue;
-    const pw = pinHoles(part, cat).find(p => p.role === 'power');
+    const id = supplyPin(part, cat),
+      pw = id && pinHoles(part, cat).find(p => p.id === id);
     if (!pw) continue;
     const net = nm.get(pw.id);
     if (!net) continue;
     const caps = (netPins.get(net) || []).filter(p => /^cap-/.test(doc.parts.find(q => q.ref === p.ref).id));
-    const near = caps.some(c => Math.hypot(c.x - pw.x, c.y - pw.y) <= 8);
+    const near = caps.some(c => Math.hypot(c.x - pw.x, c.y - pw.y) <= REACH);
     if (!caps.length)
       W(
         'no-decoupling',

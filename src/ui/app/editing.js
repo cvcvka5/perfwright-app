@@ -1,8 +1,14 @@
 // Commands that change the board: copy, move, undo, route, clear, and dropping parts.
 
 function duplicate() {
-  const p = doc.parts.find(q => q.ref === selected),
-    at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0);
+  const p = doc.parts.find(q => q.ref === selected);
+  if (p.onCase) {
+    // another one on the case, with pads of its own
+    const d = addPart(doc, cat, p.id, p.x, p.y, p.rot || 0, p.value);
+    selected = d.parts.at(-1).ref;
+    return commit(CASE.arrangeCase(toCase(d, cat, selected), cat));
+  }
+  const at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0);
   if (!at) {
     tab = 'checks';
     return out(note('warning', 'No free space for a copy. Enlarge the board.'));
@@ -14,10 +20,9 @@ function duplicate() {
 // one hole at a time; stays put if the part would leave the board or overlap
 function nudge(dx, dy) {
   const d = clone(doc),
-    p = d.parts.find(q => q.ref === selected),
-    x = p.x + dx,
-    y = p.y + dy;
-  Object.assign(p, { x, y });
+    i = d.parts.findIndex(q => q.ref === selected),
+    p = shifted(d.parts[i], dx, dy); // the pads of a case part move together
+  d.parts[i] = p;
   if (!fits(d, cat, p)) return;
   commitMoved(d);
 }
@@ -39,7 +44,8 @@ function drillCorners() {
 }
 // With Auto on, a change is wired up again at once.
 const commitWired = d => {
-  usePinouts(cat, d.pinouts);
+  useParts(cat, d);
+  d = withNewLeads(doc, d, cat); // the pads have to be there before anything is routed to them
   commit(auto ? rewire(d, cat, $('profile').value).doc : d);
 };
 // Parts have moved, so only copper laid by hand can stay.
@@ -58,6 +64,7 @@ const keepText = d => {
 function undo() {
   if (past.length) {
     future.push(doc);
+    sheetReset();
     doc = keepText(past.pop());
     save();
     render();
@@ -66,6 +73,7 @@ function undo() {
 function redo() {
   if (future.length) {
     past.push(doc);
+    sheetReset();
     doc = keepText(future.pop());
     save();
     render();
@@ -80,29 +88,54 @@ for (const [id, v] of [
 ])
   $(id).onclick = () => {
     setView(v);
+    sheetReset();
     armed = null;
     from = null;
     render();
   };
-$('kind').onchange = () => {
-  const on = $('kind').value === 'strip',
-    r = toStrip(doc, on, cat, { autoPlace, route }),
-    hand = [...doc.routes.traces, ...doc.routes.wires].some(c => c.manual);
+// Another kind of board. Parts and nets stay, the layout is made again because the rules differ.
+function remade(kind) {
+  if (kind === 'bread') return toBread(doc, cat);
+  if (!doc.board.bread) return toStrip(doc, kind === 'strip', cat, { autoPlace, route });
+  const back = fromBread(doc, cat);
+  return back.error || kind === 'perf' ? back : toStrip(back.doc, true, cat, { autoPlace, route });
+}
+function changeBoard(kind) {
+  if (kind === boardKind(doc.board)) return;
+  const r = remade(kind);
+  if (r.error) {
+    $('kind').value = boardKind(doc.board);
+    tab = 'checks';
+    out(note('error', esc(r.error)));
+    return toast(r.error, true);
+  }
+  const hand = [...doc.routes.traces, ...doc.routes.wires].some(c => c.manual),
+    drilled = kind === 'bread' && doc.board.mounts;
   leaveModes();
   zoomed = false;
   selected = null;
   multi = [];
+  lastOut = null;
   setTool('select');
   commit(r.doc);
+  const done = {
+    bread: 'Plugged onto a breadboard and wired with jumpers',
+    strip: 'Arranged and routed for stripboard',
+    perf: 'Routed for perfboard',
+  }[kind];
+  const empty = {
+    bread: 'A breadboard with rows of five.',
+    strip: 'Strips run left to right.',
+    perf: 'Back to single pads.',
+  };
   toast(
     !doc.parts.length
-      ? on
-        ? 'Strips run left to right.'
-        : 'Back to single pads.'
-      : `${on ? 'Arranged and routed for stripboard' : 'Routed for perfboard'}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}${hand ? '. Hand wiring was removed' : ''}. Undo brings the old board back.`,
+      ? empty[kind]
+      : `${done}${r.failed.length ? '. Could not route: ' + r.failed.join(', ') : ''}${hand ? '. Hand wiring was removed' : ''}${drilled ? '. Mounting holes were removed' : ''}. Undo brings the old board back.`,
     r.failed.length,
   );
-};
+}
+$('kind').onchange = () => changeBoard($('kind').value);
 $('resize').onclick = () => {
   const within = (id, most) => Math.max(6, Math.min(most, +$(id).value | 0)),
     d = clone(doc);
@@ -117,7 +150,7 @@ $('route').onclick = () => {
   out(
     note(
       r.failed.length ? 'warning' : 'ok',
-      `<b>Routed${doc.board.strip ? '' : ` (${$('profile').selectedOptions[0].text})`}</b>${doc.board.strip ? r.stats.cuts + ' track cuts' : r.stats.bridges + ' solder bridges'}, ${r.stats.wires} jumpers (${r.stats.wireLen} holes), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
+      `<b>Routed${boardKind(doc.board) === 'perf' ? ` (${$('profile').selectedOptions[0].text})` : ''}</b>${doc.board.bread ? '' : doc.board.strip ? r.stats.cuts + ' track cuts, ' : r.stats.bridges + ' solder bridges, '}${r.stats.wires} jumpers (${r.stats.wireLen} holes), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
     ),
   );
   tab = 'checks';
@@ -146,7 +179,7 @@ const drawTools = () => {
     .join('');
 };
 drawTools();
-let toolsFor = false;
+let toolsFor = 'perf';
 $('tools').onclick = e => {
   const b = e.target.closest('button');
   if (b) setTool(b.dataset.tool);
@@ -169,11 +202,13 @@ $('auto').onclick = () => {
 };
 showAuto();
 function place(id, x, y) {
+  // let go below the board: the part stays off it, joined by wires
+  if (y >= doc.board.rows) return placeOff(id);
   const board = doc.parts.some(part => part.id === id) ? doc : withMyPins(doc, [id]);
-  usePinouts(cat, board.pinouts);
+  useParts(cat, board);
   const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
   if (r.error) {
-    usePinouts(cat, doc.pinouts);
+    useParts(cat, doc);
     return toast(r.error, true);
   }
   if (r.doc.board.cols !== doc.board.cols || r.doc.board.rows !== doc.board.rows) {
@@ -218,7 +253,7 @@ addEventListener('pointermove', e => {
   if (!press.on) {
     press.on = true;
     leaveModes();
-    if (view !== 'top') setView('top');
+    if (view === 'bottom') setView('top');
     armed = press.id;
     armedRot = 0;
     tool = 'select';
@@ -229,7 +264,14 @@ addEventListener('pointermove', e => {
   }
   const s = S(),
     r = $('stage').getBoundingClientRect();
-  if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
+  if (
+    s &&
+    view !== 'schematic' &&
+    e.clientX > r.left &&
+    e.clientX < r.right &&
+    e.clientY > r.top &&
+    e.clientY < r.bottom
+  ) {
     mouse = holeAt(s, e);
     ghost(s);
   }
@@ -254,7 +296,8 @@ addEventListener('pointerup', e => {
     r = $('stage').getBoundingClientRect();
   if (s && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) {
     armed = null;
-    place(p.id, ...holeAt(s, e));
+    if (view === 'schematic') sheetPlace(p.id, ...sheetPoint(e));
+    else place(p.id, ...holeAt(s, e));
   } else {
     armed = null;
     render();

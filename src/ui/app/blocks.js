@@ -145,11 +145,7 @@ function groupMove(s) {
   drag.dx = mouse[0] - drag.from[0];
   drag.dy = mouse[1] - drag.from[1];
   const d = clone(doc);
-  for (const p of d.parts)
-    if (drag.group.includes(p.ref)) {
-      p.x += drag.dx;
-      p.y += drag.dy;
-    }
+  d.parts = d.parts.map(p => (drag.group.includes(p.ref) ? shifted(p, drag.dx, drag.dy) : p));
   const el = $('stage'),
     l = el.scrollLeft,
     t = el.scrollTop;

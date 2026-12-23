@@ -47,6 +47,7 @@ export const sayVolts = e =>
 
 // pairs of nets whose copper sits in neighbouring holes: where a solder blob can join them
 export function neighbours(doc, cat) {
+  if (doc.board.bread) return [];
   const nm = netMap(doc),
     at = new Map(),
     out = new Map();
@@ -93,14 +94,15 @@ export function neighbours(doc, cat) {
 // Checks to do before and after applying power. `volts` comes from expected(); without it only the unpowered ones are listed.
 export function testPlan(doc, cat, volts) {
   const steps = [],
-    ground = doc.nets.find(n => isGround(n.name));
+    ground = doc.nets.find(n => isGround(n.name)),
+    side = doc.board.bread ? 'parts' : 'solder';
   if (!doc.nets.length) return steps;
   for (const n of doc.nets)
     if (ground && n !== ground && isSupply(n.name))
       steps.push({
         phase: 'Before power',
         key: 'short:' + n.name,
-        side: 'solder',
+        side,
         pins: [n.pins[0], ground.pins[0]],
         text: `Power off, meter on continuity: ${n.pins[0]} (${n.name}) to ${ground.pins[0]} (${ground.name}) must not stay beeping. A short chirp is a capacitor charging. A steady beep is a short, so do not connect power.`,
       });
@@ -108,7 +110,7 @@ export function testPlan(doc, cat, volts) {
     steps.push({
       phase: 'Before power',
       key: 'blob:' + p.nets.join(':'),
-      side: 'solder',
+      side,
       cells: p.cells,
       text: `Look for solder joining ${p.nets[0]} and ${p.nets[1]}. They are closest at (${p.cells[0]}) and (${p.cells[1]})${p.spots > 1 ? `, and touch neighbouring holes in ${p.spots} places` : ''}.`,
     });
@@ -118,7 +120,7 @@ export function testPlan(doc, cat, volts) {
     steps.push({
       phase: 'Power on',
       key: `volts:${n.name}:${volts[n.name].mean.toFixed(1)}`,
-      side: 'solder',
+      side,
       pins: [n.pins[0], ground.pins[0]],
       net: n.name,
       text: `Black probe on ${ground.pins[0]} (${ground.name}), red probe on ${n.pins[0]}: ${n.name} should read ${sayVolts(volts[n.name])}.${isSupply(n.name) ? ' If it is far off, disconnect power now.' : ''}`,

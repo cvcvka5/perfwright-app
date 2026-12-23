@@ -4,6 +4,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const cx = x => (view === 'bottom' ? doc.board.cols - 1 - x : x) * CELL + CELL / 2,
   cy = y => y * CELL + CELL / 2;
 function setView(v) {
+  if (v === 'bottom' && doc.board.bread) v = 'top'; // a breadboard has no solder side
   view = v;
   $('vtop').classList.toggle('on', v === 'top');
   $('vbot').classList.toggle('on', v === 'bottom');

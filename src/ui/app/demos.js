@@ -7,20 +7,26 @@ function genText(t) {
     return;
   }
   let d = withMyPins(g.doc);
-  usePinouts(cat, d.pinouts);
+  useParts(cat, d);
   const strip = doc.board.strip;
-  if (d.board.cols <= 30) d.board = { ...doc.board, strip: undefined, mounts: undefined };
+  // a demo is laid out for the usual spacing
+  if (d.board.cols <= 30 && !doc.board.bread)
+    d.board = { ...doc.board, strip: undefined, mounts: undefined, pitch: undefined, border: undefined };
   const rt = route(d, cat);
   d = strip ? toStrip(d, true, cat, { autoPlace, route }).doc : withRoutes(d, rt.routes);
-  if (strip) rt.stats = routeStats(d.routes);
+  // on a breadboard the circuit stays on one, unless a part cannot go there
+  const plugged = doc.board.bread && toBread(d, cat);
+  if (plugged?.doc) d = plugged.doc;
+  if (strip || plugged?.doc) rt.stats = routeStats(d.routes);
   startDoc(d, g.kind);
   showResult(
     'wand-sparkles',
     esc(g.kind),
     g.notes.map(n => note('info', esc(n))).join('') +
+      (plugged?.error ? note('warning', esc(plugged.error)) : '') +
       note(
         'ok',
-        `Placed and routed: ${strip ? rt.stats.cuts + ' track cuts' : rt.stats.bridges + ' bridges'}, ${rt.stats.wires} jumpers.`,
+        `Placed and routed: ${d.board.bread ? '' : strip ? rt.stats.cuts + ' track cuts, ' : rt.stats.bridges + ' bridges, '}${rt.stats.wires} jumpers.`,
       ),
   );
 }

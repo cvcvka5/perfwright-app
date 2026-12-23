@@ -13,16 +13,17 @@ function rememberPins(id, order) {
   } catch {}
 }
 // a document whose parts have the pins the user's own modules have
+// and the sizes the user measured (trust.js)
 const withMyPins = (d, ids = new Set(d.parts.map(part => part.id))) =>
-  [...ids].reduce((next, id) => (myPins[id] ? setPinout(next, cat, id, myPins[id]) : next), d);
+  [...ids].reduce((next, id) => (myPins[id] ? setPinout(next, cat, id, myPins[id]) : next), withMySizes(d, ids));
 // circuits from sentences, examples and imports are written for the usual orders
 function plainly(make) {
-  const now = cat.pinouts;
-  usePinouts(cat);
+  const now = { measured: cat.sizes, pinouts: cat.pinouts };
+  useParts(cat, {});
   try {
     return make();
   } finally {
-    usePinouts(cat, now);
+    useParts(cat, now);
   }
 }
 

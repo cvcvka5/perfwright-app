@@ -43,3 +43,4 @@ renderList();
 render();
 document.fonts?.ready.then(render);
 if (!doc.parts.length) showGallery();
+openShared(); // a link to a board

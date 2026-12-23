@@ -13,6 +13,7 @@ const DT = 1e-4;
 let code = null,
   nano = null,
   serial = '',
+  serialFromStart = '', // the first of it, for the live bench
   simPace = 1;
 function loadCode(name, text) {
   try {
@@ -38,7 +39,7 @@ function resetSim() {
   if (code && code.language !== languageName()) code = null; // the board was swapped for another
   simNet = simNetlist(doc, cat, simState, { mcu: !!code });
   nano = null;
-  serial = '';
+  serial = serialFromStart = '';
   simKey = circuitKey();
   simError = '';
   const bytes = new TextEncoder().encode(simNet.text),
@@ -63,7 +64,9 @@ function resetSim() {
       { step, pin: (k, v, o) => simx.sim_pin(k, v, o), volts: simVolts },
       simNet.mcu,
       b => {
-        serial = (serial + decoder.decode(Uint8Array.of(b), { stream: true })).slice(-12000);
+        const text = decoder.decode(Uint8Array.of(b), { stream: true });
+        serial = (serial + text).slice(-12000);
+        if (serialFromStart.length < 20000) serialFromStart += text;
       },
     );
     if (code.sketch) nano.breaks = breaks;
@@ -186,8 +189,9 @@ function paintSim() {
     const p = doc.parts.find(q => q.ref === it.ref);
     if (!p) continue;
     const r = bodyRect(p, cat),
-      mx = ((r.x0 + r.x1) / 2) * CELL + CELL / 2,
-      my = ((r.y0 + r.y1) / 2) * CELL + CELL / 2,
+      card = p.onCase && s.querySelector(`[data-ref="${p.ref}"] .hit`), // drawn below the board
+      mx = card ? card.x.baseVal.value + card.width.baseVal.value / 2 : ((r.x0 + r.x1) / 2) * CELL + CELL / 2,
+      my = card ? card.y.baseVal.value + card.height.baseVal.value / 2 : ((r.y0 + r.y1) / 2) * CELL + CELL / 2,
       cur = i[it.index];
     if (it.kind === 'led') {
       const b = Math.max(0, Math.min(1, cur / 0.012));

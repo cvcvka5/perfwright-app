@@ -1,6 +1,6 @@
 # Takes the README pictures from the built app: npm run build && python3 scripts/shots.py
 # Needs playwright and Pillow.
-import io, os, pathlib
+import io, json, os, pathlib
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -86,6 +86,9 @@ with sync_playwright() as p:
     demo(pg, "555 blinker 2 Hz")
     tab(pg, "checks")
     save(pg, "screenshot")
+    pg.click("#dimsbtn")
+    save(pg, "board-settings")
+    tab(pg, "checks")
     pg.click("#vsch")
     pg.wait_for_timeout(300)
     save(pg, "schematic")
@@ -154,4 +157,33 @@ with sync_playwright() as p:
     pg.wait_for_selector("#signalsfollow:visible")
     pg.locator("#signals").scroll_into_view_if_needed()
     save(pg, "signals")
+
+    pg = fresh()
+    demo(pg, "555 blinker 2 Hz")
+    pg.click("#v3d")
+    pg.wait_for_selector("#view3d[open]")
+    pg.wait_for_timeout(1500)
+    save(pg, "view3d")
+
+    pg = fresh()
+    demo(pg, "555 blinker 2 Hz")
+    pg.select_option("#kind", "bread")
+    pg.wait_for_timeout(900)
+    save(pg, "breadboard")
+
+    # a volume pot and two jacks on wires off the board
+    pg = fresh()
+    board = {"cols": 24, "rows": 14, "maxH": 0}
+    ids = [("R1", "pot-panel"), ("J1", "dc-jack-panel"), ("SW1", "toggle-spdt"), ("R2", "res-quarter"), ("R3", "res-quarter")]
+    parts = [{"ref": r, "id": i, "x": 4 + 6 * (n % 3), "y": 3 + 5 * (n // 3), "rot": 0} for n, (r, i) in enumerate(ids)]
+    nets = [("VCC", "J1.1 SW1.2"), ("IN", "SW1.1 R2.1"), ("A", "R2.2 R1.3"), ("B", "R1.2 R3.1"), ("GND", "J1.2 R1.1 R3.2")]
+    project = {"board": board, "parts": parts, "nets": [{"name": n, "pins": q.split()} for n, q in nets]}
+    pg.set_input_files("#file", files=[{"name": "pedal.json", "mimeType": "application/json", "buffer": json.dumps(project).encode()}])
+    pg.wait_for_function("window.__pw.doc.parts.length === 5")
+    for ref in ("R1", "J1", "SW1"):
+        pg.click(f'#stage g[data-ref="{ref}"] .hit', button="right", force=True)
+        pg.click('#ctx [data-act="case"]')
+    pg.click("#route")
+    pg.wait_for_timeout(2500)
+    save(pg, "off-board")
     b.close()

@@ -82,7 +82,13 @@ function drawCode() {
   const was = $('code').hidden;
   $('code').hidden = !on;
   // on a phone the output is below the code, so both need more height
-  const height = matchMedia('(max-width: 600px)').matches ? Math.max(codeHeight, innerHeight * 0.5) : codeHeight;
+  const phone = matchMedia('(max-width: 600px)').matches,
+    height =
+      codeSide === 'bench'
+        ? Math.max(codeHeight, liveHeight(phone))
+        : phone
+          ? Math.max(codeHeight, innerHeight * 0.5)
+          : codeHeight;
   wrap.style.setProperty('--code', on ? height + 'px' : '0px');
   if (was === on && !zoomed) fit();
   if (!on) return;
@@ -127,6 +133,7 @@ function drawCode() {
   $('cserial').hidden = $('cin').hidden = codeSide !== 'serial';
   $('cvars').hidden = codeSide !== 'vars';
   $('cplot').hidden = codeSide !== 'plot';
+  drawLive();
   plotted = null;
   paintVars(true);
 }
@@ -349,6 +356,7 @@ $('code').addEventListener('click', e => {
   if (side) {
     codeSide = side;
     drawCode();
+    if (!zoomed) fit(); // the bench is taller than the rest
   }
   if (line) {
     showLine(+line);

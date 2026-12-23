@@ -1,7 +1,10 @@
 // The soldering order: low parts first, then bridges and wires.
 import { bandNames } from './art.mjs';
-import { BARE_ENDS, cutOf, wireKey } from './cutlist.mjs';
-import { PITCH, allPins, partDef, pinHoles } from './doc.mjs';
+import { holeName } from './breadboard.mjs';
+import { breadGuide } from './breadguide.mjs';
+import { BARE_ENDS, bareEnds, cutOf, leadList, wireKey } from './cutlist.mjs';
+import { boardSize } from './dims.mjs';
+import { allPins, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountPlan } from './mounts.mjs';
 import { isResistor } from './names.mjs';
 import { materials, needsBareWire, solderTip } from './soldering.mjs';
@@ -20,12 +23,13 @@ const bandText = (def, value) => {
   return b ? ', bands ' + b : '';
 };
 export function guide(doc, cat) {
+  if (doc.board.bread) return breadGuide(doc, cat, caseSteps(doc, cat));
   const steps = [];
   steps.push({
     phase: 'Prepare',
     key: 'prepare',
     side: 'parts',
-    text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side. The numbers along the edges of the board count the holes this way.`,
+    text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${boardSize(doc.board)[0].toFixed(0)} x ${boardSize(doc.board)[1].toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side. The numbers along the edges of the board count the holes this way.`,
     tip: materials(doc, cat),
   });
   const { mounts, distances } = mountPlan(doc.board);
@@ -42,7 +46,7 @@ export function guide(doc, cat) {
     });
   const items = doc.parts
     .map(p => ({ p, def: cat.get(p.id) && partDef(p, cat) }))
-    .filter(x => x.def)
+    .filter(x => x.def && !x.p.onCase)
     .sort((a, b) => PHASE(a.def)[0] - PHASE(b.def)[0] || a.p.ref.localeCompare(b.p.ref, undefined, { numeric: true }));
   for (const { p, def } of items) {
     const holes = pinHoles(p, cat);
@@ -108,6 +112,7 @@ export function guide(doc, cat) {
       text: `${w.net ? 'Net ' + w.net : 'Unconnected'}: cut ${cut} mm of ${colour.name} wire, strip ${BARE_ENDS} mm at both ends, and solder it from (${w.a}) to (${w.b}) on the solder side.`,
     });
   }
+  steps.push(...caseSteps(doc, cat));
   for (const n of doc.nets)
     steps.push({
       phase: 'Test',
@@ -119,17 +124,48 @@ export function guide(doc, cat) {
   const phases = [...new Set(steps.map(s => s.phase))];
   return { steps, phases, count: steps.length };
 }
+// The parts on the case: fit them first, then one flying lead at a time from its pad to its pin.
+function caseSteps(doc, cat) {
+  const parts = doc.parts
+    .filter(p => p.onCase && cat.get(p.id))
+    .sort((a, b) => a.ref.localeCompare(b.ref, undefined, { numeric: true }));
+  const fit = parts.map(p => ({
+    phase: 'Case parts',
+    ref: p.ref,
+    key: `case:${p.ref}:${p.id}`,
+    side: 'parts',
+    text: `Fit ${p.ref} (${cat.get(p.id).name}${p.value ? ', ' + p.value : ''}) to the case. It does not go on the board.`,
+  }));
+  const ends = bareEnds(doc),
+    plug = doc.board.bread;
+  const leads = leadList(doc, cat).map(l => {
+    const wire = `${l.label}${l.net ? ', net ' + l.net : ''}: cut ${l.cut} mm of ${l.colour.name}`,
+      pin = `pin ${l.pin} (${l.name}) of ${l.ref}`;
+    return {
+      phase: 'Flying leads',
+      key: l.key,
+      side: 'parts',
+      pins: [`${l.ref}.${l.pin}`],
+      text: plug
+        ? `${wire} wire, strip ${ends} mm at both ends, plug one end into ${holeName(...l.pad)} and join the other to ${pin}.`
+        : `${wire} stranded wire, strip ${ends} mm at both ends, and solder it from pad (${l.pad}) on the board to ${pin}.`,
+    };
+  });
+  return [...fit, ...leads];
+}
 // What to point at on the board for a step: a line along holes, and single holes with a label. big: a hole to drill.
 export function marksOf(step, doc, cat) {
-  const hole = ([x, y]) => ({ x, y, text: `${x},${y}` });
+  const name = (x, y) => (doc.board.bread ? holeName(x, y) : `(${x},${y})`),
+    hole = ([x, y]) => ({ x, y, text: doc.board.bread ? holeName(x, y) : `${x},${y}` });
   if (step.ref) {
     const [first, ...others] = pinHoles(
       doc.parts.find(p => p.ref === step.ref),
       cat,
     );
+    if (!first) return { points: [] }; // a part on the case that has no lead yet
     return {
       points: [
-        { x: first.x, y: first.y, text: `pin 1 (${first.x},${first.y})` },
+        { x: first.x, y: first.y, text: `pin 1 ${name(first.x, first.y)}` },
         ...others.map(({ x, y }) => ({ x, y, text: '' })),
       ],
     };

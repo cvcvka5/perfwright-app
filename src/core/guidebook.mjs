@@ -1,7 +1,7 @@
 // The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture.
 import { thumb } from './art.mjs';
 import { partList } from './bom.mjs';
-import { BARE_ENDS, cutList } from './cutlist.mjs';
+import { bareEnds, cutList, leadList, padName } from './cutlist.mjs';
 import { svg } from './draw.mjs';
 import { marksOf } from './guide.mjs';
 import { esc } from './util.mjs';
@@ -16,6 +16,7 @@ const STYLE = `
   td, th { padding: 1.5mm 2mm; border-bottom: 0.2mm solid #cfd4da; text-align: left; vertical-align: middle }
   figure { margin: 0 0 5mm; break-inside: avoid }
   figure svg { display: block; width: 100%; height: auto; max-height: 120mm }
+  .wiring svg { max-height: 200mm; background: #fff; color: #1b1f24 }
   figcaption, .muted { color: #59626d; font-size: 9.5pt }
   .step { display: grid; grid-template-columns: 6mm 1fr 62mm; gap: 4mm; padding: 3mm 0; border-bottom: 0.2mm solid #cfd4da; break-inside: avoid }
   .step p { margin: 0 }
@@ -31,11 +32,11 @@ const STYLE = `
 function side(doc, cat, view) {
   const ownIds = view === 'bottom' ? 'solder' : 'parts';
   // the jumpers are soldered on the other side, so they would only hide parts here
-  const shown = view === 'bottom' ? doc : { ...doc, routes: { ...doc.routes, wires: [] } };
+  const shown = view === 'bottom' || doc.board.bread ? doc : { ...doc, routes: { ...doc.routes, wires: [] } };
   return svg(shown, cat, { view, cell: CELL, ruler: true })
     .replace(/^<svg [^>]*>|<\/svg>$/g, '')
-    .replace(/id="(pad|hole)"/g, `id="$1-${ownIds}"`)
-    .replace(/url\(#(pad|hole)\)/g, `url(#$1-${ownIds})`);
+    .replace(/id="(pad|hole|bread)"/g, `id="$1-${ownIds}"`)
+    .replace(/url\(#(pad|hole|bread)\)/g, `url(#$1-${ownIds})`);
 }
 const sideOf = step => (step.side === 'solder' ? 'solder' : 'parts');
 
@@ -94,8 +95,24 @@ function wireTable(doc) {
     wire =>
       `<tr><td>${wire.label}</td><td><i class="swatch" style="background:${wire.colour.hex}"></i>${wire.colour.name}</td><td>${wire.cut} mm</td><td>(${wire.a}) to (${wire.b})</td><td>${esc(wire.net || '')}</td></tr>`,
   );
-  return `<h2>Wires</h2><p class="muted">Lengths include ${BARE_ENDS} mm of bare wire at each end. In total ${totals.map(({ colour, mm }) => `${mm} mm ${colour}`).join(', ')}.</p>
+  return `<h2>Wires</h2><p class="muted">Lengths include ${bareEnds(doc)} mm of bare wire at each end. In total ${totals.map(({ colour, mm }) => `${mm} mm ${colour}`).join(', ')}.</p>
     <table><tr><th></th><th>Colour</th><th>Cut</th><th>Holes</th><th>Net</th></tr>${rows.join('')}</table>`;
+}
+
+// The parts on the case, drawn below the board with their leads, and the list of those leads.
+function wiringPage(doc, cat) {
+  const leads = leadList(doc, cat);
+  if (!leads.length) return '';
+  const drawing = svg({ ...doc, routes: { ...doc.routes, wires: [] } }, cat, { cell: CELL, tray: true })
+    // the board drawing above has patterns of the same names
+    .replace(/id="(pad|hole)"/g, 'id="$1-wiring"')
+    .replace(/url\(#(pad|hole)\)/g, 'url(#$1-wiring)');
+  const rows = leads.map(
+    l =>
+      `<tr><td>${l.label}</td><td><i class="swatch" style="background:${l.colour.hex}"></i>${l.colour.name}</td><td>${l.cut} mm</td><td>${padName(doc, l.pad)}</td><td>${l.ref} pin ${l.pin} (${esc(l.name)})</td><td>${esc(l.net)}</td></tr>`,
+  );
+  return `<h2>Wiring</h2><figure class="wiring">${drawing}<figcaption>The board from the component side, and the parts on the case with their leads. The lengths in the drawing leave out the ${bareEnds(doc)} mm of bare wire at each end.</figcaption></figure>
+    <table><tr><th></th><th>Colour</th><th>Cut</th><th>Board</th><th>Case part</th><th>Net</th></tr>${rows.join('')}</table>`;
 }
 
 // steps: from guide() and testPlan(), in the order they are done
@@ -104,6 +121,10 @@ export function guidebook(doc, cat, steps, title) {
     size = `${-CELL} ${-CELL} ${(cols + 2) * CELL} ${(rows + 2) * CELL}`; // room for the hole numbers
   const picture = (name, caption) =>
     `<figure><svg viewBox="${size}" role="img" aria-label="${caption}"><use href="#side-${name}"/></svg><figcaption>${caption}</figcaption></figure>`;
+  const bread = doc.board.bread,
+    about = bread
+      ? `${doc.parts.length} parts on a breadboard with ${cols} columns, ${steps.length} steps. Nothing on the breadboard is soldered.`
+      : `${doc.parts.length} parts on ${cols} × ${rows} holes, ${steps.length} steps. Pictures of the solder side are mirrored, as you see the board when you turn it over.`;
   let phase = '';
   const list = steps.map(step => {
     const heading = step.phase === phase ? '' : `<h2>${(phase = step.phase)}</h2>`;
@@ -113,10 +134,10 @@ export function guidebook(doc, cat, steps, title) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}, build guide</title><style>${STYLE}</style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<g id="side-parts">${side(doc, cat, 'top')}</g><g id="side-solder">${side(doc, cat, 'bottom')}</g></defs></svg>
-<h1>${esc(title)}</h1><p class="muted">${doc.parts.length} parts on ${cols} × ${rows} holes, ${steps.length} steps. Pictures of the solder side are mirrored, as you see the board when you turn it over.</p>
-${picture('parts', 'Component side')}${picture('solder', 'Solder side, mirrored')}
-${partTable(doc, cat)}${wireTable(doc)}
+<g id="side-parts">${side(doc, cat, 'top')}</g>${doc.board.bread ? '' : `<g id="side-solder">${side(doc, cat, 'bottom')}</g>`}</defs></svg>
+<h1>${esc(title)}</h1><p class="muted">${about}</p>
+${picture('parts', bread ? 'The breadboard' : 'Component side')}${bread ? '' : picture('solder', 'Solder side, mirrored')}
+${partTable(doc, cat)}${wireTable(doc)}${wiringPage(doc, cat)}
 ${list.join('\n')}
 </body></html>
 `;

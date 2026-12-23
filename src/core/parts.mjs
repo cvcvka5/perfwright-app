@@ -1,5 +1,5 @@
 // Parts the user describes: pins, row spacing and body size. Kept apart from the checked catalogue.
-import { PITCH } from './doc.mjs';
+import { UNIT } from './doc.mjs';
 import { cleanText } from './util.mjs';
 import { parseProject } from './project.mjs';
 
@@ -30,8 +30,8 @@ export function makeOwn(spec, id) {
     count = whole(spec.count, 1, 40, 'Pins per row');
   const spacing = rows === 2 ? whole(spec.spacing, 1, 40, 'Row spacing') : 0,
     total = rows * count;
-  const w = range(spec.width, 1, 150, 'Width') / PITCH,
-    h = range(spec.length, 1, 150, 'Length') / PITCH,
+  const w = range(spec.width, 1, 150, 'Width') / UNIT,
+    h = range(spec.length, 1, 150, 'Length') / UNIT,
     tall = range(spec.height, 0.5, 100, 'Height');
   if (!Array.isArray(spec.pins) || spec.pins.length !== total) fail(`This part needs ${total} pins`);
   const pins = spec.pins.map((p, i) => ({
@@ -39,12 +39,14 @@ export function makeOwn(spec, id) {
     name: cleanText(p.name).slice(0, 14) || String(i + 1),
     role: PIN_ROLES.includes(p.role) ? p.role : guessRole(p.name),
   }));
+  const link = String(spec.link ?? '').trim();
+  if (link && !/^https?:\/\/[^\s"'<>`\\]{3,300}$/.test(link)) fail('The datasheet link must start with https://');
   const at =
     rows === 1 ? pins.map((_, i) => [i, 0]) : pins.map((_, i) => (i < count ? [0, i] : [spacing, total - 1 - i]));
   const [sx, sy] = rows === 1 ? [count - 1, 0] : [spacing, count - 1];
   if (w < sx || h < sy)
     fail(
-      `The body is smaller than the pins: at least ${(sx * PITCH + 0.1).toFixed(1)} x ${(sy * PITCH + 0.1).toFixed(1)} mm`,
+      `The body is smaller than the pins: at least ${(sx * UNIT + 0.1).toFixed(1)} x ${(sy * UNIT + 0.1).toFixed(1)} mm`,
     );
   const edge = rows === 1 && ['above', 'below'].includes(spec.edge) ? spec.edge : 'centre',
     r = v => Math.round(v * 1000) / 1000;
@@ -56,6 +58,7 @@ export function makeOwn(spec, id) {
     desc: 'Your own part',
     fp: spec.look === 'chip' && rows === 2 ? 'dip' + total : 'own',
     flag: 'own',
+    ...(link ? { sheet: { url: link } } : {}),
     verified: 'your-own-part',
     pins,
     g: { pins: at, body: { x: r(sx / 2 - w / 2), y: r(y), w: r(w), h: r(h) }, h: tall, dims: 'own' },
@@ -69,6 +72,7 @@ export function makeOwn(spec, id) {
       width: +spec.width,
       length: +spec.length,
       height: tall,
+      ...(link ? { link } : {}),
       pins: pins.map(({ name, role }) => ({ name, role })),
     },
   };

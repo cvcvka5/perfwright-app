@@ -4,6 +4,41 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
+### Added
+
+- Board settings, the gear next to the board size: hole spacing, the edge beyond the outer holes, board thickness, size, and your own size for any part on the board. Saved with the project.
+- Live bench (experimental): connect a board over USB in Chrome or Edge, read and send serial text, run a program on a Pico with MicroPython or save it as `main.py`, and see where its output differs from the simulator’s. Not yet tried on a real board.
+- Share: a link that holds the whole project. Opening one shows the board read only, with Open a copy. The link needs the page to be on the web.
+- The build also writes `dist/web`, a folder for a web server. That copy opens without a network and can be installed.
+- Import of KiCad schematics (`.kicad_sch`), with their sheets: no netlist export needed. Updating a board works as it does with a netlist.
+- The schematic can be edited: move and turn symbols, draw and delete wires, label pins and add parts. It edits the same nets as the board, and undo covers both.
+- A part, pin or net chosen in one view stays marked in the other, and the Part panel shows a small picture of the other view.
+- 3D view of the board, both sides, with part bodies at the heights the checks use, solder bridges and jumpers. Turn, move and zoom it with mouse, fingers or keys, save a picture, or export a .glb model.
+- Optimise layout: a search that moves, turns and swaps parts for less wire, fewer jumpers and less room, on perfboard and stripboard. It shows the numbers before and after, can be stopped, and applies as one undo step. On a fixed set of 20 circuits the median wire length plus jumpers went from 31.5 to 18 compared with Auto-place and Route.
+- Breadboard stage: a solderless breadboard with its real copper pattern in two sizes, jumper wiring, checks and a build guide without soldering. Move to breadboard and back keeps the parts and nets, and parts that cannot go on a breadboard are named.
+- Parts you can trust: a datasheet link and a "pins checked against datasheet" mark in the Part panel, a 1:1 footprint sheet, **Measure mine** for modules whose size differs, and a link that opens a filled-in issue for a wrong pinout. The pins of 50 common parts were compared with the maker's datasheet or pinout diagram.
+- Any part can be wired off the board instead of soldered into it: drag it below the board, or use **Add off the board, with wires**. This works on perfboard, stripboard and breadboard.
+- Parts can go on the case: **Wire off board** takes a pot, jack, switch, LED or battery off the board and joins its pins to pads by flying leads. The board drawing shows lugs, wire colours and lengths, and the leads are in the checks, Route and Auto-place, the build steps, the printed guide, the cut sheet and the parts list.
+- Case and drill template: place the case parts and the board in a stock box or one of your own size, see what collides, and print the holes 1:1.
+
+### Changed
+
+- Body sizes were checked part by part against maker drawings and product pages: 411 of 539 parts now have a sourced size, and `src/catalog/sizes.json` lists the other 128 as unverified with the reason. Many bodies are now larger, for example the Arduino Nano, chips in DIP, box headers, right-angle headers, capacitors, screw terminals and several module boards, so a layout that was tight may now report overlapping parts.
+- Generated circuits use a 6.3 mm electrolytic capacitor where they used the 16 mm one, and capacitors are drawn at their listed diameter.
+- The plain A4988 and DRV8825 carriers have their pin rows 0.5 in apart, as the real modules do. A saved project with one keeps its nets, but the copper to that module needs routing again.
+
+### Fixed
+
+- Auto-place and stripboard layouts no longer leave a body hanging over the right or bottom edge of the board.
+- Parts that sit close together can be moved as a group.
+- A share link opened right after closing another one is no longer lost.
+- Imported modules and dev boards are drawn where their board really is around the pins, not centred on them (for example the LCD 16x2 and the ESP32-DevKitC).
+- The simulator settles when a diode or LED sits straight across a supply.
+- Moving to a breadboard keeps the supply capacitor of a chip within reach of it.
+- Rotate and the other buttons in the Part panel act on the selected part even while a part is still being placed.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added

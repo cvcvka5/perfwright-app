@@ -54,6 +54,17 @@ const KEYS = [
     ],
   ],
   [
+    'Schematic',
+    [
+      ['V', 'Select and wire'],
+      ['N', 'Label a pin'],
+      ['R', 'Turn the symbol'],
+      ['← ↑ → ↓', 'Move the symbol, Shift for more'],
+      ['Tab, Enter', 'Reach and choose pins, wires and symbols'],
+      ['Del', 'Delete the wire, label or part'],
+    ],
+  ],
+  [
     'Build mode',
     [
       ['← →', 'Previous or next step'],
@@ -75,6 +86,7 @@ $('keysbtn').onclick = showKeys;
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
   if (/TEXTAREA/.test(e.target.tagName)) return;
+  if (sheetKey(e)) return;
   if (groupKey(e)) {
     e.preventDefault();
     return;
@@ -106,6 +118,7 @@ document.addEventListener('keydown', e => {
     else if (selected) {
       const d = clone(doc);
       const p = d.parts.find(q => q.ref === selected);
+      if (p.onCase) return toast('A part on the case has no direction on the board. Drag its pads instead.', true);
       p.rot = ((p.rot || 0) + 1) % 4;
       commitMoved(d);
     }
@@ -113,7 +126,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'u' || e.key === 'U') && selected) {
     const d = clone(doc);
     const p = d.parts.find(q => q.ref === selected);
-    if (canStand(cat.get(p.id))) {
+    if (canStand(cat.get(p.id)) && !p.onCase) {
       if (p.up) delete p.up;
       else p.up = true;
       commitMoved(d);

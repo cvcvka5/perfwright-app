@@ -45,11 +45,12 @@ function placedPart(def, part) {
       .filter(([act]) => act !== 'info')
       .map(([act, icon, text]) => `<button data-act="${act}">${ic(icon)}${text}</button>`)
       .join('')}</div>
+    ${otherView(part.ref)}
     <label class="field">Value<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>
     ${bands ? `<p class="muted">Colour bands: ${bands}, then tolerance</p>` : ''}`;
 }
 function partFacts({ fp, g }) {
-  const mm = holes => (holes * PITCH).toFixed(1);
+  const mm = holes => (holes * pitchNow()).toFixed(1);
   const fact = (label, value) => `<div><small>${label}</small><b>${value}</b></div>`;
   return `<div class="facts">${fact('Package', fp.length > 12 ? 'module' : fp)}
     ${fact('Body, mm', `${mm(g.body.w)} × ${mm(g.body.h)}`)}${fact('Height, mm', g.h)}</div>`;
@@ -73,18 +74,23 @@ addPanel('part', {
       <button data-own-del="${def.id}">${ic('trash-2')}Delete</button></div>`;
     return `<div class="hero">${thumb(def, 320, 190, part?.value)}</div>
       <h3>${part ? part.ref + ' · ' : ''}${esc(def.name)}</h3><p class="muted">${esc(kind)}</p>${checkedBadge(def)}${isSimulated(cat, def.id) ? '' : `<span class="badge">${ic('circle-help')}not simulated</span>`}
-      ${part ? placedPart(def, part) : ''}${partFacts(part ? { ...def, g: { ...def.g, h: partDef(part, cat).g.h } } : def)}${drawerField(def.id, part)}
+      ${part ? placedPart(def, part) : ''}${part?.onCase ? leadFields(part) : ''}${partFacts(part ? { ...def, g: { ...def.g, h: partDef(part, cat).g.h } } : def)}${drawerField(def.id, part)}
+      ${part ? '' : `<div class="row"><button data-off="${def.id}">${ic('box')}Add off the board, with wires</button></div>`}
+      ${trustFacts(def)}
       ${PART_WARNING[def.verified] ? note('warning', PART_WARNING[def.verified]) : ''}${def.cat === 'own' ? ownButtons : ''}
       <h4>${ic('list')}Pinout</h4>${pinout(def)}${canReorder(def) ? myPinsButton(def) : ''}
       <p class="fine">Pins are numbered by position on the package, which can differ from the maker's numbering.</p>`;
   },
   click(e) {
     if (groupPanelClick(e)) return true;
+    if (trustClick(e)) return true;
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act) {
       partAction(act, selected);
       return true;
     }
+    const off = e.target.closest('[data-off]');
+    if (off) return placeOff(off.dataset.off);
     const edit = e.target.closest('[data-own-edit]'),
       remove = e.target.closest('[data-own-del]');
     const pins = e.target.closest('[data-mypins]');
@@ -94,7 +100,7 @@ addPanel('part', {
     return !!(edit || remove || pins);
   },
   change(e) {
-    if (drawerChange(e)) return;
+    if (drawerChange(e) || leadChange(e)) return;
     const ref = e.target.dataset.v;
     if (!ref) return;
     const next = clone(doc);

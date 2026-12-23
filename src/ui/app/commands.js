@@ -4,24 +4,24 @@ const clickOn = id => () => $(id).click();
 function commands(q) {
   const list = [
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
-    {
-      group: 'Board',
-      title: doc.board.strip ? 'Change to perfboard' : 'Change to stripboard',
-      icon: 'rows-3',
-      run: () => {
-        $('kind').value = doc.board.strip ? 'perf' : 'strip';
-        $('kind').onchange();
-      },
-    },
+    ...[
+      ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
+      ['strip', doc.board.bread ? 'Move to stripboard' : 'Change to stripboard'],
+      ['bread', 'Move to breadboard'],
+    ]
+      .filter(([kind]) => kind !== boardKind(doc.board))
+      .map(([kind, title]) => ({ group: 'Board', title, icon: 'rows-3', run: () => changeBoard(kind) })),
     { group: 'Board', title: 'Mounting holes in the corners', icon: 'circle-dot', run: drillCorners },
     { group: 'Board', title: 'Clear routes', icon: 'eraser', run: clickOn('clearroute') },
     { group: 'Board', title: 'Auto wiring on or off', icon: 'wand-sparkles', run: clickOn('auto') },
     { group: 'Board', title: 'Undo', icon: 'undo-2', keys: 'Ctrl Z', run: clickOn('undo') },
     { group: 'Board', title: 'Redo', icon: 'redo-2', keys: 'Ctrl Y', run: clickOn('redo') },
     ...(brain() ? [{ group: 'Board', title: `Write ${language().title}`, icon: 'square-code', run: openCode }] : []),
+    { group: 'Board', title: 'Live bench: a real board over USB (experimental)', icon: 'usb', run: openLiveBench },
     { group: 'View', title: 'Component side', icon: 'cpu', run: clickOn('vtop') },
     { group: 'View', title: 'Solder side', icon: 'flip-horizontal-2', run: clickOn('vbot') },
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },
+    { group: 'View', title: '3D view', icon: 'box', run: show3d },
     {
       group: 'View',
       title: 'Fit board to window',
@@ -29,10 +29,11 @@ function commands(q) {
       run: () => $('zoom').querySelector('[data-z="0"]').click(),
     },
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
+    { group: 'Project', title: 'Share a link to this board', icon: 'share-2', run: showShare },
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
     {
       group: 'Project',
-      title: 'Import a project, KiCad netlist or Wokwi project',
+      title: 'Import a project, KiCad schematic or netlist, or Wokwi project',
       icon: 'upload',
       run: () => $('file').click(),
     },

@@ -42,7 +42,10 @@ function buildPanel() {
     'Mounting holes': 'circle-dot',
     'Track cuts': 'scissors',
     'Solder bridges': 'spline',
+    Parts: 'microchip',
     'Jumper wires': 'cable',
+    'Case parts': 'box',
+    'Flying leads': 'cable',
     Test: 'activity',
     'Before power': 'shield-check',
     'Power on': 'zap',
@@ -51,7 +54,7 @@ function buildPanel() {
   return (
     `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${n}"><i style="width:${(n / all.length) * 100}%"></i></div>
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
-      ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.tip ? `<p class="tip">${ic('info')}<span>${esc(cur.tip)}</span></p>` : ''}${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' ? `<p><button class="link" data-s="photo">Compare your board with the plan</button></p>` : ''}
+      ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.tip ? `<p class="tip">${ic('info')}<span>${esc(cur.tip)}</span></p>` : ''}${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' && !doc.board.bread ? `<p><button class="link" data-s="photo">Compare your board with the plan</button></p>` : ''}
       <div class="row"><button data-b="prev" aria-label="Previous step">${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" aria-label="Next step">${ic('arrow-right')}</button></div>
       <small><span class="keyhint"><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. </span>${n} of ${all.length} done.${n ? ' <button class="link" data-b="reset">Reset</button>' : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
     all

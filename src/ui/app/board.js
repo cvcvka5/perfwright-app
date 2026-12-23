@@ -8,27 +8,22 @@ let CELL = 20,
 let drag = null,
   mouse = null;
 const holeAt = (svgEl, ev) => {
-  const r = svgEl.getBoundingClientRect();
-  const x = (ev.clientX - r.left) / (r.width / doc.board.cols),
-    y = (ev.clientY - r.top) / (r.height / doc.board.rows);
+  const r = svgEl.getBoundingClientRect(),
+    hole = r.width / doc.board.cols; // square; the drawing may go on below the board
+  const x = (ev.clientX - r.left) / hole,
+    y = (ev.clientY - r.top) / hole;
   const hx = Math.floor(x),
     hy = Math.floor(y);
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
 };
 // the board as it is shown on the page, also while something is being dragged
-const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, locks: true, ...more });
+const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, locks: true, tray: true, ...more });
 function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,
     st = stage.scrollTop;
   if (marking()) return drawMarks(stage);
-  if (view === 'schematic') {
-    stage.innerHTML = schematic(doc, cat, { columns: Math.max(1, Math.floor((stage.clientWidth - 40) / 260)) });
-    if (selected) stage.querySelector(`[data-ref="${selected}"] .hit`)?.setAttribute('stroke', '#f0b94b');
-    stage.scrollLeft = sc;
-    stage.scrollTop = st;
-    return;
-  }
+  if (view === 'schematic') return drawSheet();
   stage.innerHTML = boardPicture(doc, {
     view: tool !== 'select' && view === 'top' ? 'both' : view,
     erase: tool === 'erase',
@@ -52,6 +47,7 @@ function drawBoard() {
     h?.setAttribute('stroke', '#ff6b5e');
     h?.setAttribute('stroke-width', '4');
   }
+  if (selNet) markNet(s, selNet);
   PANELS[tab].drawOnBoard?.(s);
   stage.scrollLeft = sc;
   stage.scrollTop = st;
@@ -59,11 +55,19 @@ function drawBoard() {
 const fit = () => {
   const el = $('stage'),
     margin = el.clientWidth < 600 ? 36 : 40; // never less than the hole numbers need on both sides
+  // with parts on the case the drawing goes on below the board
+  const rows = doc.parts.some(p => p.onCase)
+    ? boardPicture(doc, { cell: 10 }).match(/viewBox="0 0 [\d.]+ ([\d.]+)/)[1] / 10
+    : doc.board.rows;
+  // a wide edge around the outer holes takes room too
+  const past = doc.board.bread ? 0 : Math.max(0, (2 * dimsOf(doc.board).border) / pitchNow() - 1);
   CELL = Math.max(
     CELL_MIN,
     Math.min(
       40,
-      Math.floor(Math.min((el.clientWidth - margin) / doc.board.cols, (el.clientHeight - margin) / doc.board.rows)),
+      Math.floor(
+        Math.min((el.clientWidth - margin) / (doc.board.cols + past), (el.clientHeight - margin) / (rows + past)),
+      ),
     ),
   );
 };
@@ -117,6 +121,7 @@ $('stage').onmousemove = ev => {
   if (!s || view === 'schematic') return;
   mouse = holeAt(s, ev);
   if (groupMove(s)) return;
+  if (drag?.pad) return padMove();
   if (drag) {
     drag.d = clone(doc);
     const p = drag.d.parts.find(q => q.ref === drag.ref);
@@ -143,17 +148,8 @@ function rubber(s) {
 $('stage').onclick = ev => {
   const s = S();
   if (!s || drag?.d) return;
-  if (view === 'schematic') {
-    if (modeOn()) return;
-    const g = ev.target.closest('[data-ref]');
-    selected = g ? g.dataset.ref : null;
-    if (g) {
-      tab = 'part';
-      panelFor = doc.parts.find(p => p.ref === selected).id;
-    }
-    render();
-    return;
-  }
+  if (view === 'schematic') return sheetClick(ev);
+  selNet = null;
   if (modeOn()) {
     PANELS[tab].boardClick(ev);
     return;
@@ -177,6 +173,7 @@ $('stage').onclick = ev => {
   }
   if (tool !== 'select') {
     const h = holeAt(s, ev);
+    if (doc.board.bread && !holeExists(doc.board, ...h)) return toast('There is no hole there.', true);
     if (!from) {
       from = h;
       rubber(s);
@@ -223,26 +220,21 @@ $('stage').onclick = ev => {
 };
 $('stage').onmousedown = ev => {
   const s = S();
-  if (
-    ev.button ||
-    !s ||
-    view === 'schematic' ||
-    armed ||
-    modeOn() ||
-    tool !== 'select' ||
-    view === 'bottom' ||
-    ev.target.closest('[data-pin]')
-  )
-    return;
+  if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom') return;
+  const pad = ev.target.closest('[data-pad]');
+  if (pad) return void (drag = { pad: pad.dataset.pad, d: null });
+  if (ev.target.closest('[data-pin]')) return;
   const g = ev.target.closest('[data-ref]');
   if (groupDown(ev, s, g?.dataset.ref) || !g) return;
   const p = doc.parts.find(q => q.ref === g.dataset.ref),
     [x, y] = holeAt(s, ev);
+  if (p.onCase) return; // it is not on the board, so there is nothing to drag
   drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null };
   selected = p.ref;
 };
 $('stage').onmouseup = () => {
   if (groupUp()) return;
+  if (drag?.pad) return padUp();
   if (
     drag &&
     drag.d &&
@@ -274,12 +266,13 @@ function ghost(s) {
   s.querySelector('.ghost')?.remove();
   if (!mouse) return;
   const def = cat.get(armed);
-  const part = snap(doc, cat, armed, mouse[0], mouse[1], armedRot);
+  const turn = doc.board.bread ? breadRot(def, armedRot) : armedRot,
+    part = snap(doc, cat, armed, mouse[0], mouse[1], turn);
   if (!part) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
   g.innerHTML =
-    `<g transform="translate(${cx(part.x)} ${cy(part.y)}) rotate(${armedRot * 90})">${artBody(def, CELL)}</g>` +
+    `<g transform="translate(${cx(part.x)} ${cy(part.y)}) rotate(${turn * 90})">${artBody(def, CELL)}</g>` +
     pinHoles(part, cat)
       .map(h => `<circle cx="${cx(h.x)}" cy="${cy(h.y)}" r="${CELL * 0.2}" fill="#fff"/>`)
       .join('') +

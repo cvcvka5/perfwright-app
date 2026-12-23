@@ -452,6 +452,84 @@ aside {
   background: var(--a);
   color: var(--a-ink);
 }
+/* the schematic has its own tools, where the board has the wiring tools */
+#sheettools {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(14px + var(--code, 0px));
+  padding: 3px;
+  max-width: calc(100% - 16px);
+}
+#sheettools[hidden] {
+  display: none;
+}
+#sheettools > div,
+#sheettools form {
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+}
+#sheettools form {
+  gap: 6px;
+  padding: 3px 3px 6px;
+}
+#sheettools input {
+  height: 34px;
+  min-width: 0;
+  width: 160px;
+  padding: 0 10px;
+  background: var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+}
+#sheettools > div button {
+  border: 0;
+  background: transparent;
+}
+#sheettools > div button.on {
+  background: var(--a);
+  color: var(--a-ink);
+}
+#sheettools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* the card that says what is being placed lies over the sheet and must not take the click */
+#placing {
+  pointer-events: none;
+}
+#stage .sheet [data-pin-of],
+#stage .sheet [data-wire],
+#stage .sheet [data-label] {
+  cursor: crosshair;
+}
+#stage .sheet [data-wire],
+#stage .sheet [data-label] {
+  cursor: pointer;
+}
+#stage .sheet :focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 1px;
+}
+@media (pointer: coarse) {
+  #stage .sheet [data-pin-of] {
+    r: 13px;
+  }
+}
+.otherview {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 4px;
+  overflow: hidden;
+}
+.otherview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  pointer-events: none;
+}
 #tools kbd {
   background: transparent;
   border-color: currentColor;
@@ -2056,6 +2134,70 @@ h4 .link {
   flex: 1;
   min-width: 0;
 }
+.leadrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+}
+.leadrow span {
+  flex: 1;
+  min-width: 0;
+}
+.leadrow small,
+.leadrow em {
+  color: var(--m);
+  font-style: normal;
+}
+.casegrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+.casegrid.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.casegrid.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.casegrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.casegrid small {
+  color: var(--m);
+}
+.casegrid input,
+.casegrid select {
+  width: 100%;
+  min-width: 0;
+}
+.face {
+  margin: 10px 0;
+}
+.face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  border-radius: var(--r-s);
+  color: #000;
+  touch-action: none;
+}
+.face .drill {
+  cursor: move;
+  pointer-events: bounding-box;
+}
+.face figcaption {
+  color: var(--m);
+  font-size: 12px;
+  margin-top: 2px;
+}
+#stage [data-pad] {
+  cursor: move;
+}
 .netname {
   width: 110px;
   height: 28px;
@@ -2409,4 +2551,189 @@ h4 .link {
   #stagewrap:has(#code:not([hidden])) #zoom {
     display: none;
   }
+}
+
+/* Sharing a board as a link */
+#sharelink {
+  height: 110px;
+  resize: vertical;
+}
+#shared {
+  width: min(760px, calc(100vw - 24px));
+}
+.sharedpic {
+  display: block;
+  width: 100%;
+  max-height: 44vh;
+  object-fit: contain;
+}
+#sharedbody .pinrow > span {
+  flex: 1;
+}
+#sharedbody .pinrow > small {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Live bench: a real board over USB, in the code editor's side column, which gets wider for it */
+.cside:has(> #cbench:not([hidden])) {
+  width: 55%;
+  max-width: 640px;
+}
+#cbench {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+}
+#cbench[hidden],
+#bcompare[hidden] {
+  display: none;
+}
+#cbench > * {
+  flex: none;
+}
+#cbench p {
+  margin: 4px 0;
+}
+.benchtitle {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.benchtitle small {
+  color: var(--warn);
+  font-size: 11px;
+}
+.benchbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#cbench .ctabs {
+  padding: 0;
+}
+#cbench > #bserial {
+  flex: 1 0 70px;
+  height: 70px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  font:
+    500 12px/1.5 'Plex Mono',
+    monospace;
+}
+#bplot {
+  width: 100%;
+  height: 130px;
+  display: block;
+}
+#bplot[hidden] {
+  display: none;
+}
+#blines div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+#blines span {
+  font:
+    500 12px/1.6 'Plex Mono',
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#blines .differs {
+  background: var(--s3);
+  color: var(--warn);
+}
+#blines svg.i {
+  width: 13px;
+  height: 13px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+#cbench :is(.benchbar button, select) {
+  height: 28px;
+}
+@media (max-width: 600px) {
+  .cbody:has(#cbench:not([hidden])) {
+    grid-template-rows: minmax(0, 25fr) minmax(0, 75fr);
+  }
+  .cbody > .cside:has(> #cbench:not([hidden])) {
+    width: auto;
+    max-width: none;
+  }
+}
+#bin {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0;
+  position: sticky;
+  bottom: 0;
+  background: var(--s1);
+  margin-top: auto;
+}
+#bin input {
+  flex: 1;
+  min-width: 0;
+}
+#bin select {
+  width: 90px;
+}
+
+/* ---- 3D view ---- */
+#view3d {
+  width: min(1200px, calc(100vw - 24px));
+  max-width: none;
+}
+#view3d[open] {
+  display: flex;
+  flex-direction: column;
+  height: min(820px, calc(100dvh - 24px));
+}
+#view3d .dh {
+  flex-wrap: wrap;
+}
+#view3d .dh h3 {
+  margin-right: auto;
+}
+#v3dwrap {
+  flex: 1;
+  min-height: 0;
+}
+#v3dcanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#v3dcanvas:active {
+  cursor: grabbing;
+}
+#v3dnote {
+  padding: 24px;
+  max-width: 60ch;
+  margin: auto;
+}
+#v3dhelp {
+  margin: 0;
+  padding: 6px 14px;
+}
+@media (max-width: 800px) {
+  #view3d .lbl {
+    display: none;
+  }
+}
+
+/* ---- what a part's numbers can be trusted for ---- */
+.row.trust {
+  flex-wrap: wrap;
+}
+.row.trust a.dl {
+  margin: 0;
 }

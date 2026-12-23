@@ -88,7 +88,8 @@ function renderList() {
         ? 1
         : 2;
   const list = CATALOG.parts
-    .filter(p => (!g.cats || g.cats.includes(p.cat)) && partMatches(p, q))
+    // parts you have measured are yours too
+    .filter(p => (!g.cats || g.cats.includes(p.cat) || (g.k === 'own' && mySizes[p.id])) && partMatches(p, q))
     .sort((a, b) => (q ? hit(a) - hit(b) : rank(a) - rank(b)));
   $('plist').innerHTML =
     (catFilter === 'own' && !q ? blockList() : '') +
@@ -97,7 +98,7 @@ function renderList() {
       .slice(0, limit)
       .map(
         p =>
-          `<button class="part ${armed === p.id ? 'sel' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.pins.length} pins"><span class="art">${thumb(p, 128, 68)}</span><span class="nm">${esc(p.name)}</span><span class="sub"><span>${esc(p.desc === 'from the original catalogue' ? p.cat : p.desc)}</span><span>${p.pins.length}p</span></span></button>`,
+          `<button class="part ${armed === p.id ? 'sel' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.pins.length} pins"><span class="art">${thumb(cat.get(p.id), 128, 68)}</span><span class="nm">${esc(p.name)}</span><span class="sub"><span>${esc(p.desc === 'from the original catalogue' ? p.cat : p.desc)}</span><span>${p.pins.length}p</span></span></button>`,
       )
       .join('') +
     '</div>' +

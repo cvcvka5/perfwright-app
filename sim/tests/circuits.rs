@@ -242,3 +242,12 @@ fn a_regulator_feeds_a_555_and_diodes() {
     let s = run("V 1 0 9\nD 1 2 0.7\nU 2 3 5 0 2 2.4\nD 3 2 0.7\nC 3 0 0.0001\nR 3 4 330\nD 4 0 2\nQ 3 5 6 1\nR 3 5 10000\nR 6 0 100", 0.02, 1e-4);
     near(s.v[3], 5.0, 0.02);
 }
+
+/// A solder blob can put an LED straight across the supply. The real one burns; the fault finder still needs its voltages.
+#[test]
+fn a_diode_straight_across_the_supply_still_settles() {
+    for volts in ["2", "1.8"] {
+        let s = run(&format!("V 1 0 5\nR 1 2 470\nD 1 0 {volts}"), 2e-3, 1e-3);
+        near(s.v[1], 5.0, 1e-6);
+    }
+}

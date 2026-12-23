@@ -1,7 +1,7 @@
 import os, pathlib
 
 # Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
-import sys, json
+import sys, json, subprocess
 from playwright.sync_api import sync_playwright
 
 errs = []
@@ -701,7 +701,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#photo image", state="attached")
     check("the photo lies over the plan", pg.locator(".spot").count() >= 3)
     off = pg.evaluate(
-        """async () => { const { photo, holeOnScreen, doc } = window.__pw, W = photo.flat.width, k = W / 30, d = photo.flat.getContext('2d').getImageData(0, 0, W, photo.flat.height).data, lum = (x, y) => { const o = (Math.round((y + .5) * k) * W + Math.round((x + .5) * k)) * 4; return d[o] + d[o + 1] + d[o + 2]; }; const t = doc.routes.traces[0].cells, [a, b] = t.map(holeOnScreen); return lum((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - lum(a[0] + 5.5, a[1] + 6.5); }"""
+        """async () => { const { photo, holeOnScreen, doc } = window.__pw, W = photo.flat.width, k = W / 30, d = photo.flat.getContext('2d').getImageData(0, 0, W, photo.flat.height).data, lum = (x, y) => { const o = (Math.round((y + .5) * k) * W + Math.round((x + .5) * k)) * 4; return d[o] + d[o + 1] + d[o + 2]; }; const t = doc.routes.traces[0].cells, [a, b] = t.map(holeOnScreen); return lum((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - lum(a[0] + (a[0] + 5.5 > doc.board.cols - 1 ? -5.5 : 5.5), a[1] + (a[1] + 6.5 > doc.board.rows - 1 ? -6.5 : 6.5)); }"""
     )
     check("and fits hole for hole", off > 200, off)
     pg.click('.spot:has-text("Joined")')
@@ -1176,6 +1176,82 @@ with sync_playwright() as p:
     check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())
     pg.screenshot(path=str(root / "dist" / "mounts.png"))
     pg.click('#tabs button[data-t="checks"]')
+    # the layout optimiser, also where the page may not start a worker (the desktop window)
+    page_file = root / "dist" / "index.html"
+    held_back = root / "dist" / "no-worker.html"
+    held_back.write_text(
+        page_file.read_text(encoding="utf-8").replace(
+            "<head>", '<head><meta http-equiv="Content-Security-Policy" content="worker-src \'none\'">', 1
+        ),
+        encoding="utf-8",
+    )
+    for where, address in (("in a worker", page_file), ("without a worker", held_back)):
+        ctx = b.new_context(viewport={"width": 1500, "height": 900})
+        opt = ctx.new_page()
+        opt.on("pageerror", lambda e: logs.append("OPTIMISE " + str(e)))
+        opt.goto(address.as_uri())
+        opt.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        layout = "JSON.stringify(window.__pw.doc.parts.map(p => [p.ref, p.x, p.y, p.rot || 0]))"
+        was = opt.evaluate(layout)
+        opt.click('#tabs button[data-t="smart"]')
+        opt.click('[data-s="opt"]')
+        opt.click('[data-opt="start"]')
+        opt.wait_for_selector('[data-opt="stop"]')
+        opt.wait_for_selector('#panel [role="progressbar"]')
+        workers = len(opt.workers)
+        check(f"the layout search runs {where}", workers == (1 if address == page_file else 0), workers)
+        opt.wait_for_selector('[data-opt="apply"]', timeout=180000)
+        check(f"it shows numbers before and after, {where}", "Jumpers" in opt.inner_text("#panel table"))
+        check("the board is not touched before Apply", opt.evaluate(layout) == was)
+        opt.click('[data-opt="apply"]')
+        check(f"Apply takes the new layout, {where}", opt.evaluate(layout) != was)
+        opt.click("#undo")
+        check("one undo brings the old layout back", opt.evaluate(layout) == was)
+        if address == page_file:
+            opt.click('[data-opt="start"]')
+            opt.click('[data-opt="stop"]')
+            check("Stop ends the search", opt.locator('[data-opt="stop"]').count() == 0)
+        ctx.close()
+    held_back.unlink()
+    # the breadboard stage: move there, follow the guide, come back
+    for width, height in ((1500, 900), (390, 844)):
+        ctx = b.new_context(viewport={"width": width, "height": height})
+        bb = ctx.new_page()
+        bb.on("pageerror", lambda e: logs.append("BREADBOARD " + str(e)))
+        bb.on("console", lambda m: logs.append(m.text) if m.type == "error" else None)
+        bb.goto(page_file.as_uri())
+        bb.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        circuit = "JSON.stringify([window.__pw.doc.parts.map(p => [p.ref, p.id]), window.__pw.doc.nets])"
+        was = bb.evaluate(circuit)
+        bb.keyboard.press("Control+k")
+        bb.keyboard.type("Move to breadboard")
+        bb.keyboard.press("Enter")
+        bb.wait_for_function("window.__pw.doc.board.bread === true")
+        check(f"Move to breadboard keeps parts and nets, {width} px", bb.evaluate(circuit) == was)
+        check(
+            f"and everything on it is wired with jumpers, {width} px",
+            bb.evaluate(
+                "window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.doc.routes.traces.length"
+            ),
+        )
+        check(f"a breadboard has no solder pads, {width} px", bb.locator("#stage svg pattern#pad").count() == 0)
+        sideways = bb.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+        check(f"the page does not scroll sideways, {width} px", sideways <= 0, sideways)
+        bb.click('#tabs button[data-t="guide"]')
+        words = bb.inner_text("#panel")
+        check(
+            f"the guide names breadboard holes and needs no iron, {width} px",
+            "Push in" in words and "jumper from" in words and "solder" not in words.lower(),
+            words[:300],
+        )
+        bb.screenshot(path=str(root / "dist" / f"breadboard-{width}.png"))
+        if width > 800:
+            bb.click('#tabs button[data-t="checks"]')
+            check("nothing to solder, ready to plug in", "Ready to plug in" in bb.inner_text("#panel"))
+            bb.click('#panel [data-move]')
+            bb.wait_for_function("!window.__pw.doc.board.bread")
+            check("and back to perfboard with the same circuit", bb.evaluate(circuit) == was)
+        ctx.close()
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))
@@ -1235,6 +1311,8 @@ with sync_playwright() as p:
     phone.tap('#panel [data-act="r"]')
     rot = phone.evaluate("window.__pw.doc.parts.some(p => p.id === 'led-5mm' && p.rot === 1)")
     check("the Part panel rotates without a keyboard", rot)
+    turned = phone.evaluate("window.__pw.doc.parts.filter(p => p.id === 'led-5mm').at(-1).rot")
+    check("and it is the selected part that turns", turned == 1, turned)
     phone.screenshot(path=str(root / "dist" / "phone.png"))
     phone.set_viewport_size({"width": 844, "height": 390})
     size = phone.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
@@ -1258,6 +1336,365 @@ with sync_playwright() as p:
         (code, side, close),
     )
     hand.close()
+    # a KiCad schematic with a sheet: refused without the sheet, imported with it, then recognised as an update
+    ki = b.new_page(viewport={"width": 1500, "height": 900})
+    ki.goto(pg.url)
+    ki.evaluate("localStorage.clear()")
+    ki.reload()
+    ki.wait_for_selector("#stage svg")
+    made = subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            "import {sheets} from './test/schematics.mjs'; console.log(JSON.stringify([...sheets()]))",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    files = [
+        {"name": name, "mimeType": "text/plain", "buffer": text.encode()} for name, text in json.loads(made.stdout)
+    ]
+    ki.set_input_files("#file", files[:1])
+    ki.wait_for_selector("#panel .item.error")
+    check("a schematic without its sheet is refused by name", "child.kicad_sch" in ki.inner_text("#panel"))
+    ki.set_input_files("#file", files)
+    ki.wait_for_selector('#panel h4:has-text("From KiCad")')
+    got = ki.evaluate("[window.__pw.doc.parts.length, window.__pw.doc.nets.length]")
+    check("a KiCad schematic with sheets is imported", got == [4, 3], got)
+    ki.set_input_files("#file", files)
+    ki.wait_for_selector('#panel [data-netlist="update"]')
+    check("the same schematic again offers an update", "schematic matches" in ki.inner_text("#panel"))
+    ki.close()
+    # the schematic editor: a 555 blinker drawn on an empty sheet, then arranged, routed and checked
+    ed = b.new_page(viewport={"width": 1500, "height": 900})
+    edlogs = []
+    ed.on("console", lambda m: edlogs.append(m.text) if m.type in ("error", "warning") else None)
+    ed.on("pageerror", lambda e: edlogs.append("PAGEERROR " + str(e)))
+    ed.goto(pg.url)
+    ed.evaluate("localStorage.clear()")
+    ed.reload()
+    ed.wait_for_selector("#stage svg")
+    ed.click("#clear")
+    ed.click("#gallery [data-x]")
+    ed.click("#vsch")
+    doc = lambda what: ed.evaluate("window.__pw.doc." + what)
+    netlist = lambda: sorted(" ".join(sorted(n["pins"])) for n in doc("nets"))
+    pin = lambda name: ed.click(f'#stage [data-pin-of="{name}"]')
+
+    def sheet_add(part, x, y, value=None):
+        ed.fill("#q", part)
+        ed.click(f'#plist .part[data-id="{part}"]')
+        box = ed.locator("#stage svg").bounding_box()
+        ed.mouse.click(box["x"] + x, box["y"] + y)
+        ref = doc("parts.at(-1).ref")
+        if value:
+            ed.fill(f'#panel input[data-v="{ref}"]', value)
+            ed.press(f'#panel input[data-v="{ref}"]', "Tab")
+        ed.keyboard.press("Escape")
+
+    for i, (part, value) in enumerate(
+        [
+            ("ne555", None),
+            ("res-quarter", "1k"),
+            ("res-quarter", "33k"),
+            ("cap-elec-16", "10u"),
+            ("cap-disc", "10n"),
+            ("res-quarter", "470"),
+            ("led-5mm", None),
+            ("hdr-1x2", None),
+            ("cap-disc", "100n"),
+        ]
+    ):
+        sheet_add(part, 140 + 260 * (i % 3), 90 + 200 * (i // 3), value)
+    check(
+        "parts are added from the sheet",
+        [p["ref"] for p in doc("parts")] == ["U1", "R1", "R2", "C1", "C2", "R3", "D1", "J1", "C3"],
+        doc("parts"),
+    )
+    check("adding parts connects nothing", doc("nets") == [], doc("nets"))
+    ed.click('#sheettools [data-sheet-tool="label"]')
+    for name, pins in [("VCC", "U1.8 U1.4 R1.1 J1.1 C3.1"), ("GND", "U1.1 C1.2 C2.2 D1.2 J1.2 C3.2")]:
+        for p_ in pins.split():
+            pin(p_)
+            ed.fill("#sheettools input", name)
+            ed.press("#sheettools input", "Enter")
+    ed.click('#sheettools [data-sheet-tool="select"]')
+    for a, b_ in [
+        ("U1.7", "R1.2"),
+        ("R1.2", "R2.1"),
+        ("U1.6", "U1.2"),
+        ("U1.2", "R2.2"),
+        ("R2.2", "C1.1"),
+        ("U1.5", "C2.1"),
+        ("U1.3", "R3.1"),
+    ]:
+        pin(a)
+        pin(b_)
+    # the last wire with the keyboard alone
+    ed.focus('#stage [data-pin-of="R3.2"]')
+    ed.keyboard.press("Enter")
+    ed.focus('#stage [data-pin-of="D1.1"]')
+    ed.keyboard.press("Enter")
+    check("wires and labels make the nets of a 555 blinker", len(doc("nets")) == 7, netlist())
+    check("each wire is drawn", ed.locator("#stage [data-wire]").count() == 8)
+    ed.screenshot(path=str(root / "dist" / "sheet.png"))
+    # delete a wire with the keyboard, take it back
+    ed.focus('#stage [data-wire="0"]')
+    ed.keyboard.press("Delete")
+    check("Delete removes the wire and its connection", ed.locator("#stage [data-wire]").count() == 7, netlist())
+    ed.keyboard.press("Control+z")
+    check("undo brings it back", ed.locator("#stage [data-wire]").count() == 8 and len(doc("nets")) == 7, netlist())
+    # moving and turning a symbol
+    place_of = lambda ref: ed.evaluate(f"window.__pw.doc.sheet.symbols.{ref}")
+    was = place_of("D1")
+    hit = ed.locator('#stage g[data-ref="D1"] .hit').bounding_box()
+    at = (hit["x"] + hit["width"] / 2, hit["y"] + hit["height"] * 0.15)  # by its name, where no wire runs
+    ed.mouse.move(*at)
+    ed.mouse.down()
+    ed.mouse.move(at[0] + 40, at[1] + 30, steps=5)
+    ed.mouse.up()
+    check("a symbol can be dragged", place_of("D1") == [was[0] + 40, was[1] + 30, 0], [was, place_of("D1")])
+    ed.keyboard.press("ArrowLeft")
+    ed.keyboard.press("r")
+    check("arrows move it and R turns it", place_of("D1") == [was[0] + 30, was[1] + 30, 1], place_of("D1"))
+    check("turning on the sheet leaves the board alone", doc("parts.find(p => p.ref === 'D1').rot") == 0)
+    ed.click("#undo")
+    ed.click("#undo")
+    ed.click("#undo")
+    check("undo takes the moves back", place_of("D1") == was, place_of("D1"))
+    # arrange, route and check, across the views
+    ed.click('#tabs button[data-t="smart"]')
+    ed.click('#panel button:has-text("Auto-place")')
+    ed.wait_for_timeout(500)
+    ed.click("#route")
+    result = ed.evaluate(
+        "(() => { const w = window.__pw, d = w.doc; return [w.E.lvs(d, w.cat).ok, "
+        "[...w.E.drc(d, w.cat), ...w.E.erc(d, w.cat)].filter(f => f.sev === 'error').map(f => f.msg || f.text)] })()"
+    )
+    check("the drawn 555 blinker is placed, routed and passes the checks", result == [True, []], result)
+    # one selection for both views
+    ed.click("#vtop")
+    ed.click('#stage g[data-ref="R2"] .hit', force=True)
+    check("the Part panel shows the part in the schematic", ed.locator('#panel .otherview g[data-ref="R2"]').count() == 1)
+    ed.click("#vsch")
+    check("a part chosen on the board is marked in the schematic", ed.locator('#stage g[data-ref="R2"] .hit[stroke]').count() == 1)
+    ed.click('#stage g[data-ref="C1"] .hit', force=True)
+    check("the Part panel shows the part on the board", ed.locator("#panel .otherview pattern#pad").count() == 1)
+    ed.click("#vtop")
+    check("a part chosen in the schematic is marked on the board", ed.locator('#stage g[data-ref="C1"] .hit[stroke]').count() == 1)
+    ed.click("#vsch")
+    ed.focus('#stage [data-wire="0"]')
+    ed.keyboard.press("Enter")
+    net = ed.get_attribute('#stage [data-wire="0"]', "data-net")
+    ed.click("#vtop")
+    check("a net chosen in the schematic lights up on the board", ed.locator(f'#stage #selnet[data-net="{net}"] circle').count() > 1, net)
+    ed.reload()
+    ed.wait_for_selector("#stage svg")
+    ed.click("#vsch")
+    kept = ed.locator("#stage [data-wire]").count()
+    check("the drawing is kept in the project", kept == 8, [kept, doc("sheet"), doc("parts.length")])
+    ed.set_viewport_size({"width": 390, "height": 844})
+    ed.wait_for_timeout(200)
+    ed.screenshot(path=str(root / "dist" / "sheet-phone.png"))
+    check("no errors in the schematic editor", not edlogs, edlogs[:5])
+    ed.close()
+    # fingers on the sheet
+    tip = b.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    tip.goto(pg.url)
+    tip.wait_for_function("!!document.querySelector('#tabs button[data-t=\"sim\"]')")
+    tip.evaluate(
+        "() => { document.querySelector('#gen').value = 'LED from 5 V 10 mA'; document.querySelector('#genbtn').click(); }"
+    )
+    tip.evaluate("() => document.querySelector('#vsch').click()")
+    tip.wait_for_selector("#stage [data-pin-of]")
+    cdp = tip.context.new_cdp_session(tip)
+    middle = lambda what: (lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] * 0.75))(tip.locator(what).bounding_box())
+    x, y = middle('#stage g[data-ref="R1"] .hit')
+    tip.touchscreen.tap(x, y)
+    for kind, dy in [("touchStart", 0), ("touchMove", 10), ("touchMove", 40), ("touchMove", 80), ("touchEnd", 0)]:
+        points = [] if kind == "touchEnd" else [{"x": x, "y": y + dy, "id": 0}]
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+    moved = tip.evaluate("window.__pw.doc.sheet && window.__pw.doc.sheet.symbols.R1")
+    check("a finger drags the selected symbol", moved and moved[1] >= 100, moved)
+    tip.close()
+    # parts on the case: pots, jacks and a switch off the board, their leads, and the box they go in
+    case = b.new_page(viewport={"width": 1500, "height": 900})
+    case.on("console", lambda m: logs.append(m.text) if m.type in ("error", "warning") else None)
+    case.on("pageerror", lambda e: logs.append("PAGEERROR " + str(e)))
+    case.goto(pg.url)
+    case.evaluate("localStorage.clear()")
+    case.reload()
+    case.wait_for_selector("#stage svg")
+    kinds = ["pot-panel", "pot-panel", "pot-panel", "dc-jack-panel", "dc-jack-panel", "toggle-spdt"]
+    refs = ["R1", "R2", "R3", "J1", "J2", "SW1"]
+    project = {
+        "board": {"cols": 30, "rows": 20, "maxH": 0},
+        "parts": [
+            {"ref": ref, "id": kind, "x": 2 + 4 * (i % 4), "y": 2 + 7 * (i // 4), "rot": 0}
+            for i, (ref, kind) in enumerate(zip(refs, kinds))
+        ]
+        + [{"ref": f"R{4 + i}", "id": "res-quarter", "x": 20, "y": 3 + 3 * i, "rot": 0} for i in range(3)],
+        "nets": [
+            {"name": name, "pins": pins.split()}
+            for name, pins in [
+                ("VCC", "J1.1 SW1.2"),
+                ("GND", "J1.2 J2.2 R1.1 R2.1 R3.1"),
+                ("SIG", "SW1.1 R4.1"),
+                ("A", "R4.2 R1.3"),
+                ("B", "R1.2 R5.1"),
+                ("C", "R5.2 R2.3 R2.2"),
+                ("D", "R3.2 R6.1"),
+                ("OUT", "R6.2 R3.3 J2.1"),
+            ]
+        ],
+    }
+    case.set_input_files(
+        "#file", files=[{"name": "pedal.json", "mimeType": "application/json", "buffer": json.dumps(project).encode()}]
+    )
+    case.wait_for_function("window.__pw.doc.parts.length === 9")
+    for ref in refs:
+        case.click(f'#stage g[data-ref="{ref}"] .hit', button="right", force=True)
+        case.click('#ctx [data-act="case"]')
+    moved = case.evaluate("window.__pw.doc.parts.filter(p => p.onCase).map(p => p.ref)")
+    check("Wire off board takes pots, jacks and a switch off the board", moved == refs, moved)
+    card = case.locator('#plist .part[data-id="res-quarter"]').first
+    card.scroll_into_view_if_needed()
+    src, st = card.bounding_box(), case.locator("#stage").bounding_box()
+    case.mouse.move(src["x"] + 20, src["y"] + 10)
+    case.mouse.down()
+    case.mouse.move(st["x"] + st["width"] / 2, st["y"] + st["height"] - 8, steps=8)
+    case.mouse.up()
+    off = case.evaluate("window.__pw.doc.parts.filter(p => p.onCase).length")
+    check("a part dragged below the board stays off it", off == len(refs) + 1, off)
+    case.click("#undo")
+    case.select_option("#kind", "bread")
+    case.wait_for_function("window.__pw.doc.board.bread === true")
+    kept = case.evaluate("window.__pw.doc.parts.filter(p => p.onCase && Object.keys(p.leads).length).length")
+    check("parts off the board move to the breadboard with their leads", kept == len(refs), kept)
+    case.click("#undo")
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    case.click('#panel [data-s="place"]')
+    case.click("#route")
+    status = case.inner_text("#foot")
+    check("with case parts Auto-place wires the board up", "0 errors" in status and "wiring complete" in status, status)
+    drawn = case.evaluate(
+        "[document.querySelectorAll('#stage .tray [data-ref]').length, document.querySelectorAll('#stage .tray .lead').length, document.querySelectorAll('#stage [data-pad]').length]"
+    )
+    check("the wiring view shows each case part, its leads and pads", drawn[0] == 6 and drawn[1] == drawn[2] >= 13, drawn)
+    case.screenshot(path=str(root / "dist" / "case-wiring.png"))
+
+    # a pad is dragged to another hole, and undo puts it back
+    pad_of = "String(window.__pw.doc.parts.find(p => p.ref === 'SW1').leads[2])"
+    before = case.evaluate(pad_of)
+    spot = case.evaluate(
+        """() => { const c = document.querySelector('#stage [data-pad="SW1.2"]').getBoundingClientRect();
+                   const s = document.querySelector('#stage svg').getBoundingClientRect();
+                   return { x: c.x + c.width / 2, y: c.y + c.height / 2, hole: s.width / window.__pw.doc.board.cols,
+                            left: s.x, top: s.y }; }"""
+    )
+    to = case.evaluate(
+        """() => { const d = window.__pw.doc, used = new Set();
+                   for (const p of d.parts) for (const h of Object.values(p.leads || {})) used.add(String(h));
+                   for (let y = d.board.rows - 2; y > 0; y--) for (let x = d.board.cols - 2; x > 0; x--)
+                     if (!used.has(x + ',' + y)) return [x, y]; }"""
+    )
+    case.mouse.move(spot["x"], spot["y"])
+    case.mouse.down()
+    case.mouse.move(spot["left"] + (to[0] + 0.5) * spot["hole"], spot["top"] + (to[1] + 0.5) * spot["hole"], steps=5)
+    case.mouse.up()
+    after = case.evaluate(pad_of)
+    check("a pad can be dragged", after == f"{to[0]},{to[1]}", (before, after, to))
+    case.click("#undo")
+    check("and undo puts it back", case.evaluate(pad_of) == before)
+
+    # the Part panel: take a lead away, it is reported, give it back, set the length
+    case.dispatch_event('#stage g[data-ref="SW1"] .hit', "click")
+    case.uncheck('#panel [data-lead="2"]')
+    check("a connected pin without a lead is an error", "0 errors" not in case.inner_text("#foot"))
+    case.check('#panel [data-lead="2"]')
+    check("ticking it brings the lead back", "0 errors" in case.inner_text("#foot"), case.inner_text("#foot"))
+    case.fill("#panel [data-leadlen]", "240")
+    case.press("#panel [data-leadlen]", "Tab")
+    check("the lead length can be set", "240 mm" in case.inner_html("#stage"))
+
+    # cut list, printed guide and the case
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    if case.locator("#panel [data-tools-back]").count():
+        case.click("#panel [data-tools-back]")
+    case.click('#panel [data-s="wires"]')
+    listed = case.locator("#panel .cutwire", has_text="pad (").count()
+    check("Wires to cut lists every lead", listed == drawn[1], (listed, drawn))
+    with case.expect_download() as got:
+        case.click("#panel [data-wiring]")
+    check("the wiring diagram downloads", got.value.suggested_filename == "wiring.svg")
+    case.select_option("#exp", "guide")
+    case.wait_for_selector("#panel textarea.filetext")
+    page = case.input_value("#panel textarea.filetext")
+    check("the printed guide has a wiring page", "<h2>Wiring</h2>" in page and "<h2>Flying leads</h2>" in page)
+
+    # the simulator presses a switch on its card, and Build walks through the leads
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\\\"sim\\\"]').click()")
+    case.wait_for_timeout(1500)
+    # the copper is coloured by voltage, so throwing the switch shows on it
+    colours = "[...document.querySelectorAll('#stage svg [stroke]')].map(el => el.getAttribute('stroke')).join()"
+    was = case.evaluate(colours)
+    case.dispatch_event('#stage g[data-ref="SW1"] .hit', "click")
+    case.wait_for_timeout(1500)
+    check("a switch on the case can be thrown in the simulator", case.evaluate(colours) != was)
+    case.screenshot(path=str(root / "dist" / "case-sim.png"))
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\\\"guide\\\"]').click()")
+    case.wait_for_selector("#panel .step")
+    case.locator("#panel .step", has_text="from pad (").first.click()
+    check("a lead step marks its pad", case.locator("#stage #ov circle").count() >= 1)
+    case.screenshot(path=str(root / "dist" / "case-build.png"))
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    if case.locator("#panel [data-tools-back]").count():
+        case.click("#panel [data-tools-back]")
+    case.click('#panel [data-s="case"]')
+    case.select_option('#panel [data-case="box"]', "1590BB")
+    text = case.inner_text("#panel")
+    check("the case tool places the parts in a stock box", "Everything fits" in text, text[:600])
+    faces = case.locator("#panel .face svg").count()
+    check("and draws the faces that get holes", faces >= 2 and case.locator("#panel .face [data-hole]").count() == 6)
+    case.fill('#panel [data-case="R1.x"]', "300")
+    case.press('#panel [data-case="R1.x"]', "Tab")
+    check("a hole off the face is warned about", "R1" in case.inner_text("#panel .item.warning >> nth=0"))
+    case.click("#undo")
+    start = case.evaluate("[window.__pw.doc.enclosure.place.R1.x, window.__pw.doc.enclosure.place.R1.y]")
+    knob = case.locator('#panel .face [data-hole="R1"]').bounding_box()
+    case.mouse.move(knob["x"] + knob["width"] / 2, knob["y"] + knob["height"] / 2)
+    case.mouse.down()
+    case.mouse.move(knob["x"] + knob["width"] / 2 + 12, knob["y"] + knob["height"] / 2 + 8, steps=4)
+    case.mouse.up()
+    end = case.evaluate("[window.__pw.doc.enclosure.place.R1.x, window.__pw.doc.enclosure.place.R1.y]")
+    check("a hole can be dragged in the drawing", end[0] > start[0] and end[1] > start[1], (start, end))
+    case.click("#undo")
+    for button, name in (("data-case-svg", "drill-template.svg"), ("data-case-sheet", "drill-sheet.html")):
+        with case.expect_download() as got:
+            case.click(f"#panel [{button}]")
+        out = pathlib.Path(got.value.path()).read_text()
+        check(f"{name} downloads with a line to check the print", "This line must measure 50 mm." in out)
+    case.screenshot(path=str(root / "dist" / "case-tool.png"))
+    case.dispatch_event('#stage g[data-ref="J2"] .hit', "click")
+    case.keyboard.press("Delete")
+    left = case.evaluate(
+        "[window.__pw.doc.parts.some(p => p.ref === 'J2'), !!window.__pw.doc.enclosure.place.J2, document.querySelectorAll('#stage [data-pad^=\"J2.\"]').length]"
+    )
+    check("deleting a case part removes its pads and its hole", left == [False, False, 0], left)
+    case.set_viewport_size({"width": 390, "height": 844})
+    case.wait_for_timeout(300)
+    case.dispatch_event('#stage g[data-ref="R1"] .hit', "click")
+    wide = case.evaluate("document.documentElement.scrollWidth")
+    check("at 390 px the page does not scroll sideways", wide == 390, wide)
+    case.screenshot(path=str(root / "dist" / "case-phone-part.png"))
+    case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
+    if case.locator("#panel [data-tools-back]").count() == 0:
+        case.click('#panel [data-s="case"]')
+    case.screenshot(path=str(root / "dist" / "case-phone-tool.png"))
+    case.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     for width in (1280, 1400, 1401, 1440, 1500, 1600, 1601, 1680):
@@ -1268,6 +1705,367 @@ with sync_playwright() as p:
                        return !t.width || z.left >= t.right || z.bottom <= t.top; }"""
         )
         check(f"tool bar and zoom do not overlap at {width} px", clear)
+    # ---- share links and the hosted copy ----
+    import base64, functools, gzip, http.server, threading
+
+    page_url = (root / "dist" / "index.html").as_uri()
+    link_of = lambda project: "#share=1." + base64.urlsafe_b64encode(gzip.compress(project.encode())).decode().rstrip("=")
+    said = []
+
+    def fresh(width=1500, height=900):
+        context = b.new_context(viewport={"width": width, "height": height})
+        page = context.new_page()
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append("PAGEERROR " + str(e)))
+        return context, page
+
+    ctx, one = fresh()
+    one.goto(page_url)
+    one.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    one.click("#sharebtn")
+    link = one.input_value("#sharelink")
+    notes = one.inner_text("#sharenotes")
+    check("Share gives a link to the hosted page", link.startswith("https://cvcvka5.github.io/perfwright-app/#share=1."), link[:80])
+    check(
+        "the share dialog says what the link holds and why the address differs",
+        "including its code" in notes and "Photos are left out" in notes and "needs the hosted page" in notes,
+        notes,
+    )
+    one.screenshot(path=str(root / "dist" / "share.png"))
+    one.click("#share [data-close]")
+    theirs = link.split("/perfwright-app/")[1]
+    one.click("#demos")
+    one.click('#gallery [data-demo="divider 9 to 3.3"]')
+    one.fill("#pname", "Mine")
+    one.press("#pname", "Enter")
+    saved = lambda: one.evaluate("[localStorage.getItem('perfwright'), localStorage.getItem('perfwright-projects')]")
+    before = saved()
+    one.goto(page_url + theirs)
+    one.wait_for_selector("#shared[open] .sharedpic")
+    check("a link shows the board with its parts and nets", "NE555" in one.inner_text("#sharedbody") and "GND" in one.inner_text("#sharedbody"))
+    check("looking at a link saves nothing", saved() == before)
+    one.wait_for_function("document.querySelector('.sharedpic').naturalWidth > 0")
+    one.screenshot(path=str(root / "dist" / "shared.png"))
+    one.set_viewport_size({"width": 390, "height": 800})
+    one.screenshot(path=str(root / "dist" / "shared-phone.png"))
+    check("the shared board fits a phone", one.evaluate("document.querySelector('#shared').scrollWidth <= 390"))
+    one.set_viewport_size({"width": 1500, "height": 900})
+    one.click("#sharedopen")
+    names = one.evaluate("Object.values(JSON.parse(localStorage.getItem('perfwright-projects')).items).map(p => p.name)")
+    check("Open a copy adds a project and keeps mine", "Mine" in names and len(names) == 2, names)
+    check("the address is clean again", "#" not in one.url, one.url[-60:])
+    before = saved()
+    for broken in (theirs[: len(theirs) // 2], "#share=1.AAAA", "#share=1." + "A" * 200000):
+        one.evaluate("hash => { location.hash = hash }", broken)
+        one.wait_for_selector("#shared[open] .item.error")
+        check("a damaged or huge link says so in words", "This link" in one.inner_text("#sharedbody") and one.is_hidden("#sharedopen"))
+        one.click("#shared [data-close]")
+    check("and leaves saved projects alone", saved() == before)
+    ctx.close()
+
+    evil = '"><img src=x onerror="window.pwned=1">'
+    hostile = json.dumps(
+        {
+            "name": evil,
+            "board": {"cols": 20, "rows": 12},
+            "parts": [
+                {"ref": "R1", "id": "res-quarter", "x": 2, "y": 2, "value": evil},
+                {"ref": "U1", "id": "own-1", "x": 2, "y": 6},
+            ],
+            "nets": [{"name": evil, "pins": ["R1.1", "U1.1"]}],
+            "own": [{"id": "own-1", "name": evil, "rows": 1, "count": 1, "width": 5, "length": 5, "height": 5, "pins": [{"name": evil}]}],
+            "sketch": "</textarea><img src=x onerror=window.pwned=1>",
+        }
+    )
+    ctx, bad_page = fresh()
+    bad_page.goto(page_url + link_of(hostile))
+    bad_page.wait_for_selector("#shared[open] .sharedpic")
+    harmless = lambda: bad_page.evaluate("!window.pwned && !document.querySelector('img[src=x]')")
+    check("markup in a link stays text", harmless())
+    bad_page.click("#sharedopen")
+    for panel in ("nets", "checks", "guide"):
+        bad_page.click(f'#tabs button[data-t="{panel}"]')
+    bad_page.wait_for_timeout(200)
+    check("and still does in the copy", harmless())
+    ctx.close()
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    handler = functools.partial(Quiet, directory=str(root / "dist" / "web"))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_address[1]}/"
+    ctx, web = fresh()
+    web.goto(address)
+    web.wait_for_selector("#stage svg")
+    web.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    wrong = ctx.new_cdp_session(web).send("Page.getInstallabilityErrors")["installabilityErrors"]
+    check("the hosted copy can be installed", all(e["errorId"] == "in-incognito" for e in wrong), wrong)
+    web.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    web.click("#sharebtn")
+    check(
+        "a hosted copy links to itself, without the warning",
+        web.input_value("#sharelink").startswith(address + "#share=1.") and "needs the hosted page" not in web.inner_text("#sharenotes"),
+    )
+    server.shutdown()
+    server.server_close()
+    ctx.set_offline(True)
+    web.reload()
+    web.wait_for_selector("#stage svg")
+    check("the hosted copy opens without a network", web.evaluate("window.__pw.doc.parts.length") > 0)
+    ctx.close()
+    wrong = [line for line in said if "favicon" not in line]
+    check("no console errors with links or the hosted copy", not wrong, wrong[:5])
+
+    # ---- live bench: a pretend board behind a pretend Web Serial ----
+    fake_serial = r"""
+      (() => {
+        const chunks = [];
+        let wake = null, sent = '', raw = false, fresh = false;
+        const say = text => { chunks.push(new TextEncoder().encode(text)); wake && wake(); };
+        window.fakeBoard = { sent: () => sent, say, lost: false,
+          unplug() { this.lost = true; wake && wake(); } };
+        const banner = 'raw REPL; CTRL-B to exit\r\n>';
+        const port = {
+          async open(options) { window.fakeBoard.baud = options.baudRate; },
+          async close() {},
+          get readable() {
+            return window.fakeBoard.lost ? null : { getReader: () => ({
+              async read() {
+                while (!chunks.length && !window.fakeBoard.lost) await new Promise(done => (wake = done));
+                if (window.fakeBoard.lost) throw new Error('The device has been lost.');
+                return { value: chunks.shift(), done: false };
+              },
+              async cancel() {}, releaseLock() {} }) };
+          },
+          writable: { getWriter: () => ({
+            async write(bytes) {
+              const text = new TextDecoder().decode(bytes);
+              sent += text;
+              if (text === '\r\x01') { raw = fresh = true; return say('\r\n' + banner); }
+              if (text === '\r\x02') { raw = false; return say('\r\n>>> '); }
+              if (!raw) return;
+              if (text === '\x04' && fresh) { fresh = false; return say('OK\r\nMPY: soft reboot\r\n' + banner); }
+              if (text === '\x05A\x01') return say('R\x00');
+              if (text === '\x04') return say('OKtemp: 20\r\nready\r\ntemp: 45\r\n\x04\x04>');
+            },
+            releaseLock() {} }) },
+        };
+        Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => port } });
+      })();
+    """
+    said = []
+    program = 'print("temp:", 20)\nprint("ready")\nprint("temp:", 30)\n'
+
+    def bench_page(script, width=1500, height=900):
+        context, page = fresh(width, height)
+        context.add_init_script(script)
+        page.goto(page_url)
+        page.evaluate(
+            "() => { document.querySelector('#gen').value = 'DHT22 with Pico'; document.querySelector('#genbtn').click(); }"
+        )
+        page.keyboard.press("Control+k")
+        page.fill("#cmdq", "live bench")
+        page.keyboard.press("Enter")
+        page.wait_for_selector("#cbench", state="visible")
+        return context, page
+
+    ctx, at_bench = bench_page(fake_serial, height=1000)
+    at_bench.fill("#csrc", program)
+    at_bench.click("#crun")
+    at_bench.wait_for_function("document.querySelector('#cstate').textContent.includes('Finished')")
+    check("the live bench is marked experimental", "experimental" in at_bench.inner_text("#cbench"))
+    button = lambda name: at_bench.locator(f'#cbench [data-bench="{name}"]')
+    check("without a board only Connect works", button("run").is_disabled() and button("save").is_disabled())
+    button("connect").click()
+    at_bench.wait_for_function("document.querySelector('#bstatus').textContent.includes('Connected')")
+    at_bench.evaluate("fakeBoard.say('hello from main.py\\r\\n')")
+    at_bench.wait_for_function("document.querySelector('#bserial').textContent.includes('hello from main.py')")
+    check("connecting writes nothing to the board", at_bench.evaluate("fakeBoard.sent()") == "")
+    at_bench.fill("#bsend", "42")
+    at_bench.press("#bsend", "Enter")
+    check("Send sends the line", at_bench.evaluate("fakeBoard.sent()") == "42\r\n")
+    button("run").click()
+    at_bench.wait_for_function("document.querySelector('#bstatus').textContent === 'The program finished.'")
+    sent = at_bench.evaluate("fakeBoard.sent()")
+    check("Run sends the program and stores nothing", program in sent and "main.py" not in sent, sent)
+    check("its output is in the monitor", "temp: 45" in at_bench.inner_text("#bserial"))
+    at_bench.screenshot(path=str(root / "dist" / "bench.png"))
+    button("compare").click()
+    at_bench.wait_for_selector("#blines .differs")
+    check(
+        "Compare marks the line where board and simulator differ",
+        at_bench.locator("#blines .differs").count() == 1
+        and "temp: 45" in at_bench.inner_text("#blines .differs")
+        and "1 of 3 lines differ" in at_bench.inner_text("#bsummary"),
+        at_bench.inner_text("#bcompare"),
+    )
+    check("and draws both as curves", at_bench.is_visible("#bplot") and "temp" in at_bench.inner_text("#bkey"))
+    at_bench.screenshot(path=str(root / "dist" / "bench-compare.png"))
+    before = at_bench.evaluate("fakeBoard.sent().length")
+    button("save").click()
+    check(
+        "Save warns that main.py is replaced, and waits for a second click",
+        "replaces main.py" in at_bench.inner_text("#bstatus") and at_bench.evaluate("fakeBoard.sent().length") == before,
+    )
+    button("stop").click()
+    check("Stop sends Ctrl+C", at_bench.evaluate("fakeBoard.sent()").endswith("\x03"))
+    at_bench.evaluate("fakeBoard.unplug()")
+    at_bench.wait_for_function("document.querySelector('#bstatus').textContent.includes('disconnected')")
+    check("unplugging is said, and Connect is offered again", button("connect").inner_text().strip() == "Connect")
+    at_bench.set_viewport_size({"width": 390, "height": 844})
+    at_bench.wait_for_timeout(300)
+    wide = at_bench.evaluate("document.querySelector('.cside').getBoundingClientRect().width")
+    room = at_bench.locator("#bsend").bounding_box()["width"]
+    check("the live bench fits a phone", wide == 390 and room > 150, [wide, room])
+    at_bench.screenshot(path=str(root / "dist" / "bench-phone.png"))
+    ctx.close()
+
+    ctx, bare = bench_page("delete Navigator.prototype.serial")
+    check(
+        "a browser without Web Serial says so and keeps the rest",
+        bare.is_visible("#bnone") and bare.locator('#cbench [data-bench="connect"]').is_disabled() and bare.is_enabled("#crun"),
+    )
+    ctx.close()
+    wrong = [line for line in said if "favicon" not in line]
+    check("no console errors on the live bench", not wrong, wrong[:5])
+
     b.close()
+    # the 3D view, drawn by software where there is no graphics card
+    for webgl in (True, False):
+        flags = ["--enable-unsafe-swiftshader", "--use-gl=swiftshader"] if webgl else ["--disable-webgl"]
+        solid = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox", *flags])
+        for width, height in [(1500, 900), (390, 844)]:
+            at = f"3D at {width} px{'' if webgl else ' without WebGL'}"
+            view = solid.new_page(viewport={"width": width, "height": height}, accept_downloads=True)
+            said = []
+            view.on("console", lambda m: said.append(m.text) if m.type == "error" else None)
+            view.on("pageerror", lambda e: said.append(str(e)))
+            view.goto((root / "dist" / "index.html").as_uri())
+            view.click('#gallery [data-demo="555 blinker 2 Hz"]')
+            view.click("#v3d")
+            fits = view.evaluate("(d => [d.scrollWidth, d.clientWidth])(document.querySelector('#view3d'))")
+            check(f"{at}: the dialog opens and fits", view.locator("#view3d").is_visible() and fits[0] <= fits[1], fits)
+            with view.expect_download() as got:
+                view.click('[data-v3d="glb"]')
+            data = pathlib.Path(got.value.path()).read_bytes()
+            check(f"{at}: saves a .glb", got.value.suggested_filename.endswith(".glb") and data[:4] == b"glTF")
+            if webgl:
+                shot = lambda: view.locator("#v3dcanvas").screenshot()
+                first = shot()
+                view.keyboard.press("2")
+                view.wait_for_timeout(300)
+                check(f"{at}: the board is drawn and the solder side looks different", len(first) > 5000 and shot() != first)
+                view.keyboard.press("0")
+                view.wait_for_timeout(300)
+                box = view.locator("#v3dcanvas").bounding_box()
+                before = shot()
+                x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+                view.mouse.move(x, y)
+                view.mouse.down()
+                view.mouse.move(x + 90, y + 20, steps=4)
+                view.mouse.up()
+                view.wait_for_timeout(300)
+                check(f"{at}: dragging turns it", shot() != before)
+                with view.expect_download() as got:
+                    view.click('[data-v3d="shot"]')
+                data = pathlib.Path(got.value.path()).read_bytes()
+                check(f"{at}: saves a picture", data[:4] == b"\x89PNG" and len(data) > 5000, len(data))
+            else:
+                check(f"{at}: says so", "WebGL" in view.locator("#v3dnote").inner_text())
+            view.click("#view3d [data-close]")
+            view.click('#zoom [data-z="+"]')
+            check(f"{at}: closes and the page keeps working", not view.locator("#view3d").is_visible())
+            check(f"{at}: no console errors", not said, said[:3])
+            view.close()
+        solid.close()
+    # the board's own dimensions
+    sizes = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    for width, height in [(1500, 900), (390, 844)]:
+        at = f"board settings at {width} px"
+        page = sizes.new_page(viewport={"width": width, "height": height})
+        said = []
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append(str(e)))
+        page.goto((root / "dist" / "index.html").as_uri())
+        page.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        body = "(w => [w.cat.get('ne555').g.body.w, w.doc.routes.length])(window.__pw)"
+        was = page.evaluate(body)
+        page.click("#dimsbtn")
+        page.fill('#panel [data-dim="pitch"]', "5.08")
+        page.locator('#panel [data-dim="pitch"]').press("Tab")
+        now = page.evaluate(body)
+        check(f"{at}: wider holes, the same part in mm and the same wires", abs(now[0] - was[0] / 2) < 1e-9 and now[1] == was[1], (was, now))
+        check(f"{at}: the panel says how big the board is now", page.evaluate("(b => `${(b.cols * 5.08).toFixed(1)} × ${(b.rows * 5.08).toFixed(1)} mm`)(window.__pw.doc.board)") in page.inner_text("#panel"))
+        check(f"{at}: parts on the board can be resized from here", page.locator("#panel [data-measure]").count() >= 3)
+        page.fill('#panel [data-dim="thickness"]', "99")
+        page.locator('#panel [data-dim="thickness"]').press("Tab")
+        check(f"{at}: a value out of range is refused", page.input_value('#panel [data-dim="thickness"]') == "1.6")
+        page.reload()
+        page.wait_for_selector("#stage svg")
+        check(f"{at}: the spacing survives a reload", page.evaluate("window.__pw.doc.board.pitch") == 5.08)
+        page.click("#dimsbtn")
+        page.click("#panel [data-dims-reset]")
+        check(f"{at}: the usual board comes back", page.evaluate(body) == was)
+        wide = page.evaluate("document.documentElement.scrollWidth")
+        check(f"{at}: nothing sticks out", wide == width, wide)
+        check(f"{at}: no console errors", not said, said[:3])
+        page.context.close()
+    sizes.close()
+    # parts you can trust: measure mine, the footprint sheet and the report link
+    trust = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    for width, height in [(1500, 900), (390, 844)]:
+        at = f"parts at {width} px"
+        page = trust.new_page(viewport={"width": width, "height": height}, accept_downloads=True)
+        said = []
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append(str(e)))
+        page.goto((root / "dist" / "index.html").as_uri())
+        page.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        page.evaluate("document.querySelector('#stage [data-ref=U1] .hit').dispatchEvent(new MouseEvent('mousedown', {bubbles: true}))")
+        page.evaluate("window.dispatchEvent(new MouseEvent('mouseup'))")
+        page.click('#tabs [data-t="part"]')
+        facts = page.inner_text("#panel")
+        check(
+            f"{at}: a compared part says so and links its datasheet",
+            "pins checked against datasheet" in facts.lower() and page.locator('#panel a[href^="https://www.ti.com/"]').count() == 1,
+        )
+        link = page.locator('#panel a[href*="/issues/new"]')
+        check(
+            f"{at}: a wrong pinout can be reported with a filled-in issue",
+            "template=part.yml" in (link.get_attribute("href") or "") and link.get_attribute("target") == "_blank",
+        )
+        with page.expect_download() as got:
+            page.click("#panel [data-footprint]")
+        sheet = pathlib.Path(got.value.path()).read_text()
+        check(f"{at}: the footprint sheet downloads at true size", 'width="210mm"' in sheet and 'class="hole"' in sheet)
+        page.click("#panel [data-measure]")
+        page.fill('[data-size="height"]', "9")
+        page.fill('[data-size="spacing"]', "8.9")
+        page.locator('[data-size="spacing"]').blur()
+        check(f"{at}: a spacing off the grid is explained", "does not fit the holes" in page.inner_text("#sizepv"))
+        page.fill('[data-size="spacing"]', "10.16")
+        page.locator('[data-size="spacing"]').blur()
+        page.click("[data-size-save]")
+        seen = page.evaluate(
+            "(w => [w.doc.measured, w.cat.get('ne555').g.pins[7], w.cat.get('ne555').g.h])(window.__pw)"
+        )
+        check(
+            f"{at}: my size is in the project and the part has it",
+            seen[0]["ne555"]["height"] == 9 and seen[1] == [4, 0] and seen[2] == 9,
+            seen,
+        )
+        check(f"{at}: the panel says these are my measurements", "your measurements" in page.inner_text("#panel"))
+        wide = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#panel').scrollWidth - document.querySelector('#panel').clientWidth]")
+        check(f"{at}: nothing sticks out", wide[0] == width and wide[1] <= 0, wide)
+        page.reload()
+        page.wait_for_selector("#stage svg")
+        check(f"{at}: my size survives a reload", page.evaluate("window.__pw.cat.get('ne555').g.h") == 9)
+        check(f"{at}: and is kept with my parts", "ne555" in (page.evaluate("localStorage.getItem('perfwright-measured')") or ""))
+        check(f"{at}: no console errors", not said, said[:3])
+        page.context.close()
+    trust.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)

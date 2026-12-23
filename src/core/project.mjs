@@ -1,7 +1,11 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
+import { readDims } from './dims.mjs';
+import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
 import { canStand, unusedNet } from './doc.mjs';
+import { BREAD } from './breadboard.mjs';
+import { readEnclosure } from './enclosure.mjs';
 
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
@@ -24,6 +28,7 @@ export function parseProject(text, cat) {
       cols: int(j.board.cols, 6, 120, 'board size'),
       rows: int(j.board.rows, 6, 80, 'board size'),
       maxH: Number(j.board.maxH) || 0,
+      ...readDims(j.board),
     },
     parts: [],
     nets: [],
@@ -45,6 +50,19 @@ export function parseProject(text, cat) {
     if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
     if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply;
+    if (p.onCase === true) {
+      // on the case: no holes of its own, a pad on the board for each lead
+      const pins = new Set(cat.get(p.id).pins.map(pin => String(pin.n)));
+      delete q.up;
+      q.onCase = true;
+      q.leads = Object.fromEntries(
+        Object.entries(entry(p.leads ?? {}, 'leads')).map(([n, at]) => [
+          pins.has(n) ? n : fail('lead of a pin the part does not have'),
+          hole(at),
+        ]),
+      );
+      if (p.lead != null) q.lead = int(p.lead, 10, 2000, 'lead length');
+    }
     d.parts.push(q);
   }
   for (const n of list(j.nets, 2000, 'nets').map(n => entry(n, 'nets')))
@@ -66,13 +84,44 @@ export function parseProject(text, cat) {
       ...(c.manual ? { manual: true } : {}),
     }));
   }
-  const mounts = list(j.board.mounts ?? [], 40, 'mounting holes').map(hole);
+  if (j.board.bread === true) {
+    // breadboards come in two sizes, have no holes to drill and are never stripboard
+    if (!BREAD.sizes.includes(d.board.cols) || d.board.rows !== BREAD.rows || j.board.strip === true)
+      fail('no breadboard of that size');
+    d.board.bread = true;
+  }
+  const mounts = list(d.board.bread ? [] : (j.board.mounts ?? []), 40, 'mounting holes').map(hole);
   if (mounts.length) d.board.mounts = mounts;
   if (typeof j.ran === 'string' && /^[a-z0-9]{1,10}$/.test(j.ran)) d.ran = j.ran;
   if (j.readings && typeof j.readings === 'object') {
     d.readings = {};
     for (const [n, v] of Object.entries(j.readings).slice(0, 2000))
       if (v === 'moving' || (Number.isFinite(v) && Math.abs(v) < 1000)) d.readings[cleanText(n)] = v;
+  }
+  if (j.sheet != null) {
+    const sheet = entry(j.sheet, 'schematic'),
+      pin = x => (typeof x === 'string' && /^[A-Za-z]{1,6}\d{1,4}\.\d{1,3}$/.test(x) ? x : fail('schematic pin'));
+    d.sheet = {};
+    const symbols = Object.entries(entry(sheet.symbols ?? {}, 'schematic symbols'));
+    if (symbols.length > 1000) fail('schematic symbols');
+    if (symbols.length)
+      d.sheet.symbols = Object.fromEntries(
+        symbols.map(([ref, at]) => {
+          const [x, y, turns] = list(at, 3, 'symbol place');
+          if (!/^[A-Za-z]{1,6}\d{1,4}$/.test(ref)) fail('part reference');
+          return [
+            ref,
+            [int(x, 0, 1e5, 'symbol place'), int(y, 0, 1e5, 'symbol place'), int(turns, 0, 3, 'symbol turn')],
+          ];
+        }),
+      );
+    const wires = list(sheet.wires ?? [], 4000, 'schematic wires').map(w =>
+      list(w, 2, 'schematic wire').length === 2 ? w.map(pin) : fail('schematic wire'),
+    );
+    if (wires.length) d.sheet.wires = wires;
+    const labels = list(sheet.labels ?? [], 4000, 'schematic labels').map(pin);
+    if (labels.length) d.sheet.labels = labels;
+    if (!Object.keys(d.sheet).length) delete d.sheet;
   }
   if (j.pinouts && typeof j.pinouts === 'object') {
     const valid = Object.entries(j.pinouts).filter(([id, order]) => {
@@ -81,11 +130,14 @@ export function parseProject(text, cat) {
     });
     if (valid.length) d.pinouts = Object.fromEntries(valid);
   }
+  const sizes = cleanSizes(j.measured, cat);
+  if (sizes) d.measured = sizes;
   if (typeof j.sketch === 'string' && j.sketch.length <= 100000) d.sketch = j.sketch;
   if (j.done != null)
     d.done = list(j.done, 4000, 'build progress').map(k =>
       typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'),
     );
+  if (j.enclosure != null) d.enclosure = readEnclosure(j.enclosure, fail);
   if (j.name != null) d.name = cleanText(j.name).slice(0, 60);
   return { ...d, format: 1 };
 }

@@ -148,6 +148,7 @@ export function score(doc, cat) {
     ee = e.filter(x => x.sev === 'error').length;
   const area = doc.board.cols * doc.board.rows;
   const used = doc.parts.reduce((s, p) => {
+    if (p.onCase) return s;
     const r = bodyRect(p, cat);
     return s + (r.x1 - r.x0) * (r.y1 - r.y0);
   }, 0);

@@ -252,8 +252,8 @@ hc-05|HC-05|module|hdr6|Bluetooth serial|STATE RXD TXD GND VCC EN|varies
 hc-06|HC-06|module|hdr4|Bluetooth serial|VCC GND TXD RXD|varies
 neo6m|GY-NEO6M GPS|module|hdr4|GPS receiver|VCC RX TX GND|varies
 esp01|ESP-01 (ESP8266)|module|hdr2x4|Wi-Fi module|GND GPIO2 GPIO0 RXD TXD CH_PD RST VCC|varies
-a4988|A4988 stepper driver|driver|m2x8_6|Pololu-style carrier|ENABLE MS1 MS2 MS3 RESET SLEEP STEP DIR VMOT GND 2B 2A 1A 1B VDD GND
-drv8825|DRV8825 stepper driver|driver|m2x8_6|Pololu-style carrier|ENABLE M0 M1 M2 RESET SLEEP STEP DIR VMOT GND B2 A2 A1 B1 FAULT GND
+a4988|A4988 stepper driver|driver|m2x8_5|Pololu-style carrier|ENABLE MS1 MS2 MS3 RESET SLEEP STEP DIR VMOT GND 2B 2A 1A 1B VDD GND
+drv8825|DRV8825 stepper driver|driver|m2x8_5|Pololu-style carrier|ENABLE M0 M1 M2 RESET SLEEP STEP DIR VMOT GND B2 A2 A1 B1 FAULT GND
 lm2596-mod|LM2596 buck module (pads)|power|hdr4|Step-down module, 4 solder pads|IN+ IN- OUT+ OUT-|varies
 mt3608-mod|MT3608 boost module (pads)|power|hdr4|Step-up module, 4 solder pads|IN+ IN- OUT+ OUT-|varies
 mp1584-mod|MP1584 buck module (pads)|power|hdr4|Step-down module, 4 solder pads|IN+ IN- OUT+ OUT-|varies

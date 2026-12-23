@@ -8,9 +8,14 @@ function traceNet(name) {
   traced = name;
   s.querySelector('#trace')?.remove();
   if (!name) return;
+  markNet(s, name, 'trace');
+}
+// lights up one net on the board; `id` keeps the chosen one apart from the one pointed at
+function markNet(s, name, id = 'selnet') {
   const g = document.createElementNS(NS, 'g'),
     w = CELL * 0.22;
-  g.id = 'trace';
+  g.id = id;
+  g.dataset.net = name;
   g.setAttribute('pointer-events', 'none');
   const at = c => cx(c[0]) + ',' + cy(c[1]),
     pins = new Set(doc.nets.find(n => n.name === name)?.pins || []);

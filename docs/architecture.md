@@ -47,6 +47,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
 | `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
+| `measured` | The size a part really has on your desk: your own measurements take the place of the catalogue's |
+| `dims` | What a project can change about the board itself, in mm |
+| `breadboard` | The solderless breadboard: which holes there are, which the board joins, their names, and what goes wrong on it |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
@@ -60,12 +63,18 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `hookup` | How parts are usually connected to a board |
 | `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
 | `place` | Automatic placement, and the smallest stock board a circuit fits on |
+| `optimise` | Makes a layout smaller: moves, turns and swaps parts so that less wire and fewer jumpers are needed |
 | `route` | The router: joins every net with solder bridges and jumpers |
 | `strip` | Stripboard: every row is one copper strip from left to right, broken where a track is cut |
+| `breadlayout` | Places parts on a breadboard and joins their nets with jumper wires |
+| `breadmove` | Moves a circuit between a breadboard and a board for soldering |
 | `parts` | Parts the user describes: pins, row spacing and body size |
 | `group` | Working on several parts at once: move, copy, and keep a group as a reusable block |
+| `leads` | Parts mounted on the case: moving them off the board and back, and finding and moving the pads of their leads |
+| `enclosure` | The case: stock boxes, where the parts and the board sit in it, what collides, and the drill template |
 | `arrange` | Puts imported parts on a board that only has nets so far: starts small and grows until everything is placed and routed |
 | `kicad` | Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard |
+| `kicadsch` | Reads a KiCad schematic (.kicad_sch, KiCad 6 and newer) and works out which pins are connected |
 | `wokwi` | Reads a Wokwi project (diagram.json, with its sketch) and lays it out on perfboard |
 | `zip` | Reads the text files in a zip archive |
 
@@ -74,6 +83,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `checks` | The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs) |
+| `decoupling` | The decoupling rule: each chip with a supply pin wants a capacitor on that net close by |
 | `limits` | What the pins of a board must not get or give: too many volts, or a load that draws too much |
 | `review` | Estimates about a finished design: supply load, risky controller pins, and a score |
 | `explain` | Says in plain words what a part does in this circuit |
@@ -84,6 +94,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | File | Its job |
 |---|---|
 | `guide` | The soldering order: low parts first, then bridges and wires |
+| `breadguide` | The build steps for a breadboard: push in the parts, plug in the jumpers, check |
 | `soldering` | What to watch when a part is soldered: which leg goes in which hole, how the part is marked, and what heat does to it |
 | `cutlist` | The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on |
 | `measure` | Reads a curve like a meter with a frequency range: mean, lowest, highest, period and duty |
@@ -97,7 +108,14 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
 | `draw` | Draws the board as SVG |
-| `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
+| `scene` | The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers |
+| `camera` | The camera of the 3D view: it circles a point of the board |
+| `gltf` | Writes a 3D scene as a binary glTF 2.0 file (.glb): one node for each part, in metres |
+| `footprint` | The footprint of one part as a sheet to print at true size: lay the module on it and see whether it fits |
+| `report` | The issue a user can file about a wrong pinout: a link that opens the form already filled in |
+| `schematic` | The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire |
+| `sheet` | The schematic as it is edited: where the symbols are, and drawing or deleting wires and labels |
+| `sheetwires` | Finds the way of each wire on the schematic: straight pieces on a grid, round symbols and apart from other nets |
 | `bom` | The parts a board needs, with equal ones on one line |
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
@@ -105,6 +123,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `roles` | Works out what is wired to each pin of a board, for the programs that are written from the wiring |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |
 | `pystarter` | Writes a Python program with this board's pin numbers and a small test for what is wired to them |
+| `share` | Puts a project into a link and reads it back |
 
 **Simulate**
 
@@ -137,6 +156,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `signals` | What the pins of a running board say: every change of a line, and the I2C, SPI and serial traffic on them as bytes |
 | `regulators` | Voltage regulators: how much input they need, how much current they give and how warm they get |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |
+| `serial` | Talks to a real board over a serial port: what it prints, and the MicroPython raw REPL to run and save programs |
+| `compare` | Compares the serial output of the simulator with that of the real board, line by line and number by number |
 
 **Python**
 
@@ -176,12 +197,16 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
 | `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
+| `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
+| `view3d` | The 3D view: the board drawn with WebGL, turned by mouse, fingers or keys, and saved as a picture or a .glb |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
+| `case-parts` | Parts on the case, on the page: moving one off the board and back, its leads, and dragging their pads |
 | `nets-panel` | The Nets panel: rename nets and take pins off them |
 | `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
+| `optimise-panel` | The Smart tool that searches for a smaller layout: runs it, shows what it found, and applies it |
 | `render` | Draws the whole page from the document |
 | `view` | Which side of the board is shown, and drawing on top of it |
 | `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
@@ -192,6 +217,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `real-parts` | Test with real parts: how far each net can drift when values are off by their tolerance |
 | `own-parts` | Parts the user describes |
 | `my-pins` | Your module has its pins in another order than the catalogue: say so once, and boards follow |
+| `trust` | What a part's numbers can be trusted for: the datasheet mark, your own measurements, the footprint sheet and reports |
+| `board-settings` | Settings: the dimensions of the board and of the parts on it, to fit what is on the desk |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
 | `progress` | The progress bar above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |
@@ -204,14 +231,18 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `languages` | What the code editor needs to know about each language a board can run |
 | `code-complete` | Offers names, pins and short help while you type in the code editor |
 | `code-editor` | The code editor under the board in Simulate |
+| `live-bench` | Live bench (experimental): a real board on a USB serial port, next to the simulated one |
 | `photo` | Compares the soldered board with the plan |
 | `wires` | The wire cut sheet: every jumper with its length and colour, to cut before soldering |
+| `case-tool` | The case and drill template tool: choose a box, place the parts and the board in it, and export the holes |
 | `drawer` | The parts drawer: what you have at home, and what this board still needs |
 | `projects` | Saved projects, opening files, and the projects dialog |
-| `imports` | Everything that comes into the app as a file: projects, KiCad netlists and Wokwi projects |
+| `imports` | Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
 | `part-menu` | The menu on a right click |
+| `share` | Share a board as a link, and look at a board someone sent as one |
+| `offline` | The hosted copy stays in the browser, so it opens without a network and can be installed |
 | `start` | Opens the last board and draws the page for the first time |
 <!-- end -->
 
@@ -230,6 +261,8 @@ addTool('score', {
 
 ## How it is built
 
+`scripts/web.mjs` then writes `dist/web` for a web server, with a manifest and a service worker.
+
 `scripts/build.mjs` bundles the core with esbuild, joins the files of the page in the order of `app/order.mjs`, and puts fonts, icons, catalogue and simulator into `dist/index.html`. The files of the page share one scope. The core has one runtime dependency, [avr8js](https://github.com/wokwi/avr8js). There is no framework: `render()` redraws the page from the document.
 
 ## The simulator
@@ -241,7 +274,7 @@ The fault finder is built on it: change the document to contain a fault, simulat
 ## Rules the code keeps
 
 - `src/core/` never touches the page, the network or storage.
-- The page makes no network requests.
+- The page makes no network requests. The hosted copy in `dist/web` only fetches its own files, through `src/ui/sw.js`.
 - Project files and netlists are untrusted. They go through `parseProject`, `parseWithOwn` or `importKicad`, which keep known fields only and refuse the rest. Text is escaped again when it is shown.
 - Copper laid by hand is never removed or moved by the router.
 - Part data is not guessed. What is unknown is marked or left out.
