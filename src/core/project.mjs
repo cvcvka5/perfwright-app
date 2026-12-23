@@ -74,6 +74,31 @@ export function parseProject(text, cat) {
     for (const [n, v] of Object.entries(j.readings).slice(0, 2000))
       if (v === 'moving' || (Number.isFinite(v) && Math.abs(v) < 1000)) d.readings[cleanText(n)] = v;
   }
+  if (j.sheet != null) {
+    const sheet = entry(j.sheet, 'schematic'),
+      pin = x => (typeof x === 'string' && /^[A-Za-z]{1,6}\d{1,4}\.\d{1,3}$/.test(x) ? x : fail('schematic pin'));
+    d.sheet = {};
+    const symbols = Object.entries(entry(sheet.symbols ?? {}, 'schematic symbols'));
+    if (symbols.length > 1000) fail('schematic symbols');
+    if (symbols.length)
+      d.sheet.symbols = Object.fromEntries(
+        symbols.map(([ref, at]) => {
+          const [x, y, turns] = list(at, 3, 'symbol place');
+          if (!/^[A-Za-z]{1,6}\d{1,4}$/.test(ref)) fail('part reference');
+          return [
+            ref,
+            [int(x, 0, 1e5, 'symbol place'), int(y, 0, 1e5, 'symbol place'), int(turns, 0, 3, 'symbol turn')],
+          ];
+        }),
+      );
+    const wires = list(sheet.wires ?? [], 4000, 'schematic wires').map(w =>
+      list(w, 2, 'schematic wire').length === 2 ? w.map(pin) : fail('schematic wire'),
+    );
+    if (wires.length) d.sheet.wires = wires;
+    const labels = list(sheet.labels ?? [], 4000, 'schematic labels').map(pin);
+    if (labels.length) d.sheet.labels = labels;
+    if (!Object.keys(d.sheet).length) delete d.sheet;
+  }
   if (j.pinouts && typeof j.pinouts === 'object') {
     const valid = Object.entries(j.pinouts).filter(([id, order]) => {
       const def = cat.byId.get(id);

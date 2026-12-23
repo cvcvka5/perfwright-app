@@ -22,13 +22,7 @@ function drawBoard() {
   const sc = stage.scrollLeft,
     st = stage.scrollTop;
   if (marking()) return drawMarks(stage);
-  if (view === 'schematic') {
-    stage.innerHTML = schematic(doc, cat, { columns: Math.max(1, Math.floor((stage.clientWidth - 40) / 260)) });
-    if (selected) stage.querySelector(`[data-ref="${selected}"] .hit`)?.setAttribute('stroke', '#f0b94b');
-    stage.scrollLeft = sc;
-    stage.scrollTop = st;
-    return;
-  }
+  if (view === 'schematic') return drawSheet();
   stage.innerHTML = boardPicture(doc, {
     view: tool !== 'select' && view === 'top' ? 'both' : view,
     erase: tool === 'erase',
@@ -52,6 +46,7 @@ function drawBoard() {
     h?.setAttribute('stroke', '#ff6b5e');
     h?.setAttribute('stroke-width', '4');
   }
+  if (selNet) markNet(s, selNet);
   PANELS[tab].drawOnBoard?.(s);
   stage.scrollLeft = sc;
   stage.scrollTop = st;
@@ -143,17 +138,8 @@ function rubber(s) {
 $('stage').onclick = ev => {
   const s = S();
   if (!s || drag?.d) return;
-  if (view === 'schematic') {
-    if (modeOn()) return;
-    const g = ev.target.closest('[data-ref]');
-    selected = g ? g.dataset.ref : null;
-    if (g) {
-      tab = 'part';
-      panelFor = doc.parts.find(p => p.ref === selected).id;
-    }
-    render();
-    return;
-  }
+  if (view === 'schematic') return sheetClick(ev);
+  selNet = null;
   if (modeOn()) {
     PANELS[tab].boardClick(ev);
     return;

@@ -90,6 +90,31 @@ Wiring two loose pins by hand also puts them on one net. A wire that joins two d
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
 
+## The schematic
+
+**Schematic** above the board shows the same project as symbols. There is only one circuit: what you wire or label here changes the nets, so the board, the checks and the simulator follow. `Ctrl` + `Z` undoes changes from either view.
+
+A board you have not arranged is drawn by itself, with the name of the net at every pin. Drag a symbol and it stays where you put it, also in the saved project.
+
+| To | Do |
+|---|---|
+| Add a part | Pick it in the library and click the sheet. It gets a free place on the board and no connections |
+| Move a symbol | Drag it, or use the arrow keys (`Shift` for bigger steps) |
+| Turn a symbol | `R`. The part on the board does not turn |
+| Draw a wire | Click one pin, then another pin or a wire |
+| Name a net at a pin | `N` or **Label**, click the pin, type the name. The same name elsewhere is the same net, and `GND` and `VCC` draw their symbols |
+| Rename a net | Click one of its wires and type the new name |
+| Delete a wire or label | Click it and press `Del` or the bin |
+| Let the program place the symbols again | **Arrange automatically** |
+
+Deleting a wire disconnects what it joined, unless something else still joins it: another wire, or a label at both ends. Deleting a label takes the pin, and what is wired to it, off that net.
+
+With the keyboard, `Tab` reaches symbols, pins, wires and labels, and `Enter` chooses one, as a click does. On a phone, tap a symbol before you drag it; anywhere else a finger scrolls the sheet.
+
+What you choose in one view stays chosen in the other: a part, a pin, or the net of a wire. The **Part** panel also shows a small picture of the part in the other view. Click it to go there.
+
+To build a circuit from nothing: start a new project, open Schematic, add the parts and set their values in **Part**, wire and label them, then run **Smart > Auto-place** and **Route**.
+
 ## Mounting holes
 
 **Smart > Mounting holes** puts a hole for an M3 screw in each corner. With **Mounting hole** (`M`) you click where you want one, and click again to take it away.
@@ -324,6 +349,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 
 | Key | |
 |---|---|
+| `N`, `R`, `Del` in Schematic | label a pin, turn a symbol, delete |
 | `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
 | `V`, `T`, `J`, `M`, `E` | select, solder trace, jumper, mounting hole, erase |
 | `R`, arrows, `Del` | rotate, move one hole, remove |

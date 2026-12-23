@@ -98,7 +98,9 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `art` | Part illustrations: one top-down drawing per part, used by the board, the library tiles, the preview and the ghost |
 | `draw` | Draws the board as SVG |
-| `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
+| `schematic` | The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire |
+| `sheet` | The schematic as it is edited: where the symbols are, and drawing or deleting wires and labels |
+| `sheetwires` | Finds the way of each wire on the schematic: straight pieces on a grid, round symbols and apart from other nets |
 | `bom` | The parts a board needs, with equal ones on one line |
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
@@ -177,6 +179,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
 | `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
+| `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |
 | `demos` | Demo boards, the gallery, and building a circuit from a sentence |
 | `exports` | Everything that leaves the app as a file |
 | `checks-panel` | The Checks panel: can this be soldered, and what is wrong |

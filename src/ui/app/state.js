@@ -52,7 +52,8 @@ function commit(d) {
     delete d.readings;
   }
   usePinouts(cat, d.pinouts);
-  doc = relabel(d, cat);
+  sheetReset();
+  doc = relabel(pruneSheet(d), cat);
   save();
   render();
 }

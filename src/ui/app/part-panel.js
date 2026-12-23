@@ -45,6 +45,7 @@ function placedPart(def, part) {
       .filter(([act]) => act !== 'info')
       .map(([act, icon, text]) => `<button data-act="${act}">${ic(icon)}${text}</button>`)
       .join('')}</div>
+    ${otherView(part.ref)}
     <label class="field">Value<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>
     ${bands ? `<p class="muted">Colour bands: ${bands}, then tolerance</p>` : ''}`;
 }

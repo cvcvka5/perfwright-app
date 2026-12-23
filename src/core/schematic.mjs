@@ -1,8 +1,9 @@
-// A net-label schematic: every part as a symbol, every connection as a named
-// stub. Nothing to route, so it stays readable for any board.
+// The schematic as a picture: every part as a symbol, every connection as a named stub or a drawn wire.
 import { netMap, PITCH } from './doc.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { svg } from './draw.mjs';
+import { sheetLayout, shownDrawing, symbolShape, turnPoint } from './sheet.mjs';
+import { routeWires } from './sheetwires.mjs';
 import { esc } from './util.mjs';
 
 const line = d =>
@@ -10,79 +11,139 @@ const line = d =>
 const text = (x, y, s, anchor = 'middle', fill = '#dfe7ef', size = 11) =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-family="monospace">${esc(s)}</text>`;
 
-// The end of a stub: ground bar, supply tick, net name, or a cross when open.
-function end(x, y, net, dir) {
-  if (!net) return line(`M${x - 3} ${y - 3}l6 6M${x + 3} ${y - 3}l-6 6`);
-  if (isGround(net)) return line(`M${x} ${y}v8M${x - 8} ${y + 8}h16M${x - 5} ${y + 12}h10M${x - 2} ${y + 16}h4`);
-  const color = isSupply(net) ? '#ff8d7a' : '#62d4a0';
-  return (
-    `<circle cx="${x}" cy="${y}" r="2.2" fill="${color}"/>` +
-    text(x + dir * 6, y + 4, net, dir < 0 ? 'end' : 'start', color)
-  );
-}
-
 const TWO = {
   // drawn between x = -22 and 22
   R: () => line('M-22 0h6l3-7 6 14 6-14 6 14 6-14 3 7h6'),
   C: () => line('M-22 0h19M-3-11v22M3-11v22M3 0h19'),
   D: () => line('M-22 0h13M-9-9v18l17-9zM8-9v18M8 0h14'),
 };
+const MARK = '#f0b94b';
 
-export function schematic(doc, cat, { columns = 4 } = {}) {
-  const nets = netMap(doc),
-    W = 260;
-  const cells = doc.parts.map(part => {
-    const def = cat.get(part.id),
-      n = def.pins.length;
-    const sym =
-      n === 2 &&
-      (/^res-/.test(part.id)
-        ? 'R'
-        : /^cap-|^supercap/.test(part.id)
-          ? 'C'
-          : def.cat === 'diode' || def.cat === 'led'
-            ? 'D'
-            : '');
-    const rows = Math.ceil(n / 2),
-      h = sym ? 70 : rows * 20 + 46;
-    const label = `${part.ref} ${part.value || def.name}`;
-    let body = '';
-    if (sym) {
-      body =
-        TWO[sym]() +
-        (def.cat === 'led' ? line('M2-12l6-7M9-12l6-7') : '') +
-        line('M-22 0h-18M22 0h18') +
-        end(-40, 0, nets.get(part.ref + '.1'), -1) +
-        end(40, 0, nets.get(part.ref + '.2'), 1) +
-        text(0, -22, label);
-    } else {
-      body =
-        `<rect x="-38" y="-14" width="76" height="${rows * 20 + 8}" rx="4" fill="#18222d" stroke="#dfe7ef" stroke-width="1.6"/>` +
-        text(0, -22, label);
-      def.pins.forEach((pin, i) => {
-        const left = i < rows,
-          y = (left ? i : n - 1 - i) * 20,
-          d = left ? -1 : 1;
-        body +=
-          line(`M${38 * d} ${y}h${16 * d}`) +
-          text(32 * d, y + 3, pin.name.slice(0, 6), left ? 'start' : 'end', '#8ea0b3', 9) +
-          end(54 * d, y, nets.get(part.ref + '.' + pin.n), d);
-      });
+// the symbol turned a quarter as often as asked; writing stays readable and is placed for itself
+function symbol(shape, turns) {
+  let art = '',
+    names = '';
+  if (shape.kind) art = TWO[shape.kind]() + (shape.led ? line('M2-12l6-7M9-12l6-7') : '') + line('M-22 0h-18M22 0h18');
+  else {
+    art = `<rect x="-38" y="${-shape.middle - 14}" width="76" height="${shape.rows * 20 + 8}" rx="4" fill="#18222d" stroke="#dfe7ef" stroke-width="1.6"/>`;
+    for (const pin of shape.pins) {
+      art += line(`M${38 * pin.side} ${pin.y}h${22 * pin.side}`);
+      const [x, y] = turnPoint(turns, 32 * pin.side, pin.y),
+        [inX, inY] = turnPoint(turns, -pin.side, 0),
+        name = pin.name.slice(0, 6);
+      names += upright(x, y, inX, inY, name);
     }
-    return { ref: part.ref, h, body };
-  });
-  let y = 0,
-    out = '';
-  for (let i = 0; i < cells.length; i += columns) {
-    const row = cells.slice(i, i + columns);
-    row.forEach((c, j) => {
-      out += `<g data-ref="${esc(c.ref)}" transform="translate(${j * W + W / 2} ${y + 44})"><rect class="hit" x="${-W / 2 + 6}" y="-38" width="${W - 12}" height="${c.h - 4}" rx="8" fill="transparent"/>${c.body}</g>`;
-    });
-    y += Math.max(...row.map(c => c.h)) + 12;
   }
-  const width = Math.max(1, Math.min(columns, cells.length)) * W,
-    height = Math.max(y, 60);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height + 10}" width="${width}" height="${height + 10}"><rect width="100%" height="100%" fill="#0f1620"/>${out || text(width / 2, 34, 'No parts yet')}</svg>`;
+  return (turns ? `<g transform="rotate(${turns * 90})">${art}</g>` : art) + names;
+}
+// a pin name inside a box, reading away from the side the pin is on
+const upright = (x, y, inX, inY, name) =>
+  inX
+    ? text(x, y + 3, name, inX > 0 ? 'start' : 'end', '#8ea0b3', 9)
+    : `<g transform="rotate(-90 ${x} ${y})">${text(x, y + 3, name, inY > 0 ? 'end' : 'start', '#8ea0b3', 9)}</g>`;
+
+// What hangs at a pin that shows its net: ground bar, or a dot and the name. A cross when it is open.
+function end(x, y, net, [dx, dy], color) {
+  if (net === undefined) return line(`M${x - 3} ${y - 3}l6 6M${x + 3} ${y - 3}l-6 6`);
+  if (isGround(net)) {
+    const down = dy < 0 ? -1 : 1;
+    return `<path d="M${x} ${y}v${8 * down}M${x - 8} ${y + 8 * down}h16M${x - 5} ${y + 12 * down}h10M${x - 2} ${y + 16 * down}h4" fill="none" stroke="${color || '#dfe7ef'}" stroke-width="1.6" stroke-linecap="round"/>`;
+  }
+  const fill = color || (isSupply(net) ? '#ff8d7a' : '#62d4a0');
+  return (
+    `<circle cx="${x}" cy="${y}" r="2.2" fill="${fill}"/>` +
+    (dx
+      ? text(x + dx * 6, y + 4, net, dx < 0 ? 'end' : 'start', fill)
+      : text(x, y + (dy < 0 ? -7 : 16), net, 'middle', fill))
+  );
+}
+
+// columns: how many symbols side by side without a stored place. min: the least size of the sheet.
+// mark: { refs, pins, net, wire, label } to stand out. edit: pins, wires and labels can be reached by keyboard.
+export function schematic(doc, cat, { columns = 4, min, mark = {}, edit = false } = {}) {
+  const nets = netMap(doc),
+    { wires, labels } = shownDrawing(doc),
+    wired = new Set(wires.flat()),
+    layout = sheetLayout(doc, cat, { columns }),
+    anchors = new Map(),
+    bodies = [],
+    written = [],
+    refs = new Set(mark.refs || []),
+    pins = new Set(mark.pins || []),
+    reach = key => (edit ? ` tabindex="0" role="button" data-key="${key}"` : '');
+  let parts = '',
+    targets = '',
+    width = Math.max(1, Math.min(columns, doc.parts.length)) * 260,
+    height = 60;
+  for (const part of doc.parts) {
+    const def = cat.get(part.id),
+      shape = symbolShape(part, cat),
+      { x, y, turns } = layout.get(part.ref),
+      label = `${part.ref} ${part.value || def.name}`,
+      corners = [turnPoint(turns, shape.box.x0, shape.box.y0), turnPoint(turns, shape.box.x1, shape.box.y1)],
+      box = {
+        x0: Math.min(corners[0][0], corners[1][0]),
+        y0: Math.min(corners[0][1], corners[1][1]),
+        x1: Math.max(corners[0][0], corners[1][0]),
+        y1: Math.max(corners[0][1], corners[1][1]),
+      },
+      // a resistor that stands upright has its name beside it, the pins take the space above
+      beside = shape.kind && turns & 1;
+    bodies.push({ x0: x + box.x0 + 1, y0: y + box.y0 + 1, x1: x + box.x1 - 1, y1: y + box.y1 - 1 });
+    written.push({ x0: x - 40, y0: y + box.y0 - 20, x1: x + 40, y1: y + box.y0 });
+    width = Math.max(width, x + Math.max(box.x1 + (beside ? 110 : 60), 130));
+    height = Math.max(height, y + box.y1 + 40);
+    const stroke = refs.has(part.ref) ? ` stroke="${MARK}" stroke-width="2" stroke-dasharray="6 4"` : '';
+    parts +=
+      `<g data-ref="${esc(part.ref)}" transform="translate(${x} ${y})"${reach(part.ref)}${edit ? ` aria-label="${esc(label)}"` : ''}>` +
+      `<rect class="hit" x="${box.x0 - 8}" y="${box.y0 - 22}" width="${box.x1 - box.x0 + 16}" height="${box.y1 - box.y0 + 30}" rx="8" fill="transparent"${stroke}/>` +
+      symbol(shape, turns) +
+      (beside ? text(box.x1 + 4, 4, label, 'start') : text(0, box.y0 - 8, label)) +
+      '</g>';
+    for (const pin of shape.pins) {
+      const id = part.ref + '.' + pin.n,
+        [px, py] = turnPoint(turns, pin.x, pin.y),
+        out = turnPoint(turns, pin.side, 0),
+        at = { x: x + px, y: y + py, out },
+        net = nets.get(id),
+        lit = pins.has(id) || (net !== undefined && net === mark.net);
+      anchors.set(id, at);
+      if (labels.has(id)) {
+        const [dx, dy] = isGround(net) ? [0, out[1] < 0 ? -1 : 1] : out;
+        written.push({
+          x0: at.x + Math.min(0, dx * 40) - (dx ? 0 : 10),
+          x1: at.x + Math.max(0, dx * 40) + (dx ? 0 : 10),
+          y0: at.y + Math.min(0, dy * 20) - (dy ? 0 : 6),
+          y1: at.y + Math.max(0, dy * 20) + (dy ? 0 : 6),
+        });
+      }
+      if (labels.has(id))
+        targets += `<g data-label="${id}" data-net="${esc(net)}"${lit || mark.label === id ? ' data-marked' : ''}${reach('label ' + id)}${edit ? ` aria-label="Label ${esc(net)} at ${id}"` : ''}>${end(at.x, at.y, net, out, lit || mark.label === id ? MARK : '')}</g>`;
+      else if (net === undefined && !wired.has(id)) targets += end(at.x, at.y, undefined, out);
+      targets += `<circle data-pin-of="${id}"${reach('pin ' + id)}${edit ? ` aria-label="Pin ${esc(pin.name)} of ${esc(part.ref)}"` : ''} cx="${at.x}" cy="${at.y}" r="8" fill="${lit ? MARK : 'transparent'}" fill-opacity=".55"/>`;
+    }
+  }
+  // a project file may name a pin its part does not have
+  const drawable = wires.map((wire, i) => ({ wire, i })).filter(({ wire }) => wire.every(id => anchors.has(id))),
+    ways = routeWires(
+      drawable.map(({ wire: [a, b] }) => ({ a: anchors.get(a), b: anchors.get(b), net: nets.get(a) })),
+      { bodies, labels: written, pins: [...anchors.values()] },
+    );
+  let lines = '';
+  drawable.forEach(({ wire: [a, b], i }, k) => {
+    const net = nets.get(a),
+      lit = net === mark.net || mark.wire === i,
+      points = ways.paths[k].map(p => p.join(',')).join(' ');
+    lines +=
+      `<g data-wire="${i}" data-net="${esc(net)}"${lit ? ' data-marked' : ''}${reach('wire ' + i)}${edit ? ` aria-label="Wire ${a} to ${b}"` : ''}>` +
+      `<polyline points="${points}" fill="none" stroke="${lit ? MARK : '#62d4a0'}" stroke-width="${mark.wire === i ? 3.2 : 1.8}" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<polyline points="${points}" fill="none" stroke="transparent" stroke-width="12"/></g>`;
+  });
+  for (const [x, y] of ways.dots) lines += `<circle cx="${x}" cy="${y}" r="3.5" fill="#62d4a0"/>`;
+  width = Math.max(width, min?.width || 0);
+  height = Math.max(height, min?.height || 0);
+  const empty = doc.parts.length ? '' : text(width / 2, 34, 'No parts yet');
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="sheet" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"${edit ? ' tabindex="0" aria-label="Schematic"' : ''}><rect width="100%" height="100%" fill="#0f1620"/>${parts}${lines}${targets}${empty}</svg>`;
 }
 
 // Component side and mirrored solder side at true size: print at 100 % and lay

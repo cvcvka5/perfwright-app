@@ -4,6 +4,7 @@ import { allPins, keepManual, newDoc, nextRef, unusedNet, withRoutes } from './d
 import { relabel } from './copper.mjs';
 import { resized } from './mounts.mjs';
 import { route } from './route.mjs';
+import { pruneSheet, renameOnSheet } from './sheet.mjs';
 import { snap } from './smart.mjs';
 import { stripRot } from './strip.mjs';
 import { clone, cleanText } from './util.mjs';
@@ -320,6 +321,7 @@ function renumber(old, parts) {
     if (p.for) p.for = now(p.for);
   }
   for (const n of board.nets) n.pins = n.pins.map(pin => pin.replace(/^[^.]+/, now));
+  if (board.sheet) board.sheet = renameOnSheet(board.sheet, now);
   return { board, renamed };
 }
 // Connections between parts that stayed, which the new nets no longer make
@@ -384,6 +386,7 @@ export function updateFromKicad(before, source, cat) {
     doc = withRoutes(doc, r.routes);
     failed = r.failed;
   }
+  doc = pruneSheet(doc); // wires of the schematic that the netlist no longer makes
   const dropped = parted(old.nets, nets, new Set(kept.map(p => p.ref)));
   return { doc, notes, skipped, failed, added, replaced, extra, renamed, dropped };
 }

@@ -1290,6 +1290,158 @@ with sync_playwright() as p:
     ki.wait_for_selector('#panel [data-netlist="update"]')
     check("the same schematic again offers an update", "schematic matches" in ki.inner_text("#panel"))
     ki.close()
+    # the schematic editor: a 555 blinker drawn on an empty sheet, then arranged, routed and checked
+    ed = b.new_page(viewport={"width": 1500, "height": 900})
+    edlogs = []
+    ed.on("console", lambda m: edlogs.append(m.text) if m.type in ("error", "warning") else None)
+    ed.on("pageerror", lambda e: edlogs.append("PAGEERROR " + str(e)))
+    ed.goto(pg.url)
+    ed.evaluate("localStorage.clear()")
+    ed.reload()
+    ed.wait_for_selector("#stage svg")
+    ed.click("#clear")
+    ed.click("#gallery [data-x]")
+    ed.click("#vsch")
+    doc = lambda what: ed.evaluate("window.__pw.doc." + what)
+    netlist = lambda: sorted(" ".join(sorted(n["pins"])) for n in doc("nets"))
+    pin = lambda name: ed.click(f'#stage [data-pin-of="{name}"]')
+
+    def sheet_add(part, x, y, value=None):
+        ed.fill("#q", part)
+        ed.click(f'#plist .part[data-id="{part}"]')
+        box = ed.locator("#stage svg").bounding_box()
+        ed.mouse.click(box["x"] + x, box["y"] + y)
+        ref = doc("parts.at(-1).ref")
+        if value:
+            ed.fill(f'#panel input[data-v="{ref}"]', value)
+            ed.press(f'#panel input[data-v="{ref}"]', "Tab")
+        ed.keyboard.press("Escape")
+
+    for i, (part, value) in enumerate(
+        [
+            ("ne555", None),
+            ("res-quarter", "1k"),
+            ("res-quarter", "33k"),
+            ("cap-elec-16", "10u"),
+            ("cap-disc", "10n"),
+            ("res-quarter", "470"),
+            ("led-5mm", None),
+            ("hdr-1x2", None),
+            ("cap-disc", "100n"),
+        ]
+    ):
+        sheet_add(part, 140 + 260 * (i % 3), 90 + 200 * (i // 3), value)
+    check(
+        "parts are added from the sheet",
+        [p["ref"] for p in doc("parts")] == ["U1", "R1", "R2", "C1", "C2", "R3", "D1", "J1", "C3"],
+        doc("parts"),
+    )
+    check("adding parts connects nothing", doc("nets") == [], doc("nets"))
+    ed.click('#sheettools [data-sheet-tool="label"]')
+    for name, pins in [("VCC", "U1.8 U1.4 R1.1 J1.1 C3.1"), ("GND", "U1.1 C1.2 C2.2 D1.2 J1.2 C3.2")]:
+        for p_ in pins.split():
+            pin(p_)
+            ed.fill("#sheettools input", name)
+            ed.press("#sheettools input", "Enter")
+    ed.click('#sheettools [data-sheet-tool="select"]')
+    for a, b_ in [
+        ("U1.7", "R1.2"),
+        ("R1.2", "R2.1"),
+        ("U1.6", "U1.2"),
+        ("U1.2", "R2.2"),
+        ("R2.2", "C1.1"),
+        ("U1.5", "C2.1"),
+        ("U1.3", "R3.1"),
+    ]:
+        pin(a)
+        pin(b_)
+    # the last wire with the keyboard alone
+    ed.focus('#stage [data-pin-of="R3.2"]')
+    ed.keyboard.press("Enter")
+    ed.focus('#stage [data-pin-of="D1.1"]')
+    ed.keyboard.press("Enter")
+    check("wires and labels make the nets of a 555 blinker", len(doc("nets")) == 7, netlist())
+    check("each wire is drawn", ed.locator("#stage [data-wire]").count() == 8)
+    ed.screenshot(path=str(root / "dist" / "sheet.png"))
+    # delete a wire with the keyboard, take it back
+    ed.focus('#stage [data-wire="0"]')
+    ed.keyboard.press("Delete")
+    check("Delete removes the wire and its connection", ed.locator("#stage [data-wire]").count() == 7, netlist())
+    ed.keyboard.press("Control+z")
+    check("undo brings it back", ed.locator("#stage [data-wire]").count() == 8 and len(doc("nets")) == 7, netlist())
+    # moving and turning a symbol
+    place_of = lambda ref: ed.evaluate(f"window.__pw.doc.sheet.symbols.{ref}")
+    was = place_of("D1")
+    hit = ed.locator('#stage g[data-ref="D1"] .hit').bounding_box()
+    at = (hit["x"] + hit["width"] / 2, hit["y"] + hit["height"] * 0.15)  # by its name, where no wire runs
+    ed.mouse.move(*at)
+    ed.mouse.down()
+    ed.mouse.move(at[0] + 40, at[1] + 30, steps=5)
+    ed.mouse.up()
+    check("a symbol can be dragged", place_of("D1") == [was[0] + 40, was[1] + 30, 0], [was, place_of("D1")])
+    ed.keyboard.press("ArrowLeft")
+    ed.keyboard.press("r")
+    check("arrows move it and R turns it", place_of("D1") == [was[0] + 30, was[1] + 30, 1], place_of("D1"))
+    check("turning on the sheet leaves the board alone", doc("parts.find(p => p.ref === 'D1').rot") == 0)
+    ed.click("#undo")
+    ed.click("#undo")
+    ed.click("#undo")
+    check("undo takes the moves back", place_of("D1") == was, place_of("D1"))
+    # arrange, route and check, across the views
+    ed.click('#tabs button[data-t="smart"]')
+    ed.click('#panel button:has-text("Auto-place")')
+    ed.wait_for_timeout(500)
+    ed.click("#route")
+    result = ed.evaluate(
+        "(() => { const w = window.__pw, d = w.doc; return [w.E.lvs(d, w.cat).ok, "
+        "[...w.E.drc(d, w.cat), ...w.E.erc(d, w.cat)].filter(f => f.sev === 'error').map(f => f.msg || f.text)] })()"
+    )
+    check("the drawn 555 blinker is placed, routed and passes the checks", result == [True, []], result)
+    # one selection for both views
+    ed.click("#vtop")
+    ed.click('#stage g[data-ref="R2"] .hit', force=True)
+    check("the Part panel shows the part in the schematic", ed.locator('#panel .otherview g[data-ref="R2"]').count() == 1)
+    ed.click("#vsch")
+    check("a part chosen on the board is marked in the schematic", ed.locator('#stage g[data-ref="R2"] .hit[stroke]').count() == 1)
+    ed.click('#stage g[data-ref="C1"] .hit', force=True)
+    check("the Part panel shows the part on the board", ed.locator("#panel .otherview pattern#pad").count() == 1)
+    ed.click("#vtop")
+    check("a part chosen in the schematic is marked on the board", ed.locator('#stage g[data-ref="C1"] .hit[stroke]').count() == 1)
+    ed.click("#vsch")
+    ed.focus('#stage [data-wire="0"]')
+    ed.keyboard.press("Enter")
+    net = ed.get_attribute('#stage [data-wire="0"]', "data-net")
+    ed.click("#vtop")
+    check("a net chosen in the schematic lights up on the board", ed.locator(f'#stage #selnet[data-net="{net}"] circle').count() > 1, net)
+    ed.reload()
+    ed.wait_for_selector("#stage svg")
+    ed.click("#vsch")
+    kept = ed.locator("#stage [data-wire]").count()
+    check("the drawing is kept in the project", kept == 8, [kept, doc("sheet"), doc("parts.length")])
+    ed.set_viewport_size({"width": 390, "height": 844})
+    ed.wait_for_timeout(200)
+    ed.screenshot(path=str(root / "dist" / "sheet-phone.png"))
+    check("no errors in the schematic editor", not edlogs, edlogs[:5])
+    ed.close()
+    # fingers on the sheet
+    tip = b.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    tip.goto(pg.url)
+    tip.wait_for_function("!!document.querySelector('#tabs button[data-t=\"sim\"]')")
+    tip.evaluate(
+        "() => { document.querySelector('#gen').value = 'LED from 5 V 10 mA'; document.querySelector('#genbtn').click(); }"
+    )
+    tip.evaluate("() => document.querySelector('#vsch').click()")
+    tip.wait_for_selector("#stage [data-pin-of]")
+    cdp = tip.context.new_cdp_session(tip)
+    middle = lambda what: (lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] * 0.75))(tip.locator(what).bounding_box())
+    x, y = middle('#stage g[data-ref="R1"] .hit')
+    tip.touchscreen.tap(x, y)
+    for kind, dy in [("touchStart", 0), ("touchMove", 10), ("touchMove", 40), ("touchMove", 80), ("touchEnd", 0)]:
+        points = [] if kind == "touchEnd" else [{"x": x, "y": y + dy, "id": 0}]
+        cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+    moved = tip.evaluate("window.__pw.doc.sheet && window.__pw.doc.sheet.symbols.R1")
+    check("a finger drags the selected symbol", moved and moved[1] >= 100, moved)
+    tip.close()
     bad = [l for l in logs if "favicon" not in l]
     check("zero console errors or warnings", not bad, bad[:5])
     for width in (1280, 1400, 1401, 1440, 1500, 1600, 1601, 1680):

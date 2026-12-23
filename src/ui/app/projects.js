@@ -68,6 +68,8 @@ function leaveBoard() {
   $('toast').hidden = true; // a sketch belongs to one board
   selected = null;
   multi = [];
+  sheetReset();
+  selNet = null;
   armed = null;
   pinA = null;
   from = null;

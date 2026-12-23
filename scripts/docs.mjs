@@ -27,6 +27,8 @@ const LAYERS = {
     'art',
     'draw',
     'schematic',
+    'sheet',
+    'sheetwires',
     'bom',
     'stock',
     'exports',
