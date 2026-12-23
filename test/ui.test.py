@@ -1176,6 +1176,43 @@ with sync_playwright() as p:
     check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())
     pg.screenshot(path=str(root / "dist" / "mounts.png"))
     pg.click('#tabs button[data-t="checks"]')
+    # the layout optimiser, also where the page may not start a worker (the desktop window)
+    page_file = root / "dist" / "index.html"
+    held_back = root / "dist" / "no-worker.html"
+    held_back.write_text(
+        page_file.read_text(encoding="utf-8").replace(
+            "<head>", '<head><meta http-equiv="Content-Security-Policy" content="worker-src \'none\'">', 1
+        ),
+        encoding="utf-8",
+    )
+    for where, address in (("in a worker", page_file), ("without a worker", held_back)):
+        ctx = b.new_context(viewport={"width": 1500, "height": 900})
+        opt = ctx.new_page()
+        opt.on("pageerror", lambda e: logs.append("OPTIMISE " + str(e)))
+        opt.goto(address.as_uri())
+        opt.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        layout = "JSON.stringify(window.__pw.doc.parts.map(p => [p.ref, p.x, p.y, p.rot || 0]))"
+        was = opt.evaluate(layout)
+        opt.click('#tabs button[data-t="smart"]')
+        opt.click('[data-s="opt"]')
+        opt.click('[data-opt="start"]')
+        opt.wait_for_selector('[data-opt="stop"]')
+        opt.wait_for_selector('#panel [role="progressbar"]')
+        workers = len(opt.workers)
+        check(f"the layout search runs {where}", workers == (1 if address == page_file else 0), workers)
+        opt.wait_for_selector('[data-opt="apply"]', timeout=180000)
+        check(f"it shows numbers before and after, {where}", "Jumpers" in opt.inner_text("#panel table"))
+        check("the board is not touched before Apply", opt.evaluate(layout) == was)
+        opt.click('[data-opt="apply"]')
+        check(f"Apply takes the new layout, {where}", opt.evaluate(layout) != was)
+        opt.click("#undo")
+        check("one undo brings the old layout back", opt.evaluate(layout) == was)
+        if address == page_file:
+            opt.click('[data-opt="start"]')
+            opt.click('[data-opt="stop"]')
+            check("Stop ends the search", opt.locator('[data-opt="stop"]').count() == 0)
+        ctx.close()
+    held_back.unlink()
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))

@@ -24,7 +24,12 @@ const linter = names =>
     },
   });
 
-const modules = await linter(globals.nodeBuiltin).lintFiles(['src/core/**/*.mjs', 'scripts/**/*.mjs', 'test/**/*.mjs']);
+const modules = await linter(globals.nodeBuiltin).lintFiles([
+  'src/core/**/*.mjs',
+  'src/ui/worker/*.mjs',
+  'scripts/**/*.mjs',
+  'test/**/*.mjs',
+]);
 const found = modules.flatMap(file =>
   file.messages.map(m => `${file.filePath.slice(root.length)}:${m.line} ${m.message}`),
 );
@@ -37,7 +42,7 @@ const placeOf = line => {
   }
 };
 const fromBuild = Object.fromEntries(
-  ['ICONS', 'CATALOG', 'SIMWASM', 'PINWALK', ...Object.keys(core)].map(name => [name, 'readonly']),
+  ['ICONS', 'CATALOG', 'SIMWASM', 'PINWALK', 'OPTWORKER', ...Object.keys(core)].map(name => [name, 'readonly']),
 );
 const page = files.map(file => file.lines.join('\n')).join('\n');
 const [result] = await linter({ ...globals.browser, ...fromBuild }).lintText(page, { filePath: 'page.mjs' });

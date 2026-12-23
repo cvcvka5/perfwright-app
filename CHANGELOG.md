@@ -4,6 +4,10 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Optimise layout: a search that moves, turns and swaps parts for less wire, fewer jumpers and less room, on perfboard and stripboard. It shows the numbers before and after, can be stopped, and applies as one undo step. On a fixed set of 20 circuits the median wire length plus jumpers went from 31.5 to 18 compared with Auto-place and Route.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added

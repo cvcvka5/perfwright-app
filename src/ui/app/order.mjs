@@ -14,6 +14,7 @@ export const APP = [
   'part-panel',
   'nets-panel',
   'smart-tools',
+  'optimise-panel',
   'render',
   'view',
   'speech',

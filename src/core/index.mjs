@@ -62,6 +62,7 @@ export {
 } from './parts.mjs';
 export { perspective, spans, straighten, lookAt } from './photo.mjs';
 export { autoPlace, fitBoard } from './place.mjs';
+export { optimiseSteps, trimBoard } from './optimise.mjs';
 export { canReorder, orderOf, setPinout, usePinouts } from './pinout.mjs';
 export { readPlot } from './plot.mjs';
 export { parseProject } from './project.mjs';

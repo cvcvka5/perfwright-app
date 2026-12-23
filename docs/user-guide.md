@@ -75,6 +75,17 @@ A connector often has to sit at the edge where the case has its opening. Put it 
 
 ![A part kept in place has a dashed frame](images/keep-in-place.png)
 
+## Optimise layout
+
+**Optimise layout** (Smart panel, under Improve) starts from the board as it is and moves, turns and swaps parts to use less wire, fewer jumpers and less room. It routes what it tries, so the numbers it shows are those of a routed board.
+
+- A bar shows how far it is. **Stop** ends it and keeps the best board found by then.
+- **Now** and **Found** compare the copper to lay, the jumpers, the room used, and the checks.
+- **Apply** takes the new layout as one step, so one **Undo** brings the old one back. **Apply on** a smaller size also cuts the board down to the layout.
+- Parts kept in place do not move, mounting holes stay free, and parts that copper laid by hand reaches stay where they are.
+
+It takes a few seconds to about a minute. The same board gives the same result. In the desktop app the search runs on the page itself, so the window answers a little slower while it searches.
+
 ## Wiring
 
 | To | Do |

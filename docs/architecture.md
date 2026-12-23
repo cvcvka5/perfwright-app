@@ -182,6 +182,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
 | `nets-panel` | The Nets panel: rename nets and take pins off them |
 | `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
+| `optimise-panel` | The Smart tool that searches for a smaller layout: runs it, shows what it found, and applies it |
 | `render` | Draws the whole page from the document |
 | `view` | Which side of the board is shown, and drawing on top of it |
 | `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
