@@ -75,6 +75,7 @@ addPanel('part', {
     return `<div class="hero">${thumb(def, 320, 190, part?.value)}</div>
       <h3>${part ? part.ref + ' · ' : ''}${esc(def.name)}</h3><p class="muted">${esc(kind)}</p>${checkedBadge(def)}${isSimulated(cat, def.id) ? '' : `<span class="badge">${ic('circle-help')}not simulated</span>`}
       ${part ? placedPart(def, part) : ''}${part?.onCase ? leadFields(part) : ''}${partFacts(part ? { ...def, g: { ...def.g, h: partDef(part, cat).g.h } } : def)}${drawerField(def.id, part)}
+      ${part || doc.board.bread ? '' : `<div class="row"><button data-off="${def.id}">${ic('box')}Add off the board, with wires</button></div>`}
       ${trustFacts(def)}
       ${PART_WARNING[def.verified] ? note('warning', PART_WARNING[def.verified]) : ''}${def.cat === 'own' ? ownButtons : ''}
       <h4>${ic('list')}Pinout</h4>${pinout(def)}${canReorder(def) ? myPinsButton(def) : ''}
@@ -88,6 +89,8 @@ addPanel('part', {
       partAction(act, selected);
       return true;
     }
+    const off = e.target.closest('[data-off]');
+    if (off) return placeOff(off.dataset.off);
     const edit = e.target.closest('[data-own-edit]'),
       remove = e.target.closest('[data-own-del]');
     const pins = e.target.closest('[data-mypins]');

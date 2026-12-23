@@ -590,11 +590,11 @@ export function partNode(part, cat) {
 
 // ---- the board and its copper ----
 function boardNode(doc) {
-  const { cols, rows, strip } = doc.board,
+  const { cols, rows, strip, bread } = doc.board,
     out = node('Board', 'board'),
     under = -BOARD_MM;
   box(
-    out.mesh(strip ? '#c39a68' : '#17503a'),
+    out.mesh(bread ? '#e4e1d8' : strip ? '#c39a68' : '#17503a'),
     -PITCH / 2,
     under,
     -PITCH / 2,
@@ -616,7 +616,7 @@ function boardNode(doc) {
   for (let x = 0; x < cols; x++)
     for (let y = 0; y < rows; y++) {
       const at = [x * PITCH, y * PITCH];
-      if (!strip) {
+      if (!strip && !bread) {
         ring(out.mesh('#c99c3f'), at[0], 0.03, at[1], 0.95, 0.45, true);
         ring(out.mesh('#cfd5db'), at[0], under - 0.03, at[1], 0.95, 0.45, false);
       }
@@ -668,15 +668,18 @@ function solderNode(doc, cat) {
   return out;
 }
 // Jumpers are soldered on the solder side, each a little deeper than the one before so crossings stay readable
+// On a breadboard they plug in from the top instead, each arching a little higher.
 function wireNodes(doc) {
+  const { bread } = doc.board;
   return doc.routes.wires.map((w, i) => {
     const out = node(`W${i + 1}`, 'wire'),
-      deep = -BOARD_MM - 1.4 - (i % 4) * 0.5,
+      face = bread ? 0 : -BOARD_MM,
+      deep = bread ? 1.4 + (i % 4) * 0.5 : -BOARD_MM - 1.4 - (i % 4) * 0.5,
       colour = wireColour(doc, w.net).hex;
     const ends = [w.a, w.b].map(([x, y]) => [x * PITCH, y * PITCH]);
     for (const [x, z] of ends) {
-      bar(out.mesh(LEAD), [x, -BOARD_MM, z], [x, deep, z], 0.3, 6);
-      column(out.mesh(SOLDER), x, z, 0.8, -BOARD_MM - 0.5, -BOARD_MM, 8);
+      bar(out.mesh(LEAD), [x, face, z], [x, deep, z], 0.3, 6);
+      if (!bread) column(out.mesh(SOLDER), x, z, 0.8, face - 0.5, face, 8);
     }
     bar(out.mesh(colour), [ends[0][0], deep, ends[0][1]], [ends[1][0], deep, ends[1][1]], 0.5, 8);
     return out;
@@ -686,12 +689,14 @@ function wireNodes(doc) {
 export function buildScene(doc, cat) {
   const parts = [];
   for (const part of doc.parts) {
+    if (part.onCase) continue; // it hangs on the case, not on the board
     const solid = partNode(part, cat);
     if (!solid) continue;
     solid.tall = !!doc.board.maxH && partDef(part, cat).g.h > doc.board.maxH;
     parts.push(solid);
   }
-  const nodes = [boardNode(doc), ...parts, solderNode(doc, cat), ...wireNodes(doc)];
+  const solder = doc.board.bread ? [] : [solderNode(doc, cat)];
+  const nodes = [boardNode(doc), ...parts, ...solder, ...wireNodes(doc)];
   return {
     nodes: nodes.filter(n => n.meshes.length).map(({ mesh, ...rest }) => rest),
     size: { w: doc.board.cols * PITCH, d: doc.board.rows * PITCH },

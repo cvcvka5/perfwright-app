@@ -129,6 +129,7 @@ function apart(seat, own) {
 }
 // Why a part cannot go on a breadboard at all, in words, or '' when it can
 export function breadProblem(part, cat, doc) {
+  if (part.onCase) return 'it is mounted on the case, so put it back on the board first';
   const nm = netMap(doc),
     own = id => nm.get(id) || id,
     any = seats(part, cat, { cols: BREAD.sizes[1] });

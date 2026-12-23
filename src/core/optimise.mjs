@@ -44,7 +44,7 @@ function extent(doc, cat) {
 // The same layout in the top left corner of a board just large enough. null when something must stay where it is.
 export function trimBoard(doc, cat) {
   const held = [
-    ...doc.parts.filter(p => p.fixed),
+    ...doc.parts.filter(p => p.fixed || p.onCase), // pads stay put
     ...doc.routes.traces.filter(t => t.manual),
     ...doc.routes.wires.filter(w => w.manual),
     ...(doc.routes.cuts || []).filter(c => c.manual),
@@ -73,14 +73,19 @@ export function trimBoard(doc, cat) {
   return d;
 }
 
-// The pins and body of a part in each quarter turn, relative to pin 1
+// The pins and body of a part in each quarter turn, relative to pin 1. A part on the case has only its pads, which
+// stay where they are: they are given as they stand on the board, and there is no body.
 function shapes(part, cat) {
+  if (part.onCase) {
+    const pads = { pins: pinHoles(part, cat).map(h => ({ x: h.x, y: h.y, id: h.id })), body: null };
+    return [pads, pads, pads, pads];
+  }
   return [0, 1, 2, 3].map(rot => {
     const at = { ...part, x: 0, y: 0, rot };
     return { pins: pinHoles(at, cat).map(h => ({ x: h.x, y: h.y, id: h.id })), body: bodyRect(at, cat) };
   });
 }
-const inside = (r, x, y) => x > r.x0 - 0.4 && x < r.x1 + 0.4 && y > r.y0 - 0.4 && y < r.y1 + 0.4;
+const inside = (r, x, y) => !!r && x > r.x0 - 0.4 && x < r.x1 + 0.4 && y > r.y0 - 0.4 && y < r.y1 + 0.4;
 
 // Everything about the circuit that does not change while parts move
 function model(doc, cat) {
@@ -92,7 +97,7 @@ function model(doc, cat) {
     cutHoles = new Set((hand.cuts || []).filter(c => !c.between).map(c => key(c.x, c.y)));
   const parts = doc.parts.map(p => ({
     shape: shapes(p, cat),
-    held: !!p.fixed || pinHoles(p, cat).some(h => onHand.has(key(h.x, h.y))),
+    held: !!p.fixed || !!p.onCase || pinHoles(p, cat).some(h => onHand.has(key(h.x, h.y))),
     nets: [],
   }));
   const where = new Map(); // pin id -> [part, pin]
@@ -126,7 +131,7 @@ const at = (m, s, i) => {
     { pins, body } = m.parts[i].shape[r];
   return {
     pins: pins.map(p => [p.x + x, p.y + y]),
-    body: { x0: body.x0 + x, y0: body.y0 + y, x1: body.x1 + x, y1: body.y1 + y },
+    body: body && { x0: body.x0 + x, y0: body.y0 + y, x1: body.x1 + x, y1: body.y1 + y },
   };
 };
 // May part i be where `g` puts it, with the others where `geo` puts them?
@@ -144,7 +149,7 @@ function legal(m, geo, i, g) {
     const o = geo[j],
       c = o.body;
     // bodies that share no more than an edge are fine
-    if (b.x0 < c.x1 - 0.05 && c.x0 < b.x1 - 0.05 && b.y0 < c.y1 - 0.05 && c.y0 < b.y1 - 0.05) return false;
+    if (c && b.x0 < c.x1 - 0.05 && c.x0 < b.x1 - 0.05 && b.y0 < c.y1 - 0.05 && c.y0 < b.y1 - 0.05) return false;
     if (g.pins.some(([x, y]) => inside(c, x, y)) || o.pins.some(([x, y]) => inside(b, x, y))) return false;
     for (let a = 0; a < g.pins.length; a++)
       for (let k = 0; k < o.pins.length; k++) {
@@ -190,6 +195,7 @@ function extra(m, geo) {
     x1 = -1e9,
     y1 = -1e9;
   for (const g of geo) {
+    if (!g.body) continue;
     x0 = Math.min(x0, g.body.x0);
     y0 = Math.min(y0, g.body.y0);
     x1 = Math.max(x1, g.body.x1);
@@ -289,7 +295,7 @@ function settle(m, s) {
 
 const placedDoc = (doc, s) => {
   const d = clone(doc);
-  d.parts.forEach((p, i) => Object.assign(p, { x: s[i].x, y: s[i].y, rot: s[i].r }));
+  d.parts.forEach((p, i) => p.onCase || Object.assign(p, { x: s[i].x, y: s[i].y, rot: s[i].r }));
   d.routes = keepManual(doc.routes);
   delete d.done;
   return d;
@@ -306,7 +312,7 @@ export function* optimiseSteps(doc, cat, { seed = 1, effort = 1 } = {}) {
   const m = model(doc, cat),
     free = m.parts.flatMap((p, i) => (p.held ? [] : [i]));
   if (!free.length) return unchanged;
-  const start = doc.parts.map(p => ({ x: p.x, y: p.y, r: p.rot || 0 }));
+  const start = doc.parts.map(p => (p.onCase ? { x: 0, y: 0, r: 0 } : { x: p.x, y: p.y, r: p.rot || 0 }));
   const size = doc.parts.length;
   // few parts have few layouts worth trying, so the budget grows with their number
   const restarts = 6,

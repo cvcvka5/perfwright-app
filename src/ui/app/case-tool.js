@@ -54,7 +54,7 @@ function casePanel() {
     });
   const warnings = CASE.checkEnclosure(doc, cat).map(w => note(w.sev, esc(w.msg)));
   return `${pick}${size}
-    ${parts.length ? '' : note('info', 'No part is on the case yet. Right-click a pot, jack or switch and choose Move to case.')}
+    ${parts.length ? '' : note('info', 'No part is on the case yet. Right-click a pot, jack or switch and choose Wire off board.')}
     ${parts.length && !warnings.length ? note('ok', 'Everything fits, as far as the known sizes go.') : warnings.join('')}
     ${facePictures()}${board}${parts.join('')}
     <div class="row"><button data-case-arrange>${ic('layout-grid')}Arrange again</button></div>

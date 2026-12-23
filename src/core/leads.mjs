@@ -80,7 +80,7 @@ const edit = (doc, ref) => {
 // Takes a part off the board. The connected pins get a pad each, or all pins when none is connected yet.
 export function toCase(doc, cat, ref) {
   const [d, part] = edit(doc, ref);
-  if (part.onCase) return d;
+  if (part.onCase || d.board.bread) return d; // a breadboard has no pads to solder a lead to
   const nm = netMap(d),
     pins = partDef(part, cat).pins.map(p => p.n),
     used = pins.filter(n => nm.has(`${ref}.${n}`));

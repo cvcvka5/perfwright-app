@@ -10,6 +10,16 @@ function moveToCase(ref) {
   commitMoved(CASE.arrangeCase(toCase(doc, cat, ref), cat));
 }
 
+// A new part that never takes a hole on the board: its pins get pads there, and a wire runs to each.
+function placeOff(id) {
+  const d = addPart(withMyPins(doc, [id]), cat, id, 1, 1);
+  selected = d.parts.at(-1).ref;
+  commitMoved(CASE.arrangeCase(toCase(d, cat, selected), cat));
+  $('gallery').hidden = true;
+  renderList();
+  toast(`${selected} is off the board, joined to it by wires`);
+}
+
 // in the Part panel: which pins have a lead, and how long the leads are
 function leadFields(part) {
   const nm = netMap(doc);

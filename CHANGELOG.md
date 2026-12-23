@@ -17,7 +17,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - Optimise layout: a search that moves, turns and swaps parts for less wire, fewer jumpers and less room, on perfboard and stripboard. It shows the numbers before and after, can be stopped, and applies as one undo step. On a fixed set of 20 circuits the median wire length plus jumpers went from 31.5 to 18 compared with Auto-place and Route.
 - Breadboard stage: a solderless breadboard with its real copper pattern in two sizes, jumper wiring, checks and a build guide without soldering. Move to breadboard and back keeps the parts and nets, and parts that cannot go on a breadboard are named.
 - Parts you can trust: a datasheet link and a "pins checked against datasheet" mark in the Part panel, a 1:1 footprint sheet, **Measure mine** for modules whose size differs, and a link that opens a filled-in issue for a wrong pinout. The pins of 50 common parts were compared with the maker's datasheet or pinout diagram.
-- Parts can go on the case: **Move to case** takes a pot, jack, switch, LED or battery off the board and joins its pins to pads by flying leads. The board drawing shows lugs, wire colours and lengths, and the leads are in the checks, Route and Auto-place, the build steps, the printed guide, the cut sheet and the parts list.
+- Any part can be wired off the board instead of soldered into it: drag it below the board, or use **Add off the board, with wires**.
+- Parts can go on the case: **Wire off board** takes a pot, jack, switch, LED or battery off the board and joins its pins to pads by flying leads. The board drawing shows lugs, wire colours and lengths, and the leads are in the checks, Route and Auto-place, the build steps, the printed guide, the cut sheet and the parts list.
 - Case and drill template: place the case parts and the board in a stock box or one of your own size, see what collides, and print the holes 1:1.
 
 ## [1.57.0] - 2026-12-23

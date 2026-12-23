@@ -202,6 +202,8 @@ $('auto').onclick = () => {
 };
 showAuto();
 function place(id, x, y) {
+  // let go below the board: the part stays off it, joined by wires
+  if (y >= doc.board.rows && !doc.board.bread) return placeOff(id);
   const board = doc.parts.some(part => part.id === id) ? doc : withMyPins(doc, [id]);
   useParts(cat, board);
   const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
