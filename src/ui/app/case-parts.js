@@ -12,12 +12,13 @@ function moveToCase(ref) {
 
 // A new part that never takes a hole on the board: its pins get pads there, and a wire runs to each.
 function placeOff(id) {
+  armed = null; // or the next click on a pin would put down another
   const d = addPart(withMyPins(doc, [id]), cat, id, 1, 1);
   selected = d.parts.at(-1).ref;
   commitMoved(CASE.arrangeCase(toCase(d, cat, selected), cat));
   $('gallery').hidden = true;
   renderList();
-  toast(`${selected} is off the board, joined to it by wires`);
+  toast(`${selected} is off the board. Click one of its pins, then a pin on the board, to wire it.`);
 }
 
 // in the Part panel: which pins have a lead, and how long the leads are
@@ -29,7 +30,7 @@ function leadFields(part) {
     return `<label class="leadrow"><input type="checkbox" data-lead="${pin.n}" data-of="${part.ref}" ${pad ? 'checked' : ''}>
       <span><b>${esc(pin.name)}</b> <small>${esc(nm.get(id) || 'not connected')}</small></span><em>${pad ? padName(doc, pad) : 'no lead'}</em></label>`;
   };
-  return `<h4>${ic('cable')}Leads</h4><p class="fine">On the case. Each ticked pin has a pad on the board; drag a pad to move it.</p>
+  return `<h4>${ic('cable')}Leads</h4><p class="fine">On the case. Connect only the pins you need; each gets a pad on the board that you can drag.</p>
     ${cat.get(part.id).pins.map(row).join('')}
     <label class="field"><span>Lead length, mm</span><input type="number" min="10" max="2000" step="10" data-leadlen="${part.ref}" value="${part.lead || ''}" placeholder="automatic" aria-label="Lead length in mm"></label>`;
 }

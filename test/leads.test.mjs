@@ -1,7 +1,7 @@
 // Parts that are mounted on the case: their pads, leads, checks, routing, drawing and build steps.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addPart, allPins, bodyRect, newDoc, pinHoles, removePart } from '../src/core/doc.mjs';
+import { addPart, allPins, bodyRect, connect, newDoc, pinHoles, removePart } from '../src/core/doc.mjs';
 import { drc, erc, lvs } from '../src/core/checks.mjs';
 import { cutList, cutSheet, leadList } from '../src/core/cutlist.mjs';
 import { svg } from '../src/core/draw.mjs';
@@ -79,9 +79,11 @@ test('a part on the case takes no holes, only the pads of its leads', () => {
   assert.equal(new Set(all).size, all.length, 'every pad and pin has its own hole');
 });
 
-test('moving a part to the case pads the pins that are connected, or all of them', () => {
+test('moving a part to the case pads only the connected pins, and a pin gets its pad when connected', () => {
   const lonely = toCase(addPart(newDoc(), cat, 'toggle-spdt', 5, 5), cat, 'SW1');
-  assert.deepEqual(Object.keys(lonely.parts[0].leads), ['1', '2', '3']);
+  assert.deepEqual(lonely.parts[0].leads, {});
+  const joined = withNewLeads(lonely, connect(addPart(lonely, cat, 'res-quarter', 9, 9), 'SW1.2', 'R1.1'), cat);
+  assert.deepEqual(Object.keys(joined.parts[0].leads), ['2']);
   const d = onCase(pedal());
   assert.deepEqual(Object.keys(d.parts.find(p => p.ref === 'SW1').leads), ['1', '2']);
 });

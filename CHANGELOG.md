@@ -4,6 +4,11 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Dragging on the board no longer highlights the page's text or turns the pointer into a text cursor.
+- A part wired off the board no longer gets a lead on every pin. Only the pins you connect get one.
+
 ## [2.1.0] - 2026-12-23
 
 ### Added

@@ -8,7 +8,7 @@ import { addPart, allPins, netMap, newDoc, pinHoles } from '../src/core/doc.mjs'
 import { cutSheet } from '../src/core/cutlist.mjs';
 import { guidebook } from '../src/core/guidebook.mjs';
 import { guide } from '../src/core/guide.mjs';
-import { moveLead, toCase } from '../src/core/leads.mjs';
+import { addLead, moveLead, toCase } from '../src/core/leads.mjs';
 import { optimise, trimBoard } from '../src/core/optimise.mjs';
 import { route } from '../src/core/route.mjs';
 import { buildScene } from '../src/core/scene.mjs';
@@ -79,6 +79,7 @@ test('a part off the board comes along to a breadboard, joined by leads', () => 
 test('a part can be taken off a breadboard, and go back to perfboard with its leads', () => {
   let d = toBread(newDoc(30, 20), cat).doc;
   d = toCase(addPart(d, cat, 'pot-panel', 3, 3), cat, 'R1');
+  for (const pin of [1, 2, 3]) d = addLead(d, cat, 'R1', pin).doc;
   assert.equal(leads(d), 3);
   padsAreSound(d);
   for (const pad of pinHoles(d.parts.at(-1), cat)) assert.ok(!isRail(pad.y), 'an unwired pin keeps off the rails');
