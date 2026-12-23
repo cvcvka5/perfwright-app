@@ -5,7 +5,7 @@ addTool('gen', {
   title: 'Text to circuit',
   text: 'Describe it, get it built',
   icon: 'wand-sparkles',
-  colour: '#f0b94b',
+  colour: INK.a,
   run: () => $('gen').focus(),
 });
 addTool('place', {
@@ -13,7 +13,7 @@ addTool('place', {
   title: 'Auto-place',
   text: 'Shorter wires, no overlaps',
   icon: 'move',
-  colour: '#67b0ff',
+  colour: INK.info,
   run() {
     const placed = autoPlace(doc, cat),
       before = hpwl(doc, cat);
@@ -105,7 +105,7 @@ addTool('erc', {
   title: 'Electrical check',
   text: 'LED resistor, clashes, decoupling, levels',
   icon: 'shield-check',
-  colour: '#4cc38a',
+  colour: INK.ok,
   opens: 'checks',
 });
 addTool('pwr', {
@@ -146,12 +146,12 @@ addTool('score', {
   colour: '#ffa94d',
   run() {
     const { total, parts, fill, st } = score(doc, cat);
-    const colour = total > 79 ? '#4cc38a' : total > 49 ? '#f0b94b' : '#ff6b5e';
+    const colour = total > 79 ? INK.ok : total > 49 ? INK.a : INK.bad;
     const ring = (stroke, more = '') =>
       `<circle cx="50" cy="50" r="42" fill="none" stroke="${stroke}" stroke-width="10" ${more}/>`;
-    const dial = `<svg viewBox="0 0 100 100" role="img" aria-label="Score ${total} of 100">${ring('#252e3a')}
+    const dial = `<svg viewBox="0 0 100 100" role="img" aria-label="Score ${total} of 100">${ring(INK.s3)}
       ${ring(colour, `stroke-linecap="round" stroke-dasharray="${total * 2.64} 264" transform="rotate(-90 50 50)"`)}
-      <text x="50" y="52" font-size="27" text-anchor="middle" dominant-baseline="middle" fill="#e8eef6">${total}</text></svg>`;
+      <text x="50" y="52" font-size="27" text-anchor="middle" dominant-baseline="middle" fill="${INK.t}">${total}</text></svg>`;
     const lost = Object.entries(parts).filter(([, points]) => points);
     const reasons = lost.length ? lost.map(([why, points]) => [why, points.toFixed(1)]) : [['No deductions']];
     const facts = `Board fill ${fill} %. ${st.bridges} bridges, ${st.wires} jumpers.`;

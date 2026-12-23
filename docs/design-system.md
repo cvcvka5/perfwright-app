@@ -16,9 +16,10 @@ The values live in `:root` at the top of `src/ui/app.css`. Use the name, not the
 
 ## Shape and type
 
-- Corners: `--r-s` (8px) for buttons and fields, `--r` (10px) for cards and panels.
-- Text: IBM Plex Sans 13px. Smaller sizes are 12px and 11px.
-- Controls are 34px high.
+- Corners: `--r-s` (8px) for buttons and fields, `--r` (10px) for cards, panels and grouped controls, `--r-l` (12px) for dialogs and floating bars, `--r-xs` (6px) for chips and thumbnails. A test fails on any other radius.
+- Text: IBM Plex Sans 13px. Smaller sizes are 12px and 11px. Headings: 19px gallery title, 16px card title, 15px brand, 14px for the command box and the current step.
+- Controls are 34px high, 28px inside a grouped control or a dense list.
+- Scripts take colours from `INK` (`src/ui/app/state.js`), which reads the stylesheet.
 - `--ruler-room` (18px) is the space kept round the board for the hole numbers, in IBM Plex Mono and `--m`.
 - A dashed frame in the board-label yellow (`#ffe9ad`) marks a part kept in place.
 - Icons: Lucide outlines, 18px, 1.8 stroke, in the colour of the text.

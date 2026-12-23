@@ -1252,6 +1252,15 @@ with sync_playwright() as p:
             bb.wait_for_function("!window.__pw.doc.board.bread")
             check("and back to perfboard with the same circuit", bb.evaluate(circuit) == was)
         ctx.close()
+    # small laptop windows and half screens
+    narrow = b.new_context(viewport={"width": 1024, "height": 700}).new_page()
+    narrow.goto((root / "dist" / "index.html").as_uri())
+    for width in (801, 900, 1024):
+        narrow.set_viewport_size({"width": width, "height": 700})
+        sideways = narrow.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+        check(f"at {width} px the page does not scroll sideways", sideways <= 0, sideways)
+    narrow.close()
+
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))

@@ -3,7 +3,7 @@
 export const key = (x, y) => x + ',' + y;
 export const clone = d => JSON.parse(JSON.stringify(d));
 export const cleanText = s =>
-  String(s ?? '')
+  String(typeof s === 'object' ? '' : (s ?? '')) // an object can carry its own toString
     .replace(/[<>&"'`\\]/g, '')
     .trim()
     .slice(0, 40);

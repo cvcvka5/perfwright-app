@@ -208,7 +208,7 @@ function paintSim() {
       const on = Math.abs(cur) > 0.002;
       if (on)
         o.push(
-          `<circle cx="${mx}" cy="${my}" r="${CELL * 2}" fill="none" stroke="#67b0ff" stroke-width="3" stroke-dasharray="6 6"/>`,
+          `<circle cx="${mx}" cy="${my}" r="${CELL * 2}" fill="none" stroke="${INK.info}" stroke-width="3" stroke-dasharray="6 6"/>`,
         );
       states.push([
         it.ref,
@@ -223,7 +223,7 @@ function paintSim() {
     if (isSwitch(it)) {
       const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref];
       o.push(
-        `<rect x="${(r.x0 + 0.5) * CELL}" y="${(r.y0 + 0.5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="6" fill="none" stroke="${on ? '#4cc38a' : '#67b0ff'}" stroke-width="3"/>`,
+        `<rect x="${(r.x0 + 0.5) * CELL}" y="${(r.y0 + 0.5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="6" fill="none" stroke="${on ? INK.ok : INK.info}" stroke-width="3"/>`,
       );
     }
   }

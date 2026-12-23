@@ -4,6 +4,15 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows from 801 to 1090 px wide no longer scroll sideways. The tool row wraps instead.
+- A project file with an odd value where a name belongs no longer stops the loader with an internal error.
+
+### Changed
+
+- Corner radii follow four named sizes, and scripts take their colours from the stylesheet.
+
 ## [2.0.0] - 2026-12-23
 
 ### Added

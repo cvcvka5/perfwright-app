@@ -1,7 +1,7 @@
 // The list of parts on the left: groups, search and the preview under the pointer.
 
 const GROUPS = [
-  { k: 'all', t: 'All', icon: 'layout-grid', c: '#f0b94b', cats: null },
+  { k: 'all', t: 'All', icon: 'layout-grid', c: INK.a, cats: null },
   {
     k: 'logic',
     t: 'Logic',
@@ -10,13 +10,13 @@ const GROUPS = [
     cats: ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adapter'],
   },
   { k: 'analog', t: 'Analog', icon: 'audio-waveform', c: '#c79bff', cats: ['analog', 'adc', 'opto'] },
-  { k: 'mcu', t: 'MCU', icon: 'microchip', c: '#4cc38a', cats: ['mcu', 'board'] },
+  { k: 'mcu', t: 'MCU', icon: 'microchip', c: INK.ok, cats: ['mcu', 'board'] },
   { k: 'power', t: 'Power', icon: 'battery-charging', c: '#ff8a65', cats: ['power', 'regulator', 'protection'] },
   { k: 'trans', t: 'Transistor', s: 'BJT, FET', icon: 'triangle', c: '#67d3d9', cats: ['transistor', 'mosfet'] },
   { k: 'light', t: 'Diode, LED', s: 'Diode', icon: 'lightbulb', c: '#ff6b81', cats: ['diode', 'led'] },
   { k: 'passive', t: 'R, C, L', s: 'R C L', icon: 'audio-lines', c: '#e3b778', cats: ['passive'] },
   { k: 'sensor', t: 'Sensors', icon: 'radar', c: '#5ad1a8', cats: ['sensor'] },
-  { k: 'display', t: 'Display', icon: 'monitor', c: '#67b0ff', cats: ['display', 'display-driver'] },
+  { k: 'display', t: 'Display', icon: 'monitor', c: INK.info, cats: ['display', 'display-driver'] },
   { k: 'module', t: 'Modules', icon: 'wifi', c: '#b6c65a', cats: ['module'] },
   { k: 'switch', t: 'Switches', icon: 'toggle-right', c: '#f29ad0', cats: ['switch'] },
   {
@@ -28,7 +28,7 @@ const GROUPS = [
     cats: ['motor', 'sound', 'relay', 'driver'],
   },
   { k: 'conn', t: 'Connectors', s: 'Connect', icon: 'plug', c: '#a9b7c9', cats: ['connector'] },
-  { k: 'own', t: 'Your parts', s: 'Yours', icon: 'puzzle', c: '#f0b94b', cats: ['own'] },
+  { k: 'own', t: 'Your parts', s: 'Yours', icon: 'puzzle', c: INK.a, cats: ['own'] },
 ];
 const groupOf = p => GROUPS.find(g => g.cats?.includes(p.cat)) || GROUPS[0];
 const ORDER = [

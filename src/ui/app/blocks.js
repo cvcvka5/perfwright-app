@@ -137,7 +137,7 @@ function groupMove(s) {
       y0 = Math.min(box.a[1], mouse[1]),
       g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'ghost');
-    g.innerHTML = `<rect x="${x0 * CELL}" y="${y0 * CELL}" width="${(Math.abs(box.a[0] - mouse[0]) + 1) * CELL}" height="${(Math.abs(box.a[1] - mouse[1]) + 1) * CELL}" rx="4" fill="#f0b94b" fill-opacity=".18" stroke="#f0b94b" stroke-width="2"/>`;
+    g.innerHTML = `<rect x="${x0 * CELL}" y="${y0 * CELL}" width="${(Math.abs(box.a[0] - mouse[0]) + 1) * CELL}" height="${(Math.abs(box.a[1] - mouse[1]) + 1) * CELL}" rx="4" fill="${INK.a}" fill-opacity=".18" stroke="${INK.a}" stroke-width="2"/>`;
     s.appendChild(g);
     return true;
   }

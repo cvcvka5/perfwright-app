@@ -34,7 +34,7 @@ function probeTag(v) {
     w = text.length * 7.3 + 16,
     x = Math.max(2, Math.min(doc.board.cols * CELL - w - 2, cx(p.x) - w / 2)),
     y = cy(p.y) - CELL * 0.6 - 26 < 0 ? cy(p.y) + CELL * 0.6 : cy(p.y) - CELL * 0.6 - 24;
-  return `<g><circle cx="${cx(p.x)}" cy="${cy(p.y)}" r="${CELL * 0.36}" fill="none" stroke="#fff" stroke-width="2"/><rect x="${x}" y="${y}" width="${w}" height="24" rx="6" fill="#0e1116" stroke="#67b0ff"/><text x="${x + 8}" y="${y + 16}" font-size="12" fill="#e8eef6" font-family="Plex Mono, monospace">${esc(text)}</text></g>`;
+  return `<g><circle cx="${cx(p.x)}" cy="${cy(p.y)}" r="${CELL * 0.36}" fill="none" stroke="#fff" stroke-width="2"/><rect x="${x}" y="${y}" width="${w}" height="24" rx="6" fill="${INK.bg}" stroke="${INK.info}"/><text x="${x + 8}" y="${y + 16}" font-size="12" fill="${INK.t}" font-family="Plex Mono, monospace">${esc(text)}</text></g>`;
 }
 function markRan() {
   const h = circuitHash(doc);

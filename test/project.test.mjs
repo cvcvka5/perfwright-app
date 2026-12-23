@@ -56,3 +56,9 @@ test('empty entries in a damaged file give the app’s own message', () => {
   ])
     assert.throws(() => parseProject(JSON.stringify(bad), cat), /Not a valid Perfwright project/);
 });
+
+test('a name that is not text is dropped instead of breaking the reader', () => {
+  const board = { cols: 20, rows: 10 };
+  const doc = parseProject({ board, parts: [], nets: [], name: { toString: 1, valueOf: 1 } }, cat);
+  assert.equal(doc.name, '');
+});

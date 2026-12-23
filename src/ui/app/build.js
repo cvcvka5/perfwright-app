@@ -92,7 +92,7 @@ function decorateBuild(s) {
       left = Math.max(1, Math.min(width - w - 1, cx(x) - w / 2)),
       above = cy(y) - CELL * 0.65 - font * 1.67,
       top = above < 0 ? cy(y) + CELL * 0.65 : above;
-    return `<g><rect x="${left}" y="${top}" width="${w}" height="${font * 1.67}" rx="4" fill="#0e1116" stroke="${amber}"/><text x="${left + w / 2}" y="${top + font * 1.15}" text-anchor="middle" font-size="${font}" fill="#fff">${esc(text)}</text></g>`;
+    return `<g><rect x="${left}" y="${top}" width="${w}" height="${font * 1.67}" rx="4" fill="${INK.bg}" stroke="${amber}"/><text x="${left + w / 2}" y="${top + font * 1.15}" text-anchor="middle" font-size="${font}" fill="#fff">${esc(text)}</text></g>`;
   };
   const line = pts =>
     `<polyline points="${pts.map(c => cx(c[0]) + ',' + cy(c[1])).join(' ')}" fill="none" stroke="${amber}" stroke-width="${CELL * 0.34}" stroke-linecap="round" stroke-linejoin="round"/>`;

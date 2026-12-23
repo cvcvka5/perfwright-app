@@ -16,6 +16,8 @@
   --info: #67b0ff;
   --r: 10px;
   --r-s: 8px;
+  --r-xs: 6px;
+  --r-l: 12px;
   --ruler-room: 18px;
 }
 * {
@@ -184,7 +186,7 @@ header {
   display: flex;
   background: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--r);
   padding: 2px;
 }
 .seg button {
@@ -216,7 +218,7 @@ header {
   margin-left: auto;
   background: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--r);
   padding: 0 3px 0 10px;
   color: var(--a);
   min-width: 180px;
@@ -272,7 +274,7 @@ aside {
   margin: 10px 10px 8px;
   background: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--r);
   padding: 0 10px;
   color: var(--m);
 }
@@ -433,7 +435,7 @@ aside {
   position: absolute;
   background: color-mix(in srgb, var(--s1) 94%, transparent);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-l);
   box-shadow: 0 10px 30px -10px #000a;
 }
 #tools {
@@ -624,7 +626,7 @@ kbd {
     monospace;
   border: 1px solid var(--line);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   padding: 0 5px;
   background: var(--s2);
 }
@@ -806,7 +808,7 @@ h4 svg {
 .tool .ib {
   width: 38px;
   height: 38px;
-  border-radius: 9px;
+  border-radius: var(--r);
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--c) 20%, transparent);
@@ -912,7 +914,7 @@ td button {
 .pinrow i {
   width: 24px;
   height: 20px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   display: grid;
   place-items: center;
   font:
@@ -945,7 +947,7 @@ td button {
   display: grid;
   place-items: center;
   background: var(--s2);
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 .step .art svg.i {
@@ -1061,7 +1063,7 @@ footer .hint {
 dialog {
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: var(--s1);
   color: var(--t);
   width: min(620px, calc(100vw - 24px));
@@ -1197,7 +1199,7 @@ button.danger {
   gap: 10px;
   border: 0;
   background: transparent;
-  height: 30px;
+  height: 34px;
 }
 #ctx button span {
   flex: 1;
@@ -1295,7 +1297,7 @@ button:disabled {
 .labform input,
 .labform select {
   width: 150px;
-  height: 30px;
+  height: 34px;
 }
 .ownpins input {
   width: 110px;
@@ -1834,7 +1836,7 @@ button:disabled {
   transform: translateX(-50%);
   background: var(--bg);
   color: #fff;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   padding: 1px 6px;
   font:
     500 11px 'Plex Mono',
@@ -1863,7 +1865,7 @@ button:disabled {
 .spot canvas {
   width: 110px;
   height: 70px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--bg);
   flex: none;
 }
@@ -1912,7 +1914,7 @@ button:disabled {
 }
 .scale {
   height: 8px;
-  border-radius: 9px;
+  border-radius: 99px;
   margin: 4px 0 2px;
   background: linear-gradient(90deg, #6d7c90 0 4%, hsl(215 90% 60%), hsl(140 80% 50%), hsl(50 90% 55%), hsl(0 90% 60%));
 }
@@ -1951,7 +1953,7 @@ button:disabled {
 .bar {
   height: 6px;
   background: var(--s3);
-  border-radius: 9px;
+  border-radius: 99px;
   overflow: hidden;
   margin-bottom: 8px;
 }
@@ -2328,7 +2330,7 @@ h4 .link {
   #exp {
     width: 104px;
   }
-  .hrow {
+  .hrow:not(.tools) {
     flex-wrap: nowrap;
   }
   #cmdkbtn {
