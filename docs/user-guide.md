@@ -448,6 +448,10 @@ The printer button, or `Ctrl P`, prints both sides of the board at true size, ea
 
 **Wires to cut**, **Case and drilling** and the footprint of a part have print buttons of their own.
 
+## Theme and text size
+
+The sun and moon button (on a phone: search for "theme") switches between the dark theme and a light one, and makes the text larger or larger still. The choice stays in this browser. The board, the schematic, the code editor and the instrument screens keep their own colours, and prints do not change.
+
 ## Import and export
 
 **Import** takes a Perfwright project (`.json`), a KiCad schematic (`.kicad_sch`, KiCad 6 and newer) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.

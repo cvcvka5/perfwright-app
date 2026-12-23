@@ -91,3 +91,9 @@ test('scripts take the shared colours from the stylesheet', () => {
         `${file} writes out ${value}`,
       );
 });
+
+test('every text size follows the size the reader chose', () => {
+  const css = String(read('src/ui/app.css'));
+  for (const [line] of css.matchAll(/(font-size: |font:\s+(\d00 )?)\d[^;]*;/g))
+    if (!css.includes('@media print') || !line.includes('10pt')) assert.match(line, /var\(--text, 1\)/, line);
+});

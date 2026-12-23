@@ -2080,6 +2080,36 @@ with sync_playwright() as p:
         check(f"{at}: no console errors", not said, said[:3])
         page.context.close()
     trust.close()
+    # theme and text size
+    looking = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    page = looking.new_page(viewport={"width": 1440, "height": 900})
+    said = []
+    page.on("console", lambda m: said.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: said.append(str(e)))
+    page.goto((root / "dist" / "index.html").as_uri())
+    page.wait_for_selector("#stage svg")
+    page.keyboard.press("Escape")
+    shade = "getComputedStyle(document.body).backgroundColor"
+    size = "parseFloat(getComputedStyle(document.body).fontSize)"
+    check("dark is the usual look", page.evaluate(shade) == "rgb(14, 17, 22)" and page.evaluate(size) == 13)
+    page.click("#lookbtn")
+    page.check('#look input[value="light"]')
+    page.check('#look input[value="larger"]')
+    check("the light theme takes effect at once", page.evaluate(shade) == "rgb(238, 241, 245)", page.evaluate(shade))
+    check("so does larger text", page.evaluate(size) > 16, page.evaluate(size))
+    page.reload()
+    page.wait_for_selector("#stage svg")
+    check("both survive a reload", page.evaluate(shade) == "rgb(238, 241, 245)" and page.evaluate(size) > 16)
+    check("the code editor stays dark", page.evaluate("getComputedStyle(document.querySelector('#code')).color") == "rgb(232, 238, 246)")
+    for width in (801, 1024, 1440):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.wait_for_timeout(200)
+        check(f"large text at {width} px: no sideways scroll", page.evaluate("document.documentElement.scrollWidth") == width)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(200)
+    check("on a phone the project name keeps its room", page.evaluate("document.querySelector('#pname').offsetWidth") > 60, page.evaluate("document.querySelector('#pname').offsetWidth"))
+    check("Theme: no console errors", not said, said[:3])
+    looking.close()
     # printing at true size: the print dialog is stubbed, the sheets are checked as the printer gets them
     printing = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = printing.new_page(viewport={"width": 1440, "height": 900})
