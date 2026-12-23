@@ -29,6 +29,7 @@ function commands(q) {
       run: () => $('zoom').querySelector('[data-z="0"]').click(),
     },
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
+    { group: 'Project', title: 'Print the board at true size', icon: 'printer', keys: 'Ctrl P', run: printBoard },
     { group: 'Project', title: 'Share a link to this board', icon: 'share-2', run: showShare },
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
     {

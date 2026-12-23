@@ -58,7 +58,7 @@ function casePanel() {
     ${parts.length && !warnings.length ? note('ok', 'Everything fits, as far as the known sizes go.') : warnings.join('')}
     ${facePictures()}${board}${parts.join('')}
     <div class="row"><button data-case-arrange>${ic('layout-grid')}Arrange again</button></div>
-    <div class="row"><button class="primary" data-case-sheet>${ic('printer')}Print sheet 1:1</button><button data-case-svg>${ic('download')}Drill template (SVG)</button></div>
+    <div class="row"><button class="primary" data-case-print>${ic('printer')}Print 1:1</button><button data-case-sheet>${ic('download')}Sheet (HTML)</button><button data-case-svg>${ic('download')}Drill template (SVG)</button></div>
     <p class="fine">x and y are measured from the middle of a face, seen from outside. Screw bosses inside the box and the threads of nuts are not modelled, so hold the parts to the box before drilling.</p>`;
 }
 
@@ -96,7 +96,9 @@ addTool('case', {
       let next = CASE.arrangeCase({ ...doc, enclosure: { ...doc.enclosure, place: {} } }, cat);
       for (const [ref, at] of own) next = CASE.placePart(next, ref, { d: at.d });
       commit(next);
-    } else if (e.target.closest('[data-case-sheet]'))
+    } else if (e.target.closest('[data-case-print]'))
+      printOut(new DOMParser().parseFromString(CASE.drillSheet(doc, cat, projectName()), 'text/html').body.innerHTML);
+    else if (e.target.closest('[data-case-sheet]'))
       saveNow({ name: 'drill-sheet.html', text: CASE.drillSheet(doc, cat, projectName()) });
     else if (e.target.closest('[data-case-svg]'))
       saveNow({ name: 'drill-template.svg', text: CASE.drillSvg(doc, cat, projectName()) });

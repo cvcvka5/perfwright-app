@@ -196,6 +196,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |
 | `pinout` | Pictures of the pins of a part |
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
+| `print` | Printing at true size: a sheet goes into a part of the page that only the printer sees |
 | `notes` | Writing on the board with the Note tool: add, edit and drag notes and name tags |
 | `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |

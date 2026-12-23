@@ -69,3 +69,11 @@ test('a moved tag is drawn where it was put', () => {
   const at = picture => /data-tag="U1"[^>]*><rect x="([\d.]+)" y="([\d.]+)"/.exec(picture).slice(1).map(Number);
   assert.deepEqual(at(svg(moveTag(base(), 'U1', [3, 4]), cat, { cell: 10 })), [80, 90]);
 });
+
+test('a print sheet can hold one side, and two sides keep their own holes', () => {
+  const one = printSheet(base(), cat, ['top']),
+    both = printSheet(base(), cat);
+  assert.doesNotMatch(one, /Solder side/);
+  assert.match(one, /width="96.2mm" height="72.8mm"/);
+  assert.equal(new Set(both.match(/<pattern id="[\w-]+"/g)).size, 2);
+});

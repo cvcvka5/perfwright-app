@@ -147,15 +147,21 @@ export function schematic(doc, cat, { columns = 4, min, mark = {}, edit = false 
 }
 
 // Component side and mirrored solder side at true size: print at 100 % and lay
-// the sheet on the board to check hole positions.
-export function printSheet(doc, cat) {
+// the sheet on the board to check hole positions. sides picks which of the two, one under the other.
+export function printSheet(doc, cat, sides = ['top', 'bottom']) {
   const w = doc.board.cols * PITCH,
-    h = doc.board.rows * PITCH;
+    h = doc.board.rows * PITCH,
+    step = h + 14,
+    height = sides.length * step + 8;
+  const TITLES = { top: 'Component side, print at 100 %', bottom: 'Solder side (mirrored), print at 100 %' };
   const side = (view, y) =>
-    svg(doc, cat, { view, cell: 20, ruler: true }).replace(
-      /<svg([^>]*?) width="[^"]*" height="[^"]*"/,
-      `<svg$1 x="10" y="${y}" width="${w}" height="${h}"`,
-    );
-  const label = (y, s) => `<text x="10" y="${y}" font-family="sans-serif" font-size="4">${s}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w + 20}mm" height="${2 * h + 36}mm" viewBox="0 0 ${w + 20} ${2 * h + 36}">${label(8, 'Component side, print at 100 %')}${side('top', 11)}${label(h + 22, 'Solder side (mirrored)')}${side('bottom', h + 25)}</svg>`;
+    svg(doc, cat, { view, cell: 20, ruler: true })
+      .replace(/<svg([^>]*?) width="[^"]*" height="[^"]*"/, `<svg$1 x="10" y="${y}" width="${w}" height="${h}"`)
+      // the two drawings share one file, so their hole patterns need two names
+      .replaceAll(/(id="|url\(#)(pad|hole)\b/g, `$1$2-${view}`);
+  const pages = sides.map(
+    (view, i) =>
+      `<text x="10" y="${i * step + 8}" font-family="sans-serif" font-size="4">${TITLES[view]}</text>${side(view, i * step + 11)}`,
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w + 20}mm" height="${height}mm" viewBox="0 0 ${w + 20} ${height}">${pages.join('')}</svg>`;
 }
