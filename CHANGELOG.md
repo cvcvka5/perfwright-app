@@ -4,12 +4,14 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-23
+
 ### Added
 
 - Back up everything to one file and restore it without overwriting anything.
 - Version history: keep the board under a name and restore it later, per project.
 - A light theme and two larger text sizes, under the sun and moon button. Dark stays the usual look.
-- Print button and `Ctrl P`: both sides of the board at true size, straight from the app. The wire cut sheet, drill template and footprint sheets can be printed too.
+- Print button and `Ctrl P`: both sides of the board at true size, straight from the app. The wire cut sheet, drill template and footprint sheets can be printed too. The macOS app opens them in your browser to print.
 - Note tool (`N`): write labels on the board, and drag part name tags out of the way. Both print with the board and the build guide.
 
 ### Fixed

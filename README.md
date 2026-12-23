@@ -18,7 +18,19 @@
 
 </div>
 
-## New in 2.0
+## New in 2.1
+
+- **Notes on the board.** Press `N` to write a label, and drag part name tags out of the way. Both show up in prints and the build guide.
+- **Print.** `Ctrl P` prints both sides of the board at true size.
+- **Version history.** Keep the board under a name before a risky change, and restore it later.
+- **Backup.** One file holds your projects, parts, blocks and drawer. Restoring only adds.
+- **Light theme and larger text.** Dark is still the default.
+
+| Light theme with notes | Version history |
+|---|---|
+| ![The light theme with two notes written on the board](docs/images/light-notes.png) | ![Two named versions of a board, ready to restore](docs/images/versions.png) |
+
+## Added in 2.0
 
 | Off the board | 3D view |
 |---|---|
@@ -103,10 +115,6 @@ One joint at a time, flipped to the solder side when the work is there, read alo
 - **Fault finder.** Type what your meter reads; it names the joints, reversed parts or bridges that would explain it.
 - **Photo overlay.** Lay a photo of your board over the plan.
 - **Your parts.** Set the pin order printed on your module, and see what your parts drawer is missing.
-- **Version history.** Name the board before a risky change and restore it later.
-- **Backup.** One file holds every project, your parts, blocks and drawer. Restoring only adds.
-- **Notes and print.** Write labels on the board and print both sides at true size from the app.
-- **Comfort.** Dark by default, with a light theme and larger text.
 - **In and out.** Imports KiCad netlists, schematics and Wokwi projects. Exports SPICE, BOM, shopping list, SVG, PNG, a print sheet and an Arduino sketch.
 
 ## Install

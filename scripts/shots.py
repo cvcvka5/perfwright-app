@@ -171,6 +171,28 @@ with sync_playwright() as p:
     pg.wait_for_timeout(900)
     save(pg, "breadboard")
 
+    pg = fresh()
+    demo(pg, "555 blinker 2 Hz")
+    tab(pg, "checks")
+    pg.click("#verbtn")
+    for name in ("first try", "before stripboard"):
+        pg.fill("#vername", name)
+        pg.click("#verform button")
+    save(pg, "versions")
+    pg.keyboard.press("Escape")
+    pg.click("#lookbtn")
+    pg.check('#look input[value="light"]')
+    pg.keyboard.press("Escape")
+    box = pg.locator("#stage svg").bounding_box()
+    for text, across, down in (("9 V in here", 0.45, 0.2), ("LED faces the front", 0.4, 0.55)):
+        pg.keyboard.press("n")
+        pg.mouse.click(box["x"] + box["width"] * across, box["y"] + box["height"] * down)
+        pg.fill('#noteedit [name="text"]', text)
+        pg.press('#noteedit [name="text"]', "Enter")
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(4000)  # the last message fades first
+    save(pg, "light-notes")
+
     # a volume pot and two jacks on wires off the board
     pg = fresh()
     board = {"cols": 24, "rows": 14, "maxH": 0}
