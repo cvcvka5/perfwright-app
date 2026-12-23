@@ -24,7 +24,7 @@ export function guide(doc, cat) {
     phase: 'Prepare',
     key: 'prepare',
     side: 'parts',
-    text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side.`,
+    text: `Take a ${doc.board.cols} x ${doc.board.rows} hole ${doc.board.strip ? 'stripboard with the strips running left to right' : 'perfboard'} (${(doc.board.cols * PITCH).toFixed(0)} x ${(doc.board.rows * PITCH).toFixed(0)} mm). Hole (0,0) is the top-left corner seen from the component side. The numbers along the edges of the board count the holes this way.`,
     tip: materials(doc, cat),
   });
   const { mounts, distances } = mountPlan(doc.board);

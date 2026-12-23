@@ -37,3 +37,26 @@ test('designator labels do not cover each other', () => {
       ),
   );
 });
+test('hole numbers count like the steps do, mirrored on the solder side, and stay out of the way', () => {
+  const d = gen('555 blinker 2 Hz').doc,
+    { cols, rows } = d.board;
+  const numbers = (view, cell) => {
+    const out = svg(d, cat, { view, cell, ruler: true }),
+      marks = out.match(/<g class="ruler"[^>]*pointer-events="none"[^>]*>(.*?)<\/g>/)[1];
+    return [...marks.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)"[^>]*>(\d+)<\/text>/g)].map(m =>
+      m.slice(1).map(Number),
+    );
+  };
+  const top = numbers('top', 20),
+    across = list => list.filter(([, y]) => y < 0),
+    down = list => list.filter(([x]) => x < 0);
+  assert.equal(across(top).length, cols);
+  assert.equal(down(top).length, rows);
+  assert.equal(across(top).find(n => n[2] === 0)[0], 10);
+  assert.equal(across(numbers('bottom', 20)).find(n => n[2] === 0)[0], (cols - 0.5) * 20);
+  assert.deepEqual(
+    across(numbers('top', 8)).map(n => n[2]),
+    [...Array(cols).keys()].filter(x => x % 5 === 0),
+  );
+  assert.ok(!svg(d, cat).includes('class="ruler"'), 'pictures to share stay as they were');
+});

@@ -91,7 +91,7 @@ export function printSheet(doc, cat) {
   const w = doc.board.cols * PITCH,
     h = doc.board.rows * PITCH;
   const side = (view, y) =>
-    svg(doc, cat, { view, cell: 20 }).replace(
+    svg(doc, cat, { view, cell: 20, ruler: true }).replace(
       /<svg([^>]*?) width="[^"]*" height="[^"]*"/,
       `<svg$1 x="10" y="${y}" width="${w}" height="${h}"`,
     );

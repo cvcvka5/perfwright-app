@@ -4,6 +4,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.55.0] - 2026-12-23
+
+### Added
+
+- Hole numbers along the board, matching the `(column, row)` of the build steps, mirrored on the solder side. Also on the printed build guide and the 1:1 print sheet.
+
+### Fixed
+
+- On stripboard, clicking beside the board with Cut track no longer adds a cut outside it.
+
 ## [1.54.0] - 2026-12-23
 
 ### Added

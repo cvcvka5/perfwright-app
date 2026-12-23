@@ -32,7 +32,19 @@ export function placeLabel(r, w, h, taken, bodies, W, H) {
   taken.push(spot);
   return spot;
 }
-export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = false } = {}) {
+// Hole numbers outside the edges, counted like the (x,y) of the build steps, so no one has to count holes.
+// Small boards on screen show every fifth. The numbers take no clicks and take the colour of the page around them.
+function ruler({ cols, rows }, cell, X, Y) {
+  const every = cell < 16 ? 5 : 1,
+    size = Math.max(8, Math.min(12, cell * 0.5)), // no larger at any zoom, so the room left for them is enough
+    gap = Math.min(3, cell * 0.2);
+  const number = (x, y, anchor, n) => `<text x="${x}" y="${y}" text-anchor="${anchor}">${n}</text>`;
+  const marks = [];
+  for (let x = 0; x < cols; x += every) marks.push(number(X(x), -gap, 'middle', x));
+  for (let y = 0; y < rows; y += every) marks.push(number(-gap, Y(y) + size * 0.36, 'end', y));
+  return `<g class="ruler" fill="currentColor" font-family="Plex Mono, monospace" font-size="${size}" pointer-events="none">${marks.join('')}</g>`;
+}
+export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = false, ruler: numbered = false } = {}) {
   const W = doc.board.cols * cell,
     H = doc.board.rows * cell,
     bottom = view === 'bottom';
@@ -45,7 +57,7 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
     return `hsl(${h} 72% 58%)`;
   };
   const o = [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"${numbered ? ' overflow="visible"' : ''}>`,
     `<defs><pattern id="pad" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.25}" fill="${bottom ? '#cfd5db' : '#c99c3f'}"/><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.11}" fill="#0d1f16"/></pattern></defs>`,
     `<rect width="${W}" height="${H}" rx="${cell * 0.5}" fill="${doc.board.strip ? (bottom ? '#a8794a' : '#c39a68') : '#17503a'}"/>`,
   ];
@@ -139,6 +151,8 @@ export function svg(doc, cat, { view = 'top', cell = 18, labels = true, erase = 
       ),
     );
   }
+  // outside the viewBox: the page leaves room for them, so a hole stays where it was
+  if (numbered) o.push(ruler(doc.board, cell, X, Y));
   o.push('</svg>');
   return o.join('');
 }

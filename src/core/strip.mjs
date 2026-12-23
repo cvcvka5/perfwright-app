@@ -311,6 +311,8 @@ export function toStrip(doc, on, cat, { autoPlace, route }) {
 }
 // a hand cut: adds one, or removes the one that is there
 export function toggleCut(doc, cat, x, y) {
+  // a click in the margin beside the board must not add a cut that the build steps would list
+  if (x < 0 || y < 0 || x >= doc.board.cols || y >= doc.board.rows) return null;
   if (allPins(doc, cat).some(p => p.x === x && p.y === y) || underScrew(doc.board, x, y)) return null;
   const d = clone(doc),
     cuts = d.routes.cuts || [];
