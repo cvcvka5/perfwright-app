@@ -25,6 +25,22 @@ with sync_playwright() as p:
     check("gallery with 7 demo previews on first load", pg.locator("#gallery .demos button").count() == 7)
     check("library tiles are pictures", pg.locator("#plist .part .art svg").count() >= 40)
     check("loads with a board", pg.locator("#stage svg pattern#pad").count() == 1)
+    edge = pg.evaluate(
+        """() => { const s = document.querySelector('#stage').getBoundingClientRect();
+                   const n = [...document.querySelectorAll('#stage .ruler text')].map(t => t.getBoundingClientRect());
+                   return [n.length, n.every(r => r.left >= s.left && r.top >= s.top)]; }"""
+    )
+    check("hole numbers round the board are all on screen", edge[0] > 0 and edge[1], edge)
+    for _ in range(12):
+        pg.click('#zoom [data-z="+"]')
+    edge = pg.evaluate(
+        """() => { const stage = document.querySelector('#stage'); stage.scrollLeft = stage.scrollTop = 0;
+                   const s = stage.getBoundingClientRect();
+                   return [...document.querySelectorAll('#stage .ruler text')].map(t => t.getBoundingClientRect())
+                          .filter(r => r.left < s.left || r.top < s.top).length; }"""
+    )
+    check("zoomed all the way in, no hole number is cut off at the edge", edge == 0, edge)
+    pg.click('#zoom [data-z="0"]')
     check("palette lists parts", "of 521 parts" in pg.inner_text("#plist") or "parts" in pg.inner_text("#plist"))
     pg.fill("#q", "ne555")
     pg.wait_for_timeout(100)

@@ -153,7 +153,7 @@ function groupMove(s) {
   const el = $('stage'),
     l = el.scrollLeft,
     t = el.scrollTop;
-  el.innerHTML = svg(d, cat, { view, cell: CELL });
+  el.innerHTML = boardPicture(d);
   el.scrollLeft = l;
   el.scrollTop = t;
   return true;

@@ -319,8 +319,10 @@ export function toStrip(doc, on, cat, { autoPlace, route }) {
 }
 // a hand cut: adds one, or removes the one that is there. `between` is a knife cut to the right of the hole.
 export function toggleCut(doc, cat, x, y, between = false) {
+  // a click in the margin beside the board must not add a cut that the build steps would list
+  if (x < 0 || y < 0 || x >= doc.board.cols || y >= doc.board.rows) return null;
   const drilled = () => allPins(doc, cat).some(p => p.x === x && p.y === y) || underScrew(doc.board, x, y);
-  if (between ? x >= doc.board.cols - 1 : drilled()) return null;
+  if (between ? x === doc.board.cols - 1 : drilled()) return null;
   const d = clone(doc),
     cuts = d.routes.cuts || [];
   const i = cuts.findIndex(c => c.x === x && c.y === y && !!c.between === between);

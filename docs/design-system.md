@@ -19,6 +19,7 @@ The values live in `:root` at the top of `src/ui/app.css`. Use the name, not the
 - Corners: `--r-s` (8px) for buttons and fields, `--r` (10px) for cards and panels.
 - Text: IBM Plex Sans 13px. Smaller sizes are 12px and 11px.
 - Controls are 34px high.
+- `--ruler-room` (18px) is the space kept round the board for the hole numbers, in IBM Plex Mono and `--m`.
 - Icons: Lucide outlines, 18px, 1.8 stroke, in the colour of the text.
 
 ## Behaviour

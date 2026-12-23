@@ -164,3 +164,14 @@ test('Smallest board finds a size on stripboard too', () => {
   assert.deepEqual(stripShorts(best.doc, cat), []);
   assert.ok(best.cols * best.rows <= d.board.cols * d.board.rows);
 });
+
+test('a click beside the board cuts nothing', () => {
+  const d = { ...newDoc(10, 6), board: { cols: 10, rows: 6, strip: true } };
+  for (const [x, y] of [
+    [-1, 2],
+    [10, 2],
+    [3, -1],
+    [3, 6],
+  ])
+    assert.equal(toggleCut(d, cat, x, y), null, `${x},${y}`);
+});
