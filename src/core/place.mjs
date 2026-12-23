@@ -5,9 +5,13 @@ import { clone, mulberry32 } from './util.mjs';
 import { bodyRect, withRoutes } from './doc.mjs';
 import { hpwl, layoutPenalty } from './layout.mjs';
 import { resized } from './mounts.mjs';
+import { aroundCase } from './leads.mjs';
 import { route } from './route.mjs';
 
 export function autoPlace(doc, cat, opts = {}) {
+  return aroundCase(doc, cat, board => placeBoard(board, cat, opts));
+}
+function placeBoard(doc, cat, opts) {
   if (doc.board.strip) return stripPlace(doc, cat, { seed: opts.seed, iters: opts.iters });
   let best = null,
     bestE = 1e9;

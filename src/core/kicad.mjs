@@ -318,6 +318,10 @@ function renumber(old, parts) {
     if (p.for) p.for = now(p.for);
   }
   for (const n of board.nets) n.pins = n.pins.map(pin => pin.replace(/^[^.]+/, now));
+  if (board.enclosure)
+    board.enclosure.place = Object.fromEntries(
+      Object.entries(board.enclosure.place).map(([ref, at]) => [now(ref), at]),
+    );
   return { board, renamed };
 }
 // Connections between parts that stayed, which the new nets no longer make

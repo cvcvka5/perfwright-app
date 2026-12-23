@@ -24,9 +24,9 @@ import { isGround } from './names.mjs';
 const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.4 && p.y < r.y1 + 0.4;
 export const fits = (doc, cat, part) => {
   const pins = pinHoles(part, cat),
-    body = bodyRect(part, cat);
+    body = part.onCase ? null : bodyRect(part, cat); // a case part has pads, no body
   if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
-  if (bodyMeetsScrew(doc.board, body) || pins.some(p => underScrew(doc.board, p.x, p.y))) return false;
+  if ((body && bodyMeetsScrew(doc.board, body)) || pins.some(p => underScrew(doc.board, p.x, p.y))) return false;
   if (
     doc.board.strip &&
     doc.parts.some(
@@ -37,9 +37,9 @@ export const fits = (doc, cat, part) => {
   return doc.parts.every(
     o =>
       o.ref === part.ref ||
-      (!overlap(body, bodyRect(o, cat)) &&
-        !pinHoles(o, cat).some(q => inHole(body, q) || pins.some(p => p.x === q.x && p.y === q.y)) &&
-        !pins.some(p => inHole(bodyRect(o, cat), p))),
+      (!(body && !o.onCase && overlap(body, bodyRect(o, cat))) &&
+        !pinHoles(o, cat).some(q => (body && inHole(body, q)) || pins.some(p => p.x === q.x && p.y === q.y)) &&
+        !(!o.onCase && pins.some(p => inHole(bodyRect(o, cat), p)))),
   );
 };
 const kind = r =>

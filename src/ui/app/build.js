@@ -43,6 +43,8 @@ function buildPanel() {
     'Track cuts': 'scissors',
     'Solder bridges': 'spline',
     'Jumper wires': 'cable',
+    'Case parts': 'box',
+    'Flying leads': 'cable',
     Test: 'activity',
     'Before power': 'shield-check',
     'Power on': 'zap',

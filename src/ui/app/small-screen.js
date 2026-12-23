@@ -60,7 +60,7 @@ function pinch(e) {
 }
 function dragByFinger(e) {
   const el = e.target,
-    part = el.closest('[data-ref]'), // also when the finger is on one of its pins
+    part = el.closest('[data-pad], [data-ref]'), // also when the finger is on one of its pins
     stage = $('stage');
   const like = ({ clientX, clientY }) => ({ clientX, clientY, target: part, button: 0 });
   let moved = false;
@@ -89,7 +89,9 @@ $('stage').addEventListener(
   e => {
     if (view === 'schematic' || !S()) return;
     if (e.touches.length === 2) return pinch(e);
-    const ref = e.target.closest('[data-ref]')?.dataset.ref;
+    // a pad of a lead counts as its part
+    const ref =
+      e.target.closest('[data-ref]')?.dataset.ref || e.target.closest('[data-pad]')?.dataset.pad.split('.')[0];
     if (
       e.touches.length === 1 &&
       ref &&

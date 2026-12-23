@@ -98,6 +98,30 @@ A hole is drilled at 3.2 mm. The eight holes around it stay free, because the sc
 
 Build starts with the drilling and lists how far apart the holes are, for the case. On stripboard a hole also breaks the strip. Use plastic washers or spacers on the copper side there.
 
+## Parts on the case
+
+Pots, jacks, switches, LEDs and batteries often go on the case and not on the board. Right-click such a part and choose **Move to case** (the same button is in the Part panel). It then takes no holes. Each pin that is connected gets a pad on the board, joined to it by a flying lead. **Move to board** brings the part back.
+
+The board is drawn with the parts on the case below it: a lug for every pin, and each lead in the colour of its wire with its length. Clicking lugs connects pins, and in the simulator you press a switch there as on the board.
+
+- Drag a pad to move it. The arrow keys move all pads of the selected part.
+- The Part panel has a box for each pin: untick it to take its lead away, tick it for a new pad. A connected pin without a lead is an error in Checks.
+- A pin you connect later gets its pad by itself.
+- Leads are 100 mm long unless you set a length in the Part panel, or plan a case (below), which works it out from where things sit.
+- Copper, Route and Auto-place treat a pad like any pin. On stripboard the pads are chosen with room for the cuts.
+
+Build fits the case parts, then solders one lead at a time. Wires to cut, its 1:1 sheet, the parts list and the printed guide list every lead. The printed guide has a wiring page.
+
+## Case and drill template
+
+**Smart > Case and drilling** plans the holes. Choose a box (Hammond 1590A, 1590B, 1590N1, 1590BB, 1591B, 1591C, 1591D or Tayda 125B) or enter your own outside sizes and wall thickness. The case parts are placed for you. Change the face and position of each, or drag its hole in the drawing. Say whether the board is fixed to the lid or behind the top, and turn or shift it.
+
+Box sizes come from the makers' drawings, linked in the panel and on the print sheet. So do the hole diameters for the panel pot (7.1 mm, the washer bore of an M7 bushing), DC jack (8 mm), toggle switch (6.35 mm) and 3 mm and 5 mm LEDs (4.34 and 6.35 mm, with a holder). They are for the named part: measure yours, and type another diameter where it differs. Every other part needs its diameter from you.
+
+The panel warns about bodies that collide, holes that run off a face or into a wall, and a board that does not fit. It knows the room behind the panel only for the pot, jack and toggle switch. It does not model screw bosses, nuts, knobs or the lugs of a toggle switch, and it takes the board as 1.6 mm thick with 3 mm under it. Treat it as a guide and hold the parts to the box before drilling.
+
+**Print sheet 1:1** and **Drill template (SVG)** give each face that gets a hole, in true size, as seen from outside the closed box. Print at 100 % and check that the test line measures 50 mm.
+
 ## Stripboard
 
 Choose **Stripboard** in the toolbar, next to the board size. The parts are arranged again, because every row of holes is now one strip of copper. Strips run from left to right.
@@ -263,7 +287,7 @@ The last steps are measurements. Type what your meter shows. A right reading tic
 
 ## Wires to cut
 
-**Smart > Wires to cut** lists every jumper with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
+**Smart > Wires to cut** lists every jumper, and every lead to a part on the case, with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
 
 ## Real part values
 

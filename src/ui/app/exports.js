@@ -13,10 +13,10 @@ const EXPORTS = {
     title: 'Shopping list (csv)',
     make: () => ({ name: 'shopping-list.csv', text: exportShopping(doc, cat, stock) }),
   },
-  wires: { title: 'Jumper list (csv)', make: () => ({ name: 'jumpers.csv', text: exportWires(doc) }) },
+  wires: { title: 'Jumper list (csv)', make: () => ({ name: 'jumpers.csv', text: exportWires(doc, cat) }) },
   cuts: {
     title: 'Wire cut sheet 1:1 (SVG)',
-    make: () => ({ name: 'wires-1to1.svg', text: cutSheet(doc, projectName()) }),
+    make: () => ({ name: 'wires-1to1.svg', text: cutSheet(doc, projectName(), cat) }),
   },
   svg: { title: 'Board SVG', make: () => ({ name: 'board.svg', text: svg(doc, cat, { view: boardSide() }) }) },
   png: {

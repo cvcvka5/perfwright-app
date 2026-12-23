@@ -8,15 +8,16 @@ let CELL = 20,
 let drag = null,
   mouse = null;
 const holeAt = (svgEl, ev) => {
-  const r = svgEl.getBoundingClientRect();
-  const x = (ev.clientX - r.left) / (r.width / doc.board.cols),
-    y = (ev.clientY - r.top) / (r.height / doc.board.rows);
+  const r = svgEl.getBoundingClientRect(),
+    hole = r.width / doc.board.cols; // square; the drawing may go on below the board
+  const x = (ev.clientX - r.left) / hole,
+    y = (ev.clientY - r.top) / hole;
   const hx = Math.floor(x),
     hy = Math.floor(y);
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
 };
 // the board as it is shown on the page, also while something is being dragged
-const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, locks: true, ...more });
+const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, locks: true, tray: true, ...more });
 function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,
@@ -59,12 +60,13 @@ function drawBoard() {
 const fit = () => {
   const el = $('stage'),
     margin = el.clientWidth < 600 ? 36 : 40; // never less than the hole numbers need on both sides
+  // with parts on the case the drawing goes on below the board
+  const rows = doc.parts.some(p => p.onCase)
+    ? boardPicture(doc, { cell: 10 }).match(/viewBox="0 0 [\d.]+ ([\d.]+)/)[1] / 10
+    : doc.board.rows;
   CELL = Math.max(
     CELL_MIN,
-    Math.min(
-      40,
-      Math.floor(Math.min((el.clientWidth - margin) / doc.board.cols, (el.clientHeight - margin) / doc.board.rows)),
-    ),
+    Math.min(40, Math.floor(Math.min((el.clientWidth - margin) / doc.board.cols, (el.clientHeight - margin) / rows))),
   );
 };
 $('zoom').onclick = e => {
@@ -117,6 +119,7 @@ $('stage').onmousemove = ev => {
   if (!s || view === 'schematic') return;
   mouse = holeAt(s, ev);
   if (groupMove(s)) return;
+  if (drag?.pad) return padMove();
   if (drag) {
     drag.d = clone(doc);
     const p = drag.d.parts.find(q => q.ref === drag.ref);
@@ -223,26 +226,21 @@ $('stage').onclick = ev => {
 };
 $('stage').onmousedown = ev => {
   const s = S();
-  if (
-    ev.button ||
-    !s ||
-    view === 'schematic' ||
-    armed ||
-    modeOn() ||
-    tool !== 'select' ||
-    view === 'bottom' ||
-    ev.target.closest('[data-pin]')
-  )
-    return;
+  if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom') return;
+  const pad = ev.target.closest('[data-pad]');
+  if (pad) return void (drag = { pad: pad.dataset.pad, d: null });
+  if (ev.target.closest('[data-pin]')) return;
   const g = ev.target.closest('[data-ref]');
   if (groupDown(ev, s, g?.dataset.ref) || !g) return;
   const p = doc.parts.find(q => q.ref === g.dataset.ref),
     [x, y] = holeAt(s, ev);
+  if (p.onCase) return; // it is not on the board, so there is nothing to drag
   drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null };
   selected = p.ref;
 };
 $('stage').onmouseup = () => {
   if (groupUp()) return;
+  if (drag?.pad) return padUp();
   if (
     drag &&
     drag.d &&

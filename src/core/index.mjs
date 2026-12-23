@@ -13,6 +13,8 @@ export {
 export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
 export { cutList, cutSheet, BARE_ENDS } from './cutlist.mjs';
+export * as CASE from './enclosure.mjs';
+export { toCase, toBoard, moveLead, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
 export { boardOf, brainOf, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
@@ -34,6 +36,7 @@ export {
   partMatches,
   canStand,
   partDef,
+  shifted,
 } from './doc.mjs';
 export { svg } from './draw.mjs';
 export { sayAmps, explain, working } from './explain.mjs';

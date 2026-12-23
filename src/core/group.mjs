@@ -1,6 +1,6 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
-import { newDoc, nextRef, bodyRect, removePart } from './doc.mjs';
+import { newDoc, nextRef, bodyRect, removePart, shifted } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { sharePinouts } from './pinout.mjs';
@@ -23,7 +23,7 @@ export function extract(doc, cat, refs) {
     Math.min(80, Math.max(6, Math.ceil(y1 - y0) + 1)),
   );
   d.parts = clone(parts).map(p => {
-    const q = { ...p, x: p.x - x0, y: p.y - y0 };
+    const q = shifted(p, -x0, -y0);
     if (q.for && !set.has(q.for)) delete q.for;
     return q;
   });
@@ -59,7 +59,7 @@ function nearest(doc, cat, block, x, y) {
       const far = Math.hypot(ox - x, oy - y);
       if (far >= dist) continue;
       const ok = block.parts.every(p => {
-        const q = { ...p, ref: '?', x: p.x + ox, y: p.y + oy },
+        const q = { ...shifted(p, ox, oy), ref: '?' },
           b = bodyRect(q, cat);
         return b.x0 > -0.6 && b.y0 > -0.6 && b.x1 < cols - 0.4 && b.y1 < rows - 0.4 && fits(doc, cat, q);
       });
@@ -76,7 +76,7 @@ function build(doc, cat, block, [ox, oy]) {
   for (const p of block.parts) {
     const ref = nextRef(d, cat, p.id);
     names.set(p.ref, ref);
-    const copy = { ...clone(p), ref, x: p.x + ox, y: p.y + oy };
+    const copy = { ...shifted(clone(p), ox, oy), ref };
     delete copy.fixed; // a copy is new and free to be placed
     d.parts.push(copy);
   }
@@ -102,12 +102,9 @@ function build(doc, cat, block, [ox, oy]) {
 // moves all of them, or returns null when one would leave the board or land on another part
 export function moveGroup(doc, cat, refs, dx, dy) {
   const d = clone(doc),
-    set = new Set(refs),
-    moved = d.parts.filter(p => set.has(p.ref));
-  for (const p of moved) {
-    p.x += dx;
-    p.y += dy;
-  }
+    set = new Set(refs);
+  d.parts = d.parts.map(p => (set.has(p.ref) ? shifted(p, dx, dy) : p));
+  const moved = d.parts.filter(p => set.has(p.ref));
   return moved.every(p => fits(d, cat, p)) ? d : null;
 }
 export const removeGroup = (doc, refs) => refs.reduce((d, r) => removePart(d, r), doc);

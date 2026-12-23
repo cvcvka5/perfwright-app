@@ -1,7 +1,7 @@
 // The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture.
 import { thumb } from './art.mjs';
 import { partList } from './bom.mjs';
-import { BARE_ENDS, cutList } from './cutlist.mjs';
+import { BARE_ENDS, cutList, leadList } from './cutlist.mjs';
 import { svg } from './draw.mjs';
 import { marksOf } from './guide.mjs';
 import { esc } from './util.mjs';
@@ -16,6 +16,7 @@ const STYLE = `
   td, th { padding: 1.5mm 2mm; border-bottom: 0.2mm solid #cfd4da; text-align: left; vertical-align: middle }
   figure { margin: 0 0 5mm; break-inside: avoid }
   figure svg { display: block; width: 100%; height: auto; max-height: 120mm }
+  .wiring svg { max-height: 200mm; background: #fff; color: #1b1f24 }
   figcaption, .muted { color: #59626d; font-size: 9.5pt }
   .step { display: grid; grid-template-columns: 6mm 1fr 62mm; gap: 4mm; padding: 3mm 0; border-bottom: 0.2mm solid #cfd4da; break-inside: avoid }
   .step p { margin: 0 }
@@ -98,6 +99,22 @@ function wireTable(doc) {
     <table><tr><th></th><th>Colour</th><th>Cut</th><th>Holes</th><th>Net</th></tr>${rows.join('')}</table>`;
 }
 
+// The parts on the case, drawn below the board with their leads, and the list of those leads.
+function wiringPage(doc, cat) {
+  const leads = leadList(doc, cat);
+  if (!leads.length) return '';
+  const drawing = svg({ ...doc, routes: { ...doc.routes, wires: [] } }, cat, { cell: CELL, tray: true })
+    // the board drawing above has patterns of the same names
+    .replace(/id="(pad|hole)"/g, 'id="$1-wiring"')
+    .replace(/url\(#(pad|hole)\)/g, 'url(#$1-wiring)');
+  const rows = leads.map(
+    l =>
+      `<tr><td>${l.label}</td><td><i class="swatch" style="background:${l.colour.hex}"></i>${l.colour.name}</td><td>${l.cut} mm</td><td>pad (${l.pad})</td><td>${l.ref} pin ${l.pin} (${esc(l.name)})</td><td>${esc(l.net)}</td></tr>`,
+  );
+  return `<h2>Wiring</h2><figure class="wiring">${drawing}<figcaption>The board from the component side, and the parts on the case with their leads. The lengths in the drawing leave out the ${BARE_ENDS} mm of bare wire at each end.</figcaption></figure>
+    <table><tr><th></th><th>Colour</th><th>Cut</th><th>Board</th><th>Case part</th><th>Net</th></tr>${rows.join('')}</table>`;
+}
+
 // steps: from guide() and testPlan(), in the order they are done
 export function guidebook(doc, cat, steps, title) {
   const { cols, rows } = doc.board,
@@ -116,7 +133,7 @@ export function guidebook(doc, cat, steps, title) {
 <g id="side-parts">${side(doc, cat, 'top')}</g><g id="side-solder">${side(doc, cat, 'bottom')}</g></defs></svg>
 <h1>${esc(title)}</h1><p class="muted">${doc.parts.length} parts on ${cols} × ${rows} holes, ${steps.length} steps. Pictures of the solder side are mirrored, as you see the board when you turn it over.</p>
 ${picture('parts', 'Component side')}${picture('solder', 'Solder side, mirrored')}
-${partTable(doc, cat)}${wireTable(doc)}
+${partTable(doc, cat)}${wireTable(doc)}${wiringPage(doc, cat)}
 ${list.join('\n')}
 </body></html>
 `;

@@ -12,6 +12,7 @@ export const APP = [
   'exports',
   'checks-panel',
   'part-panel',
+  'case-parts',
   'nets-panel',
   'smart-tools',
   'render',

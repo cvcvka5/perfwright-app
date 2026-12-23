@@ -4,6 +4,11 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Parts can go on the case: **Move to case** takes a pot, jack, switch, LED or battery off the board and joins its pins to pads by flying leads. The board drawing shows lugs, wire colours and lengths, and the leads are in the checks, Route and Auto-place, the build steps, the printed guide, the cut sheet and the parts list.
+- Case and drill template: place the case parts and the board in a stock box or one of your own size, see what collides, and print the holes 1:1.
+
 ## [1.57.0] - 2026-12-23
 
 ### Added

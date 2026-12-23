@@ -6,18 +6,23 @@ const PART_ACTIONS = [
   ['u', 'arrow-up-from-line', 'Stand up or lay flat', 'U'],
   ['d', 'copy', 'Duplicate', 'Ctrl D'],
   ['l', 'lock', 'Keep in place', 'L'],
+  ['case', 'box', 'Move to case', ''],
   ['info', 'microchip', 'Pinout and value', ''],
   ['Delete', 'trash-2', 'Remove', 'Del'],
 ];
 // Stand up is only offered for parts that can, and the Keep in place entry that switches it off says so
 const partActions = ref => {
   const part = doc.parts.find(p => p.ref === ref);
-  return PART_ACTIONS.filter(([act]) => act !== 'u' || canStand(cat.get(part?.id))).map(a =>
-    a[0] === 'l' && part?.fixed ? ['l', 'lock-open', 'Free to move', 'L'] : a,
-  );
+  // a part on the case has no direction on the board
+  const offered = act => (act === 'u' ? canStand(cat.get(part?.id)) && !part.onCase : act !== 'r' || !part?.onCase);
+  return PART_ACTIONS.filter(([act]) => offered(act)).map(a => {
+    if (a[0] === 'l' && part?.fixed) return ['l', 'lock-open', 'Free to move', 'L'];
+    return a[0] === 'case' && part?.onCase ? ['case', 'circuit-board', 'Move to board', ''] : a;
+  });
 };
 function partAction(act, ref) {
   selected = ref;
+  if (act === 'case') return moveToCase(ref);
   if (act === 'info') {
     panelFor = doc.parts.find(p => p.ref === ref)?.id;
     return setTab('part');

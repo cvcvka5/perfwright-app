@@ -1,9 +1,11 @@
 // The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on.
-import { PITCH } from './doc.mjs';
+import { PITCH, netMap, pinHoles } from './doc.mjs';
+import { leadLength } from './enclosure.mjs';
 import { isGround, isSupply, railVolts } from './names.mjs';
 import { esc } from './util.mjs';
 
 export const BARE_ENDS = 3; // mm without insulation at each end of a wire
+export const LEAD_MM = 100; // the length of a flying lead when neither the part nor the case says
 // Red and orange are for supplies and black is for ground, never for signals.
 const SIGNAL = [
   ['yellow', '#e8c51e'],
@@ -31,19 +33,41 @@ export function cutOf(doc, wire) {
   const insulation = Math.ceil(span(wire.a, wire.b));
   return { insulation, cut: insulation + 2 * BARE_ENDS, colour: wireColour(doc, wire.net) };
 }
-// Every jumper, grouped by colour and longest first, so offcuts are still long enough for the next one.
-export function cutList(doc) {
+// The flying leads of the parts on the case, one for each pad.
+export function leadList(doc, cat) {
+  const nm = netMap(doc);
+  return doc.parts
+    .filter(part => part.onCase)
+    .flatMap(part =>
+      pinHoles(part, cat).map(({ pin, name, id, x, y }) => {
+        const net = nm.get(id) || '',
+          length = part.lead || leadLength(doc, part, [x, y]) || LEAD_MM;
+        return { ref: part.ref, pin, name, net, pad: [x, y], length, cut: length + 2 * BARE_ENDS };
+      }),
+    )
+    .map((lead, i) => ({
+      ...lead,
+      colour: wireColour(doc, lead.net),
+      key: `lead:${lead.ref}.${lead.pin}:${lead.pad}`,
+      label: `L${i + 1}`,
+    }));
+}
+// Every jumper, grouped by colour and longest first, so offcuts are still long enough for the next one. With a
+// catalogue the leads of the case parts come too, and count in the totals.
+export function cutList(doc, cat) {
   const wires = doc.routes.wires.map(wire => ({ ...wire, key: wireKey(wire), ...cutOf(doc, wire) }));
   wires.sort((a, b) => a.colour.name.localeCompare(b.colour.name) || b.cut - a.cut || a.key.localeCompare(b.key));
   wires.forEach((wire, i) => (wire.label = `W${i + 1}`));
+  const leads = cat ? leadList(doc, cat) : [];
   const totals = new Map();
-  for (const { colour, cut } of wires) totals.set(colour.name, (totals.get(colour.name) || 0) + cut);
-  return { wires, totals: [...totals].map(([colour, mm]) => ({ colour, mm })) };
+  for (const { colour, cut } of [...wires, ...leads]) totals.set(colour.name, (totals.get(colour.name) || 0) + cut);
+  return { wires, leads, totals: [...totals].map(([colour, mm]) => ({ colour, mm })) };
 }
 
 // An A4 sheet with every wire drawn in its true length: lay the wire on it and cut.
-export function cutSheet(doc, title = 'board') {
-  const { wires } = cutList(doc),
+export function cutSheet(doc, title = 'board', cat) {
+  const list = cutList(doc, cat),
+    wires = [...list.wires, ...list.leads],
     row = 9,
     left = 32,
     room = 150;
@@ -56,7 +80,7 @@ export function cutSheet(doc, title = 'board') {
       end = left + Math.min(wire.cut, room);
     const bar = (x0, x1, stroke, width) =>
       `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${stroke}" stroke-width="${width}"/>`;
-    const where = `${wire.net || 'no net'}: (${wire.a}) to (${wire.b})`;
+    const where = `${wire.net || 'no net'}: ${wire.pad ? `pad (${wire.pad}) to ${wire.ref} ${wire.name}` : `(${wire.a}) to (${wire.b})`}`;
     return [
       text(10, y + 1, wire.label, 3.6, 'font-weight="bold"'),
       bar(left, end, '#9a9a9a', 0.7),

@@ -15,6 +15,8 @@ const LAYERS = {
     'strip',
     'parts',
     'group',
+    'leads',
+    'enclosure',
     'arrange',
     'kicad',
     'wokwi',

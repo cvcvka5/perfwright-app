@@ -1,8 +1,10 @@
 // Draws the board as SVG.
 import { segments } from './copper.mjs';
-import { PITCH, bodyRect, pinHoles, partDef } from './doc.mjs';
+import { PITCH, bodyRect, netMap, pinHoles, partDef } from './doc.mjs';
+import { leadList, wireColour } from './cutlist.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
 import { artBody } from './art.mjs';
+import { esc } from './util.mjs';
 
 // keep printed markings readable: flip any text that would end up upside down or reading top-to-bottom
 const upright = (art, rot) =>
@@ -47,13 +49,15 @@ function ruler({ cols, rows }, cell, X, Y) {
 export function svg(
   doc,
   cat,
-  { view = 'top', cell = 18, labels = true, erase = false, ruler: numbered = false, locks = false } = {},
+  { view = 'top', cell = 18, labels = true, erase = false, ruler: numbered = false, locks = false, tray = false } = {},
 ) {
   const W = doc.board.cols * cell,
     H = doc.board.rows * cell,
     bottom = view === 'bottom';
   const X = x => (bottom ? doc.board.cols - 1 - x : x) * cell + cell / 2,
     Y = y => y * cell + cell / 2;
+  // parts on the case are drawn below the board, with their leads
+  const band = tray ? caseBand(doc, cat, cell, X, Y, W, H) : null;
   const colour = n => {
     if (!n) return '#9aa9bc';
     let h = 0;
@@ -61,7 +65,7 @@ export function svg(
     return `hsl(${h} 72% 58%)`;
   };
   const o = [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"${numbered ? ' overflow="visible"' : ''}>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + (band?.height || 0)}" width="${W}" height="${H + (band?.height || 0)}"${numbered ? ' overflow="visible"' : ''}>`,
     `<defs><pattern id="pad" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.25}" fill="${bottom ? '#cfd5db' : '#c99c3f'}"/><circle cx="${cell / 2}" cy="${cell / 2}" r="${cell * 0.11}" fill="#0d1f16"/></pattern></defs>`,
     `<rect width="${W}" height="${H}" rx="${cell * 0.5}" fill="${doc.board.strip ? (bottom ? '#a8794a' : '#c39a68') : '#17503a'}"/>`,
   ];
@@ -118,7 +122,7 @@ export function svg(
   if (!bottom) {
     for (const p of doc.parts) {
       const def = partDef(p, cat);
-      if (!def) continue;
+      if (!def || p.onCase) continue;
       const r = bodyRect(p, cat);
       const hit = `<rect class="hit" x="${(r.x0 + 0.5) * cell}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0"/>`;
       o.push(
@@ -137,7 +141,7 @@ export function svg(
     }
     wires();
     if (labels) {
-      const known = doc.parts.filter(p => cat.get(p.id)),
+      const known = doc.parts.filter(p => cat.get(p.id) && !p.onCase),
         px = v => (v + 0.5) * cell,
         taken = [];
       const boxes = known.map(p => {
@@ -154,6 +158,7 @@ export function svg(
       });
     }
   }
+  o.push(...padMarks(doc, cat, cell, X, Y, bottom, labels), band?.svg || '');
   if (erase) {
     const hit = `fill="none" stroke="#ff6b5e" stroke-opacity="0" stroke-width="${cell * 0.7}" stroke-linecap="round" pointer-events="stroke"`;
     doc.routes.traces.forEach((t, i) =>
@@ -171,4 +176,86 @@ export function svg(
   if (numbered) o.push(ruler(doc.board, cell, X, Y));
   o.push('</svg>');
   return o.join('');
+}
+// The pads of the flying leads: a ring in the colour of the wire, marked with the pin it goes to.
+function padMarks(doc, cat, cell, X, Y, bottom, labels) {
+  const nm = netMap(doc),
+    fs = cell * 0.4;
+  return doc.parts
+    .filter(p => p.onCase && cat.get(p.id))
+    .flatMap(p => pinHoles(p, cat))
+    .map(h => {
+      const hex = wireColour(doc, nm.get(h.id) || '').hex,
+        x = X(h.x),
+        y = Y(h.y),
+        text = labels
+          ? `<text x="${x}" y="${y - cell * 0.42}" text-anchor="middle" font-size="${fs}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${fs * 0.3}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${h.id}</text>`
+          : '';
+      // the solder side shows where to solder, but clicks and drags belong to the component side
+      const hooks = bottom ? '' : ` data-pin="${h.id}" data-pad="${h.id}"`;
+      return `<circle class="pad" cx="${x}" cy="${y}" r="${cell * 0.36}" fill="#0b0f14" stroke="#e8eef6" stroke-width="${cell * 0.06}"/><circle${hooks} cx="${x}" cy="${y}" r="${cell * 0.25}" fill="${hex}"><title>Pad of ${h.id} ${h.name}</title></circle>${text}`;
+    });
+}
+// The wiring view: one card for each part on the case, in rows as wide as the board, every pin a lug, and a lead
+// from each pad to its lug with its length. Returns { svg, height } or null when no part is on the case.
+function caseBand(doc, cat, cell, X, Y, W, H) {
+  const parts = doc.parts.filter(p => p.onCase && cat.get(p.id));
+  if (!parts.length) return null;
+  const leads = leadList(doc, cat),
+    nm = netMap(doc),
+    fs = cell * 0.46,
+    gap = cell * 0.6,
+    lug = cell * 1.9, // from one lug to the next
+    tall = cell * 4.6;
+  // cards stand under their pads where they can, so leads cross less
+  const middle = p => {
+    const pads = pinHoles(p, cat);
+    return pads.length ? pads.reduce((sum, h) => sum + X(h.x), 0) / pads.length : W;
+  };
+  const cards = parts
+    .map(part => {
+      const def = cat.get(part.id),
+        title = part.ref + (part.value ? ' ' + part.value : ''),
+        width = Math.min(W - 2 * gap, Math.max(def.pins.length * lug + gap, title.length * fs * 0.65 + gap, cell * 5));
+      return { part, def, title, width };
+    })
+    .sort((a, b) => middle(a.part) - middle(b.part));
+  let x = gap,
+    row = 0;
+  for (const card of cards) {
+    if (x + card.width > W - gap + 0.5 && x > gap) {
+      x = gap;
+      row++;
+    }
+    Object.assign(card, { x, y: H + cell * 3 + row * (tall + cell * 1.4) });
+    x += card.width + gap;
+  }
+  const n = v => +v.toFixed(1),
+    lines = [],
+    boxes = cards.map(({ part, def, title, width, x, y }) => {
+      const step = width / def.pins.length;
+      const lugs = def.pins.map((pin, i) => {
+        const id = `${part.ref}.${pin.n}`,
+          px = x + step * (i + 0.5),
+          py = y + cell * 0.8,
+          lead = leads.find(l => l.ref === part.ref && l.pin === pin.n);
+        if (lead) {
+          const [ax, ay] = [X(lead.pad[0]), Y(lead.pad[1])],
+            path = `M${n(ax)} ${n(ay)}C${n(ax)} ${n(Math.max(ay, H) + cell)} ${n(px)} ${n(py - cell * 3.5)} ${n(px)} ${n(py)}`,
+            look = 'fill="none" stroke-linecap="round" pointer-events="none"';
+          lines.push(
+            `<path d="${path}" ${look} stroke="#c9d3df" stroke-opacity=".55" stroke-width="${cell * 0.24}"/><path class="lead" d="${path}" ${look} stroke="${lead.colour.hex}" stroke-width="${cell * 0.15}"/>`,
+          );
+        }
+        const length = lead ? `${lead.length} mm` : nm.has(id) ? 'no lead' : '';
+        return `<circle data-pin="${id}" cx="${n(px)}" cy="${n(py)}" r="${cell * 0.3}" fill="#e7c15a" stroke="#3a2c08" stroke-width="1"><title>${id} ${pin.name}</title></circle><text x="${n(px)}" y="${n(py + cell * 0.95)}" text-anchor="middle" font-size="${n(fs * 0.9)}" fill="#e8eef6">${esc(pin.name)}</text><text x="${n(px)}" y="${n(py + cell * 1.7)}" text-anchor="middle" font-size="${n(fs * 0.8)}" fill="${lead || !length ? '#9fb0c3' : '#ff8d80'}">${length}</text>`;
+      });
+      return `<g data-ref="${part.ref}"><rect class="hit" x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(tall)}" rx="${n(cell * 0.4)}" fill="#1a2430"/><g font-family="Plex Mono, monospace">${lugs.join('')}<text x="${n(x + width / 2)}" y="${n(y + tall - cell * 0.55)}" text-anchor="middle" font-size="${n(fs)}" fill="#ffe9ad">${esc(title)}</text></g></g>`;
+    });
+  const height = cell * 3 + (row + 1) * (tall + cell * 1.4);
+  return {
+    height,
+    // the boxes first, so leads run over them and end on their lugs
+    svg: `<g class="tray"><text x="${gap}" y="${n(H + cell * 1.3)}" font-size="${n(fs)}" font-family="Plex Mono, monospace" fill="currentColor">On the case</text>${boxes.join('')}${lines.join('')}</g>`,
+  };
 }

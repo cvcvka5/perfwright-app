@@ -277,6 +277,19 @@ test('a renumbered part keeps its place', () => {
   assert.deepEqual(parseProject(JSON.stringify(r.doc), cat).parts, r.doc.parts);
 });
 
+test('a renumbered part keeps its place on the case', () => {
+  const old = importKicad(two, cat).doc;
+  old.enclosure = { box: '1590B', place: { R1: { face: 'top', x: 5, y: 0 } } };
+  const swapped = tagged(
+    [
+      ['R7', '470', 'R', 'a'],
+      ['R1', '1k', 'R', 'b'],
+    ],
+    [['SIG', 'R7.2 R1.2']],
+  );
+  assert.deepEqual(updateFromKicad(old, swapped, cat).doc.enclosure.place, { R7: { face: 'top', x: 5, y: 0 } });
+});
+
 test('a hand-added part gives up its reference to a netlist part and stays', () => {
   const old = importKicad(two, cat).doc;
   old.parts.push({ ref: 'R7', id: 'res-quarter', x: 2, y: 2, rot: 0 });
