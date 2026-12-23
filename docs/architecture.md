@@ -46,6 +46,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `names` | What names and values mean: supply and ground nets, resistor and capacitor values |
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
 | `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
+| `notes` | Notes written on the board, and name tags moved by hand |
 | `pinout` | The same module comes with its pins in different orders |
 | `measured` | The size a part really has on your desk: your own measurements take the place of the catalogue's |
 | `dims` | What a project can change about the board itself, in mm |
@@ -195,6 +196,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |
 | `pinout` | Pictures of the pins of a part |
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
+| `notes` | Writing on the board with the Note tool: add, edit and drag notes and name tags |
 | `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
 | `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |

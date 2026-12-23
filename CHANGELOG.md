@@ -4,6 +4,10 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Note tool (`N`): write labels on the board, and drag part name tags out of the way. Both print with the board and the build guide.
+
 ### Fixed
 
 - Windows from 801 to 1090 px wide no longer scroll sideways. The tool row wraps instead.

@@ -27,6 +27,7 @@ const KEYS = [
       ['J', 'Jumper'],
       ['M', 'Mounting hole'],
       ['E', 'Erase'],
+      ['N', 'Note: write on the board, move name tags'],
       ['Esc', 'Stop what you are doing'],
     ],
   ],

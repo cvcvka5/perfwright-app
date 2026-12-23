@@ -30,6 +30,7 @@ const TOOLBAR = [
   ['wire', 'Jumper', 'cable', 'J'],
   ['mount', 'Mounting hole', 'circle-dot', 'M'],
   ['erase', 'Erase', 'eraser', 'E'],
+  ['note', 'Note', 'sticky-note', 'N'],
 ];
 // on stripboard the solder trace tool becomes the track cutter
 // a breadboard takes no solder and no screws
@@ -43,6 +44,7 @@ let tool = 'select',
 function setTool(t) {
   if (!toolbar().some(([key]) => key === t)) return;
   leaveModes();
+  closeNote();
   tool = t;
   from = null;
   pinA = null;

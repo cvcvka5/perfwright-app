@@ -22,10 +22,11 @@ function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,
     st = stage.scrollTop;
+  stage.classList.toggle('noting', tool === 'note');
   if (marking()) return drawMarks(stage);
   if (view === 'schematic') return drawSheet();
   stage.innerHTML = boardPicture(doc, {
-    view: tool !== 'select' && view === 'top' ? 'both' : view,
+    view: tool !== 'select' && tool !== 'note' && view === 'top' ? 'both' : view,
     erase: tool === 'erase',
   });
   const s = stage.firstChild;
@@ -163,6 +164,7 @@ $('stage').onclick = ev => {
     }
     return;
   }
+  if (tool === 'note') return; // notes.js
   if (tool === 'mount') return drill(...holeAt(s, ev));
   if (tool === 'trace' && doc.board.strip) {
     const [x, y] = holeAt(s, ev),
