@@ -4,6 +4,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [1.57.0] - 2026-12-23
+
 ### Added
 
 - Resistors and axial diodes can stand on end over two neighbouring holes (`U`), with the height and the build step to match.
