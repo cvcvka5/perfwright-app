@@ -55,6 +55,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
 | `appstate` | Saved projects, their versions and command search |
+| `backup` | One file with everything a browser holds, and restoring it without overwriting |
 
 **Design**
 

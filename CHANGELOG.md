@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Back up everything to one file and restore it without overwriting anything.
 - Version history: keep the board under a name and restore it later, per project.
 - A light theme and two larger text sizes, under the sun and moon button. Dark stays the usual look.
 - Print button and `Ctrl P`: both sides of the board at true size, straight from the app. The wire cut sheet, drill template and footprint sheets can be printed too.
