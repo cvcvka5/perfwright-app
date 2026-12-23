@@ -41,7 +41,8 @@ function placedPart(def, part) {
   const hint = def.cat === 'led' ? 'red, green, blue' : '330, 4.7k, 100u 16V';
   const bands = isResistor(def.id) && bandNames(part.value);
   return `${partStory(part.ref)}
-    <div class="row">${PART_ACTIONS.filter(([act]) => act !== 'info')
+    <div class="row">${partActions(part.ref)
+      .filter(([act]) => act !== 'info')
       .map(([act, icon, text]) => `<button data-act="${act}">${ic(icon)}${text}</button>`)
       .join('')}</div>
     <label class="field">Value<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>

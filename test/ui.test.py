@@ -67,6 +67,10 @@ with sync_playwright() as p:
     pg.keyboard.press("r")
     rot = pg.evaluate("window.__pw.doc.parts[0].rot")
     check("R rotates the selected part", rot == 1, rot)
+    pg.keyboard.press("Control+r")  # the browser's reload, not Rotate
+    pg.wait_for_selector("#stage svg")
+    rot = pg.evaluate("window.__pw.doc.parts[0].rot")
+    check("Ctrl+R does not rotate the part", rot == 1, rot)
     pg.keyboard.press("Delete")
     check("Delete removes it", pg.evaluate("window.__pw.doc.parts.length") == 0)
     for demo in [
@@ -301,6 +305,11 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     check("shortcuts close", not pg.locator("#keys").is_visible())
     n = pg.evaluate("window.__pw.doc.parts.length")
+    pg.click('#stage g[data-ref="R1"] .hit', button="right", force=True)
+    pg.click('#ctx [data-act="l"]')
+    check("part menu keeps a part in place", pg.locator("#stage .kept").count() == 1)
+    pg.keyboard.press("l")
+    check("L frees it again", pg.locator("#stage .kept").count() == 0)
     pg.click('#stage g[data-ref="R1"] .hit', button="right", force=True)
     pg.click('#ctx [data-act="d"]')
     check("part menu duplicates", pg.evaluate("window.__pw.doc.parts.length") == n + 1)

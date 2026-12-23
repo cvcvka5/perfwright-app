@@ -16,7 +16,7 @@ const holeAt = (svgEl, ev) => {
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
 };
 // the board as it is shown on the page, also while something is being dragged
-const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, ...more });
+const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, locks: true, ...more });
 function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,

@@ -20,6 +20,7 @@ The values live in `:root` at the top of `src/ui/app.css`. Use the name, not the
 - Text: IBM Plex Sans 13px. Smaller sizes are 12px and 11px.
 - Controls are 34px high.
 - `--ruler-room` (18px) is the space kept round the board for the hole numbers, in IBM Plex Mono and `--m`.
+- A dashed frame in the board-label yellow (`#ffe9ad`) marks a part kept in place.
 - Icons: Lucide outlines, 18px, 1.8 stroke, in the colour of the text.
 
 ## Behaviour

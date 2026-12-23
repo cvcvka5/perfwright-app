@@ -26,6 +26,7 @@ export {
   netMap,
   allPins,
   addPart,
+  toggleFixed,
   keepManual,
   connect,
   renameNet,
