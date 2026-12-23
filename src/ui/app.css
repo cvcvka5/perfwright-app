@@ -1,3 +1,5 @@
+/* dark is the usual look, and stays on screens that are always dark, such as the code editor */
+.dark,
 :root {
   color-scheme: dark;
   --bg: #0e1116;
@@ -20,6 +22,32 @@
   --r-l: 12px;
   --ruler-room: 18px;
 }
+.dark {
+  color: var(--t);
+}
+:root[data-text='large'] {
+  --text: 1.15;
+}
+:root[data-text='larger'] {
+  --text: 1.3;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef1f5;
+  --s1: #ffffff;
+  --s2: #f4f6f9;
+  --s3: #e3e8ef;
+  --line: #c9d2de;
+  --t: #17202b;
+  --m: #4d5b6b;
+  --a: #8a5a00;
+  --a-ink: #ffffff;
+  --copper: #a85d22;
+  --ok: #157347;
+  --bad: #b3261e;
+  --warn: #8a5a00;
+  --info: #1763ad;
+}
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
@@ -34,7 +62,7 @@ body {
   background: var(--bg);
   color: var(--t);
   font:
-    13px/1.45 'Plex Sans',
+    calc(13px * var(--text, 1))/1.45 'Plex Sans',
     sans-serif;
   height: 100vh;
   display: grid;
@@ -156,7 +184,7 @@ header {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(15px * var(--text, 1));
   letter-spacing: -0.01em;
   margin-right: 12px;
 }
@@ -301,7 +329,7 @@ aside {
   gap: 3px;
   height: 50px;
   padding: 0 2px;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--text, 1));
   color: var(--m);
 }
 .cats button svg {
@@ -321,7 +349,7 @@ aside {
 }
 .count {
   color: var(--m);
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
   margin: 0 2px 8px;
 }
 .cards {
@@ -357,7 +385,7 @@ aside {
 .part .nm {
   padding: 6px 8px 0;
   font-weight: 600;
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -367,7 +395,7 @@ aside {
   justify-content: space-between;
   padding: 0 8px 7px;
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
   gap: 6px;
 }
 .part .sub span:first-child {
@@ -641,7 +669,7 @@ aside {
 }
 kbd {
   font:
-    500 11px 'Plex Mono',
+    500 calc(11px * var(--text, 1)) 'Plex Mono',
     monospace;
   border: 1px solid var(--line);
   border-bottom-width: 2px;
@@ -660,7 +688,7 @@ kbd {
 }
 #gallery h2 {
   margin: 0 0 2px;
-  font-size: 19px;
+  font-size: calc(19px * var(--text, 1));
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -733,12 +761,12 @@ kbd {
 }
 h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--text, 1));
   letter-spacing: -0.01em;
 }
 h4 {
   margin: 16px 0 6px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text, 1));
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -763,7 +791,7 @@ h4 svg {
   border-radius: 0;
   background: transparent;
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
 }
 .tabs button.on {
   color: var(--a);
@@ -792,7 +820,7 @@ h4 svg {
 }
 .item b {
   display: block;
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
 }
 .item.error {
   --c: var(--bad);
@@ -854,7 +882,7 @@ th {
   border-bottom: 1px solid var(--line);
   padding: 5px 4px;
   text-align: left;
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
 }
 td button {
   height: 26px;
@@ -866,7 +894,7 @@ td button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
   border-radius: 99px;
   padding: 2px 8px;
   border: 1px solid var(--warn);
@@ -895,11 +923,11 @@ td button {
 .facts small {
   display: block;
   color: var(--m);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--text, 1));
 }
 .facts b {
   font:
-    500 12px 'Plex Mono',
+    500 calc(12px * var(--text, 1)) 'Plex Mono',
     monospace;
 }
 .pinout {
@@ -912,7 +940,7 @@ td button {
   flex-wrap: wrap;
   gap: 4px 12px;
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
   margin: 6px 0;
 }
 .legend i,
@@ -937,7 +965,7 @@ td button {
   display: grid;
   place-items: center;
   font:
-    500 11px 'Plex Mono',
+    500 calc(11px * var(--text, 1)) 'Plex Mono',
     monospace;
   font-style: normal;
   color: #0c0f13;
@@ -946,7 +974,7 @@ td button {
 .pinrow span {
   flex: 1;
   font:
-    500 12px 'Plex Mono',
+    500 calc(12px * var(--text, 1)) 'Plex Mono',
     monospace;
 }
 .pinrow small {
@@ -978,7 +1006,7 @@ td button {
   flex: none;
 }
 .step span {
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
 }
 .step:has(input:checked) span {
   color: var(--m);
@@ -1001,7 +1029,7 @@ textarea {
   border-radius: var(--r-s);
   padding: 8px;
   font:
-    500 11px 'Plex Mono',
+    500 calc(11px * var(--text, 1)) 'Plex Mono',
     monospace;
 }
 .netpin {
@@ -1011,7 +1039,7 @@ textarea {
   height: 24px;
   padding: 0 6px;
   font:
-    500 11px 'Plex Mono',
+    500 calc(11px * var(--text, 1)) 'Plex Mono',
     monospace;
 }
 .netpin svg {
@@ -1076,7 +1104,7 @@ footer .hint {
 }
 .projname small {
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
   width: 34px;
 }
 dialog {
@@ -1115,7 +1143,7 @@ dialog::backdrop {
   height: 40px;
 }
 #cmdk .search input {
-  font-size: 14px;
+  font-size: calc(14px * var(--text, 1));
 }
 #cmdlist {
   max-height: min(380px, 60vh);
@@ -1138,7 +1166,7 @@ dialog::backdrop {
 }
 #cmdlist [role='option'] small {
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
 }
 #cmdlist [aria-selected='true'] {
   background: var(--s3);
@@ -1233,11 +1261,11 @@ button.danger {
 }
 h4.grouph {
   color: var(--m);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--text, 1));
   margin: 12px 0 4px;
 }
 .verdict {
-  font-size: 13px !important;
+  font-size: calc(13px * var(--text, 1)) !important;
 }
 a.dl {
   display: inline-flex;
@@ -1268,7 +1296,7 @@ a.dl {
 .recent small {
   display: block;
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
 }
 .recent svg {
   color: var(--a);
@@ -1295,7 +1323,7 @@ a.dl {
   gap: 3px;
   margin-left: 6px;
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
 }
 .meter input[type='checkbox'],
 .labform input[type='checkbox'] {
@@ -1356,7 +1384,7 @@ button:disabled {
 .blk small {
   display: block;
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
 }
 #serial {
   margin: 0;
@@ -1367,7 +1395,7 @@ button:disabled {
   border-radius: var(--r-s);
   padding: 6px 8px;
   font:
-    500 11px/1.5 'Plex Mono',
+    500 calc(11px * var(--text, 1))/1.5 'Plex Mono',
     monospace;
   white-space: pre-wrap;
 }
@@ -1385,7 +1413,7 @@ button:disabled {
 }
 .screen figcaption {
   color: var(--m);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
   margin-top: 3px;
 }
 #flow {
@@ -1426,7 +1454,7 @@ button:disabled {
   background: transparent;
   color: var(--m);
   gap: 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
 }
 #flow button:hover {
   background: var(--s3);
@@ -1440,7 +1468,7 @@ button:disabled {
   border-radius: 50%;
   border: 1.5px solid var(--line);
   font:
-    600 10.5px 'Plex Sans',
+    600 calc(10.5px * var(--text, 1)) 'Plex Sans',
     sans-serif;
 }
 #flow i svg {
@@ -1477,7 +1505,7 @@ button:disabled {
 #flow p {
   margin: 0;
   color: var(--m);
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1514,7 +1542,7 @@ button:disabled {
   align-items: center;
   gap: 7px;
   margin: 0 8px 0 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text, 1));
   white-space: nowrap;
 }
 #code header h3 svg {
@@ -1544,7 +1572,7 @@ button:disabled {
 #chl,
 #csrc {
   font:
-    500 12.5px/19px 'Plex Mono',
+    500 calc(12.5px * var(--text, 1))/calc(19px * var(--text, 1)) 'Plex Mono',
     monospace;
   tab-size: 2;
 }
@@ -1686,7 +1714,7 @@ button:disabled {
   height: 22px;
   padding: 0 10px;
   font:
-    500 12.5px/22px 'Plex Mono',
+    500 calc(12.5px * var(--text, 1))/calc(22px * var(--text, 1)) 'Plex Mono',
     monospace;
   white-space: nowrap;
   cursor: pointer;
@@ -1707,7 +1735,7 @@ button:disabled {
   margin: 0;
   padding: 6px 10px;
   color: var(--m);
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
   line-height: 1.4;
 }
 #cofferhelp b {
@@ -1748,7 +1776,7 @@ button:disabled {
   padding: 6px 10px;
   overflow: auto;
   font:
-    500 12px/1.5 'Plex Mono',
+    500 calc(12px * var(--text, 1))/1.5 'Plex Mono',
     monospace;
   white-space: pre-wrap;
   min-height: 0;
@@ -1858,7 +1886,7 @@ button:disabled {
   border-radius: var(--r-xs);
   padding: 1px 6px;
   font:
-    500 11px 'Plex Mono',
+    500 calc(11px * var(--text, 1)) 'Plex Mono',
     monospace;
   white-space: nowrap;
 }
@@ -1908,8 +1936,10 @@ button:disabled {
 }
 #tabs button {
   min-width: 0;
-  padding-left: 2px;
-  padding-right: 2px;
+  padding-left: 0;
+  padding-right: 0;
+  /* six tabs share one narrow column, so their names grow less than the rest */
+  font-size: calc(11px * min(var(--text, 1), 1.05));
 }
 #tabs button span {
   overflow: hidden;
@@ -1989,13 +2019,13 @@ button:disabled {
   margin-bottom: 12px;
 }
 .nowcard p {
-  font-size: 14px;
+  font-size: calc(14px * var(--text, 1));
   margin: 8px 0;
 }
 .nowcard .tip {
   display: flex;
   gap: 8px;
-  font-size: 13px;
+  font-size: calc(13px * var(--text, 1));
   color: #c9d5e4;
 }
 .nowcard .tip svg {
@@ -2213,7 +2243,7 @@ h4 .link {
 }
 .face figcaption {
   color: var(--m);
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
   margin-top: 2px;
 }
 #stage [data-pad] {
@@ -2235,7 +2265,7 @@ h4 .link {
   background: #0c0f13;
   color: #e3eaf3;
   font:
-    11px 'Plex Mono',
+    calc(11px * var(--text, 1)) 'Plex Mono',
     monospace;
 }
 .cutwire {
@@ -2264,7 +2294,7 @@ h4 .link {
 }
 .cutwire em {
   font:
-    500 12px 'Plex Mono',
+    500 calc(12px * var(--text, 1)) 'Plex Mono',
     monospace;
 }
 #cplot {
@@ -2283,7 +2313,7 @@ h4 .link {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--text, 1));
   color: var(--m);
 }
 .legendline i {
@@ -2295,7 +2325,7 @@ h4 .link {
 }
 .legendline b {
   font:
-    500 11.5px 'Plex Mono',
+    500 calc(11.5px * var(--text, 1)) 'Plex Mono',
     monospace;
   color: var(--t);
 }
@@ -2328,7 +2358,7 @@ h4 .link {
 .need .near {
   grid-column: 1 / -1;
   color: var(--m);
-  font-size: 12px;
+  font-size: calc(12px * var(--text, 1));
 }
 .keys {
   display: grid;
@@ -2451,7 +2481,7 @@ h4 .link {
     display: flex;
   }
   #tabs button {
-    font-size: 10.5px;
+    font-size: calc(10.5px * var(--text, 1));
   }
   body:not([data-sheet='panel']) #tabs button.on {
     color: var(--m);
@@ -2488,7 +2518,7 @@ h4 .link {
   footer {
     height: 28px;
     padding: 0 10px;
-    font-size: 12px;
+    font-size: calc(12px * var(--text, 1));
   }
   footer .hint i,
   footer span:not(.hint),
@@ -2626,7 +2656,7 @@ h4 .link {
 }
 .benchtitle small {
   color: var(--warn);
-  font-size: 11px;
+  font-size: calc(11px * var(--text, 1));
 }
 .benchbar {
   display: flex;
@@ -2643,7 +2673,7 @@ h4 .link {
   overflow: auto;
   white-space: pre-wrap;
   font:
-    500 12px/1.5 'Plex Mono',
+    500 calc(12px * var(--text, 1))/1.5 'Plex Mono',
     monospace;
 }
 #bplot {
@@ -2662,7 +2692,7 @@ h4 .link {
 }
 #blines span {
   font:
-    500 12px/1.6 'Plex Mono',
+    500 calc(12px * var(--text, 1))/1.6 'Plex Mono',
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -2759,6 +2789,33 @@ h4 .link {
   margin: 0;
 }
 
+#look {
+  width: min(360px, calc(100vw - 24px));
+}
+#look fieldset {
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  gap: 16px;
+}
+#look legend {
+  padding: 0 0 6px;
+  color: var(--m);
+}
+#look label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* a phone has no room for these two: the search button finds them */
+@media (max-width: 600px) {
+  #printbtn,
+  #lookbtn {
+    display: none;
+  }
+}
+
 /* what the printer sees while a sheet is being printed */
 #printarea {
   display: none;
@@ -2794,5 +2851,40 @@ h4 .link {
   #printarea figure {
     margin: 0 0 6mm;
     break-inside: avoid;
+  }
+}
+
+/* light theme: the few places that do not take their colours from the names above */
+:root[data-theme='light'] {
+  button:hover {
+    border-color: #98a5b6;
+  }
+  button.primary:hover {
+    background: #6f4800;
+  }
+  #stagewrap {
+    background: #dfe4eb radial-gradient(circle, #b9c3d0 1px, transparent 1.4px) 0 0/22px 22px;
+  }
+  .part .art,
+  .demos .pv,
+  .hero {
+    background: radial-gradient(120% 90% at 50% 0, #dbe2eb, #c6d0dc);
+  }
+  .nowcard .tip {
+    color: var(--m);
+  }
+  .item.error {
+    border-color: #e2a29d;
+    background: #fdeceb;
+  }
+  .item.warning {
+    border-color: #dcc288;
+    background: #fbf3e0;
+  }
+  /* the pale category and tool colours would vanish on white */
+  .cats button svg,
+  .tool .ib,
+  .dark .tool .ib {
+    filter: brightness(0.6) saturate(1.3);
   }
 }

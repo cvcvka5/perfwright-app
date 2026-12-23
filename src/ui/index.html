@@ -59,7 +59,9 @@
             multiple
             accept=".json,.net,.kicad_sch,.sch,.zip,.ino,.py"
             hidden
-          /><button class="sq" id="keysbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          /><button class="sq" id="lookbtn" title="Theme and text size" aria-label="Theme and text size">
+            <s data-ic="sun-moon"></s></button
+          ><button class="sq" id="keysbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
             <s data-ic="keyboard"></s>
           </button>
         </div>
@@ -145,7 +147,7 @@
       <div id="stagewrap">
         <nav id="flow" aria-label="Progress"></nav>
         <div id="stage"></div>
-        <section id="code" aria-label="Code" hidden>
+        <section id="code" class="dark" aria-label="Code" hidden>
           <div id="cgrip"></div>
           <header>
             <h3><s data-ic="square-code"></s><span id="codetitle">Arduino code</span></h3>
@@ -319,6 +321,25 @@
         <button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
       </header>
       <div id="keylist" class="db"></div>
+    </dialog>
+    <dialog id="look" aria-labelledby="lookh">
+      <header class="dh">
+        <h3 id="lookh">Theme and text size</h3>
+        <button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+      </header>
+      <div class="db">
+        <fieldset class="row">
+          <legend>Theme</legend>
+          <label><input type="radio" name="theme" value="dark" />Dark</label>
+          <label><input type="radio" name="theme" value="light" />Light</label>
+        </fieldset>
+        <fieldset class="row">
+          <legend>Text</legend>
+          <label><input type="radio" name="text" value="normal" />Normal</label>
+          <label><input type="radio" name="text" value="large" />Large</label>
+          <label><input type="radio" name="text" value="larger" />Larger</label>
+        </fieldset>
+      </div>
     </dialog>
     <dialog id="view3d" aria-labelledby="v3dh">
       <header class="dh">

@@ -1,6 +1,7 @@
 // The files of the page share one scope and are joined in this order. A new file goes on this list.
 export const APP = [
   'state',
+  'look',
   'panels',
   'tools',
   'parts-list',

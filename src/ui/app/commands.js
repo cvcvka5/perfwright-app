@@ -47,6 +47,7 @@ function commands(q) {
       },
     },
     { group: 'Project', title: 'Describe your own part', icon: 'puzzle', run: () => editOwn(null) },
+    { group: 'Help', title: 'Theme and text size', icon: 'sun-moon', run: showLooks },
     { group: 'Help', title: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', run: showKeys },
     ...TAB_ORDER.map(key => ({
       group: 'Panel',

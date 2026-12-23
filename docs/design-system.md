@@ -1,5 +1,7 @@
 # Design system
 
+Colours are named in `:root`, so the light theme only changes the names; a rule that writes a colour out needs its own line in the light block at the end of `app.css`. A screen that is always dark gets `class="dark"`. Every text size is written as `calc(Npx * var(--text, 1))`.
+
 The values live in `:root` at the top of `src/ui/app.css`. Use the name, not the number. A test fails if a shared colour or radius is written out again.
 
 ## Colour
