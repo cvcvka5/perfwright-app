@@ -1,0 +1,4 @@
+{
+  "note": "Pins compared by hand against the maker's datasheet. pins: the catalogue's names at the time, so a later change drops the mark. datasheet: the maker's names in catalogue pin order. Only pins are covered, not body sizes.",
+  "parts": {}
+}

@@ -25,6 +25,7 @@ export const APP = [
   'real-parts',
   'own-parts',
   'my-pins',
+  'trust',
   'blocks',
   'progress',
   'trace',

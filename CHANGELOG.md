@@ -7,6 +7,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 ### Added
 
 - 3D view of the board, both sides, with part bodies at the heights the checks use, solder bridges and jumpers. Turn, move and zoom it with mouse, fingers or keys, save a picture, or export a .glb model.
+- Parts you can trust: a datasheet link and a "pins checked against datasheet" mark in the Part panel, a 1:1 footprint sheet, **Measure mine** for modules whose size differs, and a link that opens a filled-in issue for a wrong pinout.
 
 ## [1.57.0] - 2026-12-23
 

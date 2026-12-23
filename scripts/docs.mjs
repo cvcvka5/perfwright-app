@@ -5,7 +5,7 @@ import { APP } from '../src/ui/app/order.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LAYERS = {
-  Basics: ['util', 'names', 'doc', 'mounts', 'pinout', 'copper', 'layout', 'project', 'appstate'],
+  Basics: ['util', 'names', 'doc', 'mounts', 'pinout', 'measured', 'copper', 'layout', 'project', 'appstate'],
   Design: [
     'smart',
     'hookup',
@@ -28,6 +28,8 @@ const LAYERS = {
     'scene',
     'camera',
     'gltf',
+    'footprint',
+    'report',
     'schematic',
     'bom',
     'stock',

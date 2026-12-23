@@ -39,7 +39,7 @@ function drillCorners() {
 }
 // With Auto on, a change is wired up again at once.
 const commitWired = d => {
-  usePinouts(cat, d.pinouts);
+  useParts(cat, d);
   commit(auto ? rewire(d, cat, $('profile').value).doc : d);
 };
 // Parts have moved, so only copper laid by hand can stay.
@@ -170,10 +170,10 @@ $('auto').onclick = () => {
 showAuto();
 function place(id, x, y) {
   const board = doc.parts.some(part => part.id === id) ? doc : withMyPins(doc, [id]);
-  usePinouts(cat, board.pinouts);
+  useParts(cat, board);
   const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
   if (r.error) {
-    usePinouts(cat, doc.pinouts);
+    useParts(cat, doc);
     return toast(r.error, true);
   }
   if (r.doc.board.cols !== doc.board.cols || r.doc.board.rows !== doc.board.rows) {

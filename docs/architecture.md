@@ -47,6 +47,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `doc` | The document: a catalogue, an empty board, and editing parts and nets |
 | `mounts` | Mounting holes: where screws go, the room their heads need, and moving them along when the board changes size |
 | `pinout` | The same module comes with its pins in different orders |
+| `measured` | The size a part really has on your desk: your own measurements take the place of the catalogue's |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
@@ -100,6 +101,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `scene` | The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers |
 | `camera` | The camera of the 3D view: it circles a point of the board |
 | `gltf` | Writes a 3D scene as a binary glTF 2.0 file (.glb): one node for each part, in metres |
+| `footprint` | The footprint of one part as a sheet to print at true size: lay the module on it and see whether it fits |
+| `report` | The issue a user can file about a wrong pinout: a link that opens the form already filled in |
 | `schematic` | A net-label schematic: every part as a symbol, every connection as a named |
 | `bom` | The parts a board needs, with equal ones on one line |
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
@@ -196,6 +199,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `real-parts` | Test with real parts: how far each net can drift when values are off by their tolerance |
 | `own-parts` | Parts the user describes |
 | `my-pins` | Your module has its pins in another order than the catalogue: say so once, and boards follow |
+| `trust` | What a part's numbers can be trusted for: the datasheet mark, your own measurements, the footprint sheet and reports |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
 | `progress` | The progress bar above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |

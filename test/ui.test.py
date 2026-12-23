@@ -1317,5 +1317,53 @@ with sync_playwright() as p:
             check(f"{at}: no console errors", not said, said[:3])
             view.close()
         solid.close()
+    # parts you can trust: measure mine, the footprint sheet and the report link
+    trust = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    for width, height in [(1500, 900), (390, 844)]:
+        at = f"parts at {width} px"
+        page = trust.new_page(viewport={"width": width, "height": height}, accept_downloads=True)
+        said = []
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append(str(e)))
+        page.goto((root / "dist" / "index.html").as_uri())
+        page.click('#gallery [data-demo="555 blinker 2 Hz"]')
+        page.evaluate("document.querySelector('#stage [data-ref=U1] .hit').dispatchEvent(new MouseEvent('mousedown', {bubbles: true}))")
+        page.evaluate("window.dispatchEvent(new MouseEvent('mouseup'))")
+        page.click('#tabs [data-t="part"]')
+        link = page.locator('#panel a[href*="/issues/new"]')
+        check(
+            f"{at}: a wrong pinout can be reported with a filled-in issue",
+            "template=part.yml" in (link.get_attribute("href") or "") and link.get_attribute("target") == "_blank",
+        )
+        with page.expect_download() as got:
+            page.click("#panel [data-footprint]")
+        sheet = pathlib.Path(got.value.path()).read_text()
+        check(f"{at}: the footprint sheet downloads at true size", 'width="210mm"' in sheet and 'class="hole"' in sheet)
+        page.click("#panel [data-measure]")
+        page.fill('[data-size="height"]', "9")
+        page.fill('[data-size="spacing"]', "8.9")
+        page.locator('[data-size="spacing"]').blur()
+        check(f"{at}: a spacing off the grid is explained", "does not fit the holes" in page.inner_text("#sizepv"))
+        page.fill('[data-size="spacing"]', "10.16")
+        page.locator('[data-size="spacing"]').blur()
+        page.click("[data-size-save]")
+        seen = page.evaluate(
+            "(w => [w.doc.measured, w.cat.get('ne555').g.pins[7], w.cat.get('ne555').g.h])(window.__pw)"
+        )
+        check(
+            f"{at}: my size is in the project and the part has it",
+            seen[0]["ne555"]["height"] == 9 and seen[1] == [4, 0] and seen[2] == 9,
+            seen,
+        )
+        check(f"{at}: the panel says these are my measurements", "your measurements" in page.inner_text("#panel"))
+        wide = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#panel').scrollWidth - document.querySelector('#panel').clientWidth]")
+        check(f"{at}: nothing sticks out", wide[0] == width and wide[1] <= 0, wide)
+        page.reload()
+        page.wait_for_selector("#stage svg")
+        check(f"{at}: my size survives a reload", page.evaluate("window.__pw.cat.get('ne555').g.h") == 9)
+        check(f"{at}: and is kept with my parts", "ne555" in (page.evaluate("localStorage.getItem('perfwright-measured')") or ""))
+        check(f"{at}: no console errors", not said, said[:3])
+        page.context.close()
+    trust.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)

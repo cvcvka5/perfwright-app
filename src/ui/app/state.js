@@ -51,7 +51,7 @@ function commit(d) {
     d = { ...d };
     delete d.readings;
   }
-  usePinouts(cat, d.pinouts);
+  useParts(cat, d);
   doc = relabel(d, cat);
   save();
   render();

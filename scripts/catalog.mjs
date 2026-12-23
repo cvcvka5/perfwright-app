@@ -619,8 +619,21 @@ for (const p of parts) {
   p.g = { pins: f.pins.map(q => [q.dx, q.dy]), body: f.body, h: f.h, dims: f.note };
 }
 p_verified_fix();
+// parts whose pins were compared with the maker's datasheet; a mark only stands while the pins are the ones compared
+const sheets = JSON.parse(fs.readFileSync(root + 'src/catalog/datasheets.json', 'utf8')).parts;
+for (const [id, sheet] of Object.entries(sheets)) {
+  const p = parts.find(q => q.id === id);
+  if (!p) errors.push(id + ': datasheet for an unknown part');
+  else if (p.pins.map(q => q.name).join(' ') !== sheet.pins)
+    errors.push(id + ': pins changed since the datasheet check');
+  else p.sheet = { url: sheet.url, checked: true, date: sheet.date };
+}
 function p_verified_fix() {
   for (const p of parts) if (p.flag === 'varies') p.verified = 'varies-by-seller';
+}
+if (errors.length) {
+  console.log('ERRORS:\n' + errors.join('\n'));
+  process.exit(1);
 }
 const out = { parts: parts.map(({ declared, xref, ...p }) => ({ ...p, xref })), generated: 'npm run catalog' };
 fs.writeFileSync(root + 'src/catalog/catalog.json', JSON.stringify(out));
@@ -638,8 +651,4 @@ console.log(
 );
 for (const d of xref.differ) console.log('  DIFFER', d.id, '\n    mine  :', d.mine, '\n    theirs:', d.theirs);
 if (warn.length) console.log('warnings:', warn.join('; '));
-if (errors.length) {
-  console.log('ERRORS:\n' + errors.join('\n'));
-  process.exit(1);
-}
 console.log('validation ok');

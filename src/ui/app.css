@@ -2455,3 +2455,11 @@ h4 .link {
     display: none;
   }
 }
+
+/* ---- what a part's numbers can be trusted for ---- */
+.row.trust {
+  flex-wrap: wrap;
+}
+.row.trust a.dl {
+  margin: 0;
+}

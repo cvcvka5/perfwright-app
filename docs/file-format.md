@@ -37,10 +37,11 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `routes.cuts[]` | Stripboard only: `{ x, y }`, holes where the strip is cut. With `between: true` it is a knife cut between `x` and `x + 1` |
 | `manual` | Laid by hand, so the router leaves it alone |
 | `pinouts` | Parts whose pins sit in another order than in the catalogue: by part id, the usual number of the pin in each place, such as `[2, 1, 3, 4]` |
+| `measured` | Sizes you measured, by part id: `width`, `length` and `height` in mm, and `spacing` in holes where the pins form one or two rows. Such as `{ "ne555": { "spacing": 4, "width": 9, "length": 10, "height": 5 } }`. Optional |
 | `done` | Build steps ticked off |
 | `ran` | Fingerprint of the circuit that was last simulated |
 | `readings` | Meter readings by net: a voltage, or `"moving"` |
 | `sketch` | The program, as text: an Arduino sketch or Python, as the board needs it |
-| `own` | Parts described by the user, in the form `makeOwn` in `src/core/parts.mjs` takes |
+| `own` | Parts described by the user, in the form `makeOwn` in `src/core/parts.mjs` takes. `link`, optional, is the datasheet's web address |
 
 A block is saved in the same form.

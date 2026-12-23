@@ -71,6 +71,7 @@ addTool('own', {
             ])}</label>`
       }
       <label>Body width, mm${num('width', 0.1)}</label><label>Body length, mm${num('length', 0.1)}</label><label>Height, mm${num('height', 0.1)}</label></div>
+      <label class="field">Datasheet link<input data-own="link" type="url" value="${esc(own.link || '')}" placeholder="https://"></label>
       <div id="ownpv">${ownPreview()}</div>
       <h4>${ic('list')}Pins <small class="fine">${+own.rows === 2 ? 'down the left side, then up the right' : 'left to right'}</small></h4>
       <table class="meter ownpins"><tr><th></th><th>Name</th><th>Does what</th></tr>${own.pins.map((p, i) => `<tr><td>${i + 1}</td><td><input data-pn="${i}" value="${esc(p.name)}" maxlength="14" aria-label="Name of pin ${i + 1}"></td><td><select data-pr="${i}" aria-label="Role of pin ${i + 1}">${PIN_ROLES.map(r => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${ROLE_NAME[r]}</option>`).join('')}</select></td></tr>`).join('')}</table>
@@ -87,7 +88,7 @@ addTool('own', {
       $('panel').querySelector(`[data-pr="${el.dataset.pn}"]`).value = p.role;
     } else if (el.dataset.pr !== undefined) own.pins[+el.dataset.pr].role = el.value;
     else if (k) {
-      own[k] = ['name', 'look', 'edge'].includes(k) ? el.value : +el.value;
+      own[k] = ['name', 'look', 'edge', 'link'].includes(k) ? el.value : +el.value;
       if (k === 'rows' || k === 'count') {
         const n = Math.max(1, Math.min(80, own.rows * (own.count | 0)));
         own.pins = Array.from({ length: n }, (_, i) => own.pins[i] || { name: '', role: 'passive' });
