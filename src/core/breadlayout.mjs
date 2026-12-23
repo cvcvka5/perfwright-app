@@ -25,7 +25,7 @@ export function breadRoute(doc, cat) {
     wires = [...hand.wires],
     traces = hand.traces,
     failed = [],
-    bodies = doc.parts.map(p => bodyRect(p, cat)),
+    bodies = doc.parts.filter(p => !p.onCase).map(p => bodyRect(p, cat)),
     taken = new Set([...pins.map(p => key(p.x, p.y)), ...wires.flatMap(w => [key(...w.a), key(...w.b)])]),
     rails = railsOf(doc.nets);
   // what jumpers laid by hand already join
@@ -129,7 +129,7 @@ function apart(seat, own) {
 }
 // Why a part cannot go on a breadboard at all, in words, or '' when it can
 export function breadProblem(part, cat, doc) {
-  if (part.onCase) return 'it is mounted on the case, so put it back on the board first';
+  if (part.onCase) return ''; // only its leads plug in
   const nm = netMap(doc),
     own = id => nm.get(id) || id,
     any = seats(part, cat, { cols: BREAD.sizes[1] });
@@ -238,7 +238,11 @@ export function breadPlace(doc, cat, { seed = 7, tries = 8 } = {}) {
     const rnd = mulberry32(seed),
       held = new Map(),
       choices = d.parts.map((p, i) => {
-        if (p.fixed) {
+        if (p.onCase) {
+          // no body on the board, and its leads stay where they are
+          const none = { x0: -99, y0: -99, x1: -99, y1: -99 };
+          held.set(i, { rot: p.rot || 0, x: p.x, y: p.y, pins: pinHoles(p, cat), body: none });
+        } else if (p.fixed) {
           const seat = moved(shapes(p, cat)[p.rot || 0], p.x, p.y);
           if (seat.pins.every(q => holeExists(d.board, q.x, q.y))) held.set(i, seat);
         }
@@ -258,7 +262,8 @@ export function breadPlace(doc, cat, { seed = 7, tries = 8 } = {}) {
           score = r.failed.length * 1000 + r.stats.wireLen + r.stats.wires;
         if (!best || score < best.score) best = { score, doc: next, failed: r.failed.length };
         order = [...first];
-        for (let k = 0; k < 2; k++) {
+        for (let k = 0; k < 2 && order.length > 1; k++) {
+          // nothing to swap on an empty board
           const a = Math.floor(rnd() * order.length),
             b = Math.floor(rnd() * order.length);
           [order[a], order[b]] = [order[b], order[a]];

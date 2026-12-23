@@ -1,4 +1,5 @@
 // Parts mounted on the case: moving them off the board and back, and finding and moving the pads of their leads.
+import { groupOf, holeExists, isRail } from './breadboard.mjs';
 import { allPins, bodyRect, keepManual, netMap, partDef } from './doc.mjs';
 import { underScrew } from './mounts.mjs';
 import { snap } from './smart.mjs';
@@ -15,9 +16,24 @@ const under = (doc, cat, x, y, margin) =>
 function obstacle(doc, cat, id, x, y) {
   if (x < 0 || y < 0 || x >= doc.board.cols || y >= doc.board.rows) return 'That is outside the board.';
   if (underScrew(doc.board, x, y)) return 'A mounting screw is there.';
+  const plug = doc.board.bread;
+  if (plug && !holeExists(doc.board, x, y)) return 'The breadboard has no hole there.';
   const pin = allPins(doc, cat).find(p => p.id !== id && p.x === x && p.y === y);
   if (pin) return `That hole is used by ${pin.id}.`;
-  const part = under(doc, cat, x, y, -0.05);
+  if (plug) {
+    // a jumper fills its hole, and the row of five behind it must not belong to anything else
+    if (doc.routes.wires.some(w => [w.a, w.b].some(([a, b]) => a === x && b === y)))
+      return 'A jumper is plugged in there.';
+    const nm = netMap(doc),
+      group = groupOf(x, y),
+      net = nm.get(id),
+      joined = (p, other) => p !== id && groupOf(...other) === group && (!net || nm.get(p) !== net),
+      other =
+        allPins(doc, cat).find(p => joined(p.id, [p.x, p.y])) ||
+        doc.routes.wires.find(w => w.net !== (net || null) && [w.a, w.b].some(q => groupOf(...q) === group));
+    if (other) return `That hole is joined to ${other.id || 'a jumper of net ' + other.net} inside the breadboard.`;
+  }
+  const part = under(doc, cat, x, y, plug ? 0.4 : -0.05);
   return part ? `That hole is under ${part.ref}.` : '';
 }
 // The best free hole for the lead of pin `id`: near the pins it joins, towards the edge where leads leave the board,
@@ -41,6 +57,8 @@ function freeHole(doc, cat, part, id) {
     for (let y = 0; y < rows; y++)
       for (let x = 0; x < cols; x++) {
         if (copper.has(key(x, y)) || obstacle(doc, cat, id, x, y) || under(doc, cat, x, y, margin)) continue;
+        // an unwired pin stays out of the power rails, where power added later would reach it
+        if (doc.board.bread && !mates.length && isRail(y)) continue;
         // on stripboard a cut needs a free hole between two pins of a row
         const beside = strip ? pins.filter(p => p.y === y).map(p => Math.abs(p.x - x)) : [];
         if (margin > 0 && beside.some(dx => dx <= 1)) continue;
@@ -80,7 +98,7 @@ const edit = (doc, ref) => {
 // Takes a part off the board. The connected pins get a pad each, or all pins when none is connected yet.
 export function toCase(doc, cat, ref) {
   const [d, part] = edit(doc, ref);
-  if (part.onCase || d.board.bread) return d; // a breadboard has no pads to solder a lead to
+  if (part.onCase) return d;
   const nm = netMap(d),
     pins = partDef(part, cat).pins.map(p => p.n),
     used = pins.filter(n => nm.has(`${ref}.${n}`));

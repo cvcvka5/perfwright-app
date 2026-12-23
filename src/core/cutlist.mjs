@@ -44,7 +44,7 @@ export function leadList(doc, cat) {
       pinHoles(part, cat).map(({ pin, name, id, x, y }) => {
         const net = nm.get(id) || '',
           length = part.lead || leadLength(doc, part, [x, y]) || LEAD_MM;
-        return { ref: part.ref, pin, name, net, pad: [x, y], length, cut: length + 2 * BARE_ENDS };
+        return { ref: part.ref, pin, name, net, pad: [x, y], length, cut: length + 2 * bareEnds(doc) };
       }),
     )
     .map((lead, i) => ({

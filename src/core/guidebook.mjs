@@ -1,7 +1,7 @@
 // The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture.
 import { thumb } from './art.mjs';
 import { partList } from './bom.mjs';
-import { BARE_ENDS, bareEnds, cutList, leadList } from './cutlist.mjs';
+import { bareEnds, cutList, leadList } from './cutlist.mjs';
 import { svg } from './draw.mjs';
 import { marksOf } from './guide.mjs';
 import { esc } from './util.mjs';
@@ -111,7 +111,7 @@ function wiringPage(doc, cat) {
     l =>
       `<tr><td>${l.label}</td><td><i class="swatch" style="background:${l.colour.hex}"></i>${l.colour.name}</td><td>${l.cut} mm</td><td>pad (${l.pad})</td><td>${l.ref} pin ${l.pin} (${esc(l.name)})</td><td>${esc(l.net)}</td></tr>`,
   );
-  return `<h2>Wiring</h2><figure class="wiring">${drawing}<figcaption>The board from the component side, and the parts on the case with their leads. The lengths in the drawing leave out the ${BARE_ENDS} mm of bare wire at each end.</figcaption></figure>
+  return `<h2>Wiring</h2><figure class="wiring">${drawing}<figcaption>The board from the component side, and the parts on the case with their leads. The lengths in the drawing leave out the ${bareEnds(doc)} mm of bare wire at each end.</figcaption></figure>
     <table><tr><th></th><th>Colour</th><th>Cut</th><th>Board</th><th>Case part</th><th>Net</th></tr>${rows.join('')}</table>`;
 }
 

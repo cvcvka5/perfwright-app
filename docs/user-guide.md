@@ -148,7 +148,7 @@ Build starts with the drilling and lists how far apart the holes are, for the ca
 
 ## Parts on the case
 
-Any part can hang on wires off the board instead of being soldered into it: drag it from the list and let go below the board, or press **Add off the board, with wires** in the Part panel. Pots, jacks, switches, LEDs and batteries often go on the case and not on the board. Right-click such a part and choose **Wire off board** (the same button is in the Part panel). It then takes no holes. Each pin that is connected gets a pad on the board, joined to it by a flying lead. **Move to board** brings the part back.
+Any part can hang on wires off the board instead of being soldered into it: drag it from the list and let go below the board, or press **Add off the board, with wires** in the Part panel. Pots, jacks, switches, LEDs and batteries often go on the case and not on the board. Right-click such a part and choose **Wire off board** (the same button is in the Part panel). It then takes no holes. Each pin that is connected gets a pad on the board, joined to it by a flying lead. **Move to board** brings the part back. On a breadboard the leads plug into free holes, in rows of five that nothing else uses, and the build steps name the hole for each one.
 
 The board is drawn with the parts on the case below it: a lug for every pin, and each lead in the colour of its wire with its length. Clicking lugs connects pins, and in the simulator you press a switch there as on the board.
 

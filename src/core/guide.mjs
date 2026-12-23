@@ -2,7 +2,7 @@
 import { bandNames } from './art.mjs';
 import { holeName } from './breadboard.mjs';
 import { breadGuide } from './breadguide.mjs';
-import { BARE_ENDS, cutOf, leadList, wireKey } from './cutlist.mjs';
+import { BARE_ENDS, bareEnds, cutOf, leadList, wireKey } from './cutlist.mjs';
 import { PITCH, allPins, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountPlan } from './mounts.mjs';
 import { isResistor } from './names.mjs';
@@ -22,7 +22,7 @@ const bandText = (def, value) => {
   return b ? ', bands ' + b : '';
 };
 export function guide(doc, cat) {
-  if (doc.board.bread) return breadGuide(doc, cat);
+  if (doc.board.bread) return breadGuide(doc, cat, caseSteps(doc, cat));
   const steps = [];
   steps.push({
     phase: 'Prepare',
@@ -135,13 +135,21 @@ function caseSteps(doc, cat) {
     side: 'parts',
     text: `Fit ${p.ref} (${cat.get(p.id).name}${p.value ? ', ' + p.value : ''}) to the case. It does not go on the board.`,
   }));
-  const leads = leadList(doc, cat).map(l => ({
-    phase: 'Flying leads',
-    key: l.key,
-    side: 'parts',
-    pins: [`${l.ref}.${l.pin}`],
-    text: `${l.label}${l.net ? ', net ' + l.net : ''}: cut ${l.cut} mm of ${l.colour.name} stranded wire, strip ${BARE_ENDS} mm at both ends, and solder it from pad (${l.pad}) on the board to pin ${l.pin} (${l.name}) of ${l.ref}.`,
-  }));
+  const ends = bareEnds(doc),
+    plug = doc.board.bread;
+  const leads = leadList(doc, cat).map(l => {
+    const wire = `${l.label}${l.net ? ', net ' + l.net : ''}: cut ${l.cut} mm of ${l.colour.name}`,
+      pin = `pin ${l.pin} (${l.name}) of ${l.ref}`;
+    return {
+      phase: 'Flying leads',
+      key: l.key,
+      side: 'parts',
+      pins: [`${l.ref}.${l.pin}`],
+      text: plug
+        ? `${wire} wire, strip ${ends} mm at both ends, plug one end into ${holeName(...l.pad)} and join the other to ${pin}.`
+        : `${wire} stranded wire, strip ${ends} mm at both ends, and solder it from pad (${l.pad}) on the board to ${pin}.`,
+    };
+  });
   return [...fit, ...leads];
 }
 // What to point at on the board for a step: a line along holes, and single holes with a label. big: a hole to drill.

@@ -15,7 +15,8 @@ function howToSeat(def, holes) {
   return '';
 }
 
-export function breadGuide(doc, cat) {
+// caseSteps: what to do for the parts off the board, after the jumpers
+export function breadGuide(doc, cat, caseSteps = []) {
   const steps = [];
   steps.push({
     phase: 'Prepare',
@@ -26,7 +27,7 @@ export function breadGuide(doc, cat) {
   });
   // low parts first, so the tall ones do not get in the way
   const items = doc.parts
-    .filter(p => cat.get(p.id))
+    .filter(p => !p.onCase && cat.get(p.id))
     .map(p => ({ p, def: partDef(p, cat) }))
     .sort((a, b) => a.def.g.h - b.def.g.h || a.p.ref.localeCompare(b.p.ref, undefined, { numeric: true }));
   for (const { p, def } of items) {
@@ -54,6 +55,7 @@ export function breadGuide(doc, cat) {
       text: `${w.net ? 'Net ' + w.net : 'Unconnected'}: plug a ${colour} jumper from ${holeName(...w.a)} to ${holeName(...w.b)} (they are ${reach} mm apart).`,
     });
   }
+  steps.push(...caseSteps);
   for (const n of doc.nets)
     steps.push({
       phase: 'Test',

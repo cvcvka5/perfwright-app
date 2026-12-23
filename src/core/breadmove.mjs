@@ -1,6 +1,8 @@
 // Moves a circuit between a breadboard and a board for soldering. Parts, values and nets stay as they are.
 import { bodyRect } from './doc.mjs';
 import { BREAD } from './breadboard.mjs';
+import { leadList } from './cutlist.mjs';
+import { aroundCase } from './leads.mjs';
 import { breadPlace, breadProblem, breadRoute } from './breadlayout.mjs';
 import { fitBoard } from './place.mjs';
 import { clone } from './util.mjs';
@@ -24,12 +26,27 @@ export function toBread(doc, cat) {
   d.board = { cols: BREAD.sizes[0], rows: BREAD.rows, maxH: doc.board.maxH || 0, bread: true };
   // where a part sat on the other board means nothing here
   for (const p of d.parts) delete p.fixed;
-  const placed = breadPlace(d, cat);
+  // the parts off the board keep off it: the others are placed first, then each lead gets a free hole.
+  // A long breadboard is taken when the short one has no hole left for a lead.
+  const wanted = leadList(doc, cat).length;
+  let placed;
+  for (const cols of BREAD.sizes) {
+    let none = false;
+    placed = aroundCase({ ...d, board: { ...d.board, cols } }, cat, board => {
+      const made = breadPlace(board, cat);
+      none = !made;
+      return made || board;
+    });
+    if (none) placed = null;
+    else if (leadList(placed, cat).length >= wanted) break;
+  }
   if (!placed) {
-    const widest = [...d.parts].sort((a, b) => {
-      const size = p => (r => (r.x1 - r.x0) * (r.y1 - r.y0))(bodyRect(p, cat));
-      return size(b) - size(a);
-    })[0];
+    const widest = d.parts
+      .filter(p => !p.onCase)
+      .sort((a, b) => {
+        const size = p => (r => (r.x1 - r.x0) * (r.y1 - r.y0))(bodyRect(p, cat));
+        return size(b) - size(a);
+      })[0];
     return {
       error: `There is no room for all parts on a breadboard, starting with ${widest.ref}.`,
       refs: [widest.ref],
