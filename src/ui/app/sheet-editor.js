@@ -353,7 +353,7 @@ $('stage').addEventListener('mousemove', e => {
   if (!line) {
     line = document.createElementNS(NS, 'line');
     line.setAttribute('class', 'ghost');
-    line.setAttribute('stroke', '#f0b94b');
+    line.setAttribute('stroke', INK.a);
     line.setAttribute('stroke-width', '2');
     svgEl.appendChild(line);
   }
@@ -376,7 +376,7 @@ function otherView(ref) {
       );
     picture = svg(doc, cat, { view: 'top', cell }).replace(
       /<\/svg>$/,
-      `<rect x="${r.x0 * cell}" y="${r.y0 * cell}" width="${(r.x1 - r.x0 + 1) * cell}" height="${(r.y1 - r.y0 + 1) * cell}" rx="4" fill="none" stroke="#f0b94b" stroke-width="3"/></svg>`,
+      `<rect x="${r.x0 * cell}" y="${r.y0 * cell}" width="${(r.x1 - r.x0 + 1) * cell}" height="${(r.y1 - r.y0 + 1) * cell}" rx="4" fill="none" stroke="${INK.a}" stroke-width="3"/></svg>`,
     );
   } else {
     const columns = sheetColumns(),

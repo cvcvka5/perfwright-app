@@ -72,3 +72,22 @@ test('the styles use the shared colours and radius by name', () => {
     assert.doesNotMatch(rest, pattern, `${value} has a name in :root`);
   }
 });
+
+test('every corner is one of the named radii, a circle, a pill or a tiny mark', () => {
+  const css = String(read('src/ui/app.css'));
+  for (const [, value] of css.matchAll(/border-radius: ([^;]+);/g))
+    assert.match(value, /^(var\(--r(-s|-xs|-l)?\)|0|2px|3px|50%|99px)$/, `border-radius: ${value}`);
+});
+
+test('scripts take the shared colours from the stylesheet', () => {
+  const [root] = /:root \{[\s\S]*?\n\}/.exec(String(read('src/ui/app.css'))),
+    shared = [...root.matchAll(/--[\w-]+: (#[0-9a-f]{6});/g)].map(m => m[1]);
+  for (const file of fs.readdirSync(new URL('../src/ui/app/', import.meta.url)))
+    for (const value of shared)
+      assert.ok(
+        !String(read('src/ui/app/' + file))
+          .toLowerCase()
+          .includes(value),
+        `${file} writes out ${value}`,
+      );
+});

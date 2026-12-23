@@ -1,6 +1,6 @@
 // Draws curves with a scale, for the scope and for numbers from the serial port.
 
-const CURVE_COLOURS = ['#4cc38a', '#f0b94b', '#67b0ff', '#ff8fa3', '#c79bff', '#67d3d9'];
+const CURVE_COLOURS = [INK.ok, INK.a, INK.info, '#ff8fa3', '#c79bff', '#67d3d9'];
 const CHART_LEFT = 34, // room for the numbers on the left, and on the right
   CHART_RIGHT = 4;
 // a round step that gives at most `most` lines
@@ -39,8 +39,8 @@ function drawChart(canvas, curves, { x0, x1, sayX, floor = null, cursor = null, 
     X = x => left + ((x - x0) / (x1 - x0 || 1)) * (w - left - CHART_RIGHT),
     Y = y => 4 + (1 - (y - low) / (high - low)) * (h - bottom - 4);
   g.font = "10px 'Plex Mono', monospace";
-  g.fillStyle = '#9aa9bc';
-  g.strokeStyle = '#2b3542';
+  g.fillStyle = INK.m;
+  g.strokeStyle = INK.line;
   g.lineWidth = 1;
   g.textBaseline = 'middle';
   g.textAlign = 'right';
@@ -58,7 +58,7 @@ function drawChart(canvas, curves, { x0, x1, sayX, floor = null, cursor = null, 
     for (let x = Math.ceil(x0 / stepX) * stepX; x <= x1 + stepX / 1e6; x += stepX)
       if (X(x) > left + 12 && X(x) < w - 14) g.fillText(sayX(x), X(x), h - 7);
   }
-  g.fillStyle = '#ff6b5e40';
+  g.fillStyle = INK.bad + '40';
   for (const [a, b] of bands) {
     const from = Math.max(left, X(a));
     g.fillRect(from, 4, Math.max(1, Math.min(w, X(b)) - from), h - bottom - 4);

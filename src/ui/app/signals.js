@@ -87,8 +87,8 @@ function drawSignals() {
   g.font = "10px 'Plex Mono', monospace";
   g.textBaseline = 'middle';
   const step = niceStep(signalSpan, Math.max(2, (w - SIGNAL_LEFT) / 70));
-  g.strokeStyle = '#2b3542';
-  g.fillStyle = '#9aa9bc';
+  g.strokeStyle = INK.line;
+  g.fillStyle = INK.m;
   g.textAlign = 'center';
   // times count back from the right edge while the program is followed, and from its start when the view stands still
   const zero = signalEnd === null ? end : 0;
@@ -132,7 +132,7 @@ function drawSignals() {
     g.fillStyle = '#e9eef3';
     g.fillText(line.name, 2, y + TRACE / 2);
     const at = 2 + g.measureText(line.name + ' ').width;
-    g.fillStyle = '#9aa9bc';
+    g.fillStyle = INK.m;
     let net = line.net && line.net !== line.name ? line.net : '';
     while (net && at + g.measureText(net).width > SIGNAL_LEFT - 4) net = net.slice(0, -1);
     g.fillText(net, at, y + TRACE / 2);
@@ -147,7 +147,7 @@ function drawTrace(g, line, y, { X, start, end, w }) {
     { edges, busy, level } = signals.changes(line, from, stop, pixel * 2.5),
     high = y,
     low = y + TRACE;
-  g.strokeStyle = '#4cc38a';
+  g.strokeStyle = INK.ok;
   g.lineWidth = 1.4;
   g.beginPath();
   g.moveTo(X(from), level ? high : low);
@@ -169,7 +169,7 @@ function drawTrace(g, line, y, { X, start, end, w }) {
   g.lineTo(X(stop), now ? high : low);
   g.stroke();
   g.lineWidth = 1;
-  g.fillStyle = '#4cc38a';
+  g.fillStyle = INK.ok;
   for (const [a, b] of busy) g.fillRect(X(a), high, Math.max(1, X(b) - X(a)), TRACE);
 }
 // a time on the scale, with as many digits as the steps need

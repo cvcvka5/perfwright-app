@@ -6,6 +6,11 @@ document.querySelectorAll('s[data-ic]').forEach(e => {
 });
 
 const cat = makeCatalog(CATALOG);
+// the colours of the stylesheet, for what is drawn by script
+const STYLE = getComputedStyle(document.documentElement);
+const INK = Object.fromEntries(
+  ['bg', 's3', 'line', 't', 'm', 'a', 'ok', 'bad', 'info'].map(n => [n, STYLE.getPropertyValue('--' + n).trim()]),
+);
 const $ = id => document.getElementById(id);
 let doc = newDoc(40, 24),
   past = [],

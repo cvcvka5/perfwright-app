@@ -5,10 +5,10 @@ const ROLE = {
   'power-out': '#ff7a70',
   'power-io': '#ff7a70',
   'power-neg': '#c79bff',
-  ground: '#9aa9bc',
-  in: '#67b0ff',
-  out: '#f0b94b',
-  io: '#4cc38a',
+  ground: INK.m,
+  in: INK.info,
+  out: INK.a,
+  io: INK.ok,
   passive: '#cbd5e1',
   nc: '#667085',
 };
@@ -42,7 +42,7 @@ function pinout(p, compact) {
       fs = Math.min(11, rh * 0.7);
     const leg = (q, i, left) => {
       const y = 8 + i * rh + rh / 2;
-      return `<rect x="${left ? 92 : 190}" y="${y - rh * 0.36}" width="18" height="${rh * 0.72}" rx="3" fill="${ROLE[q.role]}"/><text x="${left ? 101 : 199}" y="${y}" font-size="${fs * 0.85}" text-anchor="middle" dominant-baseline="central" fill="#0c0f13">${q.n}</text><text x="${left ? 87 : 213}" y="${y}" font-size="${fs}" text-anchor="${left ? 'end' : 'start'}" dominant-baseline="central" fill="#e8eef6">${esc(q.name.slice(0, 13))}</text>`;
+      return `<rect x="${left ? 92 : 190}" y="${y - rh * 0.36}" width="18" height="${rh * 0.72}" rx="3" fill="${ROLE[q.role]}"/><text x="${left ? 101 : 199}" y="${y}" font-size="${fs * 0.85}" text-anchor="middle" dominant-baseline="central" fill="#0c0f13">${q.n}</text><text x="${left ? 87 : 213}" y="${y}" font-size="${fs}" text-anchor="${left ? 'end' : 'start'}" dominant-baseline="central" fill="${INK.t}">${esc(q.name.slice(0, 13))}</text>`;
     };
     return `<svg class="pinout" viewBox="0 0 300 ${H}" width="300" height="${H}" font-family="Plex Mono, monospace" role="img" aria-label="Pinout of ${esc(p.name)}"><rect x="112" y="4" width="76" height="${H - 8}" rx="7" fill="#23272e" stroke="#4a5568"/><path d="M140 4a10 10 0 0 0 20 0" fill="#0c0f13"/>${side[0].map((q, i) => leg(q, i, true)).join('')}${side[1].map((q, i) => leg(q, i, false)).join('')}</svg>${compact ? '' : legend}`;
   }

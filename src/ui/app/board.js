@@ -31,20 +31,20 @@ function drawBoard() {
   const s = stage.firstChild;
   if (selected) {
     const h = s.querySelector(`[data-ref="${selected}"] .hit`);
-    h?.setAttribute('stroke', '#f0b94b');
+    h?.setAttribute('stroke', INK.a);
     h?.setAttribute('stroke-width', '2.5');
     h?.setAttribute('stroke-dasharray', '6 4');
   }
   if (pinA) s.querySelector(`[data-pin="${pinA}"]`)?.classList.add('pin-hl');
   for (const r of picked()) {
     const h = s.querySelector(`[data-ref="${r}"] .hit`);
-    h?.setAttribute('stroke', '#f0b94b');
+    h?.setAttribute('stroke', INK.a);
     h?.setAttribute('stroke-width', '2.5');
     h?.setAttribute('stroke-dasharray', '6 4');
   }
   for (const r of hl) {
     const h = s.querySelector(`[data-ref="${r}"] .hit`);
-    h?.setAttribute('stroke', '#ff6b5e');
+    h?.setAttribute('stroke', INK.bad);
     h?.setAttribute('stroke-width', '4');
   }
   if (selNet) markNet(s, selNet);
@@ -142,7 +142,7 @@ function rubber(s) {
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
   const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => cx(c[0]) + ',' + cy(c[1])).join(' ');
-  g.innerHTML = `<polyline points="${pts}" fill="none" stroke="#f0b94b" stroke-width="${CELL * 0.24}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${cx(from[0])}" cy="${cy(from[1])}" r="${CELL * 0.4}" fill="none" stroke="#f0b94b" stroke-width="2"/>`;
+  g.innerHTML = `<polyline points="${pts}" fill="none" stroke="${INK.a}" stroke-width="${CELL * 0.24}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${cx(from[0])}" cy="${cy(from[1])}" r="${CELL * 0.4}" fill="none" stroke="${INK.a}" stroke-width="2"/>`;
   s.appendChild(g);
 }
 $('stage').onclick = ev => {
@@ -279,7 +279,7 @@ function ghost(s) {
     links(doc, cat, part)
       .map(
         l =>
-          `<line x1="${cx(l.from[0])}" y1="${cy(l.from[1])}" x2="${cx(l.to[0])}" y2="${cy(l.to[1])}" stroke="#4cc38a" stroke-width="${CELL * 0.3}" stroke-linecap="round"/>`,
+          `<line x1="${cx(l.from[0])}" y1="${cy(l.from[1])}" x2="${cx(l.to[0])}" y2="${cy(l.to[1])}" stroke="${INK.ok}" stroke-width="${CELL * 0.3}" stroke-linecap="round"/>`,
       )
       .join('');
   s.appendChild(g);
