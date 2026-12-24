@@ -5,6 +5,7 @@ import { cat } from './helpers.mjs';
 import { generate } from '../src/core/recipes.mjs';
 import { drop, dropGrow, withBoard } from '../src/core/smart.mjs';
 import { exportSketch, pinCode } from '../src/core/sketch.mjs';
+import { simNetlist } from '../src/core/sim.mjs';
 const has = (text, ...lines) => {
   for (const l of lines) assert.ok(text.includes(l), `missing: ${l}\n${text}`);
 };
@@ -73,4 +74,37 @@ test('no board, or nothing wired, says so; names cannot break out of the comment
   assert.ok(!exportSketch(generate('traffic light', cat).doc, cat, 'x\n#error').text.includes('\n#error'));
   assert.equal(pinCode('rpi-pico', 'GP27'), 'A1');
   assert.equal(pinCode('arduino-nano', 'GND'), null);
+});
+
+test('a button, knob, sensor, RGB LED, buzzer or digit dropped beside an Arduino is wired and gets a program', () => {
+  for (const id of [
+    'tact-6x6',
+    'toggle-spdt',
+    'dipsw-4',
+    'sw-520d',
+    'reed-switch-glass',
+    'pot-9mm',
+    'pot-panel',
+    'ldr-gl5528',
+    'gl5528',
+    'thermistor-ntc',
+    'lm35',
+    'mq-2',
+    'ky-038',
+    'soil-moisture',
+    'sensor-board-3pin',
+    'rgb-led-cc',
+    'rgb-led-ca',
+    'ky-016-rgb-led',
+    'buzzer-passive',
+    'speaker-8r',
+    'sevenseg-1d-cc',
+    'sa56-11',
+    'cc56-12',
+  ]) {
+    const g = withBoard(`${cat.get(id).name} with Arduino`, cat);
+    assert.ok(g?.ok && g.doc.parts.some(p => p.id === id), id);
+    assert.equal(exportSketch(g.doc, cat).error, undefined, id);
+    assert.equal(simNetlist(g.doc, cat, {}, { mcu: true }).skipped.length, 0, id);
+  }
 });

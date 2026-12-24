@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Auto now wires buttons, switches, knobs, light and temperature sensors, analog sensor modules, RGB LEDs, buzzers and 7-segment digits to the board, so dropping one gives a circuit you can press and turn in Simulate. Gas sensors stay unwired on 3.3 V boards, because their outputs reach 5 V.
+- Asking for a part by its full name gets that part; "DIP switch 4 position" used to place the 2 position one.
 - MicroPython on ESP32 boards takes pins above GPIO 29; `Pin(42)` used to fail with "invalid pin".
 - Auto now wires the data, clock and select pins of SPI screens and chips on ESP32 boards, so the starter program drives them.
 - While a circuit runs, a change to the code takes effect as soon as you stop typing. A line that does not compile yet leaves the old program running.
