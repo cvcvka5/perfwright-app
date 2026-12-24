@@ -187,9 +187,9 @@ $('tools').onclick = e => {
   if (b) setTool(b.dataset.tool);
 };
 
-let auto = true;
+let auto = false;
 try {
-  auto = localStorage.getItem('perfwright-auto') !== '0';
+  auto = localStorage.getItem('perfwright-auto') === '1';
 } catch {}
 const showAuto = () => {
   $('auto').classList.toggle('on', auto);
