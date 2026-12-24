@@ -27,6 +27,8 @@ with sync_playwright() as p:
     check("gallery lists the demo circuits on first load", pg.locator("#gallery .demos button").count() == 26)
     pg.wait_for_selector("#gallery .demos .pv svg")
     check("the cards in view draw their board", pg.locator("#gallery .demos .pv svg").count() >= 4)
+    bare = pg.eval_on_selector_all("#gallery [data-demo] .cap", "els => els.filter(e => !e.querySelector('svg *')).map(e => e.textContent)")
+    check("every demo card has its icon", not bare, bare)
     check("library tiles are pictures", pg.locator("#plist .part .art svg").count() >= 40)
     check("loads with a board", pg.locator("#stage svg pattern#pad").count() == 1)
     edge = pg.evaluate(
