@@ -306,7 +306,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       const a = at('A1'),
         b = at('B1');
       lines.push(`R ${a} ${at('A2')} 0.01`, `R ${b} ${at('B2')} 0.01`);
-      add(ref, 'button', `S ${a} ${b} ${state[ref] ? 1 : 0}`);
+      add(ref, 'button', `S ${a} ${b} ${state[ref] ? 1 : 0}`, { momentary: true });
     } else if (/^(slide-spdt|toggle-spdt|ss-12d00)$/.test(id)) {
       const com = at('COM'),
         side = state[ref] ? 1 : 0;

@@ -288,7 +288,13 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 
 ## Simulate
 
-The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click a pin, a wire, a part or a net in the list to put it on the scope.
+The circuit runs in real time. **Inputs** lists everything you can work: switches, push buttons, keys, potentiometers and sensor values, each with the name it has on the board.
+
+- A push button is closed while you hold **Press**, or the button on the board. **Lock** (or `Shift` + click on the board) keeps it closed.
+- A switch is set with its two buttons, or by clicking it on the board.
+- A slider has a field beside it for an exact value.
+
+Click a pin, a wire, a part or a net in the list to put it on the scope.
 
 The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage.
 

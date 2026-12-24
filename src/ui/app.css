@@ -2465,19 +2465,84 @@ h4 .link {
   color: var(--m);
   font-size: calc(12px * var(--text, 1));
 }
+/* the inputs of the simulator: one row each, name on the left, control on the right */
+.inputs {
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.inrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+.inrow + .inrow {
+  border-top: 1px solid var(--line);
+}
+.inrow .who {
+  flex: none;
+  width: 72px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.inrow .who b,
+.inrow .who small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inrow input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+.inrow .num {
+  width: 68px;
+  text-align: right;
+  font-family: var(--mono, monospace);
+}
+.inrow em {
+  flex: none;
+  min-width: 20px;
+  font-style: normal;
+  font-size: calc(12px * var(--text, 1));
+  color: var(--m);
+}
+.onoff {
+  display: inline-flex;
+}
+.onoff button {
+  min-width: 56px;
+  border-radius: 0;
+}
+.onoff button + button {
+  margin-left: -1px;
+}
+.inrow button[aria-pressed='true'] {
+  background: var(--a);
+  border-color: var(--a);
+  color: var(--bg);
+}
+.push {
+  min-width: 88px;
+  touch-action: none;
+}
+.lock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(12px * var(--text, 1));
+}
 .keys {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 4px;
+  flex: 1;
   max-width: 220px;
 }
 .keys button {
-  height: 36px;
+  height: 34px;
   touch-action: none;
-}
-.turn span {
-  align-self: center;
-  min-width: 34px;
 }
 /* Up to 1100 px wide the header stays on two lines. */
 @media (max-width: 1100px) {

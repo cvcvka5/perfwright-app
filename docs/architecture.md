@@ -237,7 +237,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `scope` | The scope of the simulator: up to four nets, pins or parts over time, with their readings |
 | `signals` | The pins over time while code runs: one line each, with the bytes of I2C, SPI and serial written under them |
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
-| `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |
+| `sim-inputs` | The inputs of the simulator: every switch, button, key, knob and measured value of the circuit in one table |
 | `languages` | What the code editor needs to know about each language a board can run |
 | `code-complete` | Offers names, pins and short help while you type in the code editor |
 | `code-editor` | The code editor under the board in Simulate |
