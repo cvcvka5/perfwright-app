@@ -448,7 +448,7 @@ It then tries every bad joint, reversed diode, wrong resistor and solder bridge 
 2. Say which side it shows and drag the four marks onto the corner holes. **Turn** moves the labels round if the photo is rotated.
 3. Fade between plan and photo with the slider, and go through the list. It cuts out every place where solder has to join holes and every place where two nets are close.
 
-The app does not judge the solder, it shows you where to look. The photo stays on your computer and is gone when you close the app.
+On a solder side photo of a perfboard the app also compares each of those places with your pin joints and with the bare board next to it. A gap where no solder shows, or something that looks like solder between two nets, gets a red ring and moves to the top of the list. It is a colour comparison: glare and shadow can set it off, a cold or cracked joint looks fine to it, and it skips what a jumper covers. Stripboard is not marked, and neither is a photo where solder and board look too alike. Check every place yourself. The photo stays on your computer and is gone when you close the app.
 
 ## 3D view
 

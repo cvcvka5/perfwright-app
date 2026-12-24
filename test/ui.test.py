@@ -710,9 +710,18 @@ with sync_playwright() as p:
         """async () => { const { photo, holeOnScreen, doc } = window.__pw, W = photo.flat.width, k = W / 30, d = photo.flat.getContext('2d').getImageData(0, 0, W, photo.flat.height).data, lum = (x, y) => { const o = (Math.round((y + .5) * k) * W + Math.round((x + .5) * k)) * 4; return d[o] + d[o + 1] + d[o + 2]; }; const t = doc.routes.traces[0].cells, [a, b] = t.map(holeOnScreen); return lum((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) - lum(a[0] + (a[0] + 5.5 > doc.board.cols - 1 ? -5.5 : 5.5), a[1] + (a[1] + 6.5 > doc.board.rows - 1 ? -6.5 : 6.5)); }"""
     )
     check("and fits hole for hole", off > 200, off)
+    check("a photo that matches the plan has nothing ringed", pg.locator("#photo circle.odd").count() == 0, pg.inner_text("#panel"))
     pg.click('.spot:has-text("Joined")')
     check("a place in the list is marked on the board", pg.locator("#photo circle").count() >= 2)
     pg.screenshot(path=str(root / "dist" / "photo-over.png"))
+    # paint bare board over one gap of the first bridge, as if it had been missed
+    pg.evaluate(
+        """() => { const { photo, holeOnScreen, doc } = window.__pw, k = photo.flat.width / doc.board.cols, g = photo.flat.getContext('2d'), t = doc.routes.traces[0].cells, [a, b] = [t[0], t[1]].map(holeOnScreen), at = (x, y) => [(x + .5) * k, (y + .5) * k]; const [sx, sy] = at(a[0] + .5 * (a[0] === b[0] ? 1 : 0), a[1] + .5 * (a[1] === b[1] ? 1 : 0)), [mx, my] = at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.drawImage(photo.flat, sx - k * .15, sy - k * .15, k * .3, k * .3, mx - k * .2, my - k * .2, k * .4, k * .4); photo.data = g.getImageData(0, 0, photo.flat.width, photo.flat.height); }"""
+    )
+    pg.click('.spot:has-text("Joined")')
+    check("a missed gap is ringed and listed first", pg.locator("#photo circle.odd").count() >= 1 and pg.locator(".spot").first.locator("em.odd").count() == 1, pg.inner_text("#panel"))
+    pg.screenshot(path=str(root / "dist" / "photo-odd.png"))
+    pg.click('.spot:has-text("Joined")')
     pg.click("[data-again]")
     check("and leads to its build step", "bridge" in pg.inner_text(".nowcard").lower())
     pg.click('#tabs button[data-t="checks"]')

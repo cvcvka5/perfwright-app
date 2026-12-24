@@ -77,7 +77,7 @@ export {
   ownUsed,
   parseWithOwn,
 } from './parts.mjs';
-export { perspective, spans, straighten, lookAt } from './photo.mjs';
+export { perspective, spans, straighten, lookAt, compare as comparePhoto } from './photo.mjs';
 export { autoPlace, fitBoard } from './place.mjs';
 export { optimiseSteps, trimBoard } from './optimise.mjs';
 export { canReorder, orderOf, setPinout } from './pinout.mjs';

@@ -2054,6 +2054,11 @@ button:disabled {
 .spot b.cut {
   color: var(--info);
 }
+.spot em {
+  display: block;
+  font-style: normal;
+  color: var(--bad);
+}
 .spot + .link {
   margin: 6px 0 4px 126px;
 }

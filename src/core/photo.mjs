@@ -83,3 +83,59 @@ export function lookAt(doc, cat) {
     ...joined,
   ];
 }
+
+// Reads the straightened photo between neighbouring holes: does it look like the solder on the pins or like the
+// board around? One entry per place in the list, holding the hole pairs that differ from the plan, or null when
+// the two look too alike in this photo to tell. A hint where to look, not a verdict on the joint.
+export function compare(img, list, { cols, pins, wires = [], flip = false }) {
+  const k = img.width / cols,
+    r = Math.max(1, Math.round(k * 0.08));
+  const mid = a => a.sort((p, q) => p - q)[a.length >> 1];
+  const median = colours => [0, 1, 2].map(c => mid(colours.map(rgb => rgb[c])));
+  // the colour around a place given in holes of the plan
+  const at = (x, y) => {
+    const cx = Math.round(((flip ? cols - 1 - x : x) + 0.5) * k),
+      cy = Math.round((y + 0.5) * k),
+      got = [];
+    for (let j = -r; j <= r; j++)
+      for (let i = -r; i <= r; i++) {
+        const u = Math.max(0, Math.min(img.width - 1, cx + i)),
+          v = Math.max(0, Math.min(img.height - 1, cy + j));
+        got.push(img.data.subarray((v * img.width + u) * 4));
+      }
+    return median(got);
+  };
+  const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  if (!pins.length) return null;
+  const tin = median(pins.map(([x, y]) => at(x, y)));
+  // bare board shows between four holes; taking it nearby copes with uneven light
+  const boardNear = (x, y) => {
+    const got = [];
+    for (let j = -2; j <= 1; j++)
+      for (let i = -2; i <= 1; i++) got.push(at(Math.floor(x) + i + 0.5, Math.floor(y) + j + 0.5));
+    return median(got);
+  };
+  const covered = (x, y) =>
+    wires.some(({ a, b }) => {
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y) < 0.35;
+    });
+  let readable = true;
+  const odd = list.map(item => {
+    if (item.kind === 'cut') return [];
+    return item.cells.slice(1).flatMap((b, i) => {
+      const a = item.cells[i],
+        x = (a[0] + b[0]) / 2,
+        y = (a[1] + b[1]) / 2;
+      if (covered(x, y)) return [];
+      const board = boardNear(x, y),
+        seen = at(x, y);
+      if (apart(tin, board) < 60) readable = false;
+      const soldered = apart(seen, tin) < apart(seen, board);
+      return soldered === (item.kind === 'join') ? [] : [[a, b]];
+    });
+  });
+  return readable ? odd : null;
+}
