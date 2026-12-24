@@ -10,6 +10,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - The trimmer on the contrast pin of a character LCD starts where the letters can be read. Before, it started half way and the screen stayed blank until you turned it.
 - The program written for an OLED or an LCD with an I2C backpack now writes on the screen. Before, it only listed the bus and the screen stayed blank.
 - The KY-038 sound sensor and the JSN-SR04T distance sensor work in the simulator.
+- SH1106 screens work from C++ with Adafruit_SH110X, and their starter program writes on them.
 - The photo check rings places on a perfboard where a bridge seems to have a gap, or where solder seems to join two nets, and lists them first. It compares colours, so it is a pointer and not a test.
 - The demo gallery has 26 circuits in five groups, from a voltage divider to ESP32 sensors, and `examples/` has eight more projects.
 - A board dropped with a part no longer hangs its antenna or USB socket over the edge, and an ESP32 board feeding a sensor no longer warns that nothing supplies it.

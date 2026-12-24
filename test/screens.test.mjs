@@ -137,7 +137,11 @@ test('a seven-segment digit: each segment is an LED between its pin and the comm
 });
 
 test('the sketch written for an I2C display writes on it, not only scans the bus', () => {
-  for (const what of ['LCD1602 with I2C backpack with Arduino', 'SSD1306 OLED GND VCC with Arduino']) {
+  for (const what of [
+    'LCD1602 with I2C backpack with Arduino',
+    'SSD1306 OLED GND VCC with Arduino',
+    'SH1106 OLED with Arduino',
+  ]) {
     const { doc } = withBoard(what, cat),
       { net, sim } = load(doc),
       sketch = new Sketch(compile(exportSketch(doc, cat).text), sim, net.mcu, () => {});

@@ -93,6 +93,15 @@ const READERS = [
     { begin: address => `BH1750::CONTINUOUS_HIGH_RES_MODE, ${address}` },
   ],
 ];
+const oledLoop = it => [
+  `${it}.clearDisplay();`,
+  `${it}.setTextSize(2);`,
+  `${it}.setCursor(0, 0);`,
+  `${it}.print("Hello");`,
+  `${it}.setCursor(0, 24);`,
+  `${it}.print(count);`,
+  `${it}.display();`,
+];
 // displays on the bus get something written on them, so that the screen is not left blank
 const BUS_DISPLAYS = [
   [
@@ -105,20 +114,21 @@ const BUS_DISPLAYS = [
     }),
   ],
   [
+    /^sh1106-oled$/,
+    (it, address) => ({
+      headers: ['Adafruit_GFX', 'Adafruit_SH110X'],
+      declare: [`Adafruit_SH1106G ${it}(128, 64, &Wire, -1);`],
+      setup: [`${it}.begin(${address}, true);`, `${it}.setTextColor(SH110X_WHITE);`],
+      loop: oledLoop(it),
+    }),
+  ],
+  [
     /^ssd1306-i2c/,
     (it, address) => ({
       headers: ['Adafruit_GFX', 'Adafruit_SSD1306'],
       declare: [`Adafruit_SSD1306 ${it}(128, 64, &Wire, -1);`],
       setup: [`${it}.begin(SSD1306_SWITCHCAPVCC, ${address});`, `${it}.setTextColor(SSD1306_WHITE);`],
-      loop: [
-        `${it}.clearDisplay();`,
-        `${it}.setTextSize(2);`,
-        `${it}.setCursor(0, 0);`,
-        `${it}.print("Hello");`,
-        `${it}.setCursor(0, 24);`,
-        `${it}.print(count);`,
-        `${it}.display();`,
-      ],
+      loop: oledLoop(it),
     }),
   ],
 ];
