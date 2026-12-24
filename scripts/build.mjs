@@ -47,7 +47,9 @@ const catalog = JSON.parse(read('src/catalog/catalog.json')).parts.map(part => (
 
 // every quoted word that is the name of a Lucide icon brings that icon along
 const iconFile = name => `node_modules/lucide-static/icons/${name}.svg`;
-const words = new Set([...(page + app).matchAll(/['"]([a-z][a-z0-9-]*)['"]/g)].map(match => match[1]));
+const words = new Set(
+  [...(page + app + read('src/core/demos.mjs')).matchAll(/['"]([a-z][a-z0-9-]*)['"]/g)].map(match => match[1]),
+);
 const iconNames = [...words].filter(name => fs.existsSync(root + iconFile(name)));
 const insideSvg = svg => /<svg[\s\S]*?>([\s\S]*)<\/svg>/.exec(svg)[1].replace(/\s+/g, ' ').trim();
 const icons = Object.fromEntries(iconNames.map(name => [name, insideSvg(read(iconFile(name)))]));

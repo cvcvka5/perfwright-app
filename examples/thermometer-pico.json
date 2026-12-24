@@ -1,0 +1,176 @@
+{
+ "name": "DS18B20 thermometer",
+ "format": 1,
+ "board": {
+  "cols": 44,
+  "rows": 30,
+  "maxH": 0
+ },
+ "parts": [
+  {
+   "ref": "M1",
+   "id": "rpi-pico",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "ref": "M2",
+   "id": "ds18b20",
+   "x": 17,
+   "y": 3,
+   "rot": 0
+  }
+ ],
+ "nets": [
+  {
+   "name": "GND",
+   "pins": [
+    "M2.1",
+    "M1.3"
+   ]
+  },
+  {
+   "name": "3V3",
+   "pins": [
+    "M1.25",
+    "M2.3"
+   ]
+  },
+  {
+   "name": "N1",
+   "pins": [
+    "M1.4",
+    "M2.2"
+   ]
+  }
+ ],
+ "routes": {
+  "traces": [
+   {
+    "net": "3V3",
+    "cells": [
+     [
+      19,
+      6
+     ],
+     [
+      19,
+      5
+     ],
+     [
+      19,
+      4
+     ],
+     [
+      19,
+      3
+     ]
+    ]
+   },
+   {
+    "net": "GND",
+    "cells": [
+     [
+      17,
+      3
+     ],
+     [
+      17,
+      4
+     ]
+    ]
+   },
+   {
+    "net": "GND",
+    "cells": [
+     [
+      5,
+      4
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   {
+    "net": "N1",
+    "cells": [
+     [
+      2,
+      5
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      5,
+      5
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      6,
+      4
+     ],
+     [
+      6,
+      3
+     ]
+    ]
+   }
+  ],
+  "wires": [
+   {
+    "net": "3V3",
+    "a": [
+     9,
+     6
+    ],
+    "b": [
+     19,
+     6
+    ]
+   },
+   {
+    "net": "GND",
+    "a": [
+     17,
+     4
+    ],
+    "b": [
+     5,
+     4
+    ]
+   },
+   {
+    "net": "N1",
+    "a": [
+     6,
+     3
+    ],
+    "b": [
+     18,
+     3
+    ]
+   }
+  ]
+ },
+ "sketch": "# board: pins for M1, Raspberry Pi Pico\n# Written from the wiring in Perfwright. It tests each connection; replace the loop with your own code.\nfrom machine import Pin\nimport ds18x20\nimport onewire\nimport time\n\npinM2 = ds18x20.DS18X20(onewire.OneWire(Pin(2)))  # M2 DS18B20\ncount = 0\n\nwhile True:\n    count += 1\n    pinM2.convert_temp()\n    time.sleep(0.75)\n    for rom in pinM2.scan():\n        print('M2 temperature', pinM2.read_temp(rom))\n    time.sleep(0.5)\n"
+}

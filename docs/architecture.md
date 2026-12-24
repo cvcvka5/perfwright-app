@@ -68,6 +68,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `smart` | Snapping and auto-completion: drop a part and it arrives placed, powered and supported |
 | `hookup` | How parts are usually connected to a board |
 | `recipes` | Turns a sentence such as "555 blinker 2 Hz" into a circuit |
+| `demos` | The circuits in the gallery |
 | `place` | Automatic placement, and the smallest stock board a circuit fits on |
 | `optimise` | Makes a layout smaller: moves, turns and swaps parts so that less wire and fewer jumpers are needed |
 | `route` | The router: joins every net with solder bridges and jumpers |

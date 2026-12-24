@@ -24,7 +24,9 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: logs.append("PAGEERROR " + str(e)))
     pg.goto((pathlib.Path(__file__).resolve().parent.parent / "dist" / "index.html").as_uri())
     pg.wait_for_selector("#stage svg")
-    check("gallery with 9 demo previews on first load", pg.locator("#gallery .demos button").count() == 9)
+    check("gallery lists the demo circuits on first load", pg.locator("#gallery .demos button").count() == 26)
+    pg.wait_for_selector("#gallery .demos .pv svg")
+    check("the cards in view draw their board", pg.locator("#gallery .demos .pv svg").count() >= 4)
     check("library tiles are pictures", pg.locator("#plist .part .art svg").count() >= 40)
     check("loads with a board", pg.locator("#stage svg pattern#pad").count() == 1)
     edge = pg.evaluate(
@@ -33,6 +35,8 @@ with sync_playwright() as p:
                    return [n.length, n.every(r => r.left >= s.left && r.top >= s.top)]; }"""
     )
     check("hole numbers round the board are all on screen", edge[0] > 0 and edge[1], edge)
+    # the gallery fills the stage and lies over the corner buttons: shut it to zoom
+    pg.click("#gallery [data-x]")
     for _ in range(12):
         pg.click('#zoom [data-z="+"]')
     edge = pg.evaluate(
@@ -2554,6 +2558,29 @@ with sync_playwright() as p:
     check("the frame raises no errors", not errors)
     b.close()
 
+    # every card in the gallery opens a board without errors
+    ga = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
+    page = ga.new_page(viewport={"width": 1440, "height": 900})
+    said = []
+    page.on("pageerror", lambda e: said.append(str(e)))
+    page.goto((root / "dist" / "index.html").as_uri())
+    broken = []
+    for name in page.eval_on_selector_all("#gallery [data-demo]", "els => els.map(e => e.dataset.demo)"):
+        if page.locator("#gallery").is_hidden():
+            page.click("#demos")
+        page.click(f'#gallery [data-demo="{name}"]')
+        if not page.evaluate("window.__pw.doc.parts.length && window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok"):
+            broken.append(name)
+    check("every demo circuit opens placed and wired", not broken and not said, (broken, said[:3]))
+    page.click("#demos")
+    page.locator("#gallery .grouph").last.scroll_into_view_if_needed()
+    page.wait_for_timeout(1500)
+    check("nothing on the stage covers a gallery card", page.evaluate("""[...document.querySelectorAll('#gallery [data-demo]')].every(el => {
+        const r = el.getBoundingClientRect(), x = r.right - 20, y = r.bottom - 20, top = document.elementFromPoint(x, y);
+        return !top || top.closest('#gallery') || !top.closest('#zoom, #tools');
+    })"""))
+    page.screenshot(path="/tmp/gal.png")
+    ga.close()
     # the circuit leaves as a printed board
     pb = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
     page = pb.new_page(viewport={"width": 1440, "height": 900})

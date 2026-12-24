@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The demo gallery has 26 circuits in five groups, from a voltage divider to ESP32 sensors, and `examples/` has eight more projects.
+- A board dropped with a part no longer hangs its antenna or USB socket over the edge, and an ESP32 board feeding a sensor no longer warns that nothing supplies it.
 - Export the circuit as a printed circuit board: a KiCad PCB file, or Gerber and drill files in a zip for a board maker. Parts stay where they are on your board; the copper is routed again on two layers, so solder traces and jumpers are not copied.
 - A settings page (`Ctrl ,`) with search, a JSON view and a reset for each setting: theme, spacing, accent colour, which bars are shown, hole numbers, part names, Auto, routing style, code text size and the letter for each tool. It replaces the theme and text size box.
 - An icon bar on the left, side bars that hide (`Ctrl B`, `Ctrl Alt B`) and resize by dragging, the library on either side, and a board-only mode (`Ctrl .`). Spacing is compact unless you choose roomy.
