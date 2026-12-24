@@ -54,6 +54,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `wirepath` | The way each jumper lies on the board: straight if nothing is in the way, else round other pins and parts |
 | `probe` | What the scope can be pointed at: a net, a single pin, or a part (the volts across it and the current through it) |
+| `cause` | Where a finding comes from, as places on the board: pins, holes and the copper that does the harm |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
 | `appstate` | Saved projects and command search |

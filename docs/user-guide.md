@@ -275,6 +275,9 @@ The **Part** panel says what each pinout rests on.
 
 ## Checks
 
+Click a finding to see where it comes from. The pins and holes at fault are ringed, a short shows the copper that joins the two nets, and an unrouted net shows the gaps still to close. The board scrolls there. Click the finding again to remove the marks.
+
+
 | Section | Looks for |
 |---|---|
 | Board rules | overlaps, shared holes, parts off the board |

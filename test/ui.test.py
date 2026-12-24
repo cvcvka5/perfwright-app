@@ -2378,6 +2378,22 @@ with sync_playwright() as p:
     check("copper is plotted too", page.evaluate("document.querySelector('#scoperead').innerText.length") > 0 and page.evaluate("window.__pw.doc.routes.wires[0].net") in rows(), rows())
     check("plotting raises no errors", not said, said[:3])
     plot.close()
+    # a finding in Checks leads to where it comes from
+    cause = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    page = cause.new_page(viewport={"width": 1440, "height": 900})
+    said = []
+    page.on("pageerror", lambda e: said.append(str(e)))
+    page.goto((root / "dist" / "index.html").as_uri())
+    page.locator("#gallery .demos button").first.click()
+    page.click('#tabs [data-t="checks"]')
+    page.click("#clearroute")
+    page.wait_for_selector("#panel [data-finding]")
+    page.locator("#panel [data-finding]").first.click()
+    check("a finding marks its cause on the board", page.locator("#stage #cause circle, #stage #cause polyline").count() > 0)
+    page.locator("#panel [data-finding].shown").click()
+    check("a second click takes the mark away", page.locator("#stage #cause").count() == 0)
+    check("showing causes raises no errors", not said, said[:3])
+    cause.close()
     # the solder side does what the component side does
     under = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = under.new_page(viewport={"width": 1440, "height": 900})

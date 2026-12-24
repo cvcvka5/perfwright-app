@@ -18,6 +18,7 @@ const LAYERS = {
     'copper',
     'wirepath',
     'probe',
+    'cause',
     'layout',
     'project',
     'appstate',
