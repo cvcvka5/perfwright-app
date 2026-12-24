@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- A click on a finding in Checks marks where it comes from and scrolls there: the pins and holes at fault, the copper that joins two nets in a short, or the gaps left in a net.
 - In Simulate, clicking a wire or a part on the board plots it, not only a pin. A part shows the voltage across it, and its current and power where the simulator knows them.
 - A button next to the board size makes the board just large enough for what is on it.
 - With the Jumper tool, click a pin of an off-board part and then a hole or pin on the board to run a jumper between them.

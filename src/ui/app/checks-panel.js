@@ -1,11 +1,16 @@
-// The Checks panel: can this be soldered, and what is wrong.
+// The Checks panel: can this be soldered, and what is wrong. A click on a finding shows where it comes from.
+
+let checksFound = [], // every finding in the panel, in order
+  shownCause = null; // the one marked on the board: { said, cause }
 
 function findings(list) {
   if (!list.length) return note('ok', 'Nothing to report.');
   return list
     .map((finding, i) => {
+      const n = checksFound.push(finding) - 1;
       const fix = FIXABLE.includes(finding.code) ? `<br><button data-fix="${i}">Add the part</button>` : '';
-      return `<div class="item ${finding.sev}" data-refs="${(finding.refs || []).join(',')}">${ic(SEVERITY_ICON[finding.sev])}
+      const shown = shownCause?.said === finding.msg ? ' shown' : '';
+      return `<div class="item ${finding.sev}${shown}" data-finding="${n}" tabindex="0" role="button" title="Show where this is on the board">${ic(SEVERITY_ICON[finding.sev])}
         <div><b>${finding.code.replace(/-/g, ' ')}</b>${esc(finding.msg)}${fix}</div></div>`;
     })
     .join('');
@@ -34,10 +39,14 @@ function wiringNote({ ok, matched, opens, shorts }) {
 addPanel('checks', {
   title: 'Checks',
   icon: 'shield-check',
+  drawOnBoard: drawCause,
   html() {
     const rules = drc(doc, cat),
       electrical = erc(doc, cat),
       wiring = lvs(doc, cat);
+    checksFound = [];
+    // a finding that was fixed takes its mark with it
+    if (shownCause && ![...rules, ...electrical].some(f => f.msg === shownCause.said)) shownCause = null;
     const move = doc.board.bread
       ? '<div class="row"><button data-move="perf">Move to perfboard</button></div><p class="fine">When it works on the breadboard, the same parts and nets go on a board for soldering.</p>'
       : '';
@@ -52,7 +61,7 @@ addPanel('checks', {
     const netlist = e.target.closest('[data-netlist]');
     if (netlist) return (answerUpdate(netlist.dataset.netlist), true);
     const fix = e.target.closest('[data-fix]');
-    if (!fix) return markParts(e);
+    if (!fix) return showCause(e);
     const fixed = applyFix(doc, cat, erc(doc, cat)[+fix.dataset.fix]);
     if (!fixed) toast('No room or no matching supply net next to the pin. Add the part by hand.', true);
     else {
@@ -61,4 +70,41 @@ addPanel('checks', {
     }
     return true;
   },
+});
+
+// Marks what causes a finding and brings it into view; a second click takes the mark away.
+function showCause(e) {
+  const item = e.target.closest('[data-finding]');
+  if (!item) return false;
+  const finding = checksFound[item.dataset.finding];
+  shownCause = shownCause?.said === finding.msg ? null : { said: finding.msg, cause: causeOf(doc, cat, finding) };
+  hl = shownCause?.cause.refs ?? [];
+  if (view === 'schematic') setView('top');
+  render();
+  S()?.querySelector('#cause > *')?.scrollIntoView({ block: 'center', inline: 'center' });
+  return true;
+}
+function drawCause(s) {
+  if (!shownCause) return;
+  const { pins, cells, lines, gaps } = shownCause.cause,
+    at = c => cx(c[0]) + ',' + cy(c[1]),
+    ring = ([x, y], r) => `<circle cx="${cx(x)}" cy="${cy(y)}" r="${CELL * r}"/>`,
+    line = (points, more = '') => `<polyline points="${points.map(at).join(' ')}" ${more}/>`;
+  const g = document.createElementNS(NS, 'g');
+  g.id = 'cause';
+  g.setAttribute('pointer-events', 'none');
+  g.innerHTML = `<g fill="none" stroke="${INK.bad}" stroke-width="${CELL * 0.14}" stroke-linecap="round" stroke-linejoin="round">${[
+    ...lines.map(points => line(points, `stroke-width="${CELL * 0.34}" opacity=".75"`)),
+    ...gaps.map(points => line(points, `stroke-dasharray="${CELL * 0.3} ${CELL * 0.3}"`)),
+    ...cells.map(c => ring(c, 0.55)),
+    ...pins.map(p => ring([p.x, p.y], 0.4)),
+  ].join('')}</g>`;
+  s.appendChild(g);
+}
+$('panel').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-finding]')) {
+    e.preventDefault();
+    e.stopPropagation();
+    showCause(e);
+  }
 });
