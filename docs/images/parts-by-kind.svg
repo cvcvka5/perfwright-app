@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="344" viewBox="0 0 880 344" role="img" aria-label="Parts by kind: Connectors 101, Boards and modules 75, R, C, diodes, LEDs 71, Transistors and analog 70, Logic and interface 69, Sensors 69, Power 32, Switches, motion, sound 32, Displays 21" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="344" viewBox="0 0 880 344" role="img" aria-label="Parts by kind: Connectors 101, Boards and modules 87, R, C, diodes, LEDs 71, Transistors and analog 70, Logic and interface 69, Sensors 69, Power 32, Switches, motion, sound 32, Displays 21" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <rect width="880" height="344" rx="12" fill="#0f1420"/>
 <text x="24" y="34" font-size="17" font-weight="600" fill="#eef2f8">Parts by kind</text>
 <text x="320" y="75" text-anchor="end" font-size="13" fill="#b8c3d6">Connectors</text>
 <path d="M332 62h466a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-466z" fill="#e3b341"/>
 <text x="810" y="75" font-size="13" fill="#eef2f8">101</text>
 <text x="320" y="105" text-anchor="end" font-size="13" fill="#b8c3d6">Boards and modules</text>
-<path d="M332 92h345.009900990099a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-345.009900990099z" fill="#e3b341"/>
-<text x="689.009900990099" y="105" font-size="13" fill="#eef2f8">75</text>
+<path d="M332 92h400.8514851485148a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-400.8514851485148z" fill="#e3b341"/>
+<text x="744.8514851485148" y="105" font-size="13" fill="#eef2f8">87</text>
 <text x="320" y="135" text-anchor="end" font-size="13" fill="#b8c3d6">R, C, diodes, LEDs</text>
 <path d="M332 122h326.3960396039604a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-326.3960396039604z" fill="#e3b341"/>
 <text x="670.3960396039604" y="135" font-size="13" fill="#eef2f8">71</text>

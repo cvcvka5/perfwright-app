@@ -401,9 +401,19 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile 
 
 // "<part> with an Arduino (or Pico)": place the board, then drop the part beside it so it is wired like any drop.
 const FILLER =
-  /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|sensor|module|board|circuit)$/;
+  /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|esp32|esp32-?[sch]\d|[sch]\d|xiao|sensor|module|board|circuit)$/;
 const PI = '\\b(?:raspberry ?pi|raspberry|rpi|pi) ?';
+const ESP = '\\besp ?32[- ]?';
 const BOARD_WORDS = [
+  ['\\bxiao (esp32[- ]?)?s3', 'seeed-xiao-esp32s3'],
+  ['\\bxiao (esp32[- ]?)?c6', 'seeed-xiao-esp32c6'],
+  ['\\bxiao( esp32)?([- ]?c3)?', 'seeed-xiao-esp32c3'],
+  [ESP + 's3', 'esp32-s3-devkitc-1'],
+  [ESP + 's2', 'esp32-s2-devkitm-1'],
+  [ESP + 'c3', 'esp32-c3-devkitm-1'],
+  [ESP + 'c6', 'esp32-c6-devkitc-1'],
+  [ESP + 'h2', 'esp32-h2-devkitm-1'],
+  ['\\besp ?32', 'esp32-devkitc'],
   ['\\bpico ?2 ?w', 'rpi-pico-2-w'],
   ['\\bpico ?2', 'rpi-pico-2'],
   ['\\bpico ?w', 'rpi-pico-w'],

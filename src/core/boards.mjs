@@ -88,7 +88,83 @@ const PI = {
     ['GP3', '3V3', 1800],
   ],
 };
+// ESP32 boards run MicroPython. A pin called IOn is GPn to the code. ADC pins are those of the first converter in
+// Espressif's header tables. The levels and currents are the usual ones of the family, not limits from a datasheet.
+const esp = (name, adc, bus, code = {}) => ({
+  esp: true,
+  name,
+  language: 'micropython',
+  io: /^GP\d+$/,
+  rails: { '5V': 5, '3V3': 3.3 },
+  high: 3.3,
+  above: 2.475,
+  below: 0.825,
+  top: 3.3,
+  ohms: 40,
+  pull: 45e3,
+  stands: 3.6,
+  each: 20,
+  all: 200,
+  gives: { '3V3': 500 },
+  analog: adc.map(n => 'GP' + n),
+  bus: { SDA: 'GP' + bus[0], SCL: 'GP' + bus[1] },
+  spi: {},
+  keep: /^$/,
+  code,
+});
+const numbered = names => Object.fromEntries(Object.entries(names).map(([pin, n]) => [pin, 'GP' + n]));
+// XIAO pads carry D numbers; these are the GPIOs behind them, from Seeed's pin maps
+const xiao = gpio =>
+  numbered(
+    Object.fromEntries(
+      gpio.map((n, i) => [
+        ['D0', 'D1', 'D2', 'D3', 'D4/SDA', 'D5/SCL', 'D6/TX', 'D7/RX', 'D8/SCK', 'D9/MISO', 'D10/MOSI'][i],
+        n,
+      ]),
+    ),
+  );
+const span1 = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const CLASSIC = numbered({ VP: 36, VN: 39 });
+const DEVKIT_V1 = numbered({
+  VP: 36,
+  VN: 39,
+  TX0: 1,
+  RX0: 3,
+  TX2: 17,
+  RX2: 16,
+  ...Object.fromEntries(
+    [2, 4, 5, 12, 13, 14, 15, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35].map(n => ['D' + n, n]),
+  ),
+});
+const S3 = numbered({ TX: 43, RX: 44 }),
+  C3 = numbered({ TX: 21, RX: 20 });
+const ESP = {
+  'esp32-devkitc': esp('ESP32-DevKitC', [36, 39, 34, 35, 32, 33], [21, 22], CLASSIC),
+  'esp32-devkit-v1': esp('ESP32 DevKit V1', [36, 39, 34, 35, 32, 33], [21, 22], DEVKIT_V1),
+  'esp32-s2-devkitm-1': esp('ESP32-S2-DevKitM-1', span1(1, 10), [8, 9]),
+  'esp32-s3-devkitc-1': esp('ESP32-S3-DevKitC-1', span1(1, 10), [8, 9], S3),
+  'esp32-s3-devkitm-1': esp('ESP32-S3-DevKitM-1', span1(1, 10), [8, 9], S3),
+  'esp32-c2-devkitm-1': esp('ESP32-C2 DevKitM-1', span1(0, 4), [4, 5]),
+  'esp32-c3-devkitm-1': esp('ESP32-C3-DevKitM-1', span1(0, 4), [5, 6], C3),
+  'esp32-c3-devkitc-02': esp('ESP32-C3-DevKitC-02', span1(0, 4), [5, 6], C3),
+  'esp32-c5-devkitc-1': esp('ESP32-C5-DevKitC-1', span1(1, 6), [2, 3]),
+  'esp32-c6-devkitc-1': esp('ESP32-C6-DevKitC-1', span1(0, 6), [6, 7]),
+  'esp32-c6-devkitm-1': esp('ESP32-C6-DevKitM-1', span1(0, 6), [6, 7]),
+  'esp32-c61-devkitc-1': esp('ESP32-C61-DevKitC-1', [1, 3, 4, 5], [2, 3]),
+  'esp32-h2-devkitm-1': esp('ESP32-H2-DevKitM-1', span1(1, 5), [12, 22]),
+  'esp32-p4-function-ev': esp('ESP32-P4-Function-EV-Board', [], [7, 8]),
+  'seeed-xiao-esp32c3': esp('XIAO ESP32-C3', [2, 3, 4], [6, 7], xiao([2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10])),
+  'seeed-xiao-esp32s3': esp(
+    'XIAO ESP32-S3',
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [5, 6],
+    xiao([1, 2, 3, 4, 5, 6, 43, 44, 7, 8, 9]),
+  ),
+  'seeed-xiao-esp32c6': esp('XIAO ESP32-C6', [0, 1, 2], [22, 23], xiao([0, 1, 2, 21, 22, 23, 16, 17, 19, 20, 18])),
+};
+
 const BOARDS = {
+  ...ESP,
   'arduino-nano': NANO,
   'arduino-uno': { ...NANO, name: 'Arduino Uno' },
   atmega328p: MEGA328,
@@ -100,8 +176,11 @@ const BOARDS = {
 };
 // a part's pins under the names that code uses for them
 export function codePins(def, id) {
-  const code = BOARDS[id]?.code;
-  return code ? { ...def, pins: def.pins.map(p => ({ ...p, name: code[p.name] || p.name })) } : def;
+  return BOARDS[id]?.code ? { ...def, pins: def.pins.map(p => ({ ...p, name: codeName(id, p.name) })) } : def;
+}
+export function codeName(id, name) {
+  const about = BOARDS[id];
+  return about?.code?.[name] || (about?.esp ? name.replace(/^IO(?=\d+$)/, 'GP') : name);
 }
 const isPi = id => /^rpi-(?!pico)/.test(id);
 

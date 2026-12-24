@@ -1,5 +1,5 @@
 // Writes a Python program with this board's pin numbers and a small test for what is wired to them.
-import { boardOf } from './boards.mjs';
+import { boardOf, codeName } from './boards.mjs';
 import { addressOn, i2cModel } from './i2c.mjs';
 import { programName, reach, rolesOf } from './roles.mjs';
 
@@ -519,7 +519,7 @@ export function exportPython(doc, cat, title = 'board') {
     isPico = language === 'micropython',
     say = isPico ? MICRO : FULL;
   const { nm, used, roles, all, onBus, sonar, chips } = rolesOf(doc, cat, board, name => {
-    const pin = /^GP(\d+)$/.exec(name);
+    const pin = /^GP(\d+)$/.exec(codeName(board.id, name));
     return pin && { code: pin[1], measures: analog.includes(name) };
   });
   if (!used.length) return { error: `Nothing is wired to a signal pin of ${board.ref} yet.` };
