@@ -8,6 +8,7 @@ export const APP = [
   'pinout',
   'board',
   'notes',
+  'quick-edit',
   'small-screen',
   'editing',
   'sheet-editor',

@@ -27,6 +27,7 @@ function render() {
   $('panel').innerHTML = PANELS[tab].html();
   $('panel').scrollTop = scroll;
   drawBoard();
+  showParts();
   const pl = $('placing');
   pl.hidden = !armed;
   if (armed) {

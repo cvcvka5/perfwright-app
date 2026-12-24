@@ -200,6 +200,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `pinout` | Pictures of the pins of a part |
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
 | `notes` | Writing on the board with the Note tool: add, edit and drag notes, and drag name tags out of the way |
+| `quick-edit` | Quick help on the board itself: double-click a part to type its value, and a hint by the pointer while wiring |
 | `small-screen` | On a phone or a small tablet: one panel at a time under the board, and fingers on the board |
 | `editing` | Commands that change the board: copy, move, undo, route, clear, and dropping parts |
 | `sheet-editor` | The schematic view: moving symbols, drawing wires and labels, and keeping both views on the same thing |
