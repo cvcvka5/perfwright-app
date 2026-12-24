@@ -16,6 +16,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- A solder bridge is described as straight lines from corner to corner, not as a list of every pad.
 - The top bar stays on one line, the side panels are narrower at 1024 px, and a phone opens zoomed on the parts with Route in view.
 - A part chosen in the list is placed once per click. Hold `Shift` to place several.
 

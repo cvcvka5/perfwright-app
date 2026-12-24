@@ -23,6 +23,17 @@ const bandText = (def, value) => {
   const b = isResistor(def.id) && bandNames(value);
   return b ? ', bands ' + b : '';
 };
+// A bridge as its straight lines: only where it starts, turns and ends matters at the bench.
+export function bridgeLine(cells) {
+  const way = (i, k) => Math.sign(cells[i + 1][k] - cells[i][k]),
+    stops = cells.filter(
+      (_, i) => !i || i === cells.length - 1 || way(i - 1, 0) !== way(i, 0) || way(i - 1, 1) !== way(i, 1),
+    ),
+    at = c => `(${c.join(',')})`;
+  if (stops.length > 2) return `in ${stops.length - 1} straight lines: ${stops.map(at).join(' → ')}`;
+  return `${cells.length > 2 ? 'in a straight line ' : ''}from ${at(stops[0])} to ${at(stops.at(-1))}`;
+}
+
 export function guide(doc, cat) {
   if (doc.board.bread) return breadGuide(doc, cat, caseSteps(doc, cat));
   const steps = [];
@@ -101,7 +112,7 @@ export function guide(doc, cat) {
       key: 'trace:' + t.cells.join(';'),
       side: 'solder',
       cells: t.cells,
-      text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${needsBareWire(t) ? ' or a bare wire' : ''}.`,
+      text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads ${bridgeLine(t.cells)} with solder${needsBareWire(t) ? ' or a bare wire' : ''}.`,
     });
   const paths = wirePaths(doc, cat);
   for (const [i, w] of doc.routes.wires.entries()) {
@@ -182,7 +193,7 @@ export const spoken = step =>
   [step.text, step.tip]
     .filter(Boolean)
     .join(' ')
-    .replace(/\((\d+),(\d+)\)( -> )?/g, (_, x, y, next) => `hole ${x}, ${y}${next ? ', then ' : ''}`)
+    .replace(/\((\d+),(\d+)\)( (?:->|→) )?/g, (_, x, y, next) => `hole ${x}, ${y}${next ? ', then ' : ''}`)
     .replace(/\((\d+),(\d+)/g, 'hole $1, $2')
     .replace(/\b([A-Z]{1,3})(\d+)\.(\d+)\b/g, '$1 $2 pin $3')
     .replace(/\b(R|C|D|Q|U|J|L|M|SW)(\d+)\b/g, '$1 $2')
