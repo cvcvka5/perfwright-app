@@ -69,13 +69,13 @@ They are also on the two board pictures of the printed build guide and on the 1:
 
 Search the library by name, pin or type, in any word order. Click a part and then the board, or drag it over.
 
-With **Auto** on, a dropped part snaps to a free spot and gets what it needs: supply, ground, a resistor for an LED, a capacitor for a chip, pull-ups for I2C. If an Arduino or Pico is on the board, its pins are used. The board grows when a part does not fit. Auto assumes 5 V unless the part is marked 3.3 V, so check the supply before you solder.
+**Auto** is off until you turn it on, so a part lands where you put it and nothing else changes. With Auto on, a dropped part snaps to a free spot and gets what it needs: supply, ground, a resistor for an LED, a capacitor for a chip, pull-ups for I2C. If an Arduino or Pico is on the board, its pins are used. The board grows when a part does not fit. Auto assumes 5 V unless the part is marked 3.3 V, so check the supply before you solder.
 
 ![A dropped LED with its resistor and supply added](images/auto-drop.png)
 
 Deleting a part also removes what Auto added for it. A motor supply above 5 V is yours to connect.
 
-Turn Auto off to do all of this by hand.
+Turn Auto off again to do all of this by hand.
 
 Each part takes the room of its body, not only of its pins. `src/catalog/sizes.json` gives, for every part in the catalogue, either the size and the maker's drawing or page it comes from, with a USB plug or a board edge that sticks out included, or says that the size is unverified and why. An unverified part has a typical size, so measure it before you build around it: **Measure mine** changes it. Bodies may touch: the checks report parts that overlap, and no gap is added for assembly.
 

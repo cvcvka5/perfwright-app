@@ -50,7 +50,7 @@ with sync_playwright() as p:
     check("search matches several words in any order", pg.locator('#plist .part[data-id="1n4733a"]').count() == 1)
     pg.fill("#q", "ne555")
     pg.wait_for_timeout(100)
-    pg.click("#auto")  # manual editing first; drag and drop with Auto is covered below
+    check("Auto is off until asked for", pg.get_attribute("#auto", "aria-pressed") == "false")
     pg.click('#plist .part[data-id="ne555"]')
     box = pg.locator("#stage svg").bounding_box()
     pg.mouse.move(box["x"] + 200, box["y"] + 120)
@@ -258,6 +258,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.clear()")
     pg.reload()
     pg.wait_for_selector("#stage svg")
+    pg.click("#auto")  # what follows is tried with Auto on
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     check(
         "a demo names the project",
