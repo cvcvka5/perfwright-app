@@ -1,4 +1,4 @@
-// Reads the text files in a zip archive.
+// Reads and writes zip archives of text files.
 
 const END = 0x06054b50,
   ENTRY = 0x02014b50,
@@ -41,4 +41,62 @@ export async function readZip(bytes, wanted) {
     files.set(name, text.decode(method ? await inflate(packed) : packed));
   }
   return files;
+}
+
+const CRC = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = bytes => (bytes.reduce((c, b) => CRC[(c ^ b) & 255] ^ (c >>> 8), 0xffffffff) ^ 0xffffffff) >>> 0;
+// Packs text files, by name, into an archive. Stored, not compressed: these files are small.
+export function makeZip(files) {
+  const encoder = new TextEncoder(),
+    bytes = [],
+    central = [];
+  let at = 0;
+  // little endian, each value in the number of bytes given
+  const record = fields => {
+    const out = new Uint8Array(fields.reduce((n, [size]) => n + size, 0));
+    let i = 0;
+    for (const [size, value] of fields) for (let k = 0; k < size; k++) out[i++] = (value >>> (8 * k)) & 255;
+    return out;
+  };
+  for (const [name, text] of Object.entries(files)) {
+    const file = encoder.encode(name),
+      data = encoder.encode(text),
+      // version, flags (names are UTF-8), method, time and date (1 January 1980), checksum, sizes, name length
+      common = [
+        [2, 20],
+        [2, 0x800],
+        [2, 0],
+        [2, 0],
+        [2, 33],
+        [4, crc32(data)],
+        [4, data.length],
+        [4, data.length],
+        [2, file.length],
+        [2, 0],
+      ],
+      local = record([[4, 0x04034b50], ...common]);
+    central.push(record([[4, ENTRY], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), file);
+    bytes.push(local, file, data);
+    at += local.length + file.length + data.length;
+  }
+  const count = central.length / 2,
+    length = central.reduce((n, part) => n + part.length, 0),
+    end = record([
+      [4, END],
+      [2, 0],
+      [2, 0],
+      [2, count],
+      [2, count],
+      [4, length],
+      [4, at],
+      [2, 0],
+    ]);
+  const all = [...bytes, ...central, end],
+    out = new Uint8Array(all.reduce((n, part) => n + part.length, 0));
+  all.reduce((i, part) => (out.set(part, i), i + part.length), 0);
+  return out;
 }

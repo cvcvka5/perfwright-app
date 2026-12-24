@@ -82,7 +82,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `kicad` | Reads a KiCad netlist (Schematic Editor: File > Export > Netlist) and lays it out on perfboard |
 | `kicadsch` | Reads a KiCad schematic (.kicad_sch, KiCad 6 and newer) and works out which pins are connected |
 | `wokwi` | Reads a Wokwi project (diagram.json, with its sketch) and lays it out on perfboard |
-| `zip` | Reads the text files in a zip archive |
+| `zip` | Reads and writes zip archives of text files |
 
 **Judge**
 
@@ -125,6 +125,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `bom` | The parts a board needs, with equal ones on one line |
 | `stock` | The parts drawer: what the user owns, compared with what a board needs |
 | `exports` | Text exports: netlist, SPICE, parts list, jumper list and check report |
+| `pcb` | The board as a printed circuit: a fresh two-layer routing of the nets, written for KiCad or as Gerber files |
 | `guidebook` | The build guide as a page to print: parts, wires, both sides of the board, and every step with a picture |
 | `roles` | Works out what is wired to each pin of a board, for the programs that are written from the wiring |
 | `sketch` | Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them |

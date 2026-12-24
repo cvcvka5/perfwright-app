@@ -489,6 +489,14 @@ On a Mac, use `Cmd` instead of `Ctrl`. Drag the inner edge of a side bar to chan
 The settings page covers the theme, text size, spacing and accent colour, which bars are shown and on which side, hole numbers and part names, Auto and the routing style, the code text size, reading build steps aloud, and the letter for each tool. Search it by any word. A line marks what you have changed, and the arrow beside it puts the default back. The JSON button shows everything as text that you can edit or copy to another computer.
 
 The icon bar, resizing and hiding are for windows wider than a phone. Settings stay in this browser and are not part of a backup.
+## Making a printed circuit board
+
+**Export > KiCad PCB** and **Export > Gerber files for a PCB** turn the circuit into a two-layer board. Parts, board size and mounting holes stay as you placed them. The copper is routed afresh, so your solder traces and jumpers are not copied. Parts on the case get pads where their leads land.
+
+Pads are 1.6 mm with a 1.0 mm drill, tracks 0.4 mm, vias 0.6 mm with a 0.3 mm drill, and copper of different nets stays at least 0.15 mm apart. The holes must be at least 2 mm apart. If a net finds no way, nothing is exported and the net is named.
+
+Before ordering, open the files in KiCad or in your board maker's viewer. Check that each footprint fits the part you own, above all the drill sizes for thick leads and screw terminals. The files are checked by software; no board made from them has been built and tested.
+
 ## Import and export
 
 **Import** takes a Perfwright project (`.json`), a KiCad schematic (`.kicad_sch`, KiCad 6 and newer) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.
