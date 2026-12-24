@@ -119,7 +119,7 @@
             title="Auto: a placed part gets power, support parts and routing added"
             aria-pressed="true"
           >
-            <s data-ic="wand-sparkles"></s>Auto</button
+            <s data-ic="wand-sparkles"></s><span class="word">Auto</span></button
           ><button id="route" class="primary"><s data-ic="route"></s>Route</button
           ><button class="sq" id="clearroute" title="Clear routes" aria-label="Clear routes">
             <s data-ic="eraser"></s>
@@ -259,6 +259,11 @@
             <s data-ic="trash-2"></s>
           </button>
         </form>
+        <form id="valueedit" class="float" autocomplete="off" hidden>
+          <input name="value" maxlength="24" placeholder="330, 4.7k, 100u" />
+          <button class="sq" title="Save value" aria-label="Save value"><s data-ic="check"></s></button>
+        </form>
+        <div id="wirehint" class="float" role="status" hidden></div>
         <div id="toast" class="float" role="status" hidden></div>
         <div id="gallery" class="float" hidden></div>
         <div id="zoom" class="float">

@@ -8,9 +8,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 - Search understands values and everyday words: `220 ohm`, `10uF`, `button`, `red led`. A part placed this way gets the value. Small typos still find it.
 - `Ctrl K` offers what you can do with the selected part, and finds zoom and mirror.
+- Double-click a resistor, capacitor, diode or LED to type its value on the board.
+- A hint by the pointer while you connect two pins.
 
 ### Changed
 
+- The top bar stays on one line, the side panels are narrower at 1024 px, and a phone opens zoomed on the parts with Route in view.
 - A part chosen in the list is placed once per click. Hold `Shift` to place several.
 
 ### Fixed

@@ -53,7 +53,31 @@ function drawBoard() {
   stage.scrollLeft = sc;
   stage.scrollTop = st;
 }
-const fit = () => {
+// On a phone a whole board is too small to read, so the view starts on the part of it that is used.
+function partsFit(el) {
+  if (innerWidth > 600 || !doc.parts.length || doc.parts.some(p => p.onCase)) return null;
+  const bodies = doc.parts.filter(p => cat.get(p.id)).map(p => bodyRect(p, cat)),
+    edge = key => bodies.map(b => b[key]),
+    x = Math.min(...edge('x0')),
+    y = Math.min(...edge('y0')),
+    w = Math.max(...edge('x1')) - x + 3,
+    h = Math.max(...edge('y1')) - y + 3;
+  const cell = Math.floor(Math.min(el.clientWidth / w, el.clientHeight / h, 28));
+  return { cell, x, y };
+}
+// after a redraw: scroll so that those parts are in view
+let framed = '';
+function showParts() {
+  const el = $('stage'),
+    now = `${doc.parts.length} ${doc.board.cols} ${doc.board.rows} ${el.clientWidth}`,
+    at = !zoomed && view === 'top' && now !== framed && partsFit(el);
+  // once for a new set of parts, so a board the reader has scrolled stays put
+  if (!at) return;
+  framed = now;
+  el.scrollLeft = Math.max(0, (at.x - 0.5) * CELL);
+  el.scrollTop = Math.max(0, (at.y - 0.5) * CELL);
+}
+const fit = whole => {
   const el = $('stage'),
     margin = el.clientWidth < 600 ? 36 : 40; // never less than the hole numbers need on both sides
   // with parts on the case the drawing goes on below the board
@@ -71,14 +95,18 @@ const fit = () => {
       ),
     ),
   );
+  CELL = Math.max(CELL, (!whole && partsFit(el)?.cell) || 0);
 };
 $('zoom').onclick = e => {
   const z = e.target.closest('button')?.dataset.z;
   if (!z) return;
-  zoomed = z !== '0';
+  zoomed = true; // the Fit button shows the whole board, on a phone too
   if (z === '+') CELL = Math.min(CELL_MAX, CELL + 4);
   else if (z === '-') CELL = Math.max(CELL_MIN, CELL - 4);
-  else fit();
+  else {
+    fit(true);
+    zoomed = innerWidth <= 600;
+  }
   render();
 };
 addEventListener('resize', () => {
