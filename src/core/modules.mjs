@@ -16,6 +16,7 @@ const MODULES = [
   [/^soil-moisture$/, level('AO', '% dry', 0.6)],
   [/^sparkfun-soil-moisture$/, level('SIG', '% wet', 0.4)],
   [/^mq-(2|135)$/, level('AO', '% gas', 0.1, { pin: 'DO', above: true })],
+  [/^ky-038$/, level('AO', '% loud', 0.2, { pin: 'DO', above: true })],
   [/^sparkfun-temt6000$/, level('SIG', '% light', 0.3)],
   [
     /^ky-023-joystick$/,

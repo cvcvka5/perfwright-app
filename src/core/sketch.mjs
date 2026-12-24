@@ -93,6 +93,55 @@ const READERS = [
     { begin: address => `BH1750::CONTINUOUS_HIGH_RES_MODE, ${address}` },
   ],
 ];
+// displays on the bus get something written on them, so that the screen is not left blank
+const BUS_DISPLAYS = [
+  [
+    /^lcd-1602-i2c$/,
+    (it, address) => ({
+      headers: ['LiquidCrystal_I2C'],
+      declare: [`LiquidCrystal_I2C ${it}(${address}, 16, 2);`],
+      setup: [`${it}.init();`, `${it}.backlight();`, `${it}.print("Hello");`],
+      loop: [`${it}.setCursor(0, 1);`, `${it}.print(count);`],
+    }),
+  ],
+  [
+    /^ssd1306-i2c/,
+    (it, address) => ({
+      headers: ['Adafruit_GFX', 'Adafruit_SSD1306'],
+      declare: [`Adafruit_SSD1306 ${it}(128, 64, &Wire, -1);`],
+      setup: [`${it}.begin(SSD1306_SWITCHCAPVCC, ${address});`, `${it}.setTextColor(SSD1306_WHITE);`],
+      loop: [
+        `${it}.clearDisplay();`,
+        `${it}.setTextSize(2);`,
+        `${it}.setCursor(0, 0);`,
+        `${it}.print("Hello");`,
+        `${it}.setCursor(0, 24);`,
+        `${it}.print(count);`,
+        `${it}.display();`,
+      ],
+    }),
+  ],
+];
+const busAddress = (part, model, cat, nm) =>
+  '0x' +
+  addressOn(
+    model,
+    pin =>
+      cat
+        .get(part.id)
+        .pins.filter(q => pin.test(q.name))
+        .map(q => nm.get(`${part.ref}.${q.n}`))[0],
+  )
+    .toString(16)
+    .toUpperCase();
+function busDisplays(doc, cat, nm, refs) {
+  return doc.parts.flatMap(part => {
+    const known = refs.has(part.ref) && BUS_DISPLAYS.find(([test]) => test.test(part.id));
+    if (!known) return [];
+    const written = known[1]('display' + part.ref, busAddress(part, i2cModel(part.id), cat, nm));
+    return { ref: part.ref, before: [], values: [], ...written };
+  });
+}
 // the sensors on the bus of this board, each with its reader
 function busSensors(doc, cat, nm, refs) {
   return doc.parts.flatMap(part => {
@@ -101,18 +150,7 @@ function busSensors(doc, cat, nm, refs) {
     if (!reader) return [];
     const [, type, values, { header = type, fixed, before, begin } = {}] = reader,
       name = 'sensor' + part.ref,
-      address =
-        '0x' +
-        addressOn(
-          model,
-          pin =>
-            cat
-              .get(part.id)
-              .pins.filter(q => pin.test(q.name))
-              .map(q => nm.get(`${part.ref}.${q.n}`))[0],
-        )
-          .toString(16)
-          .toUpperCase();
+      address = busAddress(part, model, cat, nm);
     const open = fixed ? '' : begin ? begin(address) : address;
     return {
       ref: part.ref,
@@ -372,7 +410,12 @@ export function exportSketch(doc, cat, title = 'board') {
     tones = all('tone'),
     servos = all('servo'),
     i2c = all('i2c').length > 0,
-    sensors = [...busSensors(doc, cat, nm, onBus), ...all('wire').map(wireSensor), ...onPins(doc, cat, nm, used)];
+    sensors = [
+      ...busDisplays(doc, cat, nm, onBus),
+      ...busSensors(doc, cat, nm, onBus),
+      ...all('wire').map(wireSensor),
+      ...onPins(doc, cat, nm, used),
+    ];
   const L = [],
     loop = [],
     setup = [],

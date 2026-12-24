@@ -1,3 +1,4 @@
+import { withBoard } from '../src/core/smart.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Sketch } from '../src/core/arduino.mjs';
@@ -383,4 +384,11 @@ test('a sketch that uses the wrong address or wires is told what is there', () =
     run.hints.filter(text => text.startsWith('Nothing answers')),
     [],
   );
+});
+
+test('the sound sensor and the waterproof ranger are simulated like their near twins', () => {
+  for (const id of ['ky-038', 'jsn-sr04t']) {
+    const { doc } = withBoard(cat.get(id).name + ' with Arduino', cat);
+    assert.deepEqual(simNetlist(doc, cat, {}, { mcu: true }).skipped, [], id);
+  }
 });

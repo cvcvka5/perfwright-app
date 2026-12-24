@@ -16,7 +16,7 @@
 
 ![A sentence becomes a wired board, and the Arduino sketch blinks its LEDs](docs/images/demo.gif)
 
-<img src="docs/images/stats.svg" alt="552 parts, 456 simulated, 417 with a sourced body size, 3 board types">
+<img src="docs/images/stats.svg" alt="552 parts, 458 simulated, 417 with a sourced body size, 3 board types">
 
 [How it works](#how-it-works) · [By the numbers](#by-the-numbers) · [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Discussions](https://github.com/cvcvka5/perfwright-app/discussions)
 
@@ -86,7 +86,7 @@ One joint at a time, flipped to the solder side when the work is there, read alo
 
 | | |
 |---|---|
-| **Parts** | 552 built in, and 456 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
+| **Parts** | 552 built in, and 458 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
 | **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, multi-part editing, reusable blocks, parts that Auto-place leaves where you put them |
 | **Auto** | A dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, editable schematic |
