@@ -34,27 +34,9 @@ $('genbtn').onclick = () => genText($('gen').value);
 $('gen').onkeydown = e => {
   if (e.key === 'Enter') genText($('gen').value);
 };
-const DEMOS = [
-  ['555 blinker 2 Hz', '555 LED blinker', 'timer'],
-  ['LED from 5 V 10 mA', 'LED with resistor', 'lightbulb'],
-  ['5 V regulator', '5 V regulator', 'battery-charging'],
-  ['divider 9 to 3.3', 'Voltage divider', 'split'],
-  ['low pass 1 kHz', 'RC low-pass', 'audio-waveform'],
-  ['__nano', 'Nano + shift register', 'microchip'],
-  ['__pico', 'Pico + I2C sensor', 'radar'],
-  ['BME280 with ESP32-S3', 'ESP32-S3 + BME280', 'thermometer'],
-  ['LED with XIAO ESP32-C3', 'XIAO ESP32-C3 blink', 'lightbulb'],
-];
-let previews = null;
+let previews = new Map();
 function buildDemo(v) {
-  if (!v.startsWith('__')) {
-    const made = withBoard(v, cat),
-      g = made || generate(v, cat),
-      d = withRoutes(g.doc, route(g.doc, cat).routes);
-    // a board from the sentence comes with the program that tests its wiring
-    if (made) d.sketch = exportPython(d, cat).text;
-    return d;
-  }
+  if (!v.startsWith('__')) return sentenceDemo(v, cat);
   let d = newDoc(v === '__nano' ? 44 : 50, 30);
   d.board.cols = v === '__nano' ? 44 : 50;
   if (v === '__nano') {
@@ -121,14 +103,38 @@ const preview = d => {
     .replace('id="pad"', 'id="pad-pv"')
     .replace('url(#pad)', 'url(#pad-pv)');
 };
+// a preview is routed only when its card is about to be seen, so that opening stays quick
+const previewOf = v => {
+  if (!previews.has(v))
+    previews.set(
+      v,
+      plainly(() => preview(buildDemo(v))),
+    );
+  return previews.get(v);
+};
+const onView = new IntersectionObserver(
+  entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      onView.unobserve(target);
+      // after the frame, so that the card is on screen first
+      setTimeout(() => (target.innerHTML = previewOf(target.closest('[data-demo]').dataset.demo)));
+    }
+  },
+  { rootMargin: '150px' },
+);
+const demoCard = ([v, title, icon]) =>
+  `<button data-demo="${v}"><span class="pv">${previews.get(v) || ''}</span><span class="cap">${ic(icon)}${title}</span></button>`;
 function showGallery() {
-  previews ||= plainly(() => DEMOS.map(([v]) => preview(buildDemo(v))));
   const recent = projectList(store)
     .filter(p => p.id !== store.current && p.doc.parts.length)
     .slice(0, 4);
   $('gallery').innerHTML =
-    `<button class="sq x" data-x aria-label="Close">${ic('x')}</button>${recent.length ? `<h2>Pick up where you left off</h2><div class="recent">${recent.map(p => `<button data-proj="${p.id}">${ic('circuit-board')}<span>${esc(p.name)}<small>${p.doc.parts.length} parts</small></span></button>`).join('')}</div>` : ''}<h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p><div class="demos">${DEMOS.map(([v, t, i], n) => `<button data-demo="${v}"><span class="pv">${previews[n]}</span><span class="cap">${ic(i)}${t}</span></button>`).join('')}</div>`;
+    `<button class="sq x" data-x aria-label="Close">${ic('x')}</button>${recent.length ? `<h2>Pick up where you left off</h2><div class="recent">${recent.map(p => `<button data-proj="${p.id}">${ic('circuit-board')}<span>${esc(p.name)}<small>${p.doc.parts.length} parts</small></span></button>`).join('')}</div>` : ''}<h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p>${DEMO_GROUPS.map(([group, list]) => `<h4 class="grouph">${group}</h4><div class="demos">${list.map(demoCard).join('')}</div>`).join('')}`;
   $('gallery').hidden = false;
+  $('gallery')
+    .querySelectorAll('.pv:empty')
+    .forEach(el => onView.observe(el));
 }
 $('demos').onclick = () => {
   if ($('gallery').hidden) {

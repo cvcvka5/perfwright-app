@@ -1,0 +1,155 @@
+{
+ "name": "ESP32 humidity sensor",
+ "format": 1,
+ "board": {
+  "cols": 44,
+  "rows": 30,
+  "maxH": 0
+ },
+ "parts": [
+  {
+   "ref": "M1",
+   "id": "esp32-devkitc",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "ref": "M2",
+   "id": "dht22",
+   "x": 18,
+   "y": 3,
+   "rot": 0
+  }
+ ],
+ "nets": [
+  {
+   "name": "3V3",
+   "pins": [
+    "M1.1",
+    "M2.1"
+   ]
+  },
+  {
+   "name": "GND",
+   "pins": [
+    "M1.2",
+    "M2.4"
+   ]
+  },
+  {
+   "name": "N1",
+   "pins": [
+    "M1.4",
+    "M2.2"
+   ]
+  }
+ ],
+ "routes": {
+  "traces": [
+   {
+    "net": "GND",
+    "cells": [
+     [
+      12,
+      2
+     ],
+     [
+      13,
+      2
+     ],
+     [
+      14,
+      2
+     ],
+     [
+      15,
+      2
+     ],
+     [
+      16,
+      2
+     ],
+     [
+      17,
+      2
+     ],
+     [
+      18,
+      2
+     ],
+     [
+      19,
+      2
+     ],
+     [
+      20,
+      2
+     ],
+     [
+      21,
+      2
+     ],
+     [
+      21,
+      3
+     ]
+    ]
+   },
+   {
+    "net": "3V3",
+    "cells": [
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      4,
+      2
+     ],
+     [
+      5,
+      2
+     ],
+     [
+      6,
+      2
+     ],
+     [
+      6,
+      3
+     ]
+    ]
+   }
+  ],
+  "wires": [
+   {
+    "net": "N1",
+    "a": [
+     12,
+     3
+    ],
+    "b": [
+     19,
+     3
+    ]
+   },
+   {
+    "net": "3V3",
+    "a": [
+     6,
+     3
+    ],
+    "b": [
+     18,
+     3
+    ]
+   }
+  ]
+ },
+ "sketch": "# board: pins for M1, ESP32-DevKitC\n# Written from the wiring in Perfwright. It tests each connection; replace the loop with your own code.\nfrom machine import Pin\nimport dht\nimport time\n\npinM2 = dht.DHT22(Pin(23))  # M2 DHT22 / AM2302\ncount = 0\n\nwhile True:\n    count += 1\n    pinM2.measure()\n    print('M2 temperature', pinM2.temperature(), 'humidity', pinM2.humidity())\n    time.sleep(0.5)\n"
+}

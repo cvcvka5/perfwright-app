@@ -203,6 +203,8 @@ export function erc(doc, cat) {
           p.role === 'power-out' ||
           p.role === 'power-io' ||
           (defOf(p.ref).cat === 'connector' && true) ||
+          // a development board feeds the rest from its regulator, whatever role the pin list gives it
+          (defOf(p.ref).cat === 'board' && /^(3V3|5V)/.test(p.name)) ||
           /^(battery|dc-jack|power-)/.test(doc.parts.find(q => q.ref === p.ref).id),
       );
     if (needs.length && !gives.length)

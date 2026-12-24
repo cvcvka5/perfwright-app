@@ -455,7 +455,9 @@ export function withBoard(text, cat) {
   if (!def) return null;
   // room for the whole drawing: some modules reach far above or left of their pins
   const art = artBox(def),
-    base = addPart(newDoc(44, 30), cat, boardId, 2, 2),
+    // and for a board whose antenna or USB socket reaches past its first pins
+    up = artBox(cat.get(boardId)),
+    base = addPart(newDoc(44, 30), cat, boardId, Math.max(2, Math.ceil(-up.x0)), Math.max(2, Math.ceil(-up.y0))),
     r = dropGrow(base, cat, def.id, 16 - Math.min(0, Math.floor(art.x0)), 1 - Math.min(0, Math.floor(art.y0)));
   if (r.error) return null;
   const nm = netMap(r.doc),

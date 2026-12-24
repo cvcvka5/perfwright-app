@@ -1,0 +1,223 @@
+{
+ "name": "Servo on a Pico",
+ "format": 1,
+ "board": {
+  "cols": 44,
+  "rows": 30,
+  "maxH": 0
+ },
+ "parts": [
+  {
+   "ref": "M1",
+   "id": "rpi-pico",
+   "x": 2,
+   "y": 2,
+   "rot": 0
+  },
+  {
+   "ref": "U1",
+   "id": "servo-sg90",
+   "x": 20,
+   "y": 9,
+   "rot": 0
+  }
+ ],
+ "nets": [
+  {
+   "name": "GND",
+   "pins": [
+    "U1.1",
+    "M1.3"
+   ]
+  },
+  {
+   "name": "VCC",
+   "pins": [
+    "M1.21",
+    "U1.2"
+   ]
+  },
+  {
+   "name": "N1",
+   "pins": [
+    "M1.4",
+    "U1.3"
+   ]
+  }
+ ],
+ "routes": {
+  "traces": [
+   {
+    "net": "VCC",
+    "cells": [
+     [
+      21,
+      2
+     ],
+     [
+      21,
+      3
+     ],
+     [
+      21,
+      4
+     ],
+     [
+      21,
+      5
+     ],
+     [
+      21,
+      6
+     ],
+     [
+      21,
+      7
+     ],
+     [
+      21,
+      8
+     ],
+     [
+      21,
+      9
+     ]
+    ]
+   },
+   {
+    "net": "GND",
+    "cells": [
+     [
+      20,
+      9
+     ],
+     [
+      20,
+      8
+     ],
+     [
+      20,
+      7
+     ],
+     [
+      20,
+      6
+     ],
+     [
+      20,
+      5
+     ],
+     [
+      20,
+      4
+     ]
+    ]
+   },
+   {
+    "net": "GND",
+    "cells": [
+     [
+      8,
+      4
+     ],
+     [
+      7,
+      4
+     ],
+     [
+      6,
+      4
+     ],
+     [
+      5,
+      4
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      2,
+      4
+     ]
+    ]
+   },
+   {
+    "net": "N1",
+    "cells": [
+     [
+      10,
+      5
+     ],
+     [
+      10,
+      6
+     ],
+     [
+      10,
+      7
+     ],
+     [
+      10,
+      8
+     ],
+     [
+      10,
+      9
+     ]
+    ]
+   }
+  ],
+  "wires": [
+   {
+    "net": "VCC",
+    "a": [
+     9,
+     2
+    ],
+    "b": [
+     21,
+     2
+    ]
+   },
+   {
+    "net": "GND",
+    "a": [
+     20,
+     4
+    ],
+    "b": [
+     8,
+     4
+    ]
+   },
+   {
+    "net": "N1",
+    "a": [
+     2,
+     5
+    ],
+    "b": [
+     10,
+     5
+    ]
+   },
+   {
+    "net": "N1",
+    "a": [
+     10,
+     9
+    ],
+    "b": [
+     22,
+     9
+    ]
+   }
+  ]
+ },
+ "sketch": "# board: pins for M1, Raspberry Pi Pico\n# Written from the wiring in Perfwright. It tests each connection; replace the loop with your own code.\nfrom machine import PWM, Pin\nimport time\n\nservoU1 = PWM(Pin(2), freq=50, duty_ns=1500000)  # U1 Servo SG90 / MG90S\ncount = 0\n\nwhile True:\n    count += 1\n    servoU1.duty_ns(1000000 if count % 4 < 2 else 2000000)  # 1 to 2 ms, end to end\n    time.sleep(0.5)\n"
+}

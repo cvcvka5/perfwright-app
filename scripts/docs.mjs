@@ -29,6 +29,7 @@ const LAYERS = {
     'smart',
     'hookup',
     'recipes',
+    'demos',
     'place',
     'optimise',
     'route',
