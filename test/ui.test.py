@@ -946,8 +946,8 @@ with sync_playwright() as p:
     check("the sketch uses the library of the sensor", "Adafruit_BME280 sensorM2" in pg.input_value("#csrc"))
     pg.press("#csrc", "Control+Enter")
     pg.wait_for_function("document.querySelector('#cserial')?.textContent.includes('humidity 45')", timeout=30000)
-    slide = "() => { const s = document.querySelector('[data-sense=\"M2:humidity\"]'); s.value = 80; s.dispatchEvent(new Event('input', { bubbles: true })); return s.nextElementSibling.textContent; }"
-    check("a sensor has sliders", pg.evaluate(slide) == "80 % humidity")
+    slide = "() => { const s = document.querySelector('[data-sense=\"M2:humidity\"]'); s.value = 80; s.dispatchEvent(new Event('input', { bubbles: true })); return [s.nextElementSibling.value, s.nextElementSibling.nextElementSibling.textContent].join(' '); }"
+    check("a sensor has sliders", pg.evaluate(slide) == "80 % humidity", pg.evaluate(slide))
     pg.wait_for_function("/humidity (79.9|80)/.test(document.querySelector('#cserial')?.textContent)", timeout=30000)
     check("and the sketch reads the new value", True)
     pg.screenshot(path=str(root / "dist" / "sensor.png"))
@@ -2394,6 +2394,49 @@ with sync_playwright() as p:
     check("a second click takes the mark away", page.locator("#stage #cause").count() == 0)
     check("showing causes raises no errors", not said, said[:3])
     cause.close()
+    # the simulator's inputs: hold a push button, lock it, set a switch, type a value
+    tools = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    page = tools.new_page(viewport={"width": 1440, "height": 900})
+    said = []
+    page.on("pageerror", lambda e: said.append(str(e)))
+    page.goto((root / "dist" / "index.html").as_uri())
+    page.locator("#gallery .demos button").first.click()
+    page.evaluate("""() => { const pw = window.__pw, doc = structuredClone(pw.doc);
+        for (const k of ['wires', 'traces', 'nets']) doc[k] = [];
+        doc.routes = { wires: [], traces: [] };
+        doc.parts = [['tact-6x6', 'SW1', 2, 2], ['slide-spdt', 'SW2', 8, 2], ['pot-9mm', 'RV1', 13, 5]]
+          .map(([id, ref, x, y]) => ({ id, ref, x, y, rot: 0, value: '10k' }));
+        pw.doc = doc; }""")
+    page.click('#tabs button[data-t="sim"]')
+    page.wait_for_selector(".inputs [data-push]")
+    pressed = "document.querySelector('.inputs [data-push]').getAttribute('aria-pressed')"
+    spot = page.locator(".inputs [data-push]").bounding_box()
+    page.mouse.move(spot["x"] + 8, spot["y"] + 8)
+    page.mouse.down()
+    check("a push button is closed while it is held", page.evaluate(pressed) == "true")
+    page.mouse.up()
+    check("and open again when let go", page.evaluate(pressed) == "false")
+    page.check(".inputs [data-lock]")
+    check("Lock keeps it closed", page.evaluate(pressed) == "true")
+    page.uncheck(".inputs [data-lock]")
+    spot = page.locator('#stage [data-ref="SW1"]').first.bounding_box()
+    page.mouse.move(spot["x"] + spot["width"] / 2, spot["y"] + spot["height"] / 2)
+    page.mouse.down()
+    check("a push button on the board is held with the pointer", page.evaluate(pressed) == "true")
+    page.mouse.up()
+    check("and let go with it", page.evaluate(pressed) == "false")
+    page.keyboard.down("Shift")
+    page.mouse.down()
+    page.mouse.up()
+    page.keyboard.up("Shift")
+    check("Shift locks it", page.evaluate(pressed) == "true")
+    page.click('.inputs [data-sw][data-on="1"]')
+    check("a switch is set from its two buttons", page.get_attribute('.inputs [data-sw][data-on="1"]', "aria-pressed") == "true")
+    page.fill(".inputs [data-num]", "25")
+    check("a typed value moves the slider", page.input_value(".inputs [data-pot]") == "0.25")
+    page.screenshot(path="/tmp/sim.png")
+    check("the inputs raise no errors", not said, said[:3])
+    tools.close()
     # the solder side does what the component side does
     under = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = under.new_page(viewport={"width": 1440, "height": 900})
