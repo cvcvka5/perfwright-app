@@ -68,6 +68,13 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   if (groundNet) nodes[groundNet] = 0;
   else if (used) nodes[nm.get(used)] = 0;
   else if (brain) holes[grounds[0]] = 0;
+  // the nets that set the contrast of a character display
+  const contrast = new Set(
+    doc.parts
+      .filter(p => /^lcd-/.test(p.id))
+      .flatMap(p => cat.get(p.id).pins.map(q => /^V[O0]$/.test(q.name) && nm.get(`${p.ref}.${q.n}`)))
+      .filter(Boolean),
+  );
   const fresh = () => ++count;
   const netNode = name => (nodes[name] ??= fresh());
   const pinNode = id => (holes[id] ??= nm.has(id) ? netNode(nm.get(id)) : fresh());
@@ -285,11 +292,13 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       two('sensor', `R ${pin(0)} ${pin(1)} ${state[ref] ?? parseValue(p.value, 10000)}`);
     else if (/^(pot-9mm|pot-trimmer-3296|bourns-3296w|rv09-pot|pot-panel)$/.test(id)) {
       const total = parseValue(p.value, 10000),
-        at1 = Math.min(0.999, Math.max(0.001, state[ref] ?? 0.5));
-      const a = pin(0),
+        a = pin(0),
         w = pin(1),
         b = pin(2);
-      add(ref, 'pot', `R ${a} ${w} ${total * at1}`);
+      // half way the letters of a display cannot be read: its trimmer starts near the ground end
+      const usual = contrast.has(nm.get(`${ref}.${def.pins[1].n}`)) ? (a === 0 ? 0.1 : 0.9) : 0.5,
+        at1 = Math.min(0.999, Math.max(0.001, state[ref] ?? usual));
+      add(ref, 'pot', `R ${a} ${w} ${total * at1}`, { usual });
       lines.push(`R ${w} ${b} ${total * (1 - at1)}`);
     } else if (/^(cap-|supercap)/.test(id))
       two('cap', `C ${pin(0)} ${pin(1)} ${parseValue(p.value, /elec|tant/.test(id) ? 1e-5 : 1e-7)}`);

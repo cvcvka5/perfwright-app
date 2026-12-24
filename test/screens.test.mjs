@@ -6,7 +6,7 @@ import { withBoard } from '../src/core/smart.mjs';
 import { exportSketch } from '../src/core/sketch.mjs';
 import { compile } from '../src/core/compile.mjs';
 import { addPart, newDoc } from '../src/core/doc.mjs';
-import { cat, engine, show } from './helpers.mjs';
+import { cat, engine, load, show, wire } from './helpers.mjs';
 
 const setup = (top, body) => `${top}\nvoid setup() {\n${body}\n}\nvoid loop() { }`;
 const POWER = { VSS: 'GND', VDD: '5V', RW: 'GND', A: '5V', K: 'GND' };
@@ -21,6 +21,24 @@ test('character display with four wires', () => {
   assert.deepEqual(lcd.lines(), ['Hello-12 3.142  ', '  FF!A          ']);
   assert.ok(lcd.light);
   assert.deepEqual(show('lcd-1602', { ...wires, VO: '5V' }, code, 0.3).lines(), [' '.repeat(16), ' '.repeat(16)]);
+});
+// Half way, the trimmer leaves 2.5 V and the screen looks broken before the program is even suspected.
+test('the trimmer on an LCD contrast pin starts where the letters can be read, either way round', () => {
+  for (const [first, last, usual] of [
+    ['5V', 'GND', 0.9],
+    ['GND', '5V', 0.1],
+  ]) {
+    let doc = wire('lcd-1602', { VSS: 'GND', VDD: '5V', VO: 'SET' });
+    doc = addPart(doc, cat, 'pot-trimmer-3296', 60, 40);
+    const pot = doc.parts.at(-1).ref;
+    for (const [n, name] of [
+      [1, first],
+      [2, 'SET'],
+      [3, last],
+    ])
+      doc.nets.find(net => net.name === name).pins.push(`${pot}.${n}`);
+    assert.equal(load(doc).net.items.find(item => item.kind === 'pot').usual, usual);
+  }
 });
 test('character display with eight wires, 20 x 4', () => {
   const data = Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['D' + i, 'D' + (2 + i)]));
