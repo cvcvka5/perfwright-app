@@ -1,5 +1,6 @@
 // Makes a layout smaller: moves, turns and swaps parts so that less wire and fewer jumpers are needed.
-import { bodyRect, netMap, pinHoles, keepManual, withRoutes } from './doc.mjs';
+import { roomRect } from './art.mjs';
+import { bodyRect, overlap, netMap, pinHoles, keepManual, withRoutes } from './doc.mjs';
 import { bodyMeetsScrew, mountsOf, resized, underScrew } from './mounts.mjs';
 import { drc, erc, lvs } from './checks.mjs';
 import { routeStats } from './copper.mjs';
@@ -121,7 +122,8 @@ function shapes(part, cat) {
   }
   return [0, 1, 2, 3].map(rot => {
     const at = { ...part, x: 0, y: 0, rot };
-    return { pins: pinHoles(at, cat).map(h => ({ x: h.x, y: h.y, id: h.id })), body: bodyRect(at, cat) };
+    const pins = pinHoles(at, cat).map(h => ({ x: h.x, y: h.y, id: h.id }));
+    return { pins, body: bodyRect(at, cat), room: roomRect(at, cat) };
   });
 }
 const inside = (r, x, y) => !!r && x > r.x0 - 0.4 && x < r.x1 + 0.4 && y > r.y0 - 0.4 && y < r.y1 + 0.4;
@@ -167,10 +169,12 @@ function model(doc, cat) {
 // Where the parts are: { x, y, r } per part, and the pins and bodies that follow from it
 const at = (m, s, i) => {
   const { x, y, r } = s[i],
-    { pins, body } = m.parts[i].shape[r];
+    { pins, body, room = body } = m.parts[i].shape[r],
+    moved = b => b && { x0: b.x0 + x, y0: b.y0 + y, x1: b.x1 + x, y1: b.y1 + y };
   return {
     pins: pins.map(p => [p.x + x, p.y + y]),
-    body: body && { x0: body.x0 + x, y0: body.y0 + y, x1: body.x1 + x, y1: body.y1 + y },
+    body: moved(body),
+    room: moved(m.tight ? body : room),
   };
 };
 // May part i be where `g` puts it, with the others where `geo` puts them?
@@ -186,10 +190,11 @@ function legal(m, geo, i, g) {
   for (let j = 0; j < geo.length; j++) {
     if (j === i || !geo[j]) continue;
     const o = geo[j],
-      c = o.body;
+      r = g.room,
+      c = o.room;
     // bodies that share no more than an edge are fine
-    if (c && b.x0 < c.x1 - 0.05 && c.x0 < b.x1 - 0.05 && b.y0 < c.y1 - 0.05 && c.y0 < b.y1 - 0.05) return false;
-    if (g.pins.some(([x, y]) => inside(c, x, y)) || o.pins.some(([x, y]) => inside(b, x, y))) return false;
+    if (c && r && overlap(r, c)) return false;
+    if (g.pins.some(([x, y]) => inside(c, x, y)) || o.pins.some(([x, y]) => inside(r, x, y))) return false;
     for (let a = 0; a < g.pins.length; a++)
       for (let k = 0; k < o.pins.length; k++) {
         const [x, y] = g.pins[a],
@@ -348,10 +353,18 @@ export function* optimiseSteps(doc, cat, { seed = 1, effort = 1 } = {}) {
     before = layoutStats(routed, cat),
     unchanged = { doc: clone(doc), before, after: before, improved: false };
   if (doc.board.bread || !doc.parts.length || doc.parts.some(p => !cat.get(p.id))) return unchanged;
-  const m = model(doc, cat),
+  const start = doc.parts.map(p => (p.onCase ? { x: 0, y: 0, r: 0 } : { x: p.x, y: p.y, r: p.rot || 0 })),
+    m = model(doc, cat),
     free = m.parts.flatMap((p, i) => (p.held ? [] : [i]));
   if (!free.length) return unchanged;
-  const start = doc.parts.map(p => (p.onCase ? { x: 0, y: 0, r: 0 } : { x: p.x, y: p.y, r: p.rot || 0 }));
+  // a board too full to keep clear of every drawing is still arranged by the bodies
+  if (
+    !settle(
+      m,
+      start.map(p => ({ ...p })),
+    )
+  )
+    m.tight = true;
   const size = doc.parts.length;
   // few parts have few layouts worth trying, so the budget grows with their number
   const restarts = 6,

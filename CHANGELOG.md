@@ -28,6 +28,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- Auto-place, Find a better layout and Auto no longer put parts under a module that reaches past its pins, such as a sensor board.
 - The gear next to the board size opens its settings in a box; before, they appeared in the side panel and were easy to miss.
 - Jumper wires no longer run across other parts' pins: they are drawn, and measured for cutting, around them.
 - `R` turns a part while you place it, also right after searching for it.
