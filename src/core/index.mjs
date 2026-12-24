@@ -18,7 +18,7 @@ export { cutList, cutSheet, bareEnds, padName } from './cutlist.mjs';
 export { toBread, fromBread } from './breadmove.mjs';
 export { holeExists, breadRot } from './breadboard.mjs';
 export * as CASE from './enclosure.mjs';
-export { toCase, toBoard, moveLead, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
+export { toCase, toBoard, moveLead, jumperTo, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
 export { boardOf, brainOf, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';

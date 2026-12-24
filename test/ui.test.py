@@ -2317,6 +2317,22 @@ with sync_playwright() as p:
     check("R turns the part being placed", rot == 1, rot)
     check("and the search box keeps its text", page.input_value("#q") == "ne555", page.input_value("#q"))
     turning.close()
+    # a jumper from a part that is off the board to the board
+    hop = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    page = hop.new_page(viewport={"width": 1440, "height": 900})
+    page.goto((root / "dist" / "index.html").as_uri())
+    page.wait_for_selector("#stage svg")
+    page.locator("#gallery .demos button").first.click()
+    page.fill("#q", "toggle spdt")
+    page.locator("#plist .part").first.click()
+    page.click('#panel :text("Add off the board")')
+    page.keyboard.press("j")
+    page.locator('#stage [data-pin="SW1.2"]').dispatch_event("click")
+    page.locator('#stage [data-pin="J1.1"]').dispatch_event("click")
+    net = "(id => window.__pw.doc.nets.find(n => n.pins.includes(id))?.name)"
+    joined = page.evaluate(f"[{net}('SW1.2'), {net}('J1.1'), window.__pw.doc.routes.wires.filter(w => w.manual).length]")
+    check("a jumper reaches a board pin from an off-board part", joined[0] and joined[0] == joined[1] and joined[2] >= 1, joined)
+    hop.close()
     # the solder side does what the component side does
     under = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = under.new_page(viewport={"width": 1440, "height": 900})

@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- With the Jumper tool, click a pin of an off-board part and then a hole or pin on the board to run a jumper between them.
 - Pin names are written on the parts, and the solder side shows the parts faintly behind the copper.
 - Arduino sketches run on an Arduino Uno (a new part, wired with jumpers), a bare ATmega328P and an ATtiny85.
 - The schematic draws signal nets as wires until you edit it. Supply and ground keep their names and symbols.

@@ -167,7 +167,7 @@ Build starts with the drilling and lists how far apart the holes are, for the ca
 
 Any part can hang on wires off the board instead of being soldered into it: drag it from the list and let go below the board, or press **Add off the board, with wires** in the Part panel. Pots, jacks, switches, LEDs and batteries often go on the case and not on the board. Right-click such a part and choose **Wire off board** (the same button is in the Part panel). It then takes no holes. Only the pins you connect get a pad on the board and a flying lead, so leave the ones you don't need. **Move to board** brings the part back. On a breadboard the leads plug into free holes, in rows of five that nothing else uses, and the build steps name the hole for each one.
 
-The board is drawn with the parts on the case below it: a lug for every pin, and each lead in the colour of its wire with its length. Click a lug and then a pin on the board to connect them; the lead appears. In the simulator you press a switch there as on the board.
+The board is drawn with the parts on the case below it: a lug for every pin, and each lead in the colour of its wire with its length. Click a lug and then a pin on the board to connect them; the lead appears. With the Jumper tool (`J`), click a lug and then any hole to choose where the jumper lands. In the simulator you press a switch there as on the board.
 
 - Drag a pad to move it. The arrow keys move all pads of the selected part.
 - The Part panel has a box for each pin: untick it to take its lead away, tick it for a new pad. A connected pin without a lead is an error in Checks.

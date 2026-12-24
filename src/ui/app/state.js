@@ -19,6 +19,7 @@ let doc = newDoc(40, 24),
   armed = null,
   armedRot = 0,
   armedValue = '', // what the search asked for: 220, 10u, red
+  lugFrom = null, // an off-board pin waiting for the other end of a jumper
   selected = null,
   selRun = null, // a trace or jumper picked with the select tool: "trace:2"
   pinA = null,
@@ -44,6 +45,7 @@ const boardKind = board => (board.bread ? 'bread' : board.strip ? 'strip' : 'per
 let tool = 'select',
   from = null;
 function setTool(t) {
+  lugFrom = null;
   if (!toolbar().some(([key]) => key === t)) return;
   leaveModes();
   closeNote();
