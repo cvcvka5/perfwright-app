@@ -167,5 +167,5 @@ test('an RGB LED is three LEDs', () => {
 test('parts with a model: the count in the README is right, and chips that run code have none', () => {
   const modelled = [...cat.byId.values()].filter(def => isSimulated(cat, def.id)).length;
   assert.match(String(read('README.md')), new RegExp(`${modelled} of them work in the simulator`));
-  assert.ok(isSimulated(cat, 'ne555') && isSimulated(cat, 'bme280') && !isSimulated(cat, 'attiny85'));
+  assert.ok(isSimulated(cat, 'ne555') && isSimulated(cat, 'bme280') && !isSimulated(cat, 'attiny13'));
 });

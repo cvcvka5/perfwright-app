@@ -41,6 +41,7 @@ const ORDER = [
   'res-quarter',
   'led-5mm',
   'cap-elec-16',
+  'arduino-uno',
   '2n3904',
   '7805',
   '74hc595',

@@ -1893,6 +1893,7 @@
   },
   {
     "ids": [
+      "arduino-uno",
       "sevenseg-1d-ca",
       "sevenseg-1d-cc",
       "st7789-13",

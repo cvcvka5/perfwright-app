@@ -16,6 +16,8 @@ let code = null,
   serialFromStart = '', // the first of it, for the live bench
   simPace = 1;
 function loadCode(name, text) {
+  // the emulated chip is an ATmega328P
+  if (boardOf(brain()?.id)?.tiny) return toast('A .hex file runs on an ATmega328P only, not on an ATtiny85.', true);
   try {
     code = { name, program: MCU.readHex(text).program, Run: MCU.Nano, language: 'arduino' };
     codeOpen = false;

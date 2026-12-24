@@ -27,6 +27,33 @@ const NANO = {
   all: 200,
   gives: { '3V3': 50 },
 };
+// A bare chip is fed where a programmer would feed it. `code` gives the Arduino names of its own pin names.
+const span = (port, from, to, arduino, first) =>
+  Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [port + (from + i), arduino + (first + i)]));
+const MEGA328 = {
+  ...NANO,
+  name: 'ATmega328P',
+  rails: { VCC: 5, AVCC: 5 },
+  gives: {},
+  keep: /^(D0|D1|A4|A5)$/,
+  led: undefined,
+  code: { ...span('PD', 0, 7, 'D', 0), ...span('PB', 0, 5, 'D', 8), ...span('PC', 0, 5, 'A', 0) },
+};
+// Arduino numbers as in the ATTinyCore package: 0 to 4 are PB0 to PB4
+const TINY85 = {
+  ...NANO,
+  name: 'ATtiny85',
+  tiny: true,
+  io: /^D[0-4]$/,
+  rails: { VCC: 5 },
+  gives: {},
+  bus: { SDA: 'D0', SCL: 'D2' },
+  spi: { SCK: 'D2', MOSI: 'D1', MISO: 'D0', CS: 'D3' },
+  analog: ['D2', 'D4', 'D3'], // A1, A2, A3
+  keep: /^D[02]$/,
+  led: undefined,
+  code: span('PB', 0, 4, 'D', 0),
+};
 const RASPBERRY = { io: /^GP\d+$/, high: 3.3, above: 2, below: 0.8, top: 3.3, ohms: 40, pull: 55e3, stands: 3.6 };
 // The LED of the W models hangs on the radio chip, so it has no GPIO number.
 const pico = (name, led) => ({
@@ -63,11 +90,19 @@ const PI = {
 };
 const BOARDS = {
   'arduino-nano': NANO,
+  'arduino-uno': { ...NANO, name: 'Arduino Uno' },
+  atmega328p: MEGA328,
+  attiny85: TINY85,
   'rpi-pico': pico('Raspberry Pi Pico', 'GP25'),
   'rpi-pico-w': pico('Raspberry Pi Pico W', 'LED'),
   'rpi-pico-2': pico2('Raspberry Pi Pico 2', 'GP25'),
   'rpi-pico-2-w': pico2('Raspberry Pi Pico 2 W', 'LED'),
 };
+// a part's pins under the names that code uses for them
+export function codePins(def, id) {
+  const code = BOARDS[id]?.code;
+  return code ? { ...def, pins: def.pins.map(p => ({ ...p, name: code[p.name] || p.name })) } : def;
+}
 const isPi = id => /^rpi-(?!pico)/.test(id);
 
 // what is known about a board, or undefined

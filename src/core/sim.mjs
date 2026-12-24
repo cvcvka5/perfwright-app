@@ -1,5 +1,5 @@
 // Turns a document into the line format read by the Rust simulator in sim/.
-import { boardOf, brainOf } from './boards.mjs';
+import { boardOf, brainOf, codePins } from './boards.mjs';
 import { netMap } from './doc.mjs';
 import { railVolts, parseValue, isGround, isSupply, isResistor, ledVolts } from './names.mjs';
 import { i2cModel } from './i2c.mjs';
@@ -385,7 +385,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
     } else if (ref === brain?.ref)
       mcu = {
         ref,
-        def,
+        def: codePins(def, id),
         board: boardOf(id),
         pins: [],
         sonars: [],

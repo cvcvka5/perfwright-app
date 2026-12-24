@@ -84,8 +84,14 @@ export class Sketch extends Runner {
     if (full > this.cycles) this.hold({ at: full, value: s.length });
     return s.length;
   }
+  // the pin analogRead(p) measures; an ATtiny85 counts its inputs as ATTinyCore does
+  channel(p) {
+    if (this.board.tiny) return [5, 2, 4, 3][p >= 14 ? p - 14 : p] ?? 5;
+    return p < 14 ? p + 14 : p;
+  }
   pin(p) {
-    if (p > 21) this.stop(`Pin ${p} does not exist on an Arduino Nano.`);
+    if (this.board.tiny && p > 4) this.stop(`An ATtiny85 has pins 0 to 4, so pin ${p} does not exist.`);
+    if (p > 21) this.stop(`Pin ${p} does not exist on the ${this.board.name}.`);
     if (!this.wired.has(NAMES[p]) && p !== 13 && p > 1)
       this.hint(`${NAMES[p]} is not connected to anything on this board.`);
     return p;
@@ -125,16 +131,17 @@ export class Sketch extends Runner {
     return !this.wired.has(NAMES[p]) && p > 1;
   }
   analogRead(p) {
-    if (p < 14) p += 14;
+    p = this.channel(p);
     this.pin(p);
     return Math.max(0, Math.min(1023, Math.floor((this.analog[p] / 5) * 1024)));
   }
   analogWrite(p, v) {
     this.pin(p);
     this.mode[p] = OUT;
-    if (v <= 0 || v >= 255 || !PWM.includes(p)) {
-      if (!PWM.includes(p))
-        this.hint(`${NAMES[p]} has no PWM, so analogWrite only switches it on or off. Use D3, D5, D6, D9, D10 or D11.`);
+    const pwm = this.board.tiny ? [0, 1, 4] : PWM;
+    if (v <= 0 || v >= 255 || !pwm.includes(p)) {
+      if (!pwm.includes(p))
+        this.hint(`${NAMES[p]} has no PWM, so analogWrite only switches it on or off. Use D${pwm.join(', D')}.`);
       this.waves.delete(p);
       this.out[p] = v >= 128 ? 1 : 0;
       this.changed = true;

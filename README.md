@@ -16,7 +16,7 @@
 
 ![A sentence becomes a wired board, and the Arduino sketch blinks its LEDs](docs/images/demo.gif)
 
-<img src="docs/images/stats.svg" alt="539 parts, 436 simulated, 411 with a sourced body size, 3 board types">
+<img src="docs/images/stats.svg" alt="540 parts, 439 simulated, 412 with a sourced body size, 3 board types">
 
 [How it works](#how-it-works) · [By the numbers](#by-the-numbers) · [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Discussions](https://github.com/cvcvka5/perfwright-app/discussions)
 
@@ -48,7 +48,7 @@ LEDs light, buttons press, the copper takes the colour of its voltage and a scop
 
 ### 4. Code it
 
-Arduino on a Nano, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables.
+Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables.
 
 | Sketch beside the board | Every pin over time |
 |---|---|
@@ -86,14 +86,14 @@ One joint at a time, flipped to the solder side when the work is there, read alo
 
 | | |
 |---|---|
-| **Parts** | 539 built in, and 436 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
+| **Parts** | 540 built in, and 439 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
 | **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, multi-part editing, reusable blocks, parts that Auto-place leaves where you put them |
 | **Auto** | A dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, editable schematic |
 | **From a sentence** | `555 blinker 2 Hz`, `divider 9 to 3.3`, `BME280 with Pico`. Fixed recipes, no language model |
 | **Checks** | Board rules, electrical faults, and copper that does not match the nets |
 | **Simulate** | Voltages on the copper, a four-channel scope, a timeline of the pins and buses |
-| **Code** | Arduino on a Nano, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables. Compiled `.hex` files run too |
+| **Code** | Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables. Compiled `.hex` files run too |
 | **Build** | Step-by-step soldering, read aloud, foot pedal, printed guide, 1:1 wire cut sheet |
 | **At the bench** | Fault finder, real part tolerances, parts drawer, photo overlay |
 | **In and out** | KiCad netlists and schematics (and updates to them) and Wokwi projects in. SPICE, BOM, shopping list, SVG, PNG and programs out |
