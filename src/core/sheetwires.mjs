@@ -75,9 +75,10 @@ export function routeWires(wires, { bodies = [], labels = [], pins = [] }) {
       ay = a.y / STEP,
       bx = b.x / STEP,
       by = b.y / STEP,
-      minX = Math.min(ax, bx) - MARGIN,
+      // not past the top or left edge of the sheet, where a wire would be cut off
+      minX = Math.max(1, Math.min(ax, bx) - MARGIN),
       maxX = Math.max(ax, bx) + MARGIN,
-      minY = Math.min(ay, by) - MARGIN,
+      minY = Math.max(1, Math.min(ay, by) - MARGIN),
       maxY = Math.max(ay, by) + MARGIN,
       enter = way([-b.out[0], -b.out[1]]),
       open = queue(),

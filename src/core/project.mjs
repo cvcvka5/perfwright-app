@@ -126,6 +126,7 @@ export function parseProject(text, cat) {
     if (wires.length) d.sheet.wires = wires;
     const labels = list(sheet.labels ?? [], 4000, 'schematic labels').map(pin);
     if (labels.length) d.sheet.labels = labels;
+    if (sheet.hand === true) d.sheet.hand = true;
     if (!Object.keys(d.sheet).length) delete d.sheet;
   }
   if (j.pinouts && typeof j.pinouts === 'object') {
