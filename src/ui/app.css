@@ -670,6 +670,15 @@ header,
 #stage .cu {
   cursor: pointer;
 }
+#stage .run {
+  cursor: pointer;
+}
+#stage .run:hover {
+  stroke-opacity: 0.35;
+}
+#stage .run.picked {
+  stroke-opacity: 0.75;
+}
 #stage .cu:hover {
   stroke-opacity: 0.75;
 }

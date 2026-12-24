@@ -82,7 +82,17 @@ function breadFace(board, cell, X, Y) {
 export function svg(
   doc,
   cat,
-  { view = 'top', cell = 18, labels = true, erase = false, ruler: numbered = false, locks = false, tray = false } = {},
+  {
+    view = 'top',
+    cell = 18,
+    labels = true,
+    erase = false,
+    pick = false,
+    names = false,
+    ruler: numbered = false,
+    locks = false,
+    tray = false,
+  } = {},
 ) {
   const W = doc.board.cols * cell,
     H = doc.board.rows * cell,
@@ -143,6 +153,20 @@ export function svg(
       `<g class="mount${erase ? ' cu' : ''}" data-c="mount:${i}"><rect x="${X(x) - cell * 1.45}" y="${Y(y) - cell * 1.45}" width="${cell * 2.9}" height="${cell * 2.9}" rx="${cell * 1.45}" fill="#000" fill-opacity=".32"/><circle cx="${X(x)}" cy="${Y(y)}" r="${((MOUNT.drill / 2 / PITCH) * cell).toFixed(2)}" fill="#0a0d11" stroke="#e8eef6" stroke-opacity=".75" stroke-width="${cell * 0.07}"/><title>${MOUNT.screw} mounting hole (${x},${y})</title></g>`,
     ),
   );
+  // the solder side on screen: where each part sits, so that it can be picked and moved from here too
+  // the solder side on screen: each part faintly, as if seen through the board, and a place to pick it by
+  if (bottom && pick)
+    for (const p of doc.parts) {
+      const def = partDef(p, cat);
+      if (!def || p.onCase) continue;
+      const r = bodyRect(p, cat),
+        // mirrored, and without markings, which would read backwards
+        shape = upright(artBody(def, cell, p.value), p.rot || 0).replace(/<text[^>]*>[^<]*<\/text>/g, '');
+      o.push(
+        `<g opacity=".28" pointer-events="none" transform="translate(${X(p.x)} ${Y(p.y)}) scale(-1 1) rotate(${(p.rot || 0) * 90})">${shape}</g>`,
+        `<g data-ref="${p.ref}"><rect class="hit" x="${X(r.x1)}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0" stroke="#e8eef6" stroke-opacity=".3" stroke-dasharray="3 3"/></g>`,
+      );
+    }
   if (bottom || view === 'both')
     for (const t of doc.routes.traces) {
       const pts = t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' ');
@@ -184,20 +208,49 @@ export function svg(
   }
   // tags belong to the component side, notes are written on both
   if (labels) o.push(...writing(doc, cat, cell, X, Y, W, H, bottom));
-  o.push(...padMarks(doc, cat, cell, X, Y, bottom, labels), band?.svg || '');
-  if (erase) {
-    const hit = `fill="none" stroke="#ff6b5e" stroke-opacity="0" stroke-width="${cell * 0.7}" stroke-linecap="round" pointer-events="stroke"`;
-    doc.routes.traces.forEach((t, i) =>
+  o.push(...padMarks(doc, cat, cell, X, Y, bottom, labels, pick), band?.svg || '');
+  if (erase || pick) {
+    const cu = erase ? 'class="cu"' : 'class="run"',
+      hit = `fill="none" stroke="#ff6b5e" stroke-opacity="0" stroke-width="${cell * 0.7}" stroke-linecap="round" pointer-events="stroke"`;
+    // choosing with the pointer must not get in the way of the pins: the targets have a hole at each one
+    const free = pick && !erase && !bottom;
+    if (free) {
+      const r = cell * 0.24,
+        holes = doc.parts
+          .filter(p => cat.get(p.id) && !p.onCase)
+          .flatMap(p => pinHoles(p, cat))
+          .map(h => `M${X(h.x) - r} ${Y(h.y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`);
       o.push(
-        `<polyline class="cu" data-c="trace:${i}" points="${t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' ')}" ${hit}/>`,
+        `<clipPath id="between-pins"><path clip-rule="evenodd" d="M${-cell} ${-cell}H${W + cell}V${H + cell}H${-cell}z${holes.join('')}"/></clipPath><g clip-path="url(#between-pins)">`,
+      );
+    }
+    // only copper that is on screen can be clicked
+    (erase || bottom || view === 'both' ? doc.routes.traces : []).forEach((t, i) =>
+      o.push(
+        `<polyline ${cu} data-c="trace:${i}" points="${t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' ')}" ${hit}/>`,
       ),
     );
     doc.routes.wires.forEach((w, i) =>
       o.push(
-        `<line class="cu" data-c="wire:${i}" x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" ${hit}/>`,
+        `<line ${cu} data-c="wire:${i}" x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" ${hit}/>`,
       ),
     );
+    if (free) o.push('</g>');
   }
+  // on the solder side the pins themselves are drawn here, above the copper
+  if (pick && bottom)
+    for (const p of doc.parts) {
+      if (!cat.get(p.id) || p.onCase) continue;
+      for (const h of pinHoles(p, cat))
+        o.push(
+          `<circle data-pin="${h.id}" cx="${X(h.x)}" cy="${Y(h.y)}" r="${cell * 0.19}" fill="#000" fill-opacity="0"><title>${h.id} ${h.name}</title></circle>`,
+        );
+      o.push(
+        `<text x="${X(p.x)}" y="${Y(p.y) - cell * 0.42}" text-anchor="middle" font-size="${cell * 0.4}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${cell * 0.12}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${p.ref}</text>`,
+      );
+    }
+  if (names && cell >= 14)
+    for (const p of doc.parts) if (cat.get(p.id) && !p.onCase) o.push(pinNames(p, cat, cell, X, Y, bottom));
   // outside the viewBox: the page leaves room for them, so a hole stays where it was
   if (numbered) o.push(ruler(doc.board, cell, X, Y));
   o.push('</svg>');
@@ -238,7 +291,35 @@ function writing(doc, cat, cell, X, Y, W, H, bottom) {
   return [...tags, ...notes.map(n => n.svg)];
 }
 // The pads of the flying leads: a ring in the colour of the wire, marked with the pin it goes to.
-function padMarks(doc, cat, cell, X, Y, bottom, labels) {
+// The name of every pin, small and inside the part, for parts where the pins are not told apart by their shape.
+function pinNames(p, cat, cell, X, Y, bottom) {
+  const def = partDef(p, cat),
+    holes = pinHoles(p, cat);
+  if (holes.length < 3) return '';
+  const body = bodyRect(p, cat),
+    midX = (X(body.x0) + X(body.x1 - 1)) / 2,
+    midY = (Y(body.y0) + Y(body.y1 - 1)) / 2,
+    // pins in columns are named beside them, pins in rows above or below
+    columns = new Set(holes.map(h => h.x)).size < new Set(holes.map(h => h.y)).size,
+    fs = cell * 0.4;
+  const named = holes.map(h => {
+    const name = esc(
+        String(def.pins.find(q => q.n === h.pin)?.name ?? h.name)
+          .split('/')[0]
+          .slice(0, 6),
+      ),
+      x = X(h.x),
+      y = Y(h.y);
+    if (columns) {
+      const right = x <= midX;
+      return `<text x="${x + (right ? 1 : -1) * cell * 0.3}" y="${y + fs * 0.35}" text-anchor="${right ? 'start' : 'end'}">${name}</text>`;
+    }
+    const up = y >= midY;
+    return `<text transform="translate(${x + fs * 0.35} ${y + (up ? -1 : 1) * cell * 0.3}) rotate(-90)" text-anchor="${up ? 'start' : 'end'}">${name}</text>`;
+  });
+  return `<g class="pin-names" font-family="Plex Mono, monospace" font-size="${fs}" fill="#fff" fill-opacity="${bottom ? 0.6 : 0.85}" stroke="#0b0f14" stroke-opacity=".7" stroke-width="${fs * 0.28}" paint-order="stroke" pointer-events="none">${named.join('')}</g>`;
+}
+function padMarks(doc, cat, cell, X, Y, bottom, labels, pick) {
   const nm = netMap(doc),
     fs = cell * 0.4;
   return doc.parts
@@ -253,7 +334,7 @@ function padMarks(doc, cat, cell, X, Y, bottom, labels) {
           ? `<text x="${x}" y="${h.y ? y - cell * 0.42 : y + cell * 0.66}" text-anchor="middle" font-size="${fs}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${fs * 0.3}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${h.id}</text>`
           : '';
       // the solder side shows where to solder, but clicks and drags belong to the component side
-      const hooks = bottom ? '' : ` data-pin="${h.id}" data-pad="${h.id}"`;
+      const hooks = bottom && !pick ? '' : ` data-pin="${h.id}" data-pad="${h.id}"`;
       return `<circle class="pad" cx="${x}" cy="${y}" r="${cell * 0.36}" fill="#0b0f14" stroke="#e8eef6" stroke-width="${cell * 0.06}"/><circle${hooks} cx="${x}" cy="${y}" r="${cell * 0.25}" fill="${hex}"><title>Pad of ${h.id} ${h.name}</title></circle>${text}`;
     });
 }

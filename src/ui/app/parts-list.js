@@ -135,6 +135,7 @@ $('plist').onclick = e => {
   if (!el) return;
   armed = armed === el.dataset.id ? null : el.dataset.id;
   armedRot = 0;
+  document.activeElement?.blur(); // the keys are for the part now, not for a search box
   armedValue = searchParts(CATALOG.parts, $('q').value).value;
   pinA = null;
   $('peek').hidden = true;

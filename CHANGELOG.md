@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Pin names are written on the parts, and the solder side shows the parts faintly behind the copper.
 - Arduino sketches run on an Arduino Uno (a new part, wired with jumpers), a bare ATmega328P and an ATtiny85.
 - The schematic draws signal nets as wires until you edit it. Supply and ground keep their names and symbols.
 - Search understands values and everyday words: `220 ohm`, `10uF`, `button`, `red led`. A part placed this way gets the value. Small typos still find it.
@@ -20,6 +21,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- `R` turns a part while you place it, also right after searching for it.
+- The solder side can be used like the component side: select, move, rotate, connect and delete parts. Traces and jumpers can be picked and deleted on both sides.
 - Dragging on the board no longer highlights the page's text or turns the pointer into a text cursor.
 - A part wired off the board no longer gets a lead on every pin. Only the pins you connect get one.
 
