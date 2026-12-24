@@ -90,7 +90,9 @@ const PI = {
 };
 // ESP32 boards run MicroPython. A pin called IOn is GPn to the code. ADC pins are those of the first converter in
 // Espressif's header tables. The levels and currents are the usual ones of the family, not limits from a datasheet.
-const esp = (name, adc, bus, code = {}) => ({
+// SCK, MOSI, MISO and CS can sit on any pin of an ESP32. These are the usual ones, moved where this app's I2C pins or a
+// starting pin would be in the way.
+const esp = (name, adc, bus, [sck, mosi, miso, cs], code = {}) => ({
   esp: true,
   name,
   language: 'micropython',
@@ -108,7 +110,7 @@ const esp = (name, adc, bus, code = {}) => ({
   gives: { '3V3': 500 },
   analog: adc.map(n => 'GP' + n),
   bus: { SDA: 'GP' + bus[0], SCL: 'GP' + bus[1] },
-  spi: {},
+  spi: { SCK: 'GP' + sck, MOSI: 'GP' + mosi, MISO: 'GP' + miso, CS: 'GP' + cs },
   keep: /^$/,
   code,
 });
@@ -139,28 +141,41 @@ const DEVKIT_V1 = numbered({
 const S3 = numbered({ TX: 43, RX: 44 }),
   C3 = numbered({ TX: 21, RX: 20 });
 const ESP = {
-  'esp32-devkitc': esp('ESP32-DevKitC', [36, 39, 34, 35, 32, 33], [21, 22], CLASSIC),
-  'esp32-devkit-v1': esp('ESP32 DevKit V1', [36, 39, 34, 35, 32, 33], [21, 22], DEVKIT_V1),
-  'esp32-s2-devkitm-1': esp('ESP32-S2-DevKitM-1', span1(1, 10), [8, 9]),
-  'esp32-s3-devkitc-1': esp('ESP32-S3-DevKitC-1', span1(1, 10), [8, 9], S3),
-  'esp32-s3-devkitm-1': esp('ESP32-S3-DevKitM-1', span1(1, 10), [8, 9], S3),
-  'esp32-c2-devkitm-1': esp('ESP32-C2 DevKitM-1', span1(0, 4), [4, 5]),
-  'esp32-c3-devkitm-1': esp('ESP32-C3-DevKitM-1', span1(0, 4), [5, 6], C3),
-  'esp32-c3-devkitc-02': esp('ESP32-C3-DevKitC-02', span1(0, 4), [5, 6], C3),
-  'esp32-c5-devkitc-1': esp('ESP32-C5-DevKitC-1', span1(1, 6), [2, 3]),
-  'esp32-c6-devkitc-1': esp('ESP32-C6-DevKitC-1', span1(0, 6), [6, 7]),
-  'esp32-c6-devkitm-1': esp('ESP32-C6-DevKitM-1', span1(0, 6), [6, 7]),
-  'esp32-c61-devkitc-1': esp('ESP32-C61-DevKitC-1', [1, 3, 4, 5], [2, 3]),
-  'esp32-h2-devkitm-1': esp('ESP32-H2-DevKitM-1', span1(1, 5), [12, 22]),
-  'esp32-p4-function-ev': esp('ESP32-P4-Function-EV-Board', [], [7, 8]),
-  'seeed-xiao-esp32c3': esp('XIAO ESP32-C3', [2, 3, 4], [6, 7], xiao([2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10])),
+  'esp32-devkitc': esp('ESP32-DevKitC', [36, 39, 34, 35, 32, 33], [21, 22], [18, 23, 19, 27], CLASSIC),
+  'esp32-devkit-v1': esp('ESP32 DevKit V1', [36, 39, 34, 35, 32, 33], [21, 22], [18, 23, 19, 27], DEVKIT_V1),
+  'esp32-s2-devkitm-1': esp('ESP32-S2-DevKitM-1', span1(1, 10), [8, 9], [36, 35, 37, 34]),
+  'esp32-s3-devkitc-1': esp('ESP32-S3-DevKitC-1', span1(1, 10), [8, 9], [12, 11, 13, 10], S3),
+  'esp32-s3-devkitm-1': esp('ESP32-S3-DevKitM-1', span1(1, 10), [8, 9], [12, 11, 13, 10], S3),
+  'esp32-c2-devkitm-1': esp('ESP32-C2 DevKitM-1', span1(0, 4), [4, 5], [6, 7, 2, 10]),
+  'esp32-c3-devkitm-1': esp('ESP32-C3-DevKitM-1', span1(0, 4), [5, 6], [4, 7, 1, 10], C3),
+  'esp32-c3-devkitc-02': esp('ESP32-C3-DevKitC-02', span1(0, 4), [5, 6], [4, 7, 1, 10], C3),
+  'esp32-c5-devkitc-1': esp('ESP32-C5-DevKitC-1', span1(1, 6), [2, 3], [6, 8, 9, 10]),
+  'esp32-c6-devkitc-1': esp('ESP32-C6-DevKitC-1', span1(0, 6), [6, 7], [21, 19, 20, 18]),
+  'esp32-c6-devkitm-1': esp('ESP32-C6-DevKitM-1', span1(0, 6), [6, 7], [21, 19, 20, 18]),
+  'esp32-c61-devkitc-1': esp('ESP32-C61-DevKitC-1', [1, 3, 4, 5], [2, 3], [22, 23, 24, 25]),
+  'esp32-h2-devkitm-1': esp('ESP32-H2-DevKitM-1', span1(1, 5), [12, 22], [4, 5, 0, 1]),
+  'esp32-p4-function-ev': esp('ESP32-P4-Function-EV-Board', [], [7, 8], [20, 21, 22, 23]),
+  'seeed-xiao-esp32c3': esp(
+    'XIAO ESP32-C3',
+    [2, 3, 4],
+    [6, 7],
+    [8, 10, 9, 5],
+    xiao([2, 3, 4, 5, 6, 7, 21, 20, 8, 9, 10]),
+  ),
   'seeed-xiao-esp32s3': esp(
     'XIAO ESP32-S3',
     [1, 2, 3, 4, 5, 6, 7, 8, 9],
     [5, 6],
+    [7, 9, 8, 4],
     xiao([1, 2, 3, 4, 5, 6, 43, 44, 7, 8, 9]),
   ),
-  'seeed-xiao-esp32c6': esp('XIAO ESP32-C6', [0, 1, 2], [22, 23], xiao([0, 1, 2, 21, 22, 23, 16, 17, 19, 20, 18])),
+  'seeed-xiao-esp32c6': esp(
+    'XIAO ESP32-C6',
+    [0, 1, 2],
+    [22, 23],
+    [19, 18, 20, 21],
+    xiao([0, 1, 2, 21, 22, 23, 16, 17, 19, 20, 18]),
+  ),
 };
 
 const BOARDS = {
