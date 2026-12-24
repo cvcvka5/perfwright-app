@@ -13,7 +13,7 @@ import {
   overlap,
 } from './doc.mjs';
 import { route } from './route.mjs';
-import { artBox } from './art.mjs';
+import { artBox, roomRect } from './art.mjs';
 import { stripRot } from './strip.mjs';
 import { boardOf } from './boards.mjs';
 import { hookupOf, isHookedUp, pinOn, worksOn3V3 } from './hookup.mjs';
@@ -80,8 +80,8 @@ export function links(doc, cat, part) {
   return out;
 }
 // nearest free position to (x, y); within two holes, a position that touches another pin wins
-// taken: holes that must stay free of pins, as "x,y"
-export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken) {
+// taken: holes that must stay free of pins, as "x,y". clear: keep out from under what other parts are drawn as.
+export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear) {
   let best = null,
     score = 1e9;
   for (let dy = -30; dy <= 30; dy++)
@@ -90,6 +90,7 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken) {
       if (dist - 2 >= score) continue;
       const part = { ref, id, x: x + dx, y: y + dy, rot };
       if (!fits(doc, cat, part) || (taken && pinHoles(part, cat).some(p => taken.has(`${p.x},${p.y}`)))) continue;
+      if (clear && doc.parts.some(o => o.ref !== ref && overlap(roomRect(part, cat), roomRect(o, cat)))) continue;
       const b = bodyRect(part, cat),
         out = b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > doc.board.cols - 0.49 || b.y1 > doc.board.rows - 0.49;
       const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0) + (out ? 30 : 0); // overhang only when nothing else fits
@@ -123,7 +124,10 @@ export function complete(doc, cat, ref) {
         cat,
       )[near] || pinHoles(part, cat)[0];
     let spot = null;
-    for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot);
+    // clear of every drawing if the board has the room, else clear of the bodies
+    for (const clear of [true, false])
+      for (const rot of d.board.strip ? [1] : [0, 1])
+        spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot, '?', undefined, clear);
     if (!spot) return null;
     d = addPart(d, cat, id, spot.x, spot.y, spot.rot, value);
     const h = d.parts.at(-1);
@@ -316,7 +320,9 @@ export function applyFix(doc, cat, issue) {
   const gnd = d.nets.find(n => isGround(n.name))?.name || 'GND';
   const add = (id, value, at, a, b) => {
     let spot = null;
-    for (const rot of d.board.strip ? [1] : [0, 1]) spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot);
+    for (const clear of [true, false])
+      for (const rot of d.board.strip ? [1] : [0, 1])
+        spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot, '?', undefined, clear);
     if (!spot || Math.hypot(spot.x - at.x, spot.y - at.y) > 7) return null;
     const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value),
       h = next.parts.at(-1);

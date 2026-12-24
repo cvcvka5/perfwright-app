@@ -1,4 +1,5 @@
 // How good a placement is: wire length, overlaps and parts off the board.
+import { roomRect } from './art.mjs';
 import { dimsOf } from './dims.mjs';
 import { allPins, bodyRect, pinHoles, PITCH } from './doc.mjs';
 import { bodyMeetsScrew, underScrew } from './mounts.mjs';
@@ -24,7 +25,8 @@ export function overhang(board, r) {
 }
 export function layoutPenalty(doc, cat) {
   let pen = 0;
-  const rects = doc.parts.map(p => bodyRect(p, cat));
+  const rects = doc.parts.map(p => bodyRect(p, cat)),
+    rooms = doc.parts.map(p => roomRect(p, cat));
   const seen = new Set(),
     body = doc.parts.map(p => !p.onCase); // a case part has pads, no body
   doc.parts.forEach((p, i) => {
@@ -32,7 +34,7 @@ export function layoutPenalty(doc, cat) {
       const k = key(h.x, h.y);
       if (seen.has(k)) pen += 12;
       seen.add(k);
-      rects.forEach((r, j) => {
+      rooms.forEach((r, j) => {
         if (j !== i && body[j] && h.x > r.x0 + 0.05 && h.x < r.x1 - 0.05 && h.y > r.y0 + 0.05 && h.y < r.y1 - 0.05)
           pen += 6;
       });
@@ -49,8 +51,8 @@ export function layoutPenalty(doc, cat) {
     if (bodyMeetsScrew(doc.board, r)) pen += 12;
     for (let j = i + 1; j < rects.length; j++) {
       if (!body[j]) continue;
-      const a = rects[i],
-        b = rects[j];
+      const a = rooms[i],
+        b = rooms[j];
       const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0),
         oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
       if (ox > 0.05 && oy > 0.05) pen += ox * oy + 3;
