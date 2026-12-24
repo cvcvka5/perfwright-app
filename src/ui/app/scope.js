@@ -1,4 +1,4 @@
-// The scope of the simulator: up to four nets over time, with their readings.
+// The scope of the simulator: up to four nets, pins or parts over time, with their readings.
 
 const SCOPE_MOST = 4,
   SCOPE_POINTS = 800, // samples across the screen
@@ -13,6 +13,8 @@ let scopeNets = [],
   scopeSpan = 2, // seconds across the screen
   scopeTimes = [],
   scopeCurves = [], // one list of volts per net
+  scopeAmps = [], // one list of milliamps per net, empty where no current is known
+  scopePorts = [], // where each one is measured
   scopeSeen = [], // per net: lowest and highest since the last sample, and when a swing was missed
   scopeAt = null, // where the mouse points, 0 to 1 across the chart
   scopeMarks = null, // the two ends of a measurement, 0 to 1 across the chart
@@ -20,13 +22,18 @@ let scopeNets = [],
   scopeReady = false, // whether the net was on the other side of the edge
   scopeCaught = null, // when it happened
   scopeFrom = null, // where a drag began
-  scopeShown = []; // the curves on the screen
+  scopeShown = [], // the curves on the screen
+  scopeShownAmps = [];
 function scopeClear() {
   scopeArm();
   scopeTimes = [];
   scopeCurves = scopeNets.map(() => []);
+  scopeAmps = scopeNets.map(() => []);
+  scopePorts = scopeNets.map(port);
   scopeSeen = scopeNets.map(() => ({ low: Infinity, high: -Infinity, missed: -Infinity }));
 }
+const port = key => probeOf(simNet, ref => cat.get(doc.parts.find(p => p.ref === ref)?.id), key);
+const scopeLabel = i => scopePorts[i]?.label ?? scopeNets[i];
 function scopeArm() {
   scopeReady = false;
   scopeCaught = null;
@@ -47,7 +54,7 @@ function scopeWatch(now, volts, all) {
 }
 // after a restart, or when the circuit changed
 function scopeReset() {
-  scopeNets = scopeNets.filter(net => net in simNet.nodes);
+  scopeNets = scopeNets.filter(port);
   if (!scopeNets.length) {
     const first = Object.keys(simNet.nodes).find(net => simNet.nodes[net] !== 0);
     if (first !== undefined) scopeNets = [first];
@@ -65,7 +72,7 @@ const scopeStep = () => Math.min(DT, scopeSpan / 2000);
 function scopeSample(all) {
   if (!scopeNets.length) return;
   const now = simx.sim_time(),
-    volts = scopeNets.map(net => all[simNet.nodes[net]]);
+    volts = scopePorts.map(({ a, b }) => all[a] - (b === null ? 0 : all[b]));
   scopeSeen.forEach((seen, i) => {
     seen.low = Math.min(seen.low, volts[i]);
     seen.high = Math.max(seen.high, volts[i]);
@@ -77,12 +84,15 @@ function scopeSample(all) {
     if (seen.high - Math.max(last, volts[i]) > MOVES || Math.min(last, volts[i]) - seen.low > MOVES) seen.missed = now;
     seen.low = seen.high = volts[i];
     scopeCurves[i].push(volts[i]);
+    const { index } = scopePorts[i];
+    if (index !== null) scopeAmps[i].push(simAmps()[index] * 1000);
   });
   scopeTimes.push(now);
   // twice the screen is kept, so a steady wave can be held still
   if (scopeTimes.length < 3 * SCOPE_POINTS) return;
   scopeTimes = scopeTimes.slice(-2 * SCOPE_POINTS);
   scopeCurves = scopeCurves.map(curve => curve.slice(-2 * SCOPE_POINTS));
+  scopeAmps = scopeAmps.map(curve => curve.slice(-2 * SCOPE_POINTS));
 }
 
 const saySpan = s => (Math.abs(s) < 0.9995 ? `${+(s * 1000).toPrecision(3)} ms` : `${+s.toPrecision(3)} s`);
@@ -111,20 +121,27 @@ function drawScope() {
     0,
     scopeTimes.findIndex(time => time >= end - scopeSpan),
   );
-  const curves = scopeCurves.map((curve, i) => {
+  const onScreen = (curve, i) => {
     const points = [];
     for (let k = from; k < curve.length && scopeTimes[k] <= end; k++) points.push([scopeTimes[k] - end, curve[k]]);
     return { colour: CURVE_COLOURS[i], points };
-  });
+  };
+  const curves = scopeCurves.map(onScreen),
+    currents = scopeAmps.map(onScreen);
   const cursor = scopeAt === null ? null : (scopeAt - 1) * scopeSpan;
   scopeShown = curves;
+  scopeShownAmps = currents;
   const marks = scopeMarks?.map(share => (share - 1) * scopeSpan).sort((a, b) => a - b);
-  drawChart(canvas, curves, { x0: -scopeSpan, x1: 0, sayX: saySpan, floor: 0, cursor, marks });
+  const frame = { x0: -scopeSpan, x1: 0, sayX: saySpan, floor: 0, cursor, marks };
+  drawChart(canvas, curves, frame);
+  const flows = scopePorts.some(p => p.index !== null);
+  $('scopeflow').hidden = !flows;
+  if (flows) drawChart($('scopei'), currents, frame);
   const at = ({ points }, x = cursor) => points.find(point => point[0] >= x)?.[1];
   $('scopemarks').textContent = marks
     ? `Between the marks: ${sayLength(marks[1] - marks[0])} (${sayHertz(1 / (marks[1] - marks[0]))}). Click the chart to clear them.`
     : scopeCaught !== null && !simOn
-      ? `${scopeNets[0]} ${scopeEdge === 'rise' ? 'rises' : 'falls'} in the middle. Press Run to wait for the next one.`
+      ? `${scopeLabel(0)} ${scopeEdge === 'rise' ? 'rises' : 'falls'} in the middle. Press Run to wait for the next one.`
       : 'Drag across the chart to measure between two points.';
   const reading = i => {
     if (cursor !== null && !marks) {
@@ -135,15 +152,25 @@ function drawScope() {
     if (b === undefined || a === undefined) return scopeReading(read[i], tooFast(i));
     return `${a.toFixed(2)} to ${b.toFixed(2)} V, ${b < a ? '' : '+'}${(b - a).toFixed(2)} V`;
   };
+  // current and power, averaged over what is on the screen
+  const flow = i => {
+    const through = currents[i].points;
+    if (!through.length) return '';
+    const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const power = through.map(([, mA], k) => mA * curves[i].points[k][1]);
+    return `<br>${+mean(through.map(p => p[1])).toPrecision(3)} mA, ${+mean(power).toPrecision(3)} mW`;
+  };
   $('scoperead').innerHTML = scopeNets
     .map(
-      (net, i) =>
-        `<div class="pinrow"><span><i style="background:${CURVE_COLOURS[i]}"></i>${esc(net)}</span><small>${reading(i)}</small></div>`,
+      (_, i) =>
+        `<div class="pinrow"><span><i style="background:${CURVE_COLOURS[i]}"></i>${esc(scopeLabel(i))}</span><small>${reading(i)}${flow(i)}</small></div>`,
     )
     .join('');
 }
 const scopeHtml = () => `<h4>${ic('activity')}Scope</h4>
-  <canvas id="scope" aria-label="Voltages over time"></canvas><div id="scoperead"></div><p class="fine" id="scopemarks"></p>
+  <p class="fine">Click a pin, a wire or a part on the board to plot it, and again to take it off.</p>
+  <canvas id="scope" aria-label="Voltages over time"></canvas>
+  <div id="scopeflow" hidden><p class="fine">Current, mA</p><canvas id="scopei" aria-label="Current over time"></canvas></div><div id="scoperead"></div><p class="fine" id="scopemarks"></p>
   <label class="knob">Time across<select data-scope-span>${SCOPE_SPANS.map(([s, text]) => `<option value="${s}" ${s === scopeSpan ? 'selected' : ''}>${text}</option>`).join('')}</select></label>
   <label class="knob">Stop<select data-scope-edge>${[
     ['', 'never'],
@@ -157,9 +184,18 @@ const scopeHtml = () => `<h4>${ic('activity')}Scope</h4>
 function scopeCsv() {
   const cell = text => (/[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text),
     [{ points }] = scopeShown;
+  const amps = scopeNets.map((_, i) => i).filter(i => scopePorts[i].index !== null);
   return [
-    ['seconds', ...scopeNets.map(net => cell(net + ' (V)'))],
-    ...points.map(([x], k) => [(x + scopeSpan).toFixed(7), ...scopeShown.map(curve => curve.points[k][1].toFixed(4))]),
+    [
+      'seconds',
+      ...scopeNets.map((_, i) => cell(scopeLabel(i) + ' (V)')),
+      ...amps.map(i => cell(scopeLabel(i) + ' (mA)')),
+    ],
+    ...points.map(([x], k) => [
+      (x + scopeSpan).toFixed(7),
+      ...scopeShown.map(curve => curve.points[k][1].toFixed(4)),
+      ...amps.map(i => scopeShownAmps[i].points[k][1].toFixed(4)),
+    ]),
   ]
     .map(row => row.join(','))
     .join('\n');
@@ -167,19 +203,21 @@ function scopeCsv() {
 // the chart with the names and readings under it, on the background of the page
 function scopePicture() {
   const chart = $('scope'),
+    flowing = $('scopeflow').hidden ? null : $('scopei'),
     rows = [...$('scoperead').querySelectorAll('.pinrow')].map(row => [
       row.querySelector('span').textContent,
       row.querySelector('small').innerText.replace(/\n/g, ', '),
     ]),
     picture = document.createElement('canvas'),
     scale = chart.width / chart.clientWidth,
-    h = chart.clientHeight;
+    h = chart.clientHeight + (flowing?.clientHeight ?? 0);
   picture.width = chart.width;
   picture.height = (h + 10 + rows.length * 18) * scale;
   const g = picture.getContext('2d');
   g.fillStyle = '#0c0f13';
   g.fillRect(0, 0, picture.width, picture.height);
   g.drawImage(chart, 0, 0);
+  if (flowing) g.drawImage(flowing, 0, chart.height);
   g.scale(scale, scale);
   g.font = "11px 'Plex Mono', monospace";
   rows.forEach(([net, text], i) => {
