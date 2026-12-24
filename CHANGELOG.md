@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- While a circuit runs, a change to the code takes effect as soon as you stop typing. A line that does not compile yet leaves the old program running.
+- The trimmer on the contrast pin of a character LCD starts where the letters can be read. Before, it started half way and the screen stayed blank until you turned it.
 - The photo check rings places on a perfboard where a bridge seems to have a gap, or where solder seems to join two nets, and lists them first. It compares colours, so it is a pointer and not a test.
 - The demo gallery has 26 circuits in five groups, from a voltage divider to ESP32 sensors, and `examples/` has eight more projects.
 - A board dropped with a part no longer hangs its antenna or USB socket over the edge, and an ESP32 board feeding a sensor no longer warns that nothing supplies it.

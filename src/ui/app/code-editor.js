@@ -289,6 +289,21 @@ function edited() {
   if (codeError) codeError = null;
   for (const b of [...breaks]) if (b > $('csrc').value.split('\n').length) breaks.delete(b);
   drawCode();
+  clearTimeout(rerun);
+  rerun = setTimeout(applyEdit, 700);
+}
+// A circuit that is running takes up the new text by itself. A half-typed line does not stop it.
+let rerun = 0;
+function applyEdit() {
+  if (tab !== 'sim' || !simOn || nano?.paused || !brain() || code?.source === doc.sketch) return;
+  try {
+    language().read(doc.sketch || '', languageName());
+  } catch (e) {
+    if (e.line === undefined) throw e;
+    $('cstate').textContent = `Not running yet. Line ${e.line}: ${e.message}`;
+    return;
+  }
+  runSketch();
 }
 $('csrc').addEventListener('input', edited);
 $('csrc').addEventListener('scroll', scrollCode);
