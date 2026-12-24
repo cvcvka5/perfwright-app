@@ -1,4 +1,5 @@
 // Draws the board as SVG.
+import { wirePaths } from './wirepath.mjs';
 import { dimsOf } from './dims.mjs';
 import { segments } from './copper.mjs';
 import { BREAD, RAILS, breadStrips, rowName } from './breadboard.mjs';
@@ -175,13 +176,14 @@ export function svg(
       );
     }
   // drawn over the parts, but a click there is meant for the part
+  const lie = wirePaths(doc, cat).map(path => path.map(p => X(p[0]) + ',' + Y(p[1])).join(' '));
   const wires = () => {
-    for (const w of doc.routes.wires) {
-      const l = `x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" stroke-linecap="round" pointer-events="none"`;
+    doc.routes.wires.forEach((w, i) => {
+      const l = `points="${lie[i]}" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"`;
       o.push(
-        `<line ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><line ${l} stroke="${bread ? wireColour(doc, w.net).hex : colour(w.net)}" stroke-width="${cell * 0.19}"/>`,
+        `<polyline ${l} stroke="#000" stroke-opacity=".4" stroke-width="${cell * 0.3}"/><polyline ${l} stroke="${bread ? wireColour(doc, w.net).hex : colour(w.net)}" stroke-width="${cell * 0.19}"/>`,
       );
-    }
+    });
   };
   if (bottom) wires();
   if (!bottom) {
@@ -230,11 +232,7 @@ export function svg(
         `<polyline ${cu} data-c="trace:${i}" points="${t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' ')}" ${hit}/>`,
       ),
     );
-    doc.routes.wires.forEach((w, i) =>
-      o.push(
-        `<line ${cu} data-c="wire:${i}" x1="${X(w.a[0])}" y1="${Y(w.a[1])}" x2="${X(w.b[0])}" y2="${Y(w.b[1])}" ${hit}/>`,
-      ),
-    );
+    doc.routes.wires.forEach((w, i) => o.push(`<polyline ${cu} data-c="wire:${i}" points="${lie[i]}" ${hit}/>`));
     if (free) o.push('</g>');
   }
   // on the solder side the pins themselves are drawn here, above the copper

@@ -1,4 +1,5 @@
 // Text exports: netlist, SPICE, parts list, jumper list and check report.
+import { wirePaths } from './wirepath.mjs';
 import { partList } from './bom.mjs';
 import { compareStock } from './stock.mjs';
 import { netMap, refPrefix } from './doc.mjs';
@@ -64,8 +65,8 @@ export function exportShopping(doc, cat, stock) {
 export function exportWires(doc, cat) {
   return [
     'net,from_x,from_y,to_x,to_y,span_mm,cut_mm,colour',
-    ...doc.routes.wires.map(w => {
-      const { cut, colour } = cutOf(doc, w);
+    ...doc.routes.wires.map((w, i) => {
+      const { cut, colour } = cutOf(doc, w, cat && wirePaths(doc, cat)[i]);
       return [csv(w.net), ...w.a, ...w.b, span(w.a, w.b).toFixed(1), cut, colour.name].join(',');
     }),
     ...(cat ? leadList(doc, cat) : []).map(l =>

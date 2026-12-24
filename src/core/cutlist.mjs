@@ -1,4 +1,5 @@
 // The wires to cut before soldering: length, colour and label of each, and a sheet to lay them on.
+import { pathLength, wirePaths } from './wirepath.mjs';
 import { PITCH, netMap, pinHoles } from './doc.mjs';
 import { holeName } from './breadboard.mjs';
 import { leadLength } from './enclosure.mjs';
@@ -34,8 +35,11 @@ export const span = ([ax, ay], [bx, by]) => Math.hypot(ax - bx, ay - by) * PITCH
 export const wireKey = wire => `wire:${wire.a};${wire.b}`;
 
 // How to cut one jumper: insulation reaches from hole to hole, the bare ends come on top. Lengths are whole mm, rounded up.
-export function cutOf(doc, wire) {
-  const insulation = Math.ceil(span(wire.a, wire.b));
+export function cutOf(doc, wire, path) {
+  // round the parts it is longer than straight across
+  const insulation = Math.ceil(
+    path ? span(wire.a, wire.b) * (pathLength(path) / pathLength([wire.a, wire.b])) : span(wire.a, wire.b),
+  );
   return { insulation, cut: insulation + 2 * bareEnds(doc), colour: wireColour(doc, wire.net) };
 }
 // The flying leads of the parts on the case, one for each pad.
@@ -60,7 +64,8 @@ export function leadList(doc, cat) {
 // Every jumper, grouped by colour and longest first, so offcuts are still long enough for the next one. With a
 // catalogue the leads of the case parts come too, and count in the totals.
 export function cutList(doc, cat) {
-  const wires = doc.routes.wires.map(wire => ({ ...wire, key: wireKey(wire), ...cutOf(doc, wire) }));
+  const paths = cat ? wirePaths(doc, cat) : [];
+  const wires = doc.routes.wires.map((wire, i) => ({ ...wire, key: wireKey(wire), ...cutOf(doc, wire, paths[i]) }));
   wires.sort((a, b) => a.colour.name.localeCompare(b.colour.name) || b.cut - a.cut || a.key.localeCompare(b.key));
   wires.forEach((wire, i) => (wire.label = `W${i + 1}`));
   const leads = cat ? leadList(doc, cat) : [];

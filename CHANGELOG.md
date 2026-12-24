@@ -21,6 +21,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- Jumper wires no longer run across other parts' pins: they are drawn, and measured for cutting, around them.
 - `R` turns a part while you place it, also right after searching for it.
 - The solder side can be used like the component side: select, move, rotate, connect and delete parts. Traces and jumpers can be picked and deleted on both sides.
 - Dragging on the board no longer highlights the page's text or turns the pointer into a text cursor.
