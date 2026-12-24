@@ -9,7 +9,79 @@ const character = data => ({
   through: { A: ['res-quarter', '220', 'VCC'] },
   trim: data,
 });
+// a button pulls its pin to ground, against the pull-up inside the chip
+const button = (pin, other) => ({ pins: { [pin]: 'D2' }, ties: { [other]: 'GND' } });
+// one side of each switch to its own pin, the other to ground
+const dip = n => ({
+  pins: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, 'D' + (2 + i)])),
+  ties: Object.fromEntries(Array.from({ length: n }, (_, i) => [n + 1 + i, 'GND'])),
+});
+const knob = (low, high) => ({ pins: { W: 'A0' }, ties: { [low]: 'GND', [high]: 'VCC' } });
+// a sensor that is only a resistance needs a second resistor under it to give a voltage
+const divider = (sense, supply) => ({ pins: { [sense]: 'A0' }, ties: { [supply]: 'VCC' }, down: sense });
+const analog = { pins: { VOUT: 'A0' }, ties: { VS: 'VCC' } };
+// its outputs swing to 5 V, so a 3.3 V board is left unwired rather than damaged
+const gas = { pins: { AO: 'A0', DO: 'D2' }, out5V: true };
+// colour pins through a resistor each, from D9, which can dim them
+const colours = (names, ties) => ({ pins: Object.fromEntries(names.map((n, i) => [n, ['D' + (9 + i), '220']])), ties });
+const segments = (names, digits = {}) => ({
+  pins: { ...Object.fromEntries([...names].map((n, i) => [n, ['D' + (2 + i), '220']])), DP: ['D9', '220'] },
+  ties: {},
+  ...digits,
+});
+const oneDigit = (names, common) => ({ ...segments(names), ties: { [common]: common === 'CC' ? 'GND' : 'VCC' } });
+const fourDigits = names => {
+  const s = segments(names);
+  return { pins: { ...s.pins, DIG1: 'D10', DIG2: 'D11', DIG3: 'D12', DIG4: 'D13' } };
+};
 const HOOKUP = {
+  'tact-6x6': button('A1', 'B1'),
+  'tact-12x12': button('A1', 'B1'),
+  'sw-520d': button('A', 'B'),
+  'reed-switch-glass': button('1', '2'),
+  'slide-spdt': { pins: { COM: 'D2' }, ties: { 1: 'GND', 3: 'VCC' } },
+  'toggle-spdt': { pins: { COM: 'D2' }, ties: { 1: 'GND', 3: 'VCC' } },
+  'ss-12d00': { pins: { COM: 'D2' }, ties: { A: 'GND', B: 'VCC' } },
+  ...Object.fromEntries([2, 4, 6, 8, 10].map(n => ['dipsw-' + n, dip(n)])),
+  'pot-trimmer-3296': knob('1', '3'),
+  'bourns-3296w': knob('1', '3'),
+  'pot-9mm': knob('1', '3'),
+  'rv09-pot': knob('1', '3'),
+  'pot-panel': knob('CCW', 'CW'),
+  'ldr-gl5528': divider('1', '2'),
+  'thermistor-ntc': divider('1', '2'),
+  gl5528: divider('A', 'B'),
+  'ntc-mf52': divider('A', 'B'),
+  'thermistor-ptc': divider('1', '2'),
+  lm35: analog,
+  tmp36: analog,
+  ss49e: { pins: { VOUT: 'A0' } },
+  'mq-2': gas,
+  'mq-135': gas,
+  'ky-038': gas,
+  'soil-moisture': { pins: { AO: 'A0' } },
+  'sparkfun-soil-moisture': { pins: { SIG: 'A0' } },
+  'sensor-board-3pin': { pins: { S: 'A0' }, ties: { '+': 'VCC', '-': 'GND' } },
+  'sensor-board-4pin': { pins: { A0: 'A0', D0: 'D2' }, ties: { '+': 'VCC', '-': 'GND' } },
+  'rgb-led-cc': colours(['RA', 'GA', 'BA'], { K: 'GND' }),
+  'rgb-led-5mm-cc': colours(['RA', 'GA', 'BA'], { K: 'GND' }),
+  'rgb-led-5mm-cc-kingbright': colours(['RA', 'GA', 'BA'], { K: 'GND' }),
+  'rgb-led-ca': colours(['RK', 'GK', 'BK'], { A: 'VCC' }),
+  'rgb-led-5mm-ca': colours(['RK', 'GK', 'BK'], { A: 'VCC' }),
+  'rgb-led-5mm-ca-kingbright': colours(['RK', 'GK', 'BK'], { A: 'VCC' }),
+  'ky-009-rgb-led': colours(['R', 'G', 'B']),
+  'ky-016-rgb-led': colours(['R', 'G', 'B']),
+  'ky-011-two-colour-led': colours(['R', 'G']),
+  'buzzer-active': { pins: { '+': 'D8' }, ties: { '-': 'GND' } },
+  'buzzer-passive': { pins: { '+': 'D8' }, ties: { '-': 'GND' } },
+  'speaker-8r': { pins: { 1: ['D8', '100'] }, ties: { 2: 'GND' } },
+  'sevenseg-1d-cc': oneDigit('ABCDEFG', 'CC'),
+  'sevenseg-1d-ca': oneDigit('ABCDEFG', 'CA'),
+  'sc56-11': oneDigit('abcdefg', 'CC'),
+  'sa56-11': oneDigit('abcdefg', 'CA'),
+  'sevenseg-4d-cc': fourDigits('ABCDEFG'),
+  'cc56-12': fourDigits('abcdefg'),
+  'ca56-12': fourDigits('abcdefg'),
   ne555: { ties: { RESET: 'VCC' } },
   '74hc595': { ties: { nOE: 'GND', nSRCLR: 'VCC' }, pins: { SER: 'MOSI', SRCLK: 'SCK', RCLK: 'CS' }, strict: true },
   'lcd-1602': character('VO'),
@@ -66,9 +138,22 @@ export const pinOn = (board, name) =>
   board.spi[name] || (/^A\d$/.test(name) ? board.analog[name.slice(1)] : board.io.test(name) ? name : undefined);
 // What a board with 3.3 V signals feeds from 5 V all the same, because it does not work from less
 const NEEDS_5V =
-  /^(hc-sr04|lcd-|ws2812b|servo|relay|uln|ds1307|max7219|mq-?\d|hc-sr501|l293d|ne555|sevenseg|lm35|sparkfun-acs712)/;
+  /^(hc-sr04|lcd-|ws2812b|servo|relay|uln|ds1307|max7219|mq-?\d|hc-sr501|l293d|ne555|lm35|sparkfun-acs712)/;
 export const worksOn3V3 = def =>
   !NEEDS_5V.test(def.id) &&
-  ['sensor', 'rtc', 'adc', 'memory', 'display', 'interface', 'logic', 'ic', 'module', 'switch'].includes(def.cat);
+  [
+    'sensor',
+    'rtc',
+    'adc',
+    'memory',
+    'display',
+    'interface',
+    'logic',
+    'ic',
+    'module',
+    'switch',
+    'passive',
+    'led',
+  ].includes(def.cat);
 // parts Auto would leave alone, because their kind usually needs a decision, unless they are on this list
 export const isHookedUp = id => !!HOOKUP[id]?.pins;

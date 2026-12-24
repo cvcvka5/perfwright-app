@@ -196,7 +196,7 @@ export function complete(doc, cat, ref) {
       !['passive', 'connector', 'regulator', 'power', 'transistor', 'mosfet', 'diode', 'switch'].includes(def.cat))
   ) {
     const pins = pinHoles(part, cat),
-      { ties, pins: signals = {}, strict, through = {}, trim } = hookupOf(part.id);
+      { ties, pins: signals = {}, strict, through = {}, trim, down, out5V } = hookupOf(part.id);
     let rail = null;
     if (Object.values(ties || {}).includes('VCC') && !pins.some(p => p.role === 'power')) {
       rail = low ? '3V3' : 'VCC';
@@ -253,7 +253,8 @@ export function complete(doc, cat, ref) {
       }
       // the pins that are asked for by name stay free until their turn comes
       const named = new Set(brain ? Object.values(signals).map(to => pinOn(brain, [to].flat()[0])) : []);
-      for (const [name, to] of Object.entries(board && (!strict || boardOf(board.id)) ? signals : {})) {
+      const tooHigh = out5V && brain?.high < 5;
+      for (const [name, to] of Object.entries(board && !tooHigh && (!strict || boardOf(board.id)) ? signals : {})) {
         const [wanted, ohms] = [to].flat(),
           mine = pinOn(brain, wanted),
           any = strict ? !mine && /^D/.test(wanted) : !/^A\d$/.test(wanted) || brain.analog.length,
@@ -267,6 +268,13 @@ export function complete(doc, cat, ref) {
           else d = connect(d, q.id, p.id);
           added.push(`${name} to ${q.name}${r ? ` through ${r} ${ohms} Ω` : ''}`);
         }
+      }
+      const low = pins.find(x => x.name === down),
+        under = low && brain && netMap(d).has(low.id) && helper('res-quarter', '10k', low.pin - 1);
+      if (under) {
+        join('GND', under + '.1');
+        d = connect(d, under + '.2', low.id);
+        added.push(`${under} 10 kΩ from ${down} to GND, so that it reads as a voltage`);
       }
       for (const p of pins) {
         const bus = busPin(def, p.name);
@@ -451,10 +459,16 @@ export function withBoard(text, cat) {
   if (!boardId || !words.length || /traffic/.test(t)) return null;
   const query = words.join(' '),
     starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);
+  // a name written out in full beats the words in it: "DIP switch 4" also has all the words of the 2 way one, among its pins
+  const full = p => (t.includes(p.name.toLowerCase()) ? p.name.length : 0);
   const def = cat.parts
     .filter(p => p.cat !== 'board' && partMatches(p, query))
     .sort(
-      (a, b) => starts(b) - starts(a) || (b.id === 'led-5mm') - (a.id === 'led-5mm') || a.id.length - b.id.length,
+      (a, b) =>
+        full(b) - full(a) ||
+        starts(b) - starts(a) ||
+        (b.id === 'led-5mm') - (a.id === 'led-5mm') ||
+        a.id.length - b.id.length,
     )[0]; // 5 mm is the everyday LED
   if (!def) return null;
   // room for the whole drawing: some modules reach far above or left of their pins
