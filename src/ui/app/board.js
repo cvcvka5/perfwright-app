@@ -17,7 +17,17 @@ const holeAt = (svgEl, ev) => {
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
 };
 // the board as it is shown on the page, also while something is being dragged
-const boardPicture = (d, more) => svg(d, cat, { view, cell: CELL, ruler: true, locks: true, tray: true, ...more });
+const boardPicture = (d, more) =>
+  svg(d, cat, {
+    view,
+    cell: CELL,
+    ruler: true,
+    locks: true,
+    tray: true,
+    names: true,
+    pick: tool === 'select',
+    ...more,
+  });
 function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,
@@ -37,6 +47,7 @@ function drawBoard() {
     h?.setAttribute('stroke-dasharray', '6 4');
   }
   if (pinA) s.querySelector(`[data-pin="${pinA}"]`)?.classList.add('pin-hl');
+  if (selRun) s.querySelector(`[data-c="${selRun}"]`)?.classList.add('picked');
   for (const r of picked()) {
     const h = s.querySelector(`[data-ref="${r}"] .hit`);
     h?.setAttribute('stroke', INK.a);
@@ -214,7 +225,7 @@ $('stage').onclick = ev => {
     commit(addConductor(doc, cat, tool, [a, h]));
     return;
   }
-  if (view === 'bottom') return;
+  selRun = null;
   // zoomed out, a pin is too small to aim at with a finger, so a tap means the part
   const pin = !(ev.pointerType === 'touch' && CELL < 16) && ev.target.closest('[data-pin]');
   if (pin && !armed && !ev.shiftKey) {
@@ -236,29 +247,45 @@ $('stage').onclick = ev => {
     render();
     return;
   }
-  const g = ev.target.closest('[data-ref]');
-  if (ev.shiftKey && g) {
+  const run = ev.target.closest('.run'),
+    ref = ev.target.closest('[data-ref]')?.dataset.ref;
+  if (run && !ev.shiftKey) {
+    // copper is picked like a part: Delete takes it away
+    selRun = run.dataset.c;
+    selected = null;
+    multi = [];
+    return render();
+  }
+  if (ev.shiftKey && ref) {
     const now = new Set(picked().length ? picked() : selected ? [selected] : []),
-      r = g.dataset.ref;
+      r = ref;
     if (!now.delete(r)) now.add(r);
     return pick([...now]);
   }
   multi = [];
-  selected = g ? g.dataset.ref : null;
-  if (g) {
+  selected = ref || null;
+  if (ref) {
     tab = 'part';
     panelFor = doc.parts.find(p => p.ref === selected).id;
   }
   hl = [];
   render();
 };
+// the part at a pointer event: copper lies over parts, so it looks through that
+const partAt = ev =>
+  ev.target.closest('[data-ref]') ||
+  document
+    .elementsFromPoint(ev.clientX, ev.clientY)
+    .map(el => el.closest('#stage [data-ref]'))
+    .find(Boolean);
 $('stage').onmousedown = ev => {
   const s = S();
-  if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select' || view === 'bottom') return;
+  if (ev.button || !s || view === 'schematic' || armed || modeOn() || tool !== 'select') return;
   const pad = ev.target.closest('[data-pad]');
   if (pad) return void (drag = { pad: pad.dataset.pad, d: null });
   if (ev.target.closest('[data-pin]')) return;
-  const g = ev.target.closest('[data-ref]');
+  // a drag that starts on copper moves the part under it; a plain click there still picks the copper
+  const g = partAt(ev);
   if (groupDown(ev, s, g?.dataset.ref) || !g) return;
   const p = doc.parts.find(q => q.ref === g.dataset.ref),
     [x, y] = holeAt(s, ev);
@@ -288,7 +315,8 @@ $('stage').onmouseup = () => {
 };
 $('stage').oncontextmenu = ev => {
   ev.preventDefault();
-  const part = ev.target.closest('[data-ref]');
+  // copper lies over parts: the menu is still the menu of the part under it
+  const part = partAt(ev);
   if (part && !armed && !from && view !== 'schematic' && !modeOn()) return partMenu(ev, part.dataset.ref);
   armed = null;
   pinA = null;

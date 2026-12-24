@@ -118,6 +118,7 @@ function arm(id, value = '') {
   if (view !== 'top') setView('top');
   armed = id;
   armedRot = 0;
+  document.activeElement?.blur(); // the keys are for the part now, not for a search box
   armedValue = value;
   tool = 'select';
   from = null;

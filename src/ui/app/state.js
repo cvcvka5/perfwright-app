@@ -20,6 +20,7 @@ let doc = newDoc(40, 24),
   armedRot = 0,
   armedValue = '', // what the search asked for: 220, 10u, red
   selected = null,
+  selRun = null, // a trace or jumper picked with the select tool: "trace:2"
   pinA = null,
   tab = 'checks',
   catFilter = 'all',
@@ -57,6 +58,7 @@ function setTool(t) {
 }
 // makes a changed document the open one, as a step that can be undone
 function commit(d) {
+  selRun = null; // the copper it pointed at may have moved
   d = withNewLeads(doc, d, cat); // a case pin that was just connected gets its pad
   past.push(doc);
   if (past.length > 80) past.shift();
