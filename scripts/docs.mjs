@@ -16,6 +16,7 @@ const LAYERS = {
     'dims',
     'breadboard',
     'copper',
+    'wirepath',
     'layout',
     'project',
     'appstate',

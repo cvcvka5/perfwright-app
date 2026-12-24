@@ -52,6 +52,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `dims` | What a project can change about the board itself, in mm |
 | `breadboard` | The solderless breadboard: which holes there are, which the board joins, their names, and what goes wrong on it |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
+| `wirepath` | The way each jumper lies on the board: straight if nothing is in the way, else round other pins and parts |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
 | `appstate` | Saved projects and command search |

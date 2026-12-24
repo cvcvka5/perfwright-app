@@ -1,4 +1,5 @@
 // The soldering order: low parts first, then bridges and wires.
+import { wirePaths } from './wirepath.mjs';
 import { bandNames } from './art.mjs';
 import { holeName } from './breadboard.mjs';
 import { breadGuide } from './breadguide.mjs';
@@ -102,8 +103,9 @@ export function guide(doc, cat) {
       cells: t.cells,
       text: `${t.net ? 'Net ' + t.net : 'Unconnected'}: bridge the pads (${t.cells.map(c => c.join(',')).join(') -> (')}) with solder${needsBareWire(t) ? ' or a bare wire' : ''}.`,
     });
-  for (const w of doc.routes.wires) {
-    const { cut, colour } = cutOf(doc, w);
+  const paths = wirePaths(doc, cat);
+  for (const [i, w] of doc.routes.wires.entries()) {
+    const { cut, colour } = cutOf(doc, w, paths[i]);
     steps.push({
       phase: 'Jumper wires',
       key: wireKey(w),
