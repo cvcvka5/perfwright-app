@@ -2061,5 +2061,71 @@
     ],
     "unverified": true,
     "note": "relay: no drawing from the maker could be opened"
-  }
+  },
+{
+  "ids": [
+    "esp32-c3-devkitc-02"
+  ],
+  "w": 25.4,
+  "d": 38.91,
+  "source": "https://dl.espressif.com/dl/schematics/DXF_ESP32-C3-DevKitC-02_V1_1_20210121AA.pdf",
+  "note": "board outline from the drawing; header rows 22.86 apart"
+},
+{
+  "ids": [
+    "esp32-c6-devkitc-1"
+  ],
+  "w": 25.4,
+  "d": 51.8,
+  "source": "https://dl.espressif.com/dl/schematics/esp32-c6-devkitc-1-dimensions_v1.2.pdf",
+  "note": "board outline from the drawing; header rows 22.86 apart"
+},
+{
+  "ids": [
+    "esp32-c6-devkitm-1"
+  ],
+  "w": 25.4,
+  "d": 48.26,
+  "source": "https://dl.espressif.com/dl/schematics/esp32-c6-devkitm-1-dimensions.pdf",
+  "note": "board outline from the drawing; header rows 22.86 apart"
+},
+{
+  "ids": [
+    "esp32-c61-devkitc-1"
+  ],
+  "w": 25.4,
+  "d": 51.8,
+  "source": "https://dl.espressif.com/dl/schematics/esp32-c61-devkitc-1-dimensions_v2.0.pdf",
+  "note": "board outline from the drawing; header rows 22.86 apart"
+},
+{
+  "ids": [
+    "esp32-c2-devkitm-1"
+  ],
+  "w": 25.4,
+  "d": 38.91,
+  "source": "https://dl.espressif.com/dl/schematics/esp8684-devkitm-1-dimensions_V1.1.pdf",
+  "note": "board outline from the drawing; header rows 22.86 apart"
+},
+{
+  "ids": [
+    "esp32-h2-devkitm-1"
+  ],
+  "w": 25.4,
+  "d": 48.26,
+  "source": "https://dl.espressif.com/dl/schematics/esp32-h2-devkitm-1_v1.2_dimension.pdf",
+  "note": "board outline from the drawing; header rows 22.86 apart"
+},
+{
+  "ids": [
+    "esp32-s2-devkitm-1",
+    "esp32-s3-devkitm-1",
+    "esp32-c5-devkitc-1",
+    "seeed-xiao-esp32s3",
+    "seeed-xiao-esp32c6",
+    "esp32-p4-function-ev"
+  ],
+  "unverified": true,
+  "note": "no drawing with a length was read for these"
+}
 ]

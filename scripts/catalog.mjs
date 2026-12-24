@@ -402,6 +402,111 @@ parts.push({
   declared: UNO_PINS.length,
 });
 
+const shapeOf = (fp, n) => {
+  const g = importGeom(fp, n);
+  return { pins: g.pins.map(q => [q.dx, q.dy]), body: g.body, h: g.h, dims: g.note };
+};
+// Espressif and Seeed boards, pins in the order of their header tables (left and right in turn).
+for (const [id, name, fp, desc, names] of [
+  [
+    'esp32-s2-devkitm-1',
+    'ESP32-S2-DevKitM-1',
+    'mod-2x21-p9-r1-25.4x57x3.5-s8.5',
+    'its row spacing is taken to be 22.86 mm, check yours',
+    `3V3 GND IO0 RST IO1 IO46 IO2 IO45 IO3 RX IO4 TX IO5 IO42 IO6 IO41 IO7 IO40 IO8 IO39 IO9 IO38 IO10 IO37 IO11 IO36 IO12 IO35 IO13 IO34 IO14 IO33 IO15 IO26 IO16 IO21 IO17 IO20 5V IO19 GND IO18`,
+  ],
+  [
+    'esp32-s3-devkitm-1',
+    'ESP32-S3-DevKitM-1',
+    'mod-2x22-p9-r1-25.4x59x3.5-s8.5',
+    'its row spacing is taken to be 22.86 mm, check yours',
+    `3V3 GND IO0 RST IO1 IO46 IO2 IO45 IO3 RX IO4 TX IO5 IO42 IO6 IO41 IO7 IO40 IO8 IO39 IO9 IO38 IO10 IO37 IO11 IO36 IO12 IO35 IO13 IO34 IO14 IO33 IO15 IO26 IO16 IO21 IO17 IO20 IO18 IO19 5V IO48 GND IO47`,
+  ],
+  [
+    'esp32-c3-devkitc-02',
+    'ESP32-C3-DevKitC-02',
+    'mod-2x15-p9-r1-25.4x38.91x3.5-s8.5',
+    'rows 22.86 mm apart',
+    `GND GND 3V3 IO0 3V3 IO1 RST IO2 GND IO3 IO4 GND IO5 IO10 IO6 GND IO7 RX GND TX IO8 GND IO9 IO18 5V IO19 5V GND GND GND`,
+  ],
+  [
+    'esp32-c6-devkitc-1',
+    'ESP32-C6-DevKitC-1',
+    'mod-2x16-p9-r1-25.4x51.8x3.5-s8.5',
+    'rows 22.86 mm apart',
+    `3V3 GND RST TX IO4 RX IO5 IO15 IO6 IO23 IO7 IO22 IO0 IO21 IO1 IO20 IO8 IO19 IO10 IO18 IO11 IO9 IO2 GND IO3 IO13 5V IO12 GND GND NC NC`,
+  ],
+  [
+    'esp32-c6-devkitm-1',
+    'ESP32-C6-DevKitM-1',
+    'mod-2x15-p9-r1-25.4x48.26x3.5-s8.5',
+    'rows 22.86 mm apart',
+    `3V3 GND RST TX IO2 RX IO3 IO23 IO4 IO22 IO5 IO21 IO0 IO20 IO1 IO19 IO8 IO18 IO6 IO15 IO7 IO9 IO14 GND GND IO13 5V IO12 GND GND`,
+  ],
+  [
+    'esp32-c5-devkitc-1',
+    'ESP32-C5-DevKitC-1',
+    'mod-2x16-p9-r1-25.4x51.8x3.5-s8.5',
+    'rows 22.86 mm apart',
+    `3V3 GND RST TX IO2 RX IO3 IO24 IO0 IO23 IO1 NC IO6 IO27 IO7 IO4 IO8 IO5 IO9 NC IO10 IO28 IO26 GND IO25 IO14 5V IO13 GND GND NC NC`,
+  ],
+  [
+    'esp32-c61-devkitc-1',
+    'ESP32-C61-DevKitC-1',
+    'mod-2x16-p9-r1-25.4x51.8x3.5-s8.5',
+    'rows 22.86 mm apart',
+    `3V3 GND RST TX IO4 RX IO5 IO24 IO6 IO23 IO7 IO22 IO0 IO28 IO1 IO27 IO8 IO26 IO29 IO25 NC IO9 IO2 GND IO3 IO13 5V IO12 GND GND NC NC`,
+  ],
+  [
+    'esp32-c2-devkitm-1',
+    'ESP8684-DevKitM-1 (ESP32-C2)',
+    'mod-2x15-p9-r1-25.4x38.91x3.5-s8.5',
+    'rows 22.86 mm apart',
+    `GND GND 3V3 TX 3V3 RX IO2 GND IO3 IO9 GND IO8 RST GND GND IO7 IO0 IO6 IO1 IO5 IO10 IO4 GND GND 5V IO18 5V GND GND GND`,
+  ],
+  [
+    'esp32-h2-devkitm-1',
+    'ESP32-H2-DevKitM-1',
+    'mod-2x15-p9-r1-25.4x48.26x3.5-s8.5',
+    'rows 22.86 mm apart',
+    `3V3 GND RST TX IO0 RX IO1 IO10 IO2 IO11 IO3 IO25 IO13 IO12 IO14 IO8 IO4 IO22 IO5 GND NC IO9 VBAT GND GND IO27 5V IO26 GND GND`,
+  ],
+  [
+    'seeed-xiao-esp32s3',
+    'Seeed XIAO ESP32-S3',
+    'mod-2x7-p6-r1-17.78x21x3.2-s8.5',
+    'the small XIAO shape',
+    `D0 5V D1 GND D2 3V3 D3 D10/MOSI D4/SDA D9/MISO D5/SCL D8/SCK D6/TX D7/RX`,
+  ],
+  [
+    'seeed-xiao-esp32c6',
+    'Seeed XIAO ESP32-C6',
+    'mod-2x7-p6-r1-17.78x21x3.2-s8.5',
+    'the small XIAO shape',
+    `D0 5V D1 GND D2 3V3 D3 D10/MOSI D4/SDA D9/MISO D5/SCL D8/SCK D6/TX D7/RX`,
+  ],
+  [
+    'esp32-p4-function-ev',
+    'ESP32-P4-Function-EV-Board',
+    'hdr2x20',
+    'its 40-pin header, wired to your board by ribbon or jumpers',
+    `3V3 5V IO7 5V IO8 GND IO23 IO37 GND IO38 IO21 IO22 IO20 GND IO6 IO5 3V3 IO4 IO3 GND IO2 NC NC IO36 GND IO32 NC NC IO33 GND IO26 IO54 IO48 GND IO53 IO46 IO47 IO27 GND NC`,
+  ],
+]) {
+  const pins = names.split(' ');
+  parts.push({
+    id,
+    name,
+    cat: 'module',
+    desc,
+    fp,
+    g: shapeOf(fp, pins.length),
+    flag: 'official',
+    pins: pins.map((pin, i) => ({ n: i + 1, name: pin, role: pin === 'NC' ? 'nc' : roleOf(pin, 'board') })),
+    declared: pins.length,
+  });
+}
+
 const norm0 = x =>
   String(x)
     .toUpperCase()
@@ -458,10 +563,17 @@ const IMPORTED = [];
 const errors = [],
   warn = [];
 const seen = new Set();
+// ESP32 boards, the two from the old list included, are boards: they run code, power the parts and take their signals
+for (const p of parts) {
+  if (!/^(esp32-|seeed-xiao-esp32)/.test(p.id) || !/dev|xiao|function-ev/.test(p.id)) continue;
+  p.cat = 'board';
+  for (const q of p.pins) if (/^(IO\d+|D\d+|GP\d+)(\/\w+)?$/.test(q.name)) q.role = 'io';
+}
+
 for (const p of parts) {
   if (seen.has(p.id)) errors.push('duplicate id ' + p.id);
   seen.add(p.id);
-  if (p.flag === 'imported') {
+  if (p.g) {
     if (p.pins.length !== p.g.pins.length) errors.push(p.id + ': import pin/geometry mismatch');
     continue;
   }

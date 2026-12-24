@@ -248,7 +248,7 @@ The box at the top right understands:
 - `divider 9 to 3.3`
 - `low pass 1 kHz`, `high pass 1 kHz`
 - `traffic light`
-- a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`
+- a part with a board: `HC-SR04 with Arduino`, `BME280 with Pico`, `BME280 with ESP32-S3`
 
 It is a set of recipes, not a language model. It says so when it does not understand.
 

@@ -1,3 +1,4 @@
+import re
 import os, pathlib
 
 # Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
@@ -22,7 +23,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: logs.append("PAGEERROR " + str(e)))
     pg.goto((pathlib.Path(__file__).resolve().parent.parent / "dist" / "index.html").as_uri())
     pg.wait_for_selector("#stage svg")
-    check("gallery with 7 demo previews on first load", pg.locator("#gallery .demos button").count() == 7)
+    check("gallery with 9 demo previews on first load", pg.locator("#gallery .demos button").count() == 9)
     check("library tiles are pictures", pg.locator("#plist .part .art svg").count() >= 40)
     check("loads with a board", pg.locator("#stage svg pattern#pad").count() == 1)
     edge = pg.evaluate(
@@ -2468,6 +2469,22 @@ with sync_playwright() as p:
     page.screenshot(path="/tmp/own.png")
     check("a sensor of your own raises no errors", not said, said[:3])
     mine.close()
+    # the ESP32 demo opens wired, with a program that runs
+    esp = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    page = esp.new_page(viewport={"width": 1440, "height": 900})
+    said = []
+    page.on("pageerror", lambda e: said.append(e.stack))
+    page.goto((root / "dist" / "index.html").as_uri())
+    page.locator('#gallery [data-demo="BME280 with ESP32-S3"]').click()
+    check("the ESP32-S3 demo has its program", "I2C" in page.evaluate("window.__pw.doc.sketch"))
+    check("the ESP32-S3 demo has no errors", "0 errors" in page.inner_text("body"))
+    page.click('#tabs button[data-t="sim"]')
+    page.get_by_role("button", name=re.compile("code", re.I)).first.click()
+    page.wait_for_function("document.body.innerText.includes('I2C devices at')", timeout=20000)
+    check("the ESP32-S3 program runs and finds the sensor", "0x76" in page.inner_text("body"))
+    page.screenshot(path="/tmp/esp.png")
+    check("the ESP32 demo raises no errors", not said, said[:3])
+    esp.close()
     # the solder side does what the component side does
     under = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = under.new_page(viewport={"width": 1440, "height": 900})

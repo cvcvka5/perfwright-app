@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- ESP32 boards: Espressif's development boards for the ESP32, S2, S3, C2, C3, C5, C6, C61, H2 and P4, and the Seeed XIAO ESP32-C3, S3 and C6. MicroPython for them runs in the simulator, and "BME280 with ESP32-S3" builds a wired circuit with its program.
+- Two ESP32 demos in the gallery and two in `examples/`.
 - Parts of your own can be sensors: name up to four values with a range and the voltage they put on a pin, and change them while the circuit runs.
 - A **New part** button above the part list.
 - Simulate has one Inputs table for every switch, button, key, knob and sensor value. A push button is closed only while you hold it (or locked), and sliders have a field for an exact value. The board shows states as small labels instead of large glows.

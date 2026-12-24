@@ -37,7 +37,8 @@ const SPI_PINS = [
 
 export const machine = vm => {
   const { board } = vm,
-    isPico = board.language === 'micropython';
+    isEsp = !!board.esp,
+    isPico = board.language === 'micropython' && !isEsp;
   // the number of a pin from what a program writes for it
   const pinNumber = p => {
     if (p instanceof Instance && p.cls.is(Pin)) return p.pin;
@@ -210,6 +211,16 @@ export const machine = vm => {
 
   const ADC = native('ADC', {
     __init__(_, [self, pin]) {
+      if (isEsp) {
+        const n = pinNumber(pin);
+        if (!board.analog.includes(vm.names[n])) raise('ValueError', 'invalid ADC pin');
+        Object.assign(self, { channel: n, pin: n });
+        vm.known(n);
+        vm.mode[n] = IN;
+        vm.pulls[n] = 0;
+        vm.changed = true;
+        return null;
+      }
       if (isInt(pin) && pin < 26) {
         if (pin > 4) raise('ValueError', "Pin doesn't have ADC capabilities");
         self.channel = Number(pin);
@@ -231,6 +242,11 @@ export const machine = vm => {
     read_u16(_, [self]) {
       vm.cycles += 5 * 16;
       // the sensor in the chip: 0.706 V at 27 °C, 1.721 mV less for each degree more
+      if (isEsp) {
+        vm.loose(self.pin);
+        const share = Math.max(0, Math.min(4095, Math.floor((vm.analog[self.pin] / board.top) * 4096)));
+        return (share << 4) | (share >> 8);
+      }
       const volts = self.channel === 4 ? 0.706 - (21 - 27) * 0.001721 : vm.analog[self.pin];
       if (self.channel < 4) vm.loose(self.pin);
       const raw = Math.max(0, Math.min(4095, Math.floor((volts / board.top) * 4096)));
@@ -308,6 +324,12 @@ export const machine = vm => {
     const [scl, sda] = take(args, named, ['scl', 'sda', 'freq', 'timeout']),
       n = intOf(id),
       pins = I2C_PINS[n];
+    if (isEsp) {
+      // any pin can carry the bus of an ESP32, so the program says which
+      if (sda === null || scl === null) raise('ValueError', 'on an ESP32 give sda=Pin(..) and scl=Pin(..)');
+      self.id = n;
+      return openBus(self, pinNumber(sda), pinNumber(scl));
+    }
     if (!isPico) return openBus(self, 2, 3);
     if (!pins) raise('ValueError', `I2C(${n}) doesn't exist`);
     const [a, b] = [sda === null ? pins.usual[0] : pinNumber(sda), scl === null ? pins.usual[1] : pinNumber(scl)];
@@ -406,8 +428,15 @@ export const machine = vm => {
   const SPI = native('SPI', {
     ...spiMethods,
     __init__(_, [self, id, ...args], named) {
-      const values = take(args, named, FIELDS),
-        pins = isPico ? SPI_PINS[intOf(id)] : { sck: [11], mosi: [10], miso: [9], usual: [11, 10, 9] };
+      const values = take(args, named, FIELDS);
+      if (isEsp) {
+        ['sck', 'mosi', 'miso'].forEach((name, i) => (self[name] = null));
+        Object.assign(self, { baud: 1e6, polarity: 0, phase: 0 });
+        if (values[5] === null || values[6] === null)
+          raise('ValueError', 'on an ESP32 give sck=Pin(..) and mosi=Pin(..)');
+        return openSpi(self, values);
+      }
+      const pins = isPico ? SPI_PINS[intOf(id)] : { sck: [11], mosi: [10], miso: [9], usual: [11, 10, 9] };
       if (!pins) raise('ValueError', `SPI(${intOf(id)}) doesn't exist`);
       const names = ['sck', 'mosi', 'miso'];
       names.forEach((name, i) => {

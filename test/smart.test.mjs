@@ -206,7 +206,7 @@ test('a two-row header on stripboard says that it needs a cut between holes', ()
   assert.doesNotMatch(drop(d, cat, 'res-quarter', 10, 8).added.join(' '), /side by side/);
 });
 test('deleting a module takes along the two supply headers that only shared ground', () => {
-  for (const id of ['adafruit-adxl345', 'esp32-devkitc']) {
+  for (const id of ['adafruit-adxl345', 'esp32-cam']) {
     const one = drop(newDoc(60, 40), cat, id, 34, 14);
     assert.equal(one.doc.parts.filter(p => p.supply).length, 2, id);
     assert.deepEqual(removeWithHelpers(one.doc, one.ref).parts, [], id);

@@ -15,7 +15,7 @@ import {
 import { route } from './route.mjs';
 import { artBox, roomRect } from './art.mjs';
 import { stripRot } from './strip.mjs';
-import { boardOf } from './boards.mjs';
+import { boardOf, codeName } from './boards.mjs';
 import { hookupOf, isHookedUp, pinOn, worksOn3V3 } from './hookup.mjs';
 import { busPin } from './i2c.mjs';
 import { bodyMeetsScrew, canGrow, resized, underScrew } from './mounts.mjs';
@@ -115,7 +115,9 @@ export function complete(doc, cat, ref) {
   const board = d.parts.find(p => cat.get(p.id).cat === 'board');
   const brain = board && (boardOf(board.id) || boardOf('arduino-nano')), // the other boards have the pin names of a Nano
     low = brain && brain.high < 5 && worksOn3V3(def);
-  const spare = q => q.role === 'io' && !brain.keep.test(q.name);
+  // ESP32 pins are printed IO8 or D4; the code and the board's facts call them GP8
+  const called = q => (brain.esp ? codeName(board.id, q.name) : q.name);
+  const spare = q => q.role === 'io' && !brain.keep.test(called(q));
   const bpin = test => board && pinHoles(board, cat).find(p => test(p) && !netMap(d).has(p.id));
   const helper = (id, value, near) => {
     const at =
@@ -278,7 +280,7 @@ export function complete(doc, cat, ref) {
           }
           join(bus, p.id);
           const m = board && boardOf(board.id)?.bus[bus],
-            q = m && bpin(x => x.name === m);
+            q = m && bpin(x => called(x) === m);
           if (q) join(bus, q.id);
         } else if (def.cat === 'sensor' && SIGNAL.test(p.name)) {
           const q = bpin(spare),
@@ -407,9 +409,19 @@ export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile 
 
 // "<part> with an Arduino (or Pico)": place the board, then drop the part beside it so it is wired like any drop.
 const FILLER =
-  /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|sensor|module|board|circuit)$/;
+  /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|esp32|esp32-?[sch]\d|[sch]\d|xiao|sensor|module|board|circuit)$/;
 const PI = '\\b(?:raspberry ?pi|raspberry|rpi|pi) ?';
+const ESP = '\\besp ?32[- ]?';
 const BOARD_WORDS = [
+  ['\\bxiao (esp32[- ]?)?s3', 'seeed-xiao-esp32s3'],
+  ['\\bxiao (esp32[- ]?)?c6', 'seeed-xiao-esp32c6'],
+  ['\\bxiao( esp32)?([- ]?c3)?', 'seeed-xiao-esp32c3'],
+  [ESP + 's3', 'esp32-s3-devkitc-1'],
+  [ESP + 's2', 'esp32-s2-devkitm-1'],
+  [ESP + 'c3', 'esp32-c3-devkitm-1'],
+  [ESP + 'c6', 'esp32-c6-devkitc-1'],
+  [ESP + 'h2', 'esp32-h2-devkitm-1'],
+  ['\\besp ?32', 'esp32-devkitc'],
   ['\\bpico ?2 ?w', 'rpi-pico-2-w'],
   ['\\bpico ?2', 'rpi-pico-2'],
   ['\\bpico ?w', 'rpi-pico-w'],
