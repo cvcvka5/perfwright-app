@@ -178,6 +178,21 @@ const BOARDS = {
 export function codePins(def, id) {
   return BOARDS[id]?.code ? { ...def, pins: def.pins.map(p => ({ ...p, name: codeName(id, p.name) })) } : def;
 }
+// Auto leaves alone the pins that decide how the chip starts, and those of its serial port and USB. Keeping one too
+// many costs nothing, so the newer chips are listed generously.
+for (const [chip, taken] of [
+  [/^esp32-dev|^esp32-devkit/, [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 15, 34, 35, 36, 39]],
+  [/s2|s3/, [0, 3, 19, 20, 43, 44, 45, 46]],
+  [/c2/, [8, 9, 19, 20]],
+  [/c3/, [2, 8, 9, 18, 19, 20, 21]],
+  [/c5/, [2, 7, 11, 12, 13, 14, 25, 26, 27, 28]],
+  [/c61/, [3, 4, 7, 8, 9, 10, 11, 12, 13]],
+  [/c6(?!1)/, [4, 5, 8, 9, 12, 13, 15, 16, 17]],
+  [/h2/, [2, 3, 8, 9, 23, 24, 25, 26, 27]],
+  [/p4/, [24, 25, 34, 35, 36, 37, 38]],
+])
+  for (const [id, about] of Object.entries(BOARDS))
+    if (about.esp && chip.test(id)) about.keep = new RegExp(`^GP(${taken.join('|')})$`);
 export function codeName(id, name) {
   const about = BOARDS[id];
   return about?.code?.[name] || (about?.esp ? name.replace(/^IO(?=\d+$)/, 'GP') : name);

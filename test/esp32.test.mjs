@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { newDoc, addPart } from '../src/core/doc.mjs';
 import { boardOf, codePins } from '../src/core/boards.mjs';
 import { simNetlist } from '../src/core/sim.mjs';
+import { withBoard } from '../src/core/smart.mjs';
 import { exportPython } from '../src/core/pystarter.mjs';
 import { cat, catalogFile } from './helpers.mjs';
 
@@ -46,5 +46,30 @@ for (const [id, pin, gpio] of [
     const d = wired(id, pin),
       starter = exportPython(d, cat);
     assert.match(starter.text, new RegExp(`Pin\\(${gpio}\\b`), starter.text || starter.error);
-    assert.equal(simNetlist(d, cat, {}, { mcu: true }).mcu.pins.some(p => p.name === 'GP' + gpio && p.used), true);
+    assert.equal(
+      simNetlist(d, cat, {}, { mcu: true }).mcu.pins.some(p => p.name === 'GP' + gpio && p.used),
+      true,
+    );
+  });
+
+for (const [text, pins] of [
+  ['BME280 with ESP32-S3', ['GP8', 'GP9']],
+  ['LED with ESP32-S3', 1],
+  ['HC-SR04 with ESP32-S3', 2],
+  ['DHT22 with ESP32-S3', 1],
+  ['LED with XIAO ESP32-C3', 1],
+  ['BME280 with XIAO ESP32-S3', ['GP5', 'GP6']],
+])
+  test(`${text}: the signals reach pins the program can use`, () => {
+    const made = withBoard(text, cat);
+    assert.ok(made?.ok, text);
+    const starter = exportPython(made.doc, cat);
+    assert.ok(starter.text, starter.error);
+    const used = simNetlist(made.doc, cat, {}, { mcu: true })
+      .mcu.pins.filter(p => p.used)
+      .map(p => p.name);
+    if (typeof pins === 'number') assert.equal(used.length, pins, used.join(' '));
+    else assert.deepEqual(used.sort(), pins);
+    // pins that decide how the chip starts, and the serial and USB ones, stay free
+    for (const name of used) assert.ok(!/^GP(0|2|3|19|20|43|44|45|46)$/.test(name) || /C3/.test(text), name);
   });

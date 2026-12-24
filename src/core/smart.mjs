@@ -15,7 +15,7 @@ import {
 import { route } from './route.mjs';
 import { artBox, roomRect } from './art.mjs';
 import { stripRot } from './strip.mjs';
-import { boardOf } from './boards.mjs';
+import { boardOf, codeName } from './boards.mjs';
 import { hookupOf, isHookedUp, pinOn, worksOn3V3 } from './hookup.mjs';
 import { busPin } from './i2c.mjs';
 import { bodyMeetsScrew, canGrow, resized, underScrew } from './mounts.mjs';
@@ -115,7 +115,9 @@ export function complete(doc, cat, ref) {
   const board = d.parts.find(p => cat.get(p.id).cat === 'board');
   const brain = board && (boardOf(board.id) || boardOf('arduino-nano')), // the other boards have the pin names of a Nano
     low = brain && brain.high < 5 && worksOn3V3(def);
-  const spare = q => q.role === 'io' && !brain.keep.test(q.name);
+  // ESP32 pins are printed IO8 or D4; the code and the board's facts call them GP8
+  const called = q => (brain.esp ? codeName(board.id, q.name) : q.name);
+  const spare = q => q.role === 'io' && !brain.keep.test(called(q));
   const bpin = test => board && pinHoles(board, cat).find(p => test(p) && !netMap(d).has(p.id));
   const helper = (id, value, near) => {
     const at =
@@ -278,7 +280,7 @@ export function complete(doc, cat, ref) {
           }
           join(bus, p.id);
           const m = board && boardOf(board.id)?.bus[bus],
-            q = m && bpin(x => x.name === m);
+            q = m && bpin(x => called(x) === m);
           if (q) join(bus, q.id);
         } else if (def.cat === 'sensor' && SIGNAL.test(p.name)) {
           const q = bpin(spare),

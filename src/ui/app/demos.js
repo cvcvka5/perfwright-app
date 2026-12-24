@@ -42,12 +42,18 @@ const DEMOS = [
   ['low pass 1 kHz', 'RC low-pass', 'audio-waveform'],
   ['__nano', 'Nano + shift register', 'microchip'],
   ['__pico', 'Pico + I2C sensor', 'radar'],
+  ['BME280 with ESP32-S3', 'ESP32-S3 + BME280', 'thermometer'],
+  ['LED with XIAO ESP32-C3', 'XIAO ESP32-C3 blink', 'lightbulb'],
 ];
 let previews = null;
 function buildDemo(v) {
   if (!v.startsWith('__')) {
-    const g = generate(v, cat);
-    return withRoutes(g.doc, route(g.doc, cat).routes);
+    const made = withBoard(v, cat),
+      g = made || generate(v, cat),
+      d = withRoutes(g.doc, route(g.doc, cat).routes);
+    // a board from the sentence comes with the program that tests its wiring
+    if (made) d.sketch = exportPython(d, cat).text;
+    return d;
   }
   let d = newDoc(v === '__nano' ? 44 : 50, 30);
   d.board.cols = v === '__nano' ? 44 : 50;

@@ -563,6 +563,13 @@ const IMPORTED = [];
 const errors = [],
   warn = [];
 const seen = new Set();
+// ESP32 boards, the two from the old list included, are boards: they run code, power the parts and take their signals
+for (const p of parts) {
+  if (!/^(esp32-|seeed-xiao-esp32)/.test(p.id) || !/dev|xiao|function-ev/.test(p.id)) continue;
+  p.cat = 'board';
+  for (const q of p.pins) if (/^(IO\d+|D\d+|GP\d+)(\/\w+)?$/.test(q.name)) q.role = 'io';
+}
+
 for (const p of parts) {
   if (seen.has(p.id)) errors.push('duplicate id ' + p.id);
   seen.add(p.id);
