@@ -1,9 +1,13 @@
 // Writes an Arduino sketch with this board's pin numbers and a small test for what is wired to them.
+import { boardOf } from './boards.mjs';
 import { addressOn, i2cModel } from './i2c.mjs';
 import { programName, reach, rolesOf } from './roles.mjs';
 
 const BOARDS = {
   'arduino-nano': 'Arduino Nano',
+  'arduino-uno': 'Arduino Uno',
+  atmega328p: 'ATmega328P',
+  attiny85: 'ATtiny85',
   'pro-mini': 'Arduino Pro Mini',
   'pro-micro': 'Arduino Pro Micro',
   'rpi-pico': 'Raspberry Pi Pico',
@@ -13,6 +17,7 @@ const BOARDS = {
 };
 // catalogue pin name -> how a sketch writes it, or null for power and the like
 export function pinCode(board, name) {
+  name = boardOf(board)?.code?.[name] || name;
   if (/^rpi-pico/.test(board)) {
     const m = /^GP(\d+)$/.exec(name);
     return !m ? null : +m[1] >= 26 && +m[1] <= 28 ? 'A' + (m[1] - 26) : m[1];

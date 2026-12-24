@@ -304,3 +304,39 @@ test('the starter sketch of every board compiles', () => {
   }
   assert.ok(n > 10, String(n));
 });
+
+// the Uno, a bare ATmega328P and an ATtiny85 run sketches with their own pin numbers
+for (const [id, pin, sketchPin] of [
+  ['arduino-uno', 'D9', '9'],
+  ['atmega328p', 'PB1', '9'],
+  ['attiny85', 'PB3', '3'],
+])
+  test(`an LED on ${id} lights when the sketch drives its pin`, () => {
+    let d = addPart(newDoc(80, 50), cat, id, 2, 2);
+    d = addPart(d, cat, 'res-quarter', 40, 3);
+    d.parts.at(-1).value = '330';
+    d = addPart(d, cat, 'led-5mm', 40, 8);
+    const [brain, r, led] = d.parts.map(p => p.ref),
+      ground = cat.get(id).pins.find(p => p.role === 'ground').n;
+    d.nets = [
+      { name: 'OUT', pins: [leg(brain, id, pin), r + '.1'] },
+      { name: 'A', pins: [r + '.2', led + '.1'] },
+      { name: 'GND', pins: [led + '.2', `${brain}.${ground}`] },
+    ];
+    const run = boot(d, setup(`pinMode(${sketchPin}, OUTPUT); digitalWrite(${sketchPin}, HIGH);`));
+    run.nano.run(0.1);
+    assert.ok(run.v('A') > 1.5, `${run.v('A')} V, ${JSON.stringify([...run.nano.hints])}`);
+  });
+
+test('an ATtiny85 numbers its analog, PWM and missing pins its own way', () => {
+  const tiny = boardOf('attiny85');
+  const s = new Sketch(
+    compile(setup('pinMode(5, OUTPUT);')),
+    { step() {}, pin() {}, volts: () => new Float64Array(9) },
+    { pins: [], gnd: 0, board: tiny },
+    () => {},
+  );
+  assert.throws(() => s.run(1), /pins 0 to 4/);
+  assert.equal(s.channel(15), 2); // A1 is PB2
+  assert.equal(s.channel(2), 4); // analogRead(2) is A2, PB4
+});

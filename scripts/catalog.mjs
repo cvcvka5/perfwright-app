@@ -386,6 +386,22 @@ for (const [id, name, count = 40] of [
     declared: count,
   });
 
+// The Uno's headers do not sit on a 0.1 inch grid as a whole, so your board meets them with jumper wires.
+const UNO_PINS =
+  `D0 A0 D1 A1 D2 A2 D3 A3 D4 A4 D5 A5 D6 5V D7 3V3 D8 GND D9 GND D10 VIN D11 RESET D12 IOREF D13 AREF GND NC`.split(
+    ' ',
+  );
+parts.push({
+  id: 'arduino-uno',
+  name: 'Arduino Uno',
+  cat: 'board',
+  desc: 'its pins, wired to your board with jumper wires',
+  fp: 'hdr2x15',
+  flag: '',
+  pins: UNO_PINS.map((pin, i) => ({ n: i + 1, name: pin, role: pin === 'NC' ? 'nc' : roleOf(pin, 'board') })),
+  declared: UNO_PINS.length,
+});
+
 const norm0 = x =>
   String(x)
     .toUpperCase()

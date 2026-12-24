@@ -1,5 +1,5 @@
 // What the pins of a board must not get or give: too many volts, or a load that draws too much.
-import { boardOf, standsVolts } from './boards.mjs';
+import { boardOf, codePins, standsVolts } from './boards.mjs';
 import { isGround, isResistor, ledVolts, nearestE12, fmtOhm, parseValue, railVolts } from './names.mjs';
 import { moduleOf } from './modules.mjs';
 
@@ -90,7 +90,7 @@ export function pinLimits(doc, cat, netOf) {
   };
   for (const board of boards) {
     const about = boardOf(board.id);
-    for (const { n, name } of cat.get(board.id).pins) {
+    for (const { n, name } of codePins(cat.get(board.id), board.id).pins) {
       const net = netOf.get(`${board.ref}.${n}`);
       if (!net || !(about.io.test(name) || about.analog.includes(name))) continue;
       const stands = standsVolts(about, name),

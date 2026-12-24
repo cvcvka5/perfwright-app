@@ -98,7 +98,7 @@ export function mcuPinCheck(doc, cat) {
     ],
     [/^esp32/, /^(IO3[4-9]|GPIO3[4-9]|VP|VN|SVP|SVN)$/i, 'input-only pin: it cannot drive an output'],
     [
-      /^arduino-nano|^pro-mini|^pro-micro|^sparkfun-pro|^atmega328p/,
+      /^arduino-(nano|uno)|^pro-mini|^pro-micro|^sparkfun-pro|^atmega328p/,
       /^(D0|D1|D0\/RX|D1\/TX|RXD|TXD|PD0|PD1)$/i,
       'shares the USB serial port: uploads fail while something loads this pin',
     ],
