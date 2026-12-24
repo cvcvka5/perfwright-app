@@ -115,6 +115,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &item("export-bom", "Bill of materials…", None)?, &item("export-shopping", "Shopping list…", None)?,
         &item("export-wires", "Jumper list…", None)?,
         &item("export-cuts", "Wire cut sheet 1:1…", None)?,
+        &item("export-kicadpcb", "KiCad PCB…", None)?, &item("export-gerber", "Gerber files…", None)?,
         &item("export-svg", "Board SVG…", None)?, &item("export-png", "Board PNG…", None)?,
         &item("export-sketch", "Arduino sketch…", None)?, &item("export-python", "Python program…", None)?,
         &item("export-guide", "Build guide…", None)?,

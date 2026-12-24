@@ -61,6 +61,7 @@ const LAYERS = {
     'bom',
     'stock',
     'exports',
+    'pcb',
     'guidebook',
     'roles',
     'sketch',

@@ -46,6 +46,8 @@ export { buildScene } from './scene.mjs';
 export { glb } from './gltf.mjs';
 export * as VIEW3D from './camera.mjs';
 export { sayAmps, explain, working } from './explain.mjs';
+export { kicadPcb, gerberFiles } from './pcb.mjs';
+export { makeZip } from './zip.mjs';
 export { exportNetlist, exportSpice, exportBom, exportShopping, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';
 export { extract, insertBlock, moveGroup, removeGroup, partsInside } from './group.mjs';

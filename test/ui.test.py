@@ -1,5 +1,6 @@
 import re
-import os, pathlib
+import os
+import zipfile, pathlib
 
 # Headless Chrome check: page loads with zero console errors; demos, generate, route, place-by-click and pin-connect work.
 import sys, json, subprocess
@@ -2553,6 +2554,22 @@ with sync_playwright() as p:
     check("the frame raises no errors", not errors)
     b.close()
 
+    # the circuit leaves as a printed board
+    pb = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
+    page = pb.new_page(viewport={"width": 1440, "height": 900})
+    said = []
+    page.on("pageerror", lambda e: said.append(str(e)))
+    page.goto((root / "dist" / "index.html").as_uri())
+    page.click('#gallery [data-demo="555 blinker 2 Hz"]')
+    page.select_option("#exp", "kicadpcb")
+    check("a KiCad board is offered", page.input_value("#panel .filetext").startswith("(kicad_pcb"))
+    page.select_option("#exp", "gerber")
+    with page.expect_download() as got:
+        page.click("#panel a.dl")
+    packed = zipfile.ZipFile(got.value.path())
+    check("the Gerber zip opens and is whole", packed.testzip() is None and len(packed.namelist()) >= 7, packed.namelist())
+    check("PCB export raises no errors", not said, said[:3])
+    pb.close()
     # the solder side does what the component side does
     under = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = under.new_page(viewport={"width": 1440, "height": 900})

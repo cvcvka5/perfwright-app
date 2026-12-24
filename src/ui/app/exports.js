@@ -18,6 +18,14 @@ const EXPORTS = {
     title: 'Wire cut sheet 1:1 (SVG)',
     make: () => ({ name: 'wires-1to1.svg', text: cutSheet(doc, projectName(), cat) }),
   },
+  kicadpcb: { title: 'KiCad PCB', make: () => pcbFile(kicadPcb(doc, cat), 'kicad_pcb', r => ({ text: r.text })) },
+  gerber: {
+    title: 'Gerber files for a PCB (zip)',
+    make: () =>
+      pcbFile(gerberFiles(doc, cat, fileName()), 'zip', r => ({
+        blob: new Blob([makeZip(r.files)], { type: 'application/zip' }),
+      })),
+  },
   svg: { title: 'Board SVG', make: () => ({ name: 'board.svg', text: svg(doc, cat, { view: boardSide() }) }) },
   png: {
     title: 'Board PNG',
@@ -38,6 +46,14 @@ const EXPORTS = {
   schem: { title: 'Schematic SVG', make: () => ({ name: 'schematic.svg', text: schematic(doc, cat) }) },
   print: { title: 'Print sheet 1:1 (SVG)', make: () => ({ name: 'print-1to1.svg', text: printSheet(doc, cat) }) },
 };
+// a half-routed board must not reach a board house unnoticed
+function pcbFile(result, ending, content) {
+  if (!doc.parts.length) return { error: 'Place some parts first.' };
+  if (result.failed.length)
+    return { error: `No room to route ${result.failed.join(', ')}. Move parts apart and export again.` };
+  const tail = ending === 'zip' ? '-gerbers.zip' : '.' + ending;
+  return { name: fileName() + tail, ...content(result) };
+}
 // all that this browser keeps for its user
 const held = () => ({ store, blocks, stock, measured: mySizes, pins: myPins });
 const boardSide = () => (view === 'bottom' ? 'bottom' : 'top'); // the schematic is an export of its own
@@ -68,7 +84,9 @@ function offerDownload({ name, text, blob }) {
   if (fileUrl) URL.revokeObjectURL(fileUrl);
   fileUrl = URL.createObjectURL(blob || new Blob([text]));
   const preview = blob
-    ? `<img class="shot" src="${fileUrl}" alt="Picture of the board">`
+    ? blob.type.startsWith('image/')
+      ? `<img class="shot" src="${fileUrl}" alt="Picture of the board">`
+      : note('info', 'Upload this zip to the board maker as it is.')
     : `${note('info', 'If the download does not start, select all below and copy.')}<textarea class="filetext" readonly>${esc(text)}</textarea>`;
   tab = 'checks';
   out(
