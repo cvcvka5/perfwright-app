@@ -68,12 +68,54 @@ function layPhoto() {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
-  c.getContext('2d').putImageData(new ImageData(straighten(photo.pixels, h, W, H), W, H), 0, 0);
+  c.getContext('2d', { willReadFrequently: true }).putImageData(
+    new ImageData(straighten(photo.pixels, h, W, H), W, H),
+    0,
+    0,
+  );
   photo.flat = c;
+  photo.at = null; // the order of the list comes from this picture
+  photo.data = c.getContext('2d').getImageData(0, 0, W, H);
   photo.flatUrl = c.toDataURL('image/jpeg', 0.85);
   photo.board = cols + 'x' + rows;
   setView(photo.side);
   render();
+}
+// the places of the solder side, the ones that look different from the plan first
+function photoList() {
+  const list = lookAt(doc, cat),
+    perf = !doc.board.strip && !doc.board.bread,
+    seen =
+      perf &&
+      photo.side === 'bottom' &&
+      comparePhoto(photo.data, list, {
+        cols: doc.board.cols,
+        pins: allPins(doc, cat).map(p => [p.x, p.y]),
+        wires: doc.routes.wires,
+        flip: true,
+      });
+  if (seen) list.forEach((l, i) => (l.odd = seen[i]));
+  photo.judged = !!seen;
+  return list.sort((a, b) => (b.odd?.length || 0) - (a.odd?.length || 0)).slice(0, 80);
+}
+const oddText = { join: 'No solder seen in a gap', apart: 'Looks like solder between them' };
+function photoSummary(list) {
+  if (!photo.judged)
+    return note(
+      'info',
+      doc.board.strip
+        ? 'On stripboard nothing is marked: the copper under it looks like solder already.'
+        : 'Nothing is marked: in this photo solder and bare board look too alike. Even, soft light helps.',
+    );
+  const n = list.filter(l => l.odd?.length).length;
+  return note(
+    n ? 'warning' : 'info',
+    n
+      ? n === 1
+        ? '1 place looks different from the plan. It is first in the list and ringed in red.'
+        : `${n} places look different from the plan. They are first in the list and ringed in red.`
+      : 'Nothing looks different from the plan. That does not prove the joints are good.',
+  );
 }
 const holeOnScreen = ([x, y]) => [photo.side === 'bottom' ? doc.board.cols - 1 - x : x, y];
 addTool('photo', {
@@ -98,12 +140,12 @@ addTool('photo', {
     if (photo.flat && photo.board !== doc.board.cols + 'x' + doc.board.rows) photo.flat = null;
     if (!photo.flat)
       return `<p class="fine">Which side is it?</p>${pick}<p class="fine">Drag the four marks onto the corner holes of the plan. The label says which hole. If your board is larger than the plan, use the holes where the plan ends.</p><div class="row"><button class="primary" data-lay>${ic('check')}Lay it over the plan</button><button data-turn>${ic('rotate-cw')}Turn</button></div><div class="row">${file('Other photo')}</div>`;
-    const list = lookAt(doc, cat).slice(0, 80);
+    const list = photoList();
     photo.list = list;
     queueMicrotask(paintCrops);
     return `<label class="knob">Plan<input type="range" min="0" max="1" step="0.02" value="${photo.mix}" data-mix aria-label="From plan to photo">Photo</label>${view !== photo.side ? note('info', 'The photo shows the other side.<br><button data-pshow>Show that side</button>') : ''}
-      <div class="row"><button data-remark>${ic('move')}Move the marks</button>${file('Other photo')}</div><h4>${ic('search')}Look closely here</h4><p class="fine">The app does not judge the solder. It shows each place where a mistake is likely.</p>
-      ${side === 'bottom' ? list.map((l, i) => `<button class="spot${i === photo.at ? ' on' : ''}" data-spot="${i}"><canvas data-crop="${i}" width="132" height="84"></canvas><span><b class="${l.kind}">${{ join: 'Joined', apart: 'Apart', cut: 'Cut' }[l.kind]}</b>${esc(l.text)}</span></button>${i === photo.at && l.kind === 'join' ? '<button class="link" data-again>Do this bridge again</button>' : ''}`).join('') || note('info', 'No copper is laid yet.') : note('info', 'Compare where each part sits and which way round it is. For the solder, take a photo of the other side.')}`;
+      <div class="row"><button data-remark>${ic('move')}Move the marks</button>${file('Other photo')}</div><h4>${ic('search')}Look closely here</h4><p class="fine">The marks compare colours in your photo. Glare or shadow can fool them and they cannot see a cold joint, so check each place yourself.</p>${side === 'bottom' ? photoSummary(list) : ''}
+      ${side === 'bottom' ? list.map((l, i) => `<button class="spot${i === photo.at ? ' on' : ''}" data-spot="${i}"><canvas data-crop="${i}" width="132" height="84"></canvas><span><b class="${l.kind}">${{ join: 'Joined', apart: 'Apart', cut: 'Cut' }[l.kind]}</b>${l.odd?.length ? `<em class="odd">${oddText[l.kind]}</em>` : ''}${esc(l.text)}</span></button>${i === photo.at && l.kind === 'join' ? '<button class="link" data-again>Do this bridge again</button>' : ''}`).join('') || note('info', 'No copper is laid yet.') : note('info', 'Compare where each part sits and which way round it is. For the solder, take a photo of the other side.')}`;
   },
   click(e) {
     const t = e.target,
@@ -179,7 +221,13 @@ function decoratePhoto(s) {
           )
           .join('')
       : ''
-  }`;
+  }${(photo.list || [])
+    .flatMap(item => item.odd || [])
+    .map(pair => {
+      const [a, b] = pair.map(holeOnScreen);
+      return `<circle class="odd" cx="${((a[0] + b[0]) / 2 + 0.5) * CELL}" cy="${((a[1] + b[1]) / 2 + 0.5) * CELL}" r="${CELL * 0.42}" fill="none" stroke="var(--bad)" stroke-width="2.5"/>`;
+    })
+    .join('')}`;
   s.appendChild(g);
 }
 function drawMarks(stage) {

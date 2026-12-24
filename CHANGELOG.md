@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The photo check rings places on a perfboard where a bridge seems to have a gap, or where solder seems to join two nets, and lists them first. It compares colours, so it is a pointer and not a test.
 - The demo gallery has 26 circuits in five groups, from a voltage divider to ESP32 sensors, and `examples/` has eight more projects.
 - A board dropped with a part no longer hangs its antenna or USB socket over the edge, and an ESP32 board feeding a sensor no longer warns that nothing supplies it.
 - Export the circuit as a printed circuit board: a KiCad PCB file, or Gerber and drill files in a zip for a board maker. Parts stay where they are on your board; the copper is routed again on two layers, so solder traces and jumpers are not copied.
