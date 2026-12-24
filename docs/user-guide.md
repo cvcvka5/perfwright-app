@@ -81,7 +81,9 @@ Each part takes the room of its body, not only of its pins. `src/catalog/sizes.j
 
 ## Board settings
 
-The gear next to the board size opens them. They are saved with the project.
+The gear next to the board size opens them in a box. They are saved with the project.
+
+The button beside the gear, **Fit the board to the layout**, moves everything into the corner and cuts the board down to the smallest size that holds it, with room around mounting holes. On a narrow window the same button is inside the box. Ctrl+Z puts the old board back.
 
 | Setting | Range | Usual |
 |---|---|---|

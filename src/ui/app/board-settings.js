@@ -56,4 +56,47 @@ addTool('dims', {
     commit(d);
   },
 });
-$('dimsbtn').onclick = () => runTool('dims');
+// the gear opens the same settings in a box of their own, where they cannot be missed
+function fillBoardDialog() {
+  const at = $('boarddlg').scrollTop;
+  $('boarddlg').innerHTML =
+    `<header><h2>Board settings</h2><button class="sq" data-x aria-label="Close">${ic('x')}</button></header><button class="act" data-fit>${ic('minimize-2')}Fit the board to the layout</button>${TOOLS.dims.html()}`;
+  $('boarddlg').scrollTop = at;
+}
+$('dimsbtn').onclick = () => {
+  fillBoardDialog();
+  $('boarddlg').showModal();
+};
+$('boarddlg').onchange = e => {
+  TOOLS.dims.change(e);
+  render();
+  fillBoardDialog();
+};
+$('boarddlg').onclick = e => {
+  if (e.target === $('boarddlg') || e.target.closest('[data-x]')) return $('boarddlg').close();
+  if (e.target.closest('[data-fit]')) {
+    $('fitbtn').onclick();
+    return fillBoardDialog();
+  }
+  if (e.target.closest('[data-measure]')) $('boarddlg').close();
+  TOOLS.dims.click(e);
+  if ($('boarddlg').open && e.target.closest('[data-dims-reset]')) {
+    render();
+    fillBoardDialog();
+  }
+};
+$('fitbtn').onclick = () => {
+  const d = shrinkBoard(doc, cat);
+  if (!d)
+    return toast(
+      doc.board.bread
+        ? 'A breadboard comes in set sizes.'
+        : doc.parts.length
+          ? 'The board is as small as the layout allows.'
+          : 'Place a part first.',
+    );
+  zoomed = false;
+  commit(d);
+  render();
+  toast(`The board is now ${d.board.cols} × ${d.board.rows} holes. Ctrl+Z puts it back.`);
+};

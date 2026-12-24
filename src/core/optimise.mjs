@@ -1,6 +1,6 @@
 // Makes a layout smaller: moves, turns and swaps parts so that less wire and fewer jumpers are needed.
 import { bodyRect, netMap, pinHoles, keepManual, withRoutes } from './doc.mjs';
-import { bodyMeetsScrew, mountsOf, underScrew } from './mounts.mjs';
+import { bodyMeetsScrew, mountsOf, resized, underScrew } from './mounts.mjs';
 import { drc, erc, lvs } from './checks.mjs';
 import { routeStats } from './copper.mjs';
 import { route } from './route.mjs';
@@ -69,6 +69,45 @@ export function trimBoard(doc, cat) {
   for (const t of d.routes.traces) t.cells = t.cells.map(sx === dx && sy === dy ? move : shift);
   for (const w of d.routes.wires) ((w.a = shift(w.a)), (w.b = shift(w.b)));
   if (d.routes.cuts) d.routes.cuts = d.routes.cuts.map(c => ({ ...c, x: c.x - sx, y: c.y - sy }));
+  delete d.done;
+  return d;
+}
+
+// The smallest board that holds the layout as it is, asked for by hand: everything moves together, mounting screws
+// keep their distance from the corners. null when there is nothing to fit or nothing to gain.
+export function shrinkBoard(doc, cat) {
+  if (!doc.parts.length || doc.board.bread) return null;
+  const box = extent({ ...doc, parts: doc.parts.filter(p => !p.onCase) }, cat),
+    others = [
+      ...doc.parts.filter(p => p.onCase).flatMap(p => pinHoles(p, cat).map(h => [h.x, h.y])),
+      ...(doc.routes.cuts || []).map(c => [c.x, c.y]),
+      ...(doc.notes || []).map(n => [Math.round(n.x), Math.round(n.y)]),
+    ];
+  for (const [x, y] of others) {
+    if (box.x1 < box.x0) Object.assign(box, { x0: x, y0: y, x1: x, y1: y });
+    box.x0 = Math.min(box.x0, x);
+    box.y0 = Math.min(box.y0, y);
+    box.x1 = Math.max(box.x1, x);
+    box.y1 = Math.max(box.y1, y);
+  }
+  // a screw head needs three holes of its own at each edge
+  const margin = mountsOf(doc.board).length ? 3 : 1,
+    cols = Math.max(6, box.x1 - box.x0 + 1 + 2 * margin),
+    rows = Math.max(6, box.y1 - box.y0 + 1 + 2 * margin);
+  if (cols >= doc.board.cols && rows >= doc.board.rows) return null;
+  const sx = cols >= doc.board.cols ? 0 : box.x0 - margin,
+    sy = rows >= doc.board.rows ? 0 : box.y0 - margin,
+    shift = ([x, y]) => [x - sx, y - sy],
+    d = clone(doc);
+  d.board = resized(d.board, Math.min(cols, doc.board.cols), Math.min(rows, doc.board.rows));
+  for (const p of d.parts) {
+    if (!p.onCase) [p.x, p.y] = shift([p.x, p.y]);
+    else for (const pin of Object.keys(p.leads)) p.leads[pin] = shift(p.leads[pin]);
+  }
+  for (const t of d.routes.traces) t.cells = t.cells.map(shift);
+  for (const w of d.routes.wires) ((w.a = shift(w.a)), (w.b = shift(w.b)));
+  if (d.routes.cuts) d.routes.cuts = d.routes.cuts.map(c => ({ ...c, x: c.x - sx, y: c.y - sy }));
+  if (d.notes) d.notes = d.notes.map(n => ({ ...n, x: n.x - sx, y: n.y - sy }));
   delete d.done;
   return d;
 }

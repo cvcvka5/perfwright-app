@@ -92,6 +92,13 @@
             <s data-ic="check"></s></button
           ><button
             class="sq"
+            id="fitbtn"
+            title="Smallest board that holds everything"
+            aria-label="Fit board to the layout"
+          >
+            <s data-ic="minimize-2"></s></button
+          ><button
+            class="sq"
             id="dimsbtn"
             title="Board settings: spacing, edge, thickness, part sizes"
             aria-label="Board settings"
@@ -264,6 +271,7 @@
           <button class="sq" title="Save value" aria-label="Save value"><s data-ic="check"></s></button>
         </form>
         <div id="wirehint" class="float" role="status" hidden></div>
+        <dialog id="boarddlg" aria-label="Board settings"></dialog>
         <div id="toast" class="float" role="status" hidden></div>
         <div id="gallery" class="float" hidden></div>
         <div id="zoom" class="float">

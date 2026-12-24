@@ -127,3 +127,4 @@ export { clone, cleanText, esc } from './util.mjs';
 export * as MCU from './mcu.mjs';
 export { makeBackup, readBackup, isBackup } from './backup.mjs';
 export { searchParts } from './search.mjs';
+export { shrinkBoard } from './optimise.mjs';
