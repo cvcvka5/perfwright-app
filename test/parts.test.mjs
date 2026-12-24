@@ -6,6 +6,7 @@ import { drc, erc, lvs } from '../src/core/checks.mjs';
 import { svg } from '../src/core/draw.mjs';
 import { drop } from '../src/core/smart.mjs';
 import { thumb } from '../src/core/art.mjs';
+import { simNetlist } from '../src/core/sim.mjs';
 import { makeOwn, addOwn, freeOwnId, ownUsed, parseWithOwn, guessRole } from '../src/core/parts.mjs';
 const fresh = () => makeCatalog(JSON.parse(fs.readFileSync(new URL('../src/catalog/catalog.json', import.meta.url))));
 const row = {
@@ -113,4 +114,43 @@ test('a project carries its own parts to another computer, clashes get a new id,
   evil.parts[0].x = 'no';
   assert.throws(() => parseWithOwn(JSON.stringify(evil), e));
   assert.equal(e.parts.length, n);
+});
+
+const meter = {
+  ...row,
+  readings: [{ name: 'flow', unit: 'L/min', min: 0, max: 30, usual: 15, pin: 3, low: 0, high: 3 }],
+};
+test('a reading of your own sets the voltage of its pin', () => {
+  const cat = fresh();
+  addOwn(cat, makeOwn(meter, 'own-1'));
+  const doc = addPart(newDoc(30, 24), cat, 'own-1', 10, 12);
+  doc.nets = [
+    { name: 'GND', pins: ['U1.2'] },
+    { name: 'OUT', pins: ['U1.3'] },
+  ];
+  doc.parts[0].ref = 'U1';
+  const at = state => {
+    const net = simNetlist(doc, cat, state);
+    return { net, line: net.text.split('\n').find(line => line.startsWith('P ')) };
+  };
+  assert.deepEqual(at({}).net.skipped, []);
+  assert.match(at({}).line, / 1\.5 100$/);
+  assert.match(at({ 'U1:flow': 30 }).line, / 3 100$/);
+  const [item] = at({}).net.items;
+  assert.equal(item.kind, 'reading');
+  assert.equal(item.of(10), 1);
+});
+test('a reading that cannot work is refused with a reason, and survives saving', () => {
+  const one = meter.readings[0];
+  for (const [bad, why] of [
+    [{ name: ' ' }, /name/],
+    [{ max: 0 }, /larger/],
+    [{ pin: 2 }, /signal pin/],
+    [{ pin: 9 }, /signal pin/],
+    [{ high: 100 }, /between/],
+  ])
+    assert.throws(() => makeOwn({ ...row, readings: [{ ...one, ...bad }] }, 'own-1'), why);
+  assert.throws(() => makeOwn({ ...meter, pins: ['VCC', 'X', 'OUT', 'EN'].map(name => ({ name })) }, 'own-1'), /GND/);
+  const made = makeOwn(meter, 'own-1');
+  assert.deepEqual(makeOwn(made.spec, 'own-1').reads, made.reads);
 });

@@ -260,7 +260,9 @@ The nets follow the names, so VCC stays on the supply. The copper is laid again 
 
 ## Your own parts
 
-Search for the part, or open **Yours**, and choose **Describe a part**. Give it a name, its pins, the rows and the body size from the datasheet. Name supply pins `VCC`, `3V3` or `GND` and Auto connects them.
+Choose **New part** above the part list, or **Describe a part** under **Yours**. Give it a name, its pins, the rows and the body size from the datasheet. Name supply pins `VCC`, `3V3` or `GND` and Auto connects them.
+
+To make a sensor, choose **Add a value** at the bottom of the form. Give it a name, a unit and a range, pick the signal pin, and say what voltage the pin has at each end of the range. In Simulate the value has a slider under **Inputs**, and a sketch reads it with `analogRead`. A part can have up to four values and needs a `GND` pin. Only analog outputs are simulated, not I2C or other data.
 
 Your parts are saved in your library and travel inside project files. A part of your own can carry a link to its datasheet.
 

@@ -105,6 +105,12 @@ function inputsHtml() {
           slider('data-sensor', item.ref, { min: 2, max: 6, step: 0.05, value, unit: 'Ω', as: 'sensor' }),
         ),
       );
+    } else if (item.kind === 'reading') {
+      const { min, max, name, unit, usual, key } = item,
+        value = simState[key] ?? usual;
+      rows.push(
+        inputRow(item.ref, name, slider('data-reading', key, { min, max, step: (max - min) / 200, value, unit })),
+      );
     } else if (item.kind === 'thermometer') {
       const value = simState[item.ref] ?? 21;
       rows.push(
@@ -159,6 +165,11 @@ const APPLY = {
   sensor(ref, value) {
     simState[ref] = 10 ** value;
     simx.sim_set(simNet.items.find(item => item.ref === ref).index, simState[ref]);
+  },
+  reading(key, value) {
+    const item = simNet.items.find(item => item.key === key);
+    simState[key] = value;
+    simx.sim_pin(item.index, item.of(value), 100);
   },
   sonar: (ref, value) => (simState[ref + ':cm'] = value),
   sense: (key, value) => (simState[key] = value),

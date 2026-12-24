@@ -381,6 +381,14 @@ aside {
   color: var(--m);
   font-size: calc(12px * var(--text, 1));
   margin: 0 2px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.reading {
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  margin: 0 0 8px;
 }
 .cards {
   display: grid;
@@ -1438,7 +1446,8 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
-.labform label {
+.labform label,
+.reading label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1446,7 +1455,9 @@ button:disabled {
   margin: 6px 0;
 }
 .labform input,
-.labform select {
+.labform select,
+.reading input,
+.reading select {
   width: 150px;
   height: 34px;
 }

@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Parts of your own can be sensors: name up to four values with a range and the voltage they put on a pin, and change them while the circuit runs.
+- A **New part** button above the part list.
 - Simulate has one Inputs table for every switch, button, key, knob and sensor value. A push button is closed only while you hold it (or locked), and sliders have a field for an exact value. The board shows states as small labels instead of large glows.
 - A click on a finding in Checks marks where it comes from and scrolls there: the pins and holes at fault, the copper that joins two nets in a short, or the gaps left in a net.
 - In Simulate, clicking a wire or a part on the board plots it, not only a pin. A part shows the voltage across it, and its current and power where the simulator knows them.

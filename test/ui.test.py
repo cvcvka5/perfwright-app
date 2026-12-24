@@ -2438,6 +2438,36 @@ with sync_playwright() as p:
     page.screenshot(path="/tmp/sim.png")
     check("the inputs raise no errors", not said, said[:3])
     tools.close()
+    # a sensor of your own: described in a form, changed while it is simulated
+    mine = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
+    page = mine.new_page(viewport={"width": 1440, "height": 900})
+    said = []
+    page.on("pageerror", lambda e: said.append(str(e)))
+    page.goto((root / "dist" / "index.html").as_uri())
+    page.locator("#gallery .demos button").first.click()
+    page.click("#plist [data-make]")
+    page.fill('[data-own="name"]', "Flow meter")
+    page.fill('[data-pn="2"]', "OUT")
+    page.click("[data-value-add]")
+    for field, value in [("name", "flow"), ("unit", "L/min"), ("max", "30"), ("high", "3")]:
+        page.fill(f'[data-value-row="0"][data-field="{field}"]', value)
+        page.press(f'[data-value-row="0"][data-field="{field}"]', "Tab")
+    page.click("[data-own-save]")
+    check("a sensor of your own is in the library", page.locator('#plist .part[data-id="own-1"]').count() == 1)
+    page.evaluate("""() => { const pw = window.__pw, doc = structuredClone(pw.doc);
+        for (const k of ['wires', 'traces']) doc[k] = [];
+        doc.routes = { wires: [], traces: [] };
+        doc.parts = [{ id: 'own-1', ref: 'U1', x: 5, y: 8, rot: 0, value: '' }];
+        doc.nets = [{ name: 'GND', pins: ['U1.2'] }, { name: 'OUT', pins: ['U1.3'] }];
+        pw.doc = doc; }""")
+    page.click('#tabs button[data-t="sim"]')
+    page.wait_for_selector(".inputs [data-reading]")
+    page.fill(".inputs [data-num]", "30")
+    page.wait_for_function("/OUT[^0-9]*3\\.0/.test(document.querySelector('#simlive').innerText)")
+    check("its value sets the voltage of its pin", True)
+    page.screenshot(path="/tmp/own.png")
+    check("a sensor of your own raises no errors", not said, said[:3])
+    mine.close()
     # the solder side does what the component side does
     under = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     page = under.new_page(viewport={"width": 1440, "height": 900})
