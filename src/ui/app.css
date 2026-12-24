@@ -381,6 +381,14 @@ aside {
   color: var(--m);
   font-size: calc(12px * var(--text, 1));
   margin: 0 2px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.reading {
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  margin: 0 0 8px;
 }
 .cards {
   display: grid;
@@ -508,6 +516,25 @@ header,
 }
 #valueedit input {
   width: 130px;
+}
+#boarddlg {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+  padding: 0 16px 16px;
+  color: var(--t);
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+#boarddlg header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  background: none;
+}
+#boarddlg::backdrop {
+  background: #000a;
 }
 #wirehint {
   padding: 4px 10px;
@@ -669,6 +696,15 @@ header,
 }
 #stage .cu {
   cursor: pointer;
+}
+#stage .run {
+  cursor: pointer;
+}
+#stage .run:hover {
+  stroke-opacity: 0.35;
+}
+#stage .run.picked {
+  stroke-opacity: 0.75;
 }
 #stage .cu:hover {
   stroke-opacity: 0.75;
@@ -1410,7 +1446,8 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
-.labform label {
+.labform label,
+.reading label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1418,7 +1455,9 @@ button:disabled {
   margin: 6px 0;
 }
 .labform input,
-.labform select {
+.labform select,
+.reading input,
+.reading select {
   width: 150px;
   height: 34px;
 }
@@ -2156,7 +2195,8 @@ small.bad {
 #scoperead small {
   text-align: right;
 }
-#scope {
+#scope,
+#scopei {
   touch-action: pan-y;
   display: block;
   width: 100%;
@@ -2436,19 +2476,84 @@ h4 .link {
   color: var(--m);
   font-size: calc(12px * var(--text, 1));
 }
+/* the inputs of the simulator: one row each, name on the left, control on the right */
+.inputs {
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.inrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+.inrow + .inrow {
+  border-top: 1px solid var(--line);
+}
+.inrow .who {
+  flex: none;
+  width: 72px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.inrow .who b,
+.inrow .who small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inrow input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}
+.inrow .num {
+  width: 68px;
+  text-align: right;
+  font-family: var(--mono, monospace);
+}
+.inrow em {
+  flex: none;
+  min-width: 20px;
+  font-style: normal;
+  font-size: calc(12px * var(--text, 1));
+  color: var(--m);
+}
+.onoff {
+  display: inline-flex;
+}
+.onoff button {
+  min-width: 56px;
+  border-radius: 0;
+}
+.onoff button + button {
+  margin-left: -1px;
+}
+.inrow button[aria-pressed='true'] {
+  background: var(--a);
+  border-color: var(--a);
+  color: var(--bg);
+}
+.push {
+  min-width: 88px;
+  touch-action: none;
+}
+.lock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(12px * var(--text, 1));
+}
 .keys {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 4px;
+  flex: 1;
   max-width: 220px;
 }
 .keys button {
-  height: 36px;
+  height: 34px;
   touch-action: none;
-}
-.turn span {
-  align-self: center;
-  min-width: 34px;
 }
 /* Up to 1100 px wide the header stays on two lines. */
 @media (max-width: 1100px) {
@@ -2980,4 +3085,18 @@ h4 .link {
   .dark .tool .ib {
     filter: brightness(0.6) saturate(1.3);
   }
+}
+
+/* too narrow for one more button: fit is in the board settings box there */
+@media (max-width: 1100px) {
+  #fitbtn {
+    display: none;
+  }
+}
+
+.item[data-finding] {
+  cursor: pointer;
+}
+.item[data-finding].shown {
+  border-color: var(--bad);
 }

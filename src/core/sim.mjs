@@ -306,7 +306,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       const a = at('A1'),
         b = at('B1');
       lines.push(`R ${a} ${at('A2')} 0.01`, `R ${b} ${at('B2')} 0.01`);
-      add(ref, 'button', `S ${a} ${b} ${state[ref] ? 1 : 0}`);
+      add(ref, 'button', `S ${a} ${b} ${state[ref] ? 1 : 0}`, { momentary: true });
     } else if (/^(slide-spdt|toggle-spdt|ss-12d00)$/.test(id)) {
       const com = at('COM'),
         side = state[ref] ? 1 : 0;
@@ -415,7 +415,15 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         });
       }
     } else if (moduleOf(id)) addModule(p, moduleOf(id), at);
-    else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
+    else if (def.reads) {
+      // a part of your own: each value is a voltage on its pin
+      const gnd = pin(def.pins.findIndex(q => q.role === 'ground'));
+      for (const r of def.reads) {
+        const of = value => +(r.low + ((value - r.min) / (r.max - r.min)) * (r.high - r.low)).toFixed(4),
+          key = `${ref}:${r.name}`;
+        add(ref, 'reading', `P ${pin(r.pin - 1)} ${gnd} ${of(state[key] ?? r.usual)} 100`, { ...r, key, of });
+      }
+    } else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
     else if (withMcu && (i2cModel(id) || wireModel(id) || listenerModel(id) || id === 'servo-sg90'))
       extras.push({ ref, id, def, value: p.value });
     else if (withMcu && id === 'buzzer-passive') {

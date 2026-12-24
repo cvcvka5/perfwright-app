@@ -9,7 +9,7 @@ const L = (x1, y1, x2, y2, stroke, w, extra = '') =>
 const P = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
 const T = (x, y, s, size, fill, extra = '') =>
   `<text x="${n2(x)}" y="${n2(y)}" font-size="${n2(size)}" fill="${fill}" text-anchor="middle" dominant-baseline="central" font-family="Plex Mono, monospace" font-weight="500" ${extra}>${String(s).replace(/[<>&]/g, '')}</text>`;
-import { UNIT, PITCH } from './doc.mjs';
+import { UNIT, PITCH, bodyRect, partDef, pinHoles } from './doc.mjs';
 export const METAL = '#c9d0d8',
   EPOXY = '#23272e';
 const EDGE = 'stroke="#000" stroke-opacity=".45" stroke-width="1"';
@@ -804,6 +804,56 @@ export function artBox(d) {
     ext(cx - r, cy - r, cx + r + 0.15, cy + r + 0.25);
   } else if (k === 'terminal') ext(Math.min(...xs) - 1.1, top - 1.4, Math.max(...xs) + 1.1, top + 1.4);
   return { x0: x0 - 0.35, y0: y0 - 0.35, x1: x1 + 0.45, y1: y1 + 0.5 };
+}
+
+// The room a part takes on the board as it is drawn. Many modules reach well past the strip under their pins, and
+// the layout tools keep others out from under them.
+export function roomRect(part, cat) {
+  if (part.onCase) return bodyRect(part, cat);
+  const r = roomAt(part, cat);
+  return { x0: r.x0 + part.x, y0: r.y0 + part.y, x1: r.x1 + part.x, y1: r.y1 + part.y };
+}
+// kept for each part and quarter turn, because the searches ask thousands of times
+const rooms = new WeakMap();
+function roomAt(part, cat) {
+  const def = partDef(part, cat),
+    rot = part.rot || 0;
+  if (!rooms.has(def)) rooms.set(def, []);
+  return (rooms.get(def)[rot] ||= measureRoom({ ...part, x: 0, y: 0 }, def, cat));
+}
+function measureRoom(part, def, cat) {
+  const body = bodyRect(part, cat),
+    art = artBox(def),
+    turn = ([x, y]) =>
+      [
+        [x, y],
+        [-y, x],
+        [-x, -y],
+        [y, -x],
+      ][part.rot || 0],
+    // the drawing without the margin artBox leaves round it
+    [a, b] = [
+      [art.x0 + 0.35, art.y0 + 0.35],
+      [art.x1 - 0.45, art.y1 - 0.5],
+    ].map(turn),
+    pins = pinHoles(part, cat),
+    xs = pins.map(p => p.x),
+    ys = pins.map(p => p.y),
+    base = {
+      x0: Math.min(body.x0, ...xs),
+      y0: Math.min(body.y0, ...ys),
+      x1: Math.max(body.x1, ...xs),
+      y1: Math.max(body.y1, ...ys),
+    },
+    drawn = {
+      x0: Math.min(a[0], b[0], base.x0),
+      y0: Math.min(a[1], b[1], base.y0),
+      x1: Math.max(a[0], b[0], base.x1),
+      y1: Math.max(a[1], b[1], base.y1),
+    },
+    past = Math.max(base.x0 - drawn.x0, base.y0 - drawn.y0, drawn.x1 - base.x1, drawn.y1 - base.y1);
+  // a hole of slack is only the drawing being generous
+  return past > 1 ? drawn : body;
 }
 
 // Standalone picture of a part, fitted into w x h pixels.

@@ -67,3 +67,31 @@ function padUp() {
   const at = next => String(next.parts.find(p => p.ref === pad.split('.')[0]).leads[pad.split('.')[1]]);
   if (d && at(d) !== at(doc)) commitMoved(d);
 }
+
+// The Jumper tool with a part that is off the board: click its pin and then any hole, or the other way round.
+// Returns whether the click was used.
+function offBoardJumper(s, ev) {
+  const lug = ev.target.closest('[data-pin]:not([data-pad])')?.dataset.pin,
+    off = lug && doc.parts.find(p => p.ref === lug.split('.')[0])?.onCase;
+  if (off) {
+    if (from) finishJumper(lug, from);
+    else {
+      lugFrom = lug;
+      toast(`${lug}: now click a hole or a pin on the board.`);
+    }
+    return true;
+  }
+  if (!lugFrom) return false;
+  // a click on a pin means its hole, wherever on the pin it was
+  const at = allPins(doc, cat).find(p => p.id === lug);
+  finishJumper(lugFrom, at ? [at.x, at.y] : holeAt(s, ev));
+  return true;
+}
+function finishJumper(id, hole) {
+  lugFrom = null;
+  from = null;
+  const { doc: next, error } = jumperTo(doc, cat, id, ...hole);
+  if (error) toast(error, true);
+  else commit(next);
+  render();
+}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { withRoutes, addPart, newDoc } from '../src/core/doc.mjs';
-import { guide, spoken } from '../src/core/guide.mjs';
+import { bridgeLine, guide, spoken } from '../src/core/guide.mjs';
 import { parseProject } from '../src/core/project.mjs';
 import { route } from '../src/core/route.mjs';
 import { cat, gen } from './helpers.mjs';
@@ -49,4 +49,27 @@ test('steps read well aloud', () => {
   );
   assert.equal(say('cut 19 mm of red wire, strip 3 mm'), 'cut 19 millimetres of red wire, strip 3 millimetres');
   assert.equal(say('between R1.2, U3.14'), 'between R 1 pin 2, U 3 pin 14');
+});
+
+test('a bridge is told as straight lines between its corners, not pad by pad', () => {
+  const run = n => Array.from({ length: n }, (_, i) => i);
+  assert.equal(bridgeLine([[1, 4], ...run(6).map(i => [1 + i + 1, 4])]), 'in a straight line from (1,4) to (7,4)');
+  assert.equal(
+    bridgeLine([
+      [17, 1],
+      [17, 0],
+      [16, 0],
+      [15, 0],
+      [15, 1],
+      [15, 2],
+    ]),
+    'in 3 straight lines: (17,1) → (17,0) → (15,0) → (15,2)',
+  );
+  assert.equal(
+    bridgeLine([
+      [1, 1],
+      [2, 1],
+    ]),
+    'from (1,1) to (2,1)',
+  );
 });

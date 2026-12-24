@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PITCH } from '../src/core/doc.mjs';
+import { addPart, newDoc, PITCH } from '../src/core/doc.mjs';
 import { svg } from '../src/core/draw.mjs';
 import { generate } from '../src/core/recipes.mjs';
 import { schematic, printSheet } from '../src/core/schematic.mjs';
@@ -59,4 +59,13 @@ test('hole numbers count like the steps do, mirrored on the solder side, and sta
     [...Array(cols).keys()].filter(x => x % 5 === 0),
   );
   assert.ok(!svg(d, cat).includes('class="ruler"'), 'pictures to share stay as they were');
+});
+
+test('pin names are drawn on screen, and the solder side shows the parts faintly', () => {
+  const d = addPart(newDoc(40, 40), cat, 'rpi-pico-2-w', 3, 3);
+  assert.doesNotMatch(svg(d, cat, {}), /pin-names/);
+  for (const view of ['top', 'bottom'])
+    assert.match(svg(d, cat, { view, names: true, pick: true }), /pin-names[^]*>3V3</);
+  assert.match(svg(d, cat, { view: 'bottom', pick: true }), /opacity="\.28"/);
+  assert.doesNotMatch(svg(d, cat, { view: 'bottom' }), /opacity="\.28"/);
 });

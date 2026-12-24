@@ -22,6 +22,31 @@ const range = (v, lo, hi, what) =>
 const whole = (v, lo, hi, what) =>
   Number.isInteger(+v) ? range(v, lo, hi, what) : fail(`${what} must be a whole number`);
 
+// The values of a part of your own that can be changed while it is simulated: each drives one pin with a voltage that
+// runs from `low` at `min` to `high` at `max`.
+function readings(list, pins) {
+  if (!list?.length) return [];
+  if (!pins.some(p => p.role === 'ground')) fail('A part with values needs a GND pin');
+  return list.slice(0, 4).map(r => {
+    const name = cleanText(r.name).slice(0, 20) || fail('Give each value a name'),
+      min = range(r.min, -1e6, 1e6, `The smallest ${name}`),
+      max = range(r.max, -1e6, 1e6, `The largest ${name}`),
+      pin = whole(r.pin, 1, 80, `The pin of ${name}`);
+    if (max <= min) fail(`The largest ${name} must be larger than the smallest`);
+    if (!pins[pin - 1] || ['power', 'ground', 'nc'].includes(pins[pin - 1].role)) fail(`${name} needs a signal pin`);
+    return {
+      name,
+      unit: cleanText(r.unit).slice(0, 8),
+      min,
+      max,
+      usual: Math.min(max, Math.max(min, +r.usual || min)),
+      pin,
+      low: range(r.low, 0, 24, `The voltage of the smallest ${name}`),
+      high: range(r.high, 0, 24, `The voltage of the largest ${name}`),
+    };
+  });
+}
+
 // spec: { name, rows: 1|2, count (pins per row), spacing (holes between rows), look: 'module'|'chip', edge: 'centre'|'above'|'below',
 //         width, length, height (mm), pins: [{ name, role }] }. Pin 1 is top left; two rows count down the left and up the right.
 export function makeOwn(spec, id) {
@@ -39,6 +64,7 @@ export function makeOwn(spec, id) {
     name: cleanText(p.name).slice(0, 14) || String(i + 1),
     role: PIN_ROLES.includes(p.role) ? p.role : guessRole(p.name),
   }));
+  const reads = readings(spec.readings, pins);
   const link = String(spec.link ?? '').trim();
   if (link && !/^https?:\/\/[^\s"'<>`\\]{3,300}$/.test(link)) fail('The datasheet link must start with https://');
   const at =
@@ -61,6 +87,7 @@ export function makeOwn(spec, id) {
     ...(link ? { sheet: { url: link } } : {}),
     verified: 'your-own-part',
     pins,
+    ...(reads.length ? { reads } : {}),
     g: { pins: at, body: { x: r(sx / 2 - w / 2), y: r(y), w: r(w), h: r(h) }, h: tall, dims: 'own' },
     spec: {
       name,
@@ -73,6 +100,7 @@ export function makeOwn(spec, id) {
       length: +spec.length,
       height: tall,
       ...(link ? { link } : {}),
+      ...(reads.length ? { readings: reads } : {}),
       pins: pins.map(({ name, role }) => ({ name, role })),
     },
   };

@@ -94,9 +94,10 @@ function renderList() {
     .filter(p => !g.cats || g.cats.includes(p.cat) || (g.k === 'own' && mySizes[p.id]))
     // a search by value has its own order
     .sort((a, b) => (value ? 0 : q ? hit(a) - hit(b) : rank(a) - rank(b)));
+  const makeButton = `<button class="more" data-make>${ic('puzzle')}Describe a part</button>`;
   $('plist').innerHTML =
     (catFilter === 'own' && !q ? blockList() : '') +
-    `<div class="count">${list.length} of ${CATALOG.parts.length} parts</div><div class="cards">` +
+    `<div class="count"><span>${list.length} of ${CATALOG.parts.length} parts</span><button class="link" data-make title="Make a part or a sensor of your own">${ic('plus')}New part</button></div><div class="cards">` +
     list
       .slice(0, limit)
       .map(
@@ -116,9 +117,7 @@ function renderList() {
             ? 'Parts you describe yourself appear here.'
             : 'No part matches. Try fewer words, pick another group, or describe the part yourself.',
         )) +
-    (!list.length || catFilter === 'own'
-      ? `<button class="more" data-make>${ic('puzzle')}Describe a part</button>`
-      : '');
+    (!list.length || catFilter === 'own' ? makeButton : '');
 }
 $('plist').onclick = e => {
   if (blockClick(e)) return;
@@ -135,6 +134,7 @@ $('plist').onclick = e => {
   if (!el) return;
   armed = armed === el.dataset.id ? null : el.dataset.id;
   armedRot = 0;
+  document.activeElement?.blur(); // the keys are for the part now, not for a search box
   armedValue = searchParts(CATALOG.parts, $('q').value).value;
   pinA = null;
   $('peek').hidden = true;

@@ -42,7 +42,7 @@ export const APP = [
   'scope',
   'signals',
   'displays',
-  'fingers',
+  'sim-inputs',
   'languages',
   'code-complete',
   'code-editor',

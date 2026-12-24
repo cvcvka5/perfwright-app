@@ -9,7 +9,7 @@ const closeValue = () => {
 // parts whose value means something on the board: resistors, capacitors, coils, diodes and LEDs
 const takesValue = part => ['passive', 'led', 'diode'].includes(cat.get(part?.id)?.cat);
 $('stage').addEventListener('dblclick', ev => {
-  if (view !== 'top' || tool !== 'select' || armed || modeOn()) return;
+  if (view === 'schematic' || tool !== 'select' || armed || modeOn()) return;
   // the two clicks before this one have selected the part
   const part = doc.parts.find(p => p.ref === selected);
   if (!takesValue(part)) return;

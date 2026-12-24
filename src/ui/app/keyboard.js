@@ -102,12 +102,14 @@ document.addEventListener('keydown', e => {
     if (/^(r|R|l|L|Delete|Backspace)$/.test(e.key)) return;
   }
   if (e.key === 'Escape') {
+    lugFrom = null;
     if (from) {
       from = null;
       render();
     } else {
       armed = null;
       pinA = null;
+      selRun = null;
       selected = null;
       multi = [];
       setTool('select');
@@ -116,8 +118,10 @@ document.addEventListener('keydown', e => {
   const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase());
   if (hot) setTool(hot[0]);
   if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) {
-    if (armed) armedRot = (armedRot + 1) % 4;
-    else if (selected) {
+    if (armed) {
+      armedRot = (armedRot + 1) % 4;
+      if (S() && view !== 'schematic') ghost(S()); // it turns at once, without waiting for the pointer to move
+    } else if (selected) {
       const d = clone(doc);
       const p = d.parts.find(q => q.ref === selected);
       if (p.onCase) return toast('A part on the case has no direction on the board. Drag its pads instead.', true);
@@ -136,6 +140,12 @@ document.addEventListener('keydown', e => {
   }
   if (/^l$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && selected && !armed) {
     if (doc.parts.some(q => q.ref === selected)) commit(toggleFixed(doc, selected));
+  }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selRun) {
+    const [kind, i] = selRun.split(':');
+    selRun = null;
+    commit(removeConductor(doc, cat, kind, +i));
+    return;
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
     const d = removeWithHelpers(doc, selected);

@@ -64,6 +64,7 @@ const keepText = d => {
 function undo() {
   if (past.length) {
     future.push(doc);
+    selRun = null;
     sheetReset();
     doc = keepText(past.pop());
     save();
@@ -73,6 +74,7 @@ function undo() {
 function redo() {
   if (future.length) {
     past.push(doc);
+    selRun = null;
     sheetReset();
     doc = keepText(future.pop());
     save();
@@ -185,9 +187,9 @@ $('tools').onclick = e => {
   if (b) setTool(b.dataset.tool);
 };
 
-let auto = true;
+let auto = false;
 try {
-  auto = localStorage.getItem('perfwright-auto') !== '0';
+  auto = localStorage.getItem('perfwright-auto') === '1';
 } catch {}
 const showAuto = () => {
   $('auto').classList.toggle('on', auto);
@@ -259,6 +261,7 @@ addEventListener('pointermove', e => {
     if (view === 'bottom') setView('top');
     armed = press.id;
     armedRot = 0;
+    document.activeElement?.blur(); // the keys are for the part now, not for a search box
     armedValue = searchParts(CATALOG.parts, $('q').value).value;
     tool = 'select';
     from = null;

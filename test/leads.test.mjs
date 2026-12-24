@@ -1,7 +1,7 @@
 // Parts that are mounted on the case: their pads, leads, checks, routing, drawing and build steps.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addPart, allPins, bodyRect, connect, newDoc, pinHoles, removePart } from '../src/core/doc.mjs';
+import { addPart, allPins, bodyRect, connect, netMap, newDoc, pinHoles, removePart } from '../src/core/doc.mjs';
 import { drc, erc, lvs } from '../src/core/checks.mjs';
 import { cutList, cutSheet, leadList } from '../src/core/cutlist.mjs';
 import { svg } from '../src/core/draw.mjs';
@@ -9,7 +9,7 @@ import { exportBom, exportWires } from '../src/core/exports.mjs';
 import { extract, insertBlock, moveGroup } from '../src/core/group.mjs';
 import { guide, marksOf } from '../src/core/guide.mjs';
 import { guidebook } from '../src/core/guidebook.mjs';
-import { dropLead, moveLead, toBoard, toCase, withNewLeads } from '../src/core/leads.mjs';
+import { dropLead, moveLead, toBoard, jumperTo, toCase, withNewLeads } from '../src/core/leads.mjs';
 import { autoPlace, fitBoard } from '../src/core/place.mjs';
 import { parseProject } from '../src/core/project.mjs';
 import { route } from '../src/core/route.mjs';
@@ -271,4 +271,23 @@ test('the exports list the leads', () => {
   assert.equal(rows.length, 1 + doc.routes.wires.length + leadList(doc, cat).length);
   assert.match(exportBom(doc, cat), /Hook-up wire/);
   assert.doesNotMatch(exportBom(pedal(), cat), /Hook-up wire/);
+});
+
+test('a jumper can run from an off-board pin to a hole, or to the pin of a part on the board', () => {
+  let d = addPart(newDoc(30, 20), cat, 'tact-6x6', 3, 3);
+  d = addPart(d, cat, 'res-quarter', 14, 6);
+  d = toCase(d, cat, 'SW1');
+  // a free hole takes the lead itself
+  const free = jumperTo(d, cat, 'SW1.1', 20, 10).doc;
+  assert.deepEqual(free.parts[0].leads[1], [20, 10]);
+  // a pin on the board: the two are one net, joined by a lead and a jumper
+  const r1 = pinHoles(d.parts[1], cat)[0],
+    joined = jumperTo(d, cat, 'SW1.2', r1.x, r1.y).doc,
+    pad = joined.parts[0].leads[2];
+  assert.equal(netMap(joined).get('SW1.2'), netMap(joined).get('R1.1'));
+  assert.ok(
+    joined.routes.wires.some(w => String(w.a) === String(pad) && String(w.b) === `${r1.x},${r1.y}` && w.manual),
+  );
+  assert.equal(netMap(joined).get('R1.1'), joined.routes.wires[0].net);
+  assert.match(jumperTo(d, cat, 'SW1.1', -1, 4).error, /outside/);
 });

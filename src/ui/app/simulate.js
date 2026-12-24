@@ -124,6 +124,7 @@ function simRun() {
     }
     if (simx.sim_time() > 1.5 && !simError) markRan();
     turnKnobs();
+    syncInputs();
     paintSim();
     tickCode();
     simFrame = requestAnimationFrame(frame);
@@ -173,6 +174,14 @@ function playTone(hz) {
   audio.osc.frequency.setTargetAtTime(hz, audio.ctx.currentTime, 0.005);
   audio.gain.gain.setTargetAtTime(0.04, audio.ctx.currentTime, 0.01);
 }
+// what glows on the board: a small disc with its own rim, no halo
+const lamp = (x, y, colour, strength) =>
+  `<circle cx="${x}" cy="${y}" r="${CELL * 0.62}" fill="${colour}" opacity="${strength}" stroke="#fff" stroke-width="1.5"/>`;
+// a state written on the board in the type of the readings
+function tag(x, y, text, ink = INK.t) {
+  const w = text.length * 7 + 10;
+  return `<g><rect x="${x - w / 2}" y="${y - 9}" width="${w}" height="18" rx="3" fill="${INK.bg}" stroke="${INK.line}"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" fill="${ink}" font-family="Plex Mono, monospace">${text}</text></g>`;
+}
 function paintSim() {
   if (!simNet || tab !== 'sim') return;
   const s = S();
@@ -197,10 +206,7 @@ function paintSim() {
       cur = i[it.index];
     if (it.kind === 'led') {
       const b = Math.max(0, Math.min(1, cur / 0.012));
-      if (b > 0.02)
-        o.push(
-          `<circle cx="${mx}" cy="${my}" r="${CELL * (1.2 + b * 1.6)}" fill="url(#glow-${ledColour(cat.get(p.id), p.value).slice(1)})" opacity="${0.35 + b * 0.65}"/>`,
-        );
+      if (b > 0.02) o.push(lamp(mx, my, ledColour(cat.get(p.id), p.value), 0.35 + b * 0.65));
       states.push([
         it.ref,
         cur > 0.03 ? `over current: ${amps(cur)}` : cur > 3e-4 ? `lit, ${amps(cur)}` : 'off',
@@ -208,10 +214,7 @@ function paintSim() {
       ]);
     } else if (it.kind === 'buzzer' || it.kind === 'motor' || it.kind === 'speaker') {
       const on = Math.abs(cur) > 0.002;
-      if (on)
-        o.push(
-          `<circle cx="${mx}" cy="${my}" r="${CELL * 2}" fill="none" stroke="${INK.info}" stroke-width="3" stroke-dasharray="6 6"/>`,
-        );
+      if (on) o.push(tag(mx, my, amps(cur)));
       states.push([
         it.ref,
         on ? (it.kind === 'motor' ? (cur < 0 ? 'turning backwards, ' : 'turning, ') : 'sounding, ') + amps(cur) : 'off',
@@ -223,10 +226,13 @@ function paintSim() {
       states.push([it.ref, text, bad]);
     } else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
     if (isSwitch(it)) {
-      const on = it.kind === 'dip' ? simState[it.ref + ':' + it.way] : simState[it.ref];
+      const on = !!simState[switchKey(it)],
+        said = it.momentary ? (on ? 'PRESSED' : '') : it.kind === 'spdt' ? (on ? 'B' : 'A') : on ? 'ON' : 'OFF';
       o.push(
-        `<rect x="${(r.x0 + 0.5) * CELL}" y="${(r.y0 + 0.5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="6" fill="none" stroke="${on ? INK.ok : INK.info}" stroke-width="3"/>`,
+        `<rect x="${(r.x0 + 0.5) * CELL}" y="${(r.y0 + 0.5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="3" fill="none" stroke="${on ? INK.ok : INK.info}" stroke-width="2"/>`,
       );
+      // the ways of a DIP switch are told apart in the table
+      if (said && it.kind !== 'dip') o.push(tag(mx, my, said, on ? INK.ok : INK.t));
     }
   }
   for (const [ref, { at, ...lit }] of mixed) {
@@ -234,7 +240,11 @@ function paintSim() {
       parts = Object.keys(lit).filter(colour => lit[colour] > 3e-4);
     if (parts.length)
       o.push(
-        `<circle cx="${at[0]}" cy="${at[1]}" r="${CELL * 2}" fill="rgb(${['red', 'green', 'blue'].map(colour => Math.round(255 * strength(colour) ** 0.5)).join(' ')})" opacity=".8"/>`,
+        lamp(
+          ...at,
+          `rgb(${['red', 'green', 'blue'].map(colour => Math.round(255 * strength(colour) ** 0.5)).join(' ')})`,
+          1,
+        ),
       );
     const over = Object.values(lit).some(amps => amps > 0.03);
     states.push([ref, over ? 'over current' : parts.join(' + ') || 'off', over]);
@@ -259,9 +269,7 @@ function paintSim() {
   }
   playTone(simOn ? hum : 0);
   o.push(probeTag(v));
-  overlay(s).innerHTML =
-    `<defs>${[...new Set(doc.parts.filter(p => cat.get(p.id)?.cat === 'led').map(p => ledColour(cat.get(p.id), p.value)))].map(c => `<radialGradient id="glow-${c.slice(1)}"><stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs>` +
-    o.join('');
+  overlay(s).innerHTML = o.join('');
   const live = $('simlive');
   if (!live) return;
   live.innerHTML = `<h4>${ic('activity')}Parts</h4>${states.map(([r, t, bad]) => `<div class="pinrow"><span>${r}</span><small class="${bad ? 'bad' : ''}">${t}</small></div>`).join('') || '<small>Nothing to show.</small>'}
@@ -293,18 +301,6 @@ function simPanel() {
   ]
     .map(([k, t]) => `<option value="${k}" ${k === simSpeed ? 'selected' : ''}>${t}</option>`)
     .join('')}</select><small id="simt"></small></div>`;
-  const slider = (item, attribute, min, max, step, value, label) =>
-    `<label class="knob">${item.ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" ${attribute}="${item.key ?? item.ref}">${label ? `<small>${label}</small>` : ''}</label>`;
-  const SLIDERS = {
-    pot: item => {
-      const share = simState[item.key ?? item.ref] ?? item.usual ?? 0.5;
-      return slider(item, 'data-pot', 0, 1, 0.01, share, item.label && `${Math.round(share * 100)} ${item.label}`);
-    },
-    sensor: item => slider(item, 'data-sensor', 2, 6, 0.05, Math.log10(simState[item.ref] ?? 10000), 'Ω'),
-    thermometer: item =>
-      slider(item, 'data-celsius', -20, 100, 0.5, simState[item.ref] ?? 21, `${simState[item.ref] ?? 21} °C`),
-  };
-  const knobs = (simNet?.items || []).map(item => SLIDERS[item.kind]?.(item) || '').join('') + fingers();
   const hex = code?.program,
     board = brain()
       ? `<h4>${ic('microchip')}${language().title}</h4>` +
@@ -313,105 +309,37 @@ function simPanel() {
       <pre id="serial" aria-label="Serial output" tabindex="0"></pre><div class="row"><input id="serialin" placeholder="Send over serial" aria-label="Send over serial" style="flex:1;min-width:0"><button data-code="send">Send</button></div>`
           : `${codeOpen ? '' : `<p class="fine">${doc.sketch ? (codeError ? 'Your program has an error.' : `Your program runs on ${brain().ref}.`) : `Write code here and ${brain().ref} runs it on this board. It starts with a program that fits your wiring.`}</p><div class="row"><button class="primary" data-code="edit">${ic('square-code')}${doc.sketch ? 'Open the code' : 'Write code'}</button></div>`}${languageName() === 'arduino' ? `<p class="fine">Compiled elsewhere? <button class="link" data-code="load">Load a .hex file</button> or <button class="link" data-code="demo">run the pin demo</button>.</p>` : ''}`)
       : '';
-  const sonar = (simNet?.mcu?.sonars || [])
-    .map(
-      s =>
-        `<label class="knob">${s.ref} cm<input type="range" min="2" max="300" value="${simState[s.ref + ':cm'] ?? 20}" data-sonar="${s.ref}"></label>`,
-    )
-    .join('');
-  const senses = withKnobs()
-    .flatMap(({ ref, knobs }) =>
-      knobs.map(({ name, label, min, max, step, usual }) => {
-        const value = simState[`${ref}:${name}`] ?? usual;
-        return `<label class="knob">${ref}<input type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-sense="${ref}:${name}"><small>${value} ${label}</small></label>`;
-      }),
-    )
-    .join('');
   const beep = nano?.tones.length
-    ? `<label class="knob"><input type="checkbox" data-sound ${sound ? 'checked' : ''} style="flex:none;height:auto">Play the buzzer aloud</label>`
+    ? `<label class="knob aloud"><input type="checkbox" data-sound ${sound ? 'checked' : ''}>Play the buzzer aloud</label>`
     : '';
   return (
     controls +
-    board +
-    displayPanel() +
-    sonar +
-    senses +
-    beep +
     `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
-    (codeError ? '' : (simNet?.notes || []).map(t => note('info', esc(t))).join('')) +
     (codeError && !simError
       ? note('error', `<b>The program does not run</b>Line ${codeError.line}: ${esc(codeError.text)}`)
-      : simNet?.skipped.length
+      : simNet?.skipped.length && !codeError
         ? note(
             'warning',
             `Not simulated: ${simNet.skipped.join(', ')}. Treat results around these parts as incomplete.`,
           )
         : '') +
-    knobs +
-    `<label class="knob"><input type="checkbox" data-volts ${showVolts ? 'checked' : ''} style="flex:none;height:auto">Colour the copper by voltage</label>${showVolts ? '<div class="scale"></div><p class="fine" style="margin:0">Grey is ground, red is the highest supply. Point at a pin to probe it, click it to see it on the scope.</p>' : ''}${scopeHtml()}${signalsHtml()}<div id="simlive"></div><p class="fine">Buttons and switches on the board are clickable. Generic part models: use it to check logic and rough currents, not exact values.</p>`
+    board +
+    displayPanel() +
+    inputsHtml() +
+    `<div id="simlive"></div>` +
+    scopeHtml() +
+    signalsHtml() +
+    `<h4>${ic('eye')}View</h4><label class="knob aloud"><input type="checkbox" data-volts ${showVolts ? 'checked' : ''}>Colour the copper by voltage</label>${showVolts ? '<div class="scale"></div><p class="fine" style="margin:0">Grey is ground, red is the highest supply. Point at a pin to probe it.</p>' : ''}${beep}` +
+    (codeError ? '' : (simNet?.notes || []).map(t => note('info', esc(t))).join('')) +
+    '<p class="fine">Generic part models: use it to check logic and rough currents, not exact values.</p>'
   );
 }
-function simToggle(ref) {
-  const its = (simNet?.items || []).filter(i => i.ref === ref && isSwitch(i));
-  if (!its.length) return;
-  if (its[0].kind === 'dip') {
-    const next = its.findIndex(i => !simState[ref + ':' + i.way]);
-    if (next < 0)
-      its.forEach(i => {
-        simState[ref + ':' + i.way] = false;
-        simx.sim_switch(i.index, 0);
-      });
-    else {
-      simState[ref + ':' + its[next].way] = true;
-      simx.sim_switch(its[next].index, 1);
-    }
-    return;
-  }
-  const on = (simState[ref] = !simState[ref]);
-  if (its[0].kind === 'button') simx.sim_switch(its[0].index, on ? 1 : 0);
-  else {
-    simx.sim_switch(its[0].index, on ? 0 : 1);
-    simx.sim_switch(its[0].index + 1, on ? 1 : 0);
-  }
-}
-
-// the number in front of the unit beside a slider
-const sayValue = (slider, value) => {
-  const said = slider.nextElementSibling;
-  said.textContent = said.textContent.replace(/^\S+/, value);
-};
 $('panel').addEventListener('input', e => {
-  const el = e.target;
-  if (el.dataset.pot) {
-    const key = el.dataset.pot,
-      share = (simState[key] = Math.min(0.999, Math.max(0.001, +el.value)));
-    const it = simNet.items.find(i => i.kind === 'pot' && (i.key ?? i.ref) === key),
-      total = parseValue(doc.parts.find(p => p.ref === it.ref).value, 10000);
-    simx.sim_set(it.index, total * share);
-    simx.sim_set(it.index + 1, total * (1 - share));
-    if (it.label) sayValue(el, Math.round(share * 100));
-  }
-  if (el.dataset.celsius) {
-    const item = simNet.items.find(i => i.ref === el.dataset.celsius);
-    simState[item.ref] = +el.value;
-    simx.sim_pin(item.index, item.of(+el.value), 100);
-    sayValue(el, el.value);
-  }
-  if (el.dataset.sonar) simState[el.dataset.sonar + ':cm'] = +el.value;
-  if (el.dataset.volts !== undefined) {
-    showVolts = el.checked;
+  if (e.target.dataset.volts !== undefined) {
+    showVolts = e.target.checked;
     render();
   }
-  if (el.dataset.sense) {
-    simState[el.dataset.sense] = +el.value;
-    sayValue(el, el.value);
-  }
-  if (el.dataset.sound !== undefined) sound = el.checked;
-  if (el.dataset.sensor) {
-    const ref = el.dataset.sensor;
-    simState[ref] = 10 ** +el.value;
-    simx.sim_set(simNet.items.find(i => i.ref === ref).index, simState[ref]);
-  }
+  if (e.target.dataset.sound !== undefined) sound = e.target.checked;
 });
 $('panel').addEventListener('keydown', e => {
   if (e.target.id === 'serialin' && e.key === 'Enter') {
@@ -428,7 +356,6 @@ $('panel').addEventListener('change', e => {
   if (e.target.hasAttribute('data-sim-speed')) simSpeed = +e.target.value;
 });
 
-const isSwitch = item => /button|spdt|dip/.test(item.kind);
 const SKETCH_ACTIONS = {
   edit: () => openCode(),
   load: () => $('hexfile').click(),
@@ -470,6 +397,7 @@ addPanel('sim', {
     if (sim === 'run') toggleRun();
     else if (sim === 'reset') {
       simState = {};
+      turning = [];
       resetSim();
       render();
     } else if (watch !== undefined) scopeToggle(watch);
@@ -477,13 +405,31 @@ addPanel('sim', {
     else return false;
     return true;
   },
-  // a switch is pressed, any other pin goes on the scope
+  // a switch is pressed; anything else goes on the scope
   boardClick(e) {
+    // solder traces lie under the board, so seen from the top they are found by the hole
+    const copperAt = ev => {
+      const [x, y] = holeAt(S(), ev);
+      return doc.routes.traces.find(t => t.cells.some(c => c[0] === x && c[1] === y))?.net;
+    };
+    if (!simNet) return;
     const ref = e.target.closest('[data-ref]')?.dataset.ref,
-      net = netMap(doc).get(e.target.closest('[data-pin]')?.dataset.pin);
-    if (!ref || !simNet) return;
-    if (net in simNet.nodes && !simNet.items.some(item => item.ref === ref && isSwitch(item))) scopeToggle(net);
-    else simToggle(ref);
+      pin = e.target.closest('[data-pin]')?.dataset.pin,
+      [run, i] = e.target.closest('[data-c]')?.dataset.c.split(':') ?? [],
+      net = pin
+        ? netMap(doc).get(pin)
+        : ({ trace: doc.routes.traces, wire: doc.routes.wires }[run]?.[i]?.net ?? (ref ? null : copperAt(e)));
+    // a push button was already pressed and released by the pointer
+    if (momentary(ref)) return;
+    if (simNet.items.some(item => item.ref === ref && isSwitch(item))) {
+      simToggle(ref);
+      return syncInputs();
+    }
+    if (net in simNet.nodes) scopeToggle(net);
+    else if (pin in simNet.holes) scopeToggle(`pin:${pin}`);
+    else if (pin) toast(`${pin} is not connected to anything the simulator knows.`);
+    else if (port(`part:${ref}`)) scopeToggle(`part:${ref}`);
+    else if (ref) toast(`Click one of the pins of ${ref} to plot it.`);
   },
   key(e) {
     if (e.key !== ' ') return false;

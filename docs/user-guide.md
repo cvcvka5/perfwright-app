@@ -69,19 +69,21 @@ They are also on the two board pictures of the printed build guide and on the 1:
 
 Search the library by name, pin or type, in any word order. Click a part and then the board, or drag it over.
 
-With **Auto** on, a dropped part snaps to a free spot and gets what it needs: supply, ground, a resistor for an LED, a capacitor for a chip, pull-ups for I2C. If an Arduino or Pico is on the board, its pins are used. The board grows when a part does not fit. Auto assumes 5 V unless the part is marked 3.3 V, so check the supply before you solder.
+**Auto** is off until you turn it on, so a part lands where you put it and nothing else changes. With Auto on, a dropped part snaps to a free spot and gets what it needs: supply, ground, a resistor for an LED, a capacitor for a chip, pull-ups for I2C. If an Arduino or Pico is on the board, its pins are used. The board grows when a part does not fit. Auto assumes 5 V unless the part is marked 3.3 V, so check the supply before you solder.
 
 ![A dropped LED with its resistor and supply added](images/auto-drop.png)
 
 Deleting a part also removes what Auto added for it. A motor supply above 5 V is yours to connect.
 
-Turn Auto off to do all of this by hand.
+Turn Auto off again to do all of this by hand.
 
 Each part takes the room of its body, not only of its pins. `src/catalog/sizes.json` gives, for every part in the catalogue, either the size and the maker's drawing or page it comes from, with a USB plug or a board edge that sticks out included, or says that the size is unverified and why. An unverified part has a typical size, so measure it before you build around it: **Measure mine** changes it. Bodies may touch: the checks report parts that overlap, and no gap is added for assembly.
 
 ## Board settings
 
-The gear next to the board size opens them. They are saved with the project.
+The gear next to the board size opens them in a box. They are saved with the project.
+
+The button beside the gear, **Fit the board to the layout**, moves everything into the corner and cuts the board down to the smallest size that holds it, with room around mounting holes. On a narrow window the same button is inside the box. Ctrl+Z puts the old board back.
 
 | Setting | Range | Usual |
 |---|---|---|
@@ -167,7 +169,7 @@ Build starts with the drilling and lists how far apart the holes are, for the ca
 
 Any part can hang on wires off the board instead of being soldered into it: drag it from the list and let go below the board, or press **Add off the board, with wires** in the Part panel. Pots, jacks, switches, LEDs and batteries often go on the case and not on the board. Right-click such a part and choose **Wire off board** (the same button is in the Part panel). It then takes no holes. Only the pins you connect get a pad on the board and a flying lead, so leave the ones you don't need. **Move to board** brings the part back. On a breadboard the leads plug into free holes, in rows of five that nothing else uses, and the build steps name the hole for each one.
 
-The board is drawn with the parts on the case below it: a lug for every pin, and each lead in the colour of its wire with its length. Click a lug and then a pin on the board to connect them; the lead appears. In the simulator you press a switch there as on the board.
+The board is drawn with the parts on the case below it: a lug for every pin, and each lead in the colour of its wire with its length. Click a lug and then a pin on the board to connect them; the lead appears. With the Jumper tool (`J`), click a lug and then any hole to choose where the jumper lands. In the simulator you press a switch there as on the board.
 
 - Drag a pad to move it. The arrow keys move all pads of the selected part.
 - The Part panel has a box for each pin: untick it to take its lead away, tick it for a new pad. A connected pin without a lead is an error in Checks.
@@ -258,7 +260,9 @@ The nets follow the names, so VCC stays on the supply. The copper is laid again 
 
 ## Your own parts
 
-Search for the part, or open **Yours**, and choose **Describe a part**. Give it a name, its pins, the rows and the body size from the datasheet. Name supply pins `VCC`, `3V3` or `GND` and Auto connects them.
+Choose **New part** above the part list, or **Describe a part** under **Yours**. Give it a name, its pins, the rows and the body size from the datasheet. Name supply pins `VCC`, `3V3` or `GND` and Auto connects them.
+
+To make a sensor, choose **Add a value** at the bottom of the form. Give it a name, a unit and a range, pick the signal pin, and say what voltage the pin has at each end of the range. In Simulate the value has a slider under **Inputs**, and a sketch reads it with `analogRead`. A part can have up to four values and needs a `GND` pin. Only analog outputs are simulated, not I2C or other data.
 
 Your parts are saved in your library and travel inside project files. A part of your own can carry a link to its datasheet.
 
@@ -273,6 +277,9 @@ The **Part** panel says what each pinout rests on.
 
 ## Checks
 
+Click a finding to see where it comes from. The pins and holes at fault are ringed, a short shows the copper that joins the two nets, and an unrouted net shows the gaps still to close. The board scrolls there. Click the finding again to remove the marks.
+
+
 | Section | Looks for |
 |---|---|
 | Board rules | overlaps, shared holes, parts off the board |
@@ -283,9 +290,17 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 
 ## Simulate
 
-The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click nets to put them on the scope.
+The circuit runs in real time. **Inputs** lists everything you can work: switches, push buttons, keys, potentiometers and sensor values, each with the name it has on the board.
 
-The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage, click it to put it on the scope.
+- A push button is closed while you hold **Press**, or the button on the board. **Lock** (or `Shift` + click on the board) keeps it closed.
+- A switch is set with its two buttons, or by clicking it on the board.
+- A slider has a field beside it for an exact value.
+
+Click a pin, a wire, a part or a net in the list to put it on the scope.
+
+The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage.
+
+A click plots what is under it, and a second click takes it off. A pin or a wire gives its voltage. A part with two ends gives the voltage across it, and where the simulator works out its current, the current in a second chart and the average power.
 
 The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment, or drag across it to measure between two points. It can stop the circuit when the first net rises or falls, and save the curves as CSV or as a picture.
 

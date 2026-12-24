@@ -29,6 +29,22 @@ const blankOwn = name => ({
   height: 5,
   pins: ['VCC', 'GND', '', ''].map(n => ({ name: n, role: n ? guessRole(n) : 'passive' })),
 });
+// the signal pin a new value starts on
+const freeSignal = () => own.pins.findIndex(p => !['power', 'ground', 'nc'].includes(p.role)) + 1 || 1;
+function readingRows() {
+  const field = (i, key, label, value, type = 'number') =>
+    `<label>${label}<input data-value-row="${i}" data-field="${key}" type="${type}" ${type === 'number' ? 'step="any"' : 'maxlength="20"'} value="${esc(value)}"></label>`;
+  const rows = (own.readings || []).map(
+    (r, i) => `<fieldset class="reading"><legend>Value ${i + 1}</legend>
+      ${field(i, 'name', 'Name', r.name, 'text')}${field(i, 'unit', 'Unit', r.unit, 'text')}${field(i, 'min', 'Smallest', r.min)}${field(i, 'max', 'Largest', r.max)}
+      <label>Pin<select data-value-row="${i}" data-field="pin">${own.pins.map((p, k) => `<option value="${k + 1}" ${+r.pin === k + 1 ? 'selected' : ''}>${k + 1} ${esc(p.name)}</option>`).join('')}</select></label>
+      ${field(i, 'low', 'Volts at smallest', r.low)}${field(i, 'high', 'Volts at largest', r.high)}
+      <button data-value-drop="${i}">${ic('trash-2')}Remove</button></fieldset>`,
+  );
+  return `<h4>${ic('sliders-horizontal')}Sensor values <small class="fine">optional</small></h4>
+    <p class="fine">Each one gets a slider in Simulate and sets the voltage of its pin, in a straight line between the two voltages.</p>${rows.join('')}
+    ${rows.length < 4 ? `<div class="row"><button data-value-add>${ic('plus')}Add a value</button></div>` : ''}`;
+}
 let own = blankOwn(),
   ownId = null;
 function editOwn(id, name) {
@@ -75,13 +91,17 @@ addTool('own', {
       <div id="ownpv">${ownPreview()}</div>
       <h4>${ic('list')}Pins <small class="fine">${+own.rows === 2 ? 'down the left side, then up the right' : 'left to right'}</small></h4>
       <table class="meter ownpins"><tr><th></th><th>Name</th><th>Does what</th></tr>${own.pins.map((p, i) => `<tr><td>${i + 1}</td><td><input data-pn="${i}" value="${esc(p.name)}" maxlength="14" aria-label="Name of pin ${i + 1}"></td><td><select data-pr="${i}" aria-label="Role of pin ${i + 1}">${PIN_ROLES.map(r => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${ROLE_NAME[r]}</option>`).join('')}</select></td></tr>`).join('')}</table>
+      ${readingRows()}
       <div class="row"><button class="primary" data-own-save>${ic('check')}${ownId ? 'Save changes' : 'Add to library'}</button></div><p class="fine">Name the supply pins VCC, 3V3 or GND and Auto connects them. Double-check pin 1 before you solder.</p>`;
   },
   change(e) {
     // no redraw of the form here, so Tab keeps moving through it
     const el = e.target,
       k = el.dataset.own;
-    if (el.dataset.pn !== undefined) {
+    if (el.dataset.valueRow !== undefined) {
+      const key = el.dataset.field;
+      own.readings[+el.dataset.valueRow][key] = key === 'name' || key === 'unit' ? el.value : +el.value;
+    } else if (el.dataset.pn !== undefined) {
       const p = own.pins[+el.dataset.pn];
       p.name = el.value;
       p.role = guessRole(el.value);
@@ -98,6 +118,15 @@ addTool('own', {
     $('ownpv').innerHTML = ownPreview();
   },
   click(e) {
+    const drop = e.target.closest('[data-value-drop]');
+    if (e.target.closest('[data-value-add]')) {
+      (own.readings ||= []).push({ name: '', unit: '', min: 0, max: 100, pin: freeSignal(), low: 0, high: 3.3 });
+      return render();
+    }
+    if (drop) {
+      own.readings.splice(+drop.dataset.valueDrop, 1);
+      return render();
+    }
     if (!e.target.closest('[data-own-save]')) return;
     try {
       const old = ownId && cat.get(ownId),
