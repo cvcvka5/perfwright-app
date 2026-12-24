@@ -2,7 +2,7 @@
 import { netMap, PITCH } from './doc.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { svg } from './draw.mjs';
-import { sheetLayout, shownDrawing, symbolShape, turnPoint } from './sheet.mjs';
+import { autoDrawn, sheetLayout, shownDrawing, symbolShape, turnPoint } from './sheet.mjs';
 import { routeWires } from './sheetwires.mjs';
 import { esc } from './util.mjs';
 
@@ -46,8 +46,13 @@ const upright = (x, y, inX, inY, name) =>
 function end(x, y, net, [dx, dy], color) {
   if (net === undefined) return line(`M${x - 3} ${y - 3}l6 6M${x + 3} ${y - 3}l-6 6`);
   if (isGround(net)) {
-    const down = dy < 0 ? -1 : 1;
-    return `<path d="M${x} ${y}v${8 * down}M${x - 8} ${y + 8 * down}h16M${x - 5} ${y + 12 * down}h10M${x - 2} ${y + 16 * down}h4" fill="none" stroke="${color || '#dfe7ef'}" stroke-width="1.6" stroke-linecap="round"/>`;
+    const down = dy < 0 ? -1 : 1,
+      from = dx ? `M${x} ${y}h${14 * dx}v${6 * down}` : `M${x} ${y}v${8 * down}`;
+    if (dx) {
+      x += 14 * dx;
+      y -= 2 * down;
+    }
+    return `<path d="${from}M${x - 8} ${y + 8 * down}h16M${x - 5} ${y + 12 * down}h10M${x - 2} ${y + 16 * down}h4" fill="none" stroke="${color || '#dfe7ef'}" stroke-width="1.6" stroke-linecap="round"/>`;
   }
   const fill = color || (isSupply(net) ? '#ff8d7a' : '#62d4a0');
   return (
@@ -62,7 +67,7 @@ function end(x, y, net, [dx, dy], color) {
 // mark: { refs, pins, net, wire, label } to stand out. edit: pins, wires and labels can be reached by keyboard.
 export function schematic(doc, cat, { columns = 4, min, mark = {}, edit = false } = {}) {
   const nets = netMap(doc),
-    { wires, labels } = shownDrawing(doc),
+    { wires, labels } = shownDrawing(autoDrawn(doc)),
     wired = new Set(wires.flat()),
     layout = sheetLayout(doc, cat, { columns }),
     anchors = new Map(),
@@ -109,7 +114,7 @@ export function schematic(doc, cat, { columns = 4, min, mark = {}, edit = false 
         lit = pins.has(id) || (net !== undefined && net === mark.net);
       anchors.set(id, at);
       if (labels.has(id)) {
-        const [dx, dy] = isGround(net) ? [0, out[1] < 0 ? -1 : 1] : out;
+        const [dx, dy] = out;
         written.push({
           x0: at.x + Math.min(0, dx * 40) - (dx ? 0 : 10),
           x1: at.x + Math.max(0, dx * 40) + (dx ? 0 : 10),

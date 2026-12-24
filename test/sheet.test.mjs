@@ -1,7 +1,7 @@
 // Editing the schematic: symbol positions, wires and labels. All of it edits the one document.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addPart, netMap, newDoc, removePart } from '../src/core/doc.mjs';
+import { addPart, connect, netMap, newDoc, removePart, renameNet } from '../src/core/doc.mjs';
 import { drc, erc, lvs } from '../src/core/checks.mjs';
 import { autoPlace } from '../src/core/place.mjs';
 import { route } from '../src/core/route.mjs';
@@ -11,6 +11,7 @@ import { readSchematic } from '../src/core/kicadsch.mjs';
 import { schematic } from '../src/core/schematic.mjs';
 import {
   addFromSheet,
+  autoDrawn,
   drawWire,
   eraseLabel,
   eraseWire,
@@ -248,4 +249,40 @@ test('wires go round symbols and do not run along the wires of another net', () 
 test('a file that wires a pin the part does not have is still drawn', () => {
   const d = { ...resistors(2), nets: [{ name: 'A', pins: ['R1.9', 'R2.1'] }], sheet: { wires: [['R1.9', 'R2.1']] } };
   assert.doesNotMatch(schematic(d, cat), /data-wire|NaN|undefined/);
+});
+
+test('an untouched drawing wires signal nets and names supply and ground', () => {
+  let d = addPart(newDoc(), cat, 'res-quarter', 3, 3);
+  d = addPart(d, cat, 'res-quarter', 12, 3);
+  d = connect(d, 'R1.2', 'R2.1');
+  d = renameNet(connect(d, 'R1.1', 'R2.2'), 'N2', '5V');
+  const drawn = autoDrawn(d);
+  assert.deepEqual(drawn.sheet, { hand: true, wires: [['R1.2', 'R2.1']] });
+  assert.equal(autoDrawn(drawn), drawn);
+  assert.match(schematic(d, cat), /data-wire="0"/);
+  assert.equal([...schematic(d, cat).matchAll(/data-label=/g)].length, 2);
+  // a wire taken away stays away
+  const bare = eraseWire(drawn, 0);
+  assert.equal(autoDrawn(bare), bare);
+  assert.doesNotMatch(schematic(bare, cat), /data-wire=/);
+});
+
+test('a ground symbol at a side pin hangs clear of the pin below', () => {
+  let d = addPart(newDoc(), cat, 'ne555', 5, 5);
+  d = addPart(d, cat, 'res-quarter', 15, 5);
+  d = renameNet(connect(d, 'U1.1', 'R1.1'), 'N1', 'GND');
+  const out = schematic(d, cat),
+    at = /data-pin-of="U1\.1"[^>]*cx="(\d+)"/.exec(out)[1];
+  assert.match(out, new RegExp(`M${at} \\d+h-14v6`));
+});
+
+test('wires stay on the sheet', () => {
+  let d = addPart(newDoc(44, 30), cat, 'rpi-pico', 3, 3);
+  d = addPart(d, cat, 'res-quarter', 25, 3);
+  d = addPart(d, cat, 'res-quarter', 25, 8);
+  d = connect(connect(d, 'M1.6', 'R1.1'), 'M1.7', 'R2.1');
+  const points = [...schematic(d, cat).matchAll(/polyline points="([^"]*)"/g)].flatMap(m =>
+    m[1].split(' ').map(p => p.split(',').map(Number)),
+  );
+  assert.ok(points.length && points.every(([x, y]) => x > 0 && y > 0), JSON.stringify(points));
 });

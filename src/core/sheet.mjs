@@ -4,6 +4,7 @@
 //   symbols  { ref: [x, y, turns] }   a symbol that is not listed gets a place by itself
 //   wires    [[pin, pin]]             pins of one net that are drawn with a line between them
 //   labels   [pin]                    pins whose wire was given the name of the net by hand
+//   hand     true                     the drawing is a person's now, so nothing is wired by itself
 import { addPart, connect, keepManual, netMap, pinHoles, renameNet, unusedNet } from './doc.mjs';
 import { resized } from './mounts.mjs';
 import { isGround, isSupply } from './names.mjs';
@@ -122,6 +123,15 @@ function liveWires(doc) {
 // a name a person chose, or one that draws a supply or ground symbol
 const says = name => isGround(name) || isSupply(name) || !/^N\d+$|Pad\d+$/.test(name);
 
+// Until someone draws, signal nets of a few pins are drawn as wires; supply, ground and busy nets keep their names.
+export function autoDrawn(doc) {
+  if (doc.sheet?.hand || doc.sheet?.wires || doc.sheet?.labels) return doc;
+  const wires = doc.nets
+    .filter(n => n.pins.length > 1 && n.pins.length <= 4 && !isGround(n.name) && !isSupply(n.name))
+    .flatMap(n => n.pins.slice(1).map((pin, i) => [n.pins[i], pin]));
+  return wires.length ? withSheet(doc, { hand: true, wires }) : doc;
+}
+
 // { wires: [[pin, pin]], labels: Map pin -> net name } as they appear on the sheet.
 // A pin without a wire shows its net. A group of wired pins shows it once, where that is needed.
 export function shownDrawing(doc) {
@@ -155,6 +165,7 @@ export function pruneSheet(doc) {
       ...(symbols.length ? { symbols: Object.fromEntries(symbols) } : {}),
       ...(wires.length ? { wires } : {}),
       ...(labels.length ? { labels } : {}),
+      ...(doc.sheet.hand ? { hand: true } : {}),
     };
   if (Object.keys(sheet).length && JSON.stringify(sheet) === JSON.stringify(doc.sheet)) return doc;
   const d = { ...doc, sheet };
@@ -170,6 +181,7 @@ export function renameOnSheet(sheet, now) {
       : {}),
     ...(sheet.wires ? { wires: sheet.wires.map(wire => wire.map(pin)) } : {}),
     ...(sheet.labels ? { labels: sheet.labels.map(pin) } : {}),
+    ...(sheet.hand ? { hand: true } : {}),
   };
 }
 

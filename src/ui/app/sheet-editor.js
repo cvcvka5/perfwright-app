@@ -9,7 +9,8 @@ const onSheet = () => view === 'schematic' && !modeOn();
 const sheetColumns = () => ({ columns: Math.max(1, Math.floor(($('stage').clientWidth - 40) / 260)) });
 const sheetPin = () => sheetSel?.label || sheetSel?.name || sheetSel?.pin;
 const netOfSel = () =>
-  netMap(doc).get(sheetSel?.wire === undefined ? sheetPin() : shownDrawing(doc).wires[sheetSel.wire]?.[0]) || null;
+  netMap(doc).get(sheetSel?.wire === undefined ? sheetPin() : shownDrawing(autoDrawn(doc)).wires[sheetSel.wire]?.[0]) ||
+  null;
 
 function sheetReset() {
   sheetFrom = null;
@@ -112,14 +113,19 @@ function finishWire(pin) {
   const from = sheetFrom;
   sheetReset();
   if (from === pin) return render();
-  const next = drawWire(doc, from, pin);
+  const next = drawWire(autoDrawn(doc), from, pin);
   selNet = netMap(next).get(pin);
   commit(next);
 }
 function deleteOnSheet() {
   // a pin that shows no label has nothing to delete
-  const pin = shownDrawing(doc).labels.has(sheetPin()) && sheetPin(),
-    next = sheetSel?.wire !== undefined ? eraseWire(doc, sheetSel.wire) : pin ? eraseLabel(doc, pin) : doc;
+  const pin = shownDrawing(autoDrawn(doc)).labels.has(sheetPin()) && sheetPin(),
+    next =
+      sheetSel?.wire !== undefined
+        ? eraseWire(autoDrawn(doc), sheetSel.wire)
+        : pin
+          ? eraseLabel(autoDrawn(doc), pin)
+          : doc;
   sheetReset();
   selNet = null;
   if (next === doc) render();
@@ -179,7 +185,7 @@ function sheetClick(ev) {
     return pickOnSheet({ pin });
   }
   if (wire !== undefined) {
-    if (sheetFrom) return finishWire(shownDrawing(doc).wires[+wire][0]);
+    if (sheetFrom) return finishWire(shownDrawing(autoDrawn(doc)).wires[+wire][0]);
     return pickOnSheet({ wire: +wire });
   }
   sheetReset();
@@ -261,8 +267,8 @@ $('sheettools').onclick = e => {
 $('sheettools').onsubmit = e => {
   e.preventDefault();
   const name = e.target.querySelector('input').value,
-    next = sheetSel.wire === undefined ? labelPin(doc, sheetPin(), name) : renameNet(doc, netOfSel(), name),
-    pin = sheetPin() || shownDrawing(doc).wires[sheetSel.wire][0];
+    next = sheetSel.wire === undefined ? labelPin(autoDrawn(doc), sheetPin(), name) : renameNet(doc, netOfSel(), name),
+    pin = sheetPin() || shownDrawing(autoDrawn(doc)).wires[sheetSel.wire][0];
   sheetReset();
   selNet = netMap(next).get(pin) || null;
   if (next === doc) render();

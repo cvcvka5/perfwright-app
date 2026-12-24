@@ -98,6 +98,7 @@ export {
   pruneSheet,
   sheetLayout,
   shownDrawing,
+  autoDrawn,
   tidySheet,
   turnSymbol,
 } from './sheet.mjs';

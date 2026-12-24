@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The schematic draws signal nets as wires until you edit it. Supply and ground keep their names and symbols.
 - Search understands values and everyday words: `220 ohm`, `10uF`, `button`, `red led`. A part placed this way gets the value. Small typos still find it.
 - `Ctrl K` offers what you can do with the selected part, and finds zoom and mirror.
 - Double-click a resistor, capacitor, diode or LED to type its value on the board.
