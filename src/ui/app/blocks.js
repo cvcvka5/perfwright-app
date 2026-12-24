@@ -222,7 +222,7 @@ function groupKey(e) {
     shift(view === 'bottom' ? -step[0] : step[0], step[1]);
     return true;
   }
-  if (k === 'r') {
+  if (actionOf(e) === 'rotate') {
     toast('Rotate parts one at a time.', true);
     return true;
   }

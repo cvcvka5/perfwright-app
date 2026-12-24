@@ -2,6 +2,8 @@
 export const APP = [
   'state',
   'look',
+  'settings',
+  'workbench',
   'panels',
   'tools',
   'parts-list',

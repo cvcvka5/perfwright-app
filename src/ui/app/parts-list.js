@@ -163,6 +163,9 @@ $('plist').onmouseover = e => {
   k.hidden = false;
   const r = el.getBoundingClientRect();
   k.style.top = Math.max(62, Math.min(r.top - 40, innerHeight - k.offsetHeight - 8)) + 'px';
+  // beside the library, whichever side it is on and however wide
+  const bar = $('left').getBoundingClientRect();
+  k.style.left = (pref('swap') ? bar.left - k.offsetWidth - 8 : bar.right + 8) + 'px';
 };
 $('plist').onmouseleave = () => {
   $('peek').hidden = true;

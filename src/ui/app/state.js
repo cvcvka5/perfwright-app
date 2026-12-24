@@ -28,18 +28,18 @@ let doc = newDoc(40, 24),
   hl = [],
   lastOut = null;
 const TOOLBAR = [
-  ['select', 'Select', 'mouse-pointer-2', 'V'],
-  ['trace', 'Solder trace', 'spline', 'T'],
-  ['wire', 'Jumper', 'cable', 'J'],
-  ['mount', 'Mounting hole', 'circle-dot', 'M'],
-  ['erase', 'Erase', 'eraser', 'E'],
-  ['note', 'Note', 'sticky-note', 'N'],
+  ['select', 'Select', 'mouse-pointer-2'],
+  ['trace', 'Solder trace', 'spline'],
+  ['wire', 'Jumper', 'cable'],
+  ['mount', 'Mounting hole', 'circle-dot'],
+  ['erase', 'Erase', 'eraser'],
+  ['note', 'Note', 'sticky-note'],
 ];
 // on stripboard the solder trace tool becomes the track cutter
 // a breadboard takes no solder and no screws
 const toolbar = () =>
   TOOLBAR.filter(t => !(doc.board.bread && (t[0] === 'trace' || t[0] === 'mount'))).map(t =>
-    t[0] === 'trace' && doc.board.strip ? ['trace', 'Cut track', 'scissors', 'T'] : t,
+    t[0] === 'trace' && doc.board.strip ? ['trace', 'Cut track', 'scissors'] : t,
   );
 const boardKind = board => (board.bread ? 'bread' : board.strip ? 'strip' : 'perf');
 let tool = 'select',

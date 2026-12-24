@@ -1,11 +1,11 @@
 // The menu on a right click.
 
-// what can be done with a part that is on the board: [action, icon, name, key]
+// what can be done with a part that is on the board: [action, icon, name, key or the KEYMAP action whose letter it is]
 const PART_ACTIONS = [
-  ['r', 'rotate-cw', 'Rotate', 'R'],
-  ['u', 'arrow-up-from-line', 'Stand up or lay flat', 'U'],
+  ['r', 'rotate-cw', 'Rotate', 'rotate'],
+  ['u', 'arrow-up-from-line', 'Stand up or lay flat', 'stand'],
   ['d', 'copy', 'Duplicate', 'Ctrl D'],
-  ['l', 'lock', 'Keep in place', 'L'],
+  ['l', 'lock', 'Keep in place', 'lock'],
   ['case', 'box', 'Wire off board', ''],
   ['info', 'microchip', 'Pinout and value', ''],
   ['Delete', 'trash-2', 'Remove', 'Del'],
@@ -16,7 +16,7 @@ const partActions = ref => {
   // a part on the case has no direction on the board
   const offered = act => (act === 'u' ? canStand(cat.get(part?.id)) && !part.onCase : act !== 'r' || !part?.onCase);
   return PART_ACTIONS.filter(([act]) => offered(act)).map(a => {
-    if (a[0] === 'l' && part?.fixed) return ['l', 'lock-open', 'Free to move', 'L'];
+    if (a[0] === 'l' && part?.fixed) return ['l', 'lock-open', 'Free to move', 'lock'];
     return a[0] === 'case' && part?.onCase ? ['case', 'circuit-board', 'Move to board', ''] : a;
   });
 };
@@ -29,7 +29,11 @@ function partAction(act, ref) {
     panelFor = doc.parts.find(p => p.ref === ref)?.id;
     return setTab('part');
   }
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: act, ctrlKey: act === 'd' }));
+  // the letters may have been changed in the settings
+  const letter = { r: 'rotate', u: 'stand', l: 'lock' }[act];
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', { key: letter ? keyOf(letter).toLowerCase() : act, ctrlKey: act === 'd' }),
+  );
   render();
 }
 function closeMenus() {
@@ -41,7 +45,7 @@ function partMenu(ev, ref) {
   pinA = null;
   render();
   const item = ([act, icon, text, key]) =>
-    `<button role="menuitem" data-act="${act}">${ic(icon)}<span>${text}</span><kbd>${key}</kbd></button>`;
+    `<button role="menuitem" data-act="${act}">${ic(icon)}<span>${text}</span><kbd>${KEYMAP.some(([id]) => id === key) ? keyOf(key) : key}</kbd></button>`;
   const m = $('ctx');
   m.dataset.ref = ref;
   multi = [];

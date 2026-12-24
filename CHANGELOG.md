@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- A settings page (`Ctrl ,`) with search, a JSON view and a reset for each setting: theme, spacing, accent colour, which bars are shown, hole numbers, part names, Auto, routing style, code text size and the letter for each tool. It replaces the theme and text size box.
+- An icon bar on the left, side bars that hide (`Ctrl B`, `Ctrl Alt B`) and resize by dragging, the library on either side, and a board-only mode (`Ctrl .`). Spacing is compact unless you choose roomy.
 - ESP32 boards: Espressif's development boards for the ESP32, S2, S3, C2, C3, C5, C6, C61, H2 and P4, and the Seeed XIAO ESP32-C3, S3 and C6. MicroPython for them runs in the simulator, and "BME280 with ESP32-S3" builds a wired circuit with its program.
 - Two ESP32 demos in the gallery and two in `examples/`.
 - Parts of your own can be sensors: name up to four values with a range and the voltage they put on a pin, and change them while the circuit runs.

@@ -40,6 +40,7 @@ window.__pw = {
   },
 };
 renderList();
+applyPrefs();
 render();
 document.fonts?.ready.then(render);
 if (!doc.parts.length) showGallery();

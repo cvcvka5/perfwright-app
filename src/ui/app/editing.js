@@ -175,8 +175,8 @@ $('clearroute').onclick = () => {
 const drawTools = () => {
   $('tools').innerHTML = toolbar()
     .map(
-      ([k, t, i, key]) =>
-        `<button data-tool="${k}" title="${t} (${key})" aria-label="${t}">${ic(i)}<span class="lbl">${t}</span><kbd>${key}</kbd></button>`,
+      ([k, t, i]) =>
+        `<button data-tool="${k}" title="${t} (${keyOf(k)})" aria-label="${t}">${ic(i)}<span class="lbl">${t}</span><kbd>${keyOf(k)}</kbd></button>`,
     )
     .join('');
 };

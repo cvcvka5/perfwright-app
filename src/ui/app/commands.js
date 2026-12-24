@@ -73,7 +73,11 @@ function commands(q) {
       },
     },
     { group: 'Project', title: 'Describe your own part', icon: 'puzzle', run: () => editOwn(null) },
-    { group: 'Help', title: 'Theme and text size', icon: 'sun-moon', run: showLooks },
+    { group: 'Help', title: 'Theme and text size', icon: 'sun-moon', run: () => showSettings('Appearance') },
+    { group: 'View', title: 'Settings', icon: 'settings', keys: 'Ctrl ,', run: () => showSettings() },
+    { group: 'View', title: 'Show or hide the parts library', icon: 'puzzle', keys: 'Ctrl B', run: ACTS.library },
+    { group: 'View', title: 'Show or hide the side panel', icon: 'list-checks', keys: 'Ctrl Alt B', run: ACTS.panel },
+    { group: 'View', title: 'Only the board', icon: 'maximize', keys: 'Ctrl .', run: toggleFocus },
     { group: 'Help', title: 'Keyboard shortcuts', icon: 'keyboard', keys: '?', run: showKeys },
     ...TAB_ORDER.map(key => ({
       group: 'Panel',
@@ -81,7 +85,7 @@ function commands(q) {
       icon: PANELS[key].icon,
       run: () => setTab(key),
     })),
-    ...TOOLBAR.map(([k, t, i, key]) => ({ group: 'Tool', title: t, icon: i, keys: key, run: () => setTool(k) })),
+    ...TOOLBAR.map(([k, t, i]) => ({ group: 'Tool', title: t, icon: i, keys: keyOf(k), run: () => setTool(k) })),
     ...Object.entries(TOOLS)
       .filter(([, tool]) => tool.group && !tool.opens)
       .map(([key, { title, icon }]) => ({ group: 'Smart', title, icon, run: () => runTool(key) })),

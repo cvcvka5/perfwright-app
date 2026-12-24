@@ -5,6 +5,7 @@ const KEYS = [
     'Anywhere',
     [
       ['Ctrl K', 'Search commands, parts and projects'],
+      ['Ctrl ,', 'Settings'],
       ['Ctrl O', 'Projects'],
       ['Ctrl S', 'Save the project to a file'],
       ['Ctrl P', 'Print the board at true size'],
@@ -18,27 +19,30 @@ const KEYS = [
     [
       ['Ctrl wheel', 'Zoom (or pinch)'],
       ['Middle drag', 'Pan'],
+      ['Ctrl B', 'Parts library'],
+      ['Ctrl Alt B', 'Side panel'],
+      ['Ctrl .', 'Only the board'],
     ],
   ],
   [
     'Tools',
     [
-      ['V', 'Select'],
-      ['T', 'Solder trace, or cut a strip'],
-      ['J', 'Jumper'],
-      ['M', 'Mounting hole'],
-      ['E', 'Erase'],
-      ['N', 'Note: write on the board, move name tags'],
+      ['@select', 'Select'],
+      ['@trace', 'Solder trace, or cut a strip'],
+      ['@wire', 'Jumper'],
+      ['@mount', 'Mounting hole'],
+      ['@erase', 'Erase'],
+      ['@note', 'Note: write on the board, move name tags'],
       ['Esc', 'Stop what you are doing'],
     ],
   ],
   [
     'Selected part',
     [
-      ['R', 'Rotate'],
-      ['U', 'Stand a resistor or diode up'],
+      ['@rotate', 'Rotate'],
+      ['@stand', 'Stand a resistor or diode up'],
       ['← ↑ → ↓', 'Move one hole'],
-      ['L', 'Keep in place, or free to move'],
+      ['@lock', 'Keep in place, or free to move'],
       ['Ctrl D', 'Duplicate'],
       ['Del', 'Remove'],
       ['Right click', 'Part menu'],
@@ -79,7 +83,7 @@ function showKeys() {
   closeMenus();
   $('keylist').innerHTML = KEYS.map(
     ([h, rows]) =>
-      `<section><h4>${h}</h4>${rows.map(([k, t]) => `<div class="pinrow"><span>${t}</span><kbd>${k}</kbd></div>`).join('')}</section>`,
+      `<section><h4>${h}</h4>${rows.map(([k, t]) => `<div class="pinrow"><span>${t}</span><kbd>${k.startsWith('@') ? keyOf(k.slice(1)) : k}</kbd></div>`).join('')}</section>`,
   ).join('');
   $('keys').showModal();
 }
@@ -99,7 +103,7 @@ document.addEventListener('keydown', e => {
       setTab('checks');
       return;
     }
-    if (/^(r|R|l|L|Delete|Backspace)$/.test(e.key)) return;
+    if (['rotate', 'lock'].includes(actionOf(e)) || /^(Delete|Backspace)$/.test(e.key)) return;
   }
   if (e.key === 'Escape') {
     lugFrom = null;
@@ -115,9 +119,9 @@ document.addEventListener('keydown', e => {
       setTool('select');
     }
   }
-  const hot = !e.ctrlKey && !e.metaKey && !e.altKey && TOOLBAR.find(t => t[3] === e.key.toUpperCase());
-  if (hot) setTool(hot[0]);
-  if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) {
+  const action = actionOf(e);
+  if (TOOLBAR.some(t => t[0] === action)) setTool(action);
+  if (action === 'rotate') {
     if (armed) {
       armedRot = (armedRot + 1) % 4;
       if (S() && view !== 'schematic') ghost(S()); // it turns at once, without waiting for the pointer to move
@@ -129,7 +133,7 @@ document.addEventListener('keydown', e => {
       commitMoved(d);
     }
   }
-  if ((e.key === 'u' || e.key === 'U') && selected) {
+  if (action === 'stand' && selected) {
     const d = clone(doc);
     const p = d.parts.find(q => q.ref === selected);
     if (canStand(cat.get(p.id)) && !p.onCase) {
@@ -138,7 +142,7 @@ document.addEventListener('keydown', e => {
       commitMoved(d);
     } else toast('Only resistors and axial diodes can stand on end.', true);
   }
-  if (/^l$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && selected && !armed) {
+  if (action === 'lock' && selected && !armed) {
     if (doc.parts.some(q => q.ref === selected)) commit(toggleFixed(doc, selected));
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selRun) {

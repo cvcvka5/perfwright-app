@@ -23,6 +23,7 @@ function setTab(next) {
     panel = PANELS[next];
   if (view === 'schematic' && panel.takesBoard) setView('top');
   showSheet('panel');
+  revealPanel();
   closeTool();
   lastOut = null;
   tab = next;
