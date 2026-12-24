@@ -477,13 +477,26 @@ addPanel('sim', {
     else return false;
     return true;
   },
-  // a switch is pressed, any other pin goes on the scope
+  // a switch is pressed; anything else goes on the scope
   boardClick(e) {
+    // solder traces lie under the board, so seen from the top they are found by the hole
+    const copperAt = ev => {
+      const [x, y] = holeAt(S(), ev);
+      return doc.routes.traces.find(t => t.cells.some(c => c[0] === x && c[1] === y))?.net;
+    };
+    if (!simNet) return;
     const ref = e.target.closest('[data-ref]')?.dataset.ref,
-      net = netMap(doc).get(e.target.closest('[data-pin]')?.dataset.pin);
-    if (!ref || !simNet) return;
-    if (net in simNet.nodes && !simNet.items.some(item => item.ref === ref && isSwitch(item))) scopeToggle(net);
-    else simToggle(ref);
+      pin = e.target.closest('[data-pin]')?.dataset.pin,
+      [run, i] = e.target.closest('[data-c]')?.dataset.c.split(':') ?? [],
+      net = pin
+        ? netMap(doc).get(pin)
+        : ({ trace: doc.routes.traces, wire: doc.routes.wires }[run]?.[i]?.net ?? (ref ? null : copperAt(e)));
+    if (simNet.items.some(item => item.ref === ref && isSwitch(item))) return simToggle(ref);
+    if (net in simNet.nodes) scopeToggle(net);
+    else if (pin in simNet.holes) scopeToggle(`pin:${pin}`);
+    else if (pin) toast(`${pin} is not connected to anything the simulator knows.`);
+    else if (port(`part:${ref}`)) scopeToggle(`part:${ref}`);
+    else if (ref) toast(`Click one of the pins of ${ref} to plot it.`);
   },
   key(e) {
     if (e.key !== ' ') return false;

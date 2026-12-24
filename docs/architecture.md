@@ -53,6 +53,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `breadboard` | The solderless breadboard: which holes there are, which the board joins, their names, and what goes wrong on it |
 | `copper` | Copper on the board: which holes it joins, and laying or removing it by hand |
 | `wirepath` | The way each jumper lies on the board: straight if nothing is in the way, else round other pins and parts |
+| `probe` | What the scope can be pointed at: a net, a single pin, or a part (the volts across it and the current through it) |
 | `layout` | How good a placement is: wire length, overlaps and parts off the board |
 | `project` | Reads project files |
 | `appstate` | Saved projects and command search |
@@ -232,7 +233,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `trace` | Pointing at a pin or a net name lights up everything on that net |
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
-| `scope` | The scope of the simulator: up to four nets over time, with their readings |
+| `scope` | The scope of the simulator: up to four nets, pins or parts over time, with their readings |
 | `signals` | The pins over time while code runs: one line each, with the bytes of I2C, SPI and serial written under them |
 | `displays` | Pictures of the displays while the circuit runs: on the board, and larger in the panel |
 | `fingers` | Keys and knobs that are worked in the panel while the circuit runs: keypads and rotary encoders |

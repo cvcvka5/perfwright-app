@@ -285,9 +285,11 @@ Put a voltage rating in a capacitor's value, such as `100u 16V`, to have it chec
 
 ## Simulate
 
-The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click nets to put them on the scope.
+The circuit runs in real time. Click switches and buttons on the board, move the sliders for potentiometers and sensors, and click a pin, a wire, a part or a net in the list to put it on the scope.
 
-The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage, click it to put it on the scope.
+The copper is coloured by voltage: grey is ground, red the highest supply. Point at a pin to read its voltage.
+
+A click plots what is under it, and a second click takes it off. A pin or a wire gives its voltage. A part with two ends gives the voltage across it, and where the simulator works out its current, the current in a second chart and the average power.
 
 The **scope** draws up to four nets. Under it are the lowest, highest and mean voltage of each, and for a repeating signal its frequency and the share of time it is high. A repeating signal on the first net holds the picture still. Choose the time across the screen, from 20 ms to 10 s. Press Pause and point at the curve to read a single moment, or drag across it to measure between two points. It can stop the circuit when the first net rises or falls, and save the curves as CSV or as a picture.
 

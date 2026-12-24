@@ -2184,7 +2184,8 @@ small.bad {
 #scoperead small {
   text-align: right;
 }
-#scope {
+#scope,
+#scopei {
   touch-action: pan-y;
   display: block;
   width: 100%;
