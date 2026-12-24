@@ -49,6 +49,7 @@ export const LIBRARY = {
   'LiquidCrystal_I2C.h': ['LiquidCrystal_I2C'],
   'Adafruit_GFX.h': [],
   'Adafruit_SSD1306.h': ['Adafruit_SSD1306'],
+  'Adafruit_SH110X.h': ['Adafruit_SH1106G'],
   'Adafruit_ST7735.h': ['Adafruit_ST7735'],
   'Adafruit_ST7789.h': ['Adafruit_ST7789'],
   'Adafruit_ILI9341.h': ['Adafruit_ILI9341'],

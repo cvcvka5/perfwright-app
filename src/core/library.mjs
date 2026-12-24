@@ -80,6 +80,9 @@ export const CONSTANTS = {
   SSD1306_WHITE: [1, 'i16'],
   SSD1306_BLACK: [0, 'i16'],
   SSD1306_INVERSE: [2, 'i16'],
+  SH110X_WHITE: [1, 'i16'],
+  SH110X_BLACK: [0, 'i16'],
+  SH110X_INVERSE: [2, 'i16'],
   ...tftColours('ST77XX_', 0xfc00),
   ...tftColours('ST7735_', 0xfc00),
   ...tftColours('ILI9341_', 0xfd20),
@@ -1085,6 +1088,34 @@ export const CLASSES = {
       }),
       measurementReady: F(['b?'], 'b', () => 1),
     },
+  },
+};
+// The SH1106 of the 1.3 inch screens: the same drawing, but it is filled one page at a time, from its third column.
+const sh1106 = CLASSES.Adafruit_SSD1306.methods;
+CLASSES.Adafruit_SH1106G = {
+  make: CLASSES.Adafruit_SSD1306.make,
+  methods: {
+    ...sh1106,
+    begin: F(['u8?', 'b?'], 'b', (vm, [o, a = 0x3c]) => {
+      o.address = a;
+      i2c(vm, a, [0, 0xae, 0xa1, 0xc8, 0xaf]);
+      return 1;
+    }),
+    display: F([], 'v', (vm, [o]) => {
+      if (!o.address) return vm.hint('The display needs display.begin(0x3C) in setup().');
+      const at = vm.cycles;
+      for (let p = 0; p < o.h / 8; p++) {
+        const out = [0x40];
+        for (let x = 0; x < o.w; x++) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b |= o.bits[(p * 8 + j) * o.w + x] << j;
+          out.push(b);
+        }
+        i2c(vm, o.address, [0, 0xb0 + p, 0x02, 0x10]);
+        i2c(vm, o.address, out);
+      }
+      vm.cycles = at + 26 * 16000;
+    }),
   },
 };
 export const INSTANCES = {
