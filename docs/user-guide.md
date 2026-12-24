@@ -215,7 +215,7 @@ Some parts cannot go on a breadboard, mostly connectors and modules with two row
 
 ## Back up and restore
 
-Everything lives in this browser, so clearing its data clears your work. "Back up everything" (in Projects, or the Export menu) saves one file with all your projects and their versions, your own parts, saved blocks, the drawer, measured sizes and pin orders. "Restore a backup" reads it back, here or on another computer. It only adds: nothing you already have is overwritten, and restoring the same file twice changes nothing. Theme and text size are not in the file.
+Everything lives in this browser, so clearing its data clears your work. "Back up everything" (in Projects, or the Export menu) saves one file with all your projects and their versions, your own parts, saved blocks, the drawer, measured sizes and pin orders. "Restore a backup" reads it back, here or on another computer. It only adds: nothing you already have is overwritten, and restoring the same file twice changes nothing. Settings are not in the file.
 
 ## Version history
 
@@ -473,10 +473,22 @@ In the macOS app the sheets open in your default browser, which shows its print 
 
 **Wires to cut**, **Case and drilling** and the footprint of a part have print buttons of their own.
 
-## Theme and text size
+## Layout and settings
 
-The sun and moon button (on a phone: search for "theme") switches between the dark theme and a light one, and makes the text larger or larger still. The choice stays in this browser. The board, the schematic, the code editor and the instrument screens keep their own colours, and prints do not change.
+The icons at the left edge show and hide the parts library and the side panel, open search, projects and the demo circuits, leave only the board on screen, and open the settings.
 
+| Keys | What it does |
+|------|--------------|
+| `Ctrl B` | Parts library |
+| `Ctrl Alt B` | Side panel |
+| `Ctrl .` | Only the board, and back |
+| `Ctrl ,` | Settings |
+
+On a Mac, use `Cmd` instead of `Ctrl`. Drag the inner edge of a side bar to change its width; double-click the edge to reset it.
+
+The settings page covers the theme, text size, spacing and accent colour, which bars are shown and on which side, hole numbers and part names, Auto and the routing style, the code text size, reading build steps aloud, and the letter for each tool. Search it by any word. A line marks what you have changed, and the arrow beside it puts the default back. The JSON button shows everything as text that you can edit or copy to another computer.
+
+The icon bar, resizing and hiding are for windows wider than a phone. Settings stay in this browser and are not part of a backup.
 ## Import and export
 
 **Import** takes a Perfwright project (`.json`), a KiCad schematic (`.kicad_sch`, KiCad 6 and newer) or a KiCad netlist (in KiCad: File > Export > Netlist). Parts are matched by part number, symbol and pin name. Anything without a match is listed and left out. Describe it under **Yours**, using its KiCad value as the name, and import again.

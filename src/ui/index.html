@@ -146,7 +146,45 @@
     </header>
 
     <main>
+      <nav id="activity" aria-label="Views">
+        <button
+          data-act="library"
+          title="Parts library (Ctrl+B)"
+          aria-label="Parts library (Ctrl+B)"
+          aria-pressed="true"
+        >
+          <s data-ic="puzzle"></s>
+        </button>
+        <button
+          data-act="panel"
+          title="Side panel (Ctrl+Alt+B)"
+          aria-label="Side panel (Ctrl+Alt+B)"
+          aria-pressed="true"
+        >
+          <s data-ic="list-checks"></s>
+        </button>
+        <button data-act="search" title="Search commands (Ctrl+K)" aria-label="Search commands (Ctrl+K)">
+          <s data-ic="search"></s>
+        </button>
+        <button data-act="projects" title="Projects (Ctrl+O)" aria-label="Projects (Ctrl+O)">
+          <s data-ic="folder-open"></s>
+        </button>
+        <button data-act="demos" title="Demo circuits" aria-label="Demo circuits"><s data-ic="layout-grid"></s></button>
+        <i></i>
+        <button
+          data-act="focus"
+          title="Only the board (Ctrl+.)"
+          aria-label="Only the board (Ctrl+.)"
+          aria-pressed="true"
+        >
+          <s data-ic="maximize"></s>
+        </button>
+        <button data-act="settings" title="Settings (Ctrl+,)" aria-label="Settings (Ctrl+,)">
+          <s data-ic="settings"></s>
+        </button>
+      </nav>
       <aside id="left">
+        <div class="sash" data-width="libraryWidth" title="Drag to resize, double click to reset"></div>
         <label class="search"
           ><s data-ic="search"></s><input id="q" placeholder="Search parts, pins, types" aria-label="Search parts"
         /></label>
@@ -281,6 +319,7 @@
         </div>
       </div>
       <aside id="right">
+        <div class="sash" data-width="panelWidth" title="Drag to resize, double click to reset"></div>
         <div class="tabs" id="tabs"></div>
         <div id="panel"></div>
       </aside>
@@ -356,23 +395,23 @@
       </header>
       <div id="keylist" class="db"></div>
     </dialog>
-    <dialog id="look" aria-labelledby="lookh">
+    <dialog id="settings" aria-labelledby="settingsh">
       <header class="dh">
-        <h3 id="lookh">Theme and text size</h3>
-        <button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
+        <h3 id="settingsh">Settings</h3>
+        <input id="prefq" placeholder="Search settings" aria-label="Search settings" autocomplete="off" />
+        <button id="prefjson" title="Edit all settings as text" aria-pressed="false">
+          <s data-ic="square-code"></s>JSON</button
+        ><button class="sq" data-close aria-label="Close"><s data-ic="x"></s></button>
       </header>
-      <div class="db">
-        <fieldset class="row">
-          <legend>Theme</legend>
-          <label><input type="radio" name="theme" value="dark" />Dark</label>
-          <label><input type="radio" name="theme" value="light" />Light</label>
-        </fieldset>
-        <fieldset class="row">
-          <legend>Text</legend>
-          <label><input type="radio" name="text" value="normal" />Normal</label>
-          <label><input type="radio" name="text" value="large" />Large</label>
-          <label><input type="radio" name="text" value="larger" />Larger</label>
-        </fieldset>
+      <div class="prefs">
+        <nav id="prefcats" aria-label="Groups"></nav>
+        <div id="preflist"></div>
+        <div id="prefcode" hidden>
+          <textarea id="preftext" class="filetext" spellcheck="false" aria-label="Settings as JSON"></textarea>
+          <div class="row">
+            <button id="prefsave" class="primary">Save</button><span id="preferr" role="status"></span>
+          </div>
+        </div>
       </div>
     </dialog>
     <dialog id="view3d" aria-labelledby="v3dh">

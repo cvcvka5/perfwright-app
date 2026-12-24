@@ -197,6 +197,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 |---|---|
 | `state` | What the page works with: the open document, its history, and which panel, tool and part are active |
 | `look` | How the page looks: a light or dark theme and the size of its text, kept for this browser |
+| `settings` | Every setting in one list: what it is called, where it is kept, and the page that changes it |
+| `workbench` | The frame round the board: the icon bar, side bars that hide and resize, and a mode with only the board |
 | `panels` | The panel on the right: its tabs, and handing clicks and keys to the panel that is open |
 | `tools` | The Smart panel: a list of tools, and the panel of the tool that is open |
 | `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |

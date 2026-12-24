@@ -9,6 +9,8 @@ const breaks = new Set();
 try {
   codeHeight = Math.max(180, Math.min(700, +localStorage.getItem('perfwright-code-height') || 300));
 } catch {}
+// the text size is a setting, so the height of a line is read from the page
+const lineHeight = () => parseFloat(getComputedStyle($('csrc')).lineHeight) || 19;
 const sketchName = () =>
   projectName()
     .replace(/[^A-Za-z0-9]+/g, '_')
@@ -159,7 +161,7 @@ function paintCode() {
   ).join('');
   $('cline').hidden = !at && !codeError;
   $('cline').className = codeError ? 'bad' : '';
-  $('cline').style.top = ((codeError?.line || at) - 1) * 19 + 8 + 'px';
+  $('cline').style.top = ((codeError?.line || at) - 1) * lineHeight() + 8 + 'px';
   scrollCode();
 }
 function scrollCode() {
@@ -170,8 +172,9 @@ function scrollCode() {
 }
 function showLine(l) {
   const t = $('csrc'),
-    y = (l - 1) * 19;
-  if (y < t.scrollTop + 19 || y > t.scrollTop + t.clientHeight - 38) t.scrollTop = Math.max(0, y - t.clientHeight / 3);
+    y = (l - 1) * lineHeight();
+  if (y < t.scrollTop + lineHeight() || y > t.scrollTop + t.clientHeight - 2 * lineHeight())
+    t.scrollTop = Math.max(0, y - t.clientHeight / 3);
   scrollCode();
 }
 let varsAt = 0;

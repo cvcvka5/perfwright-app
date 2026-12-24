@@ -23,10 +23,4 @@ function setLook(key, value) {
   }
   render();
 }
-function showLooks() {
-  closeMenus();
-  for (const input of $('look').querySelectorAll('input')) input.checked = look[input.name] === input.value;
-  $('look').showModal();
-}
-$('lookbtn').onclick = showLooks;
-$('look').onchange = e => setLook(e.target.name, e.target.value);
+$('lookbtn').onclick = () => showSettings('Appearance');

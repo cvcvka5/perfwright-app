@@ -21,10 +21,10 @@ const boardPicture = (d, more) =>
   svg(d, cat, {
     view,
     cell: CELL,
-    ruler: true,
+    ruler: pref('ruler'),
     locks: true,
     tray: true,
-    names: true,
+    names: pref('tags'),
     pick: tool === 'select',
     ...more,
   });
