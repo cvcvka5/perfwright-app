@@ -102,6 +102,7 @@ document.addEventListener('keydown', e => {
     if (/^(r|R|l|L|Delete|Backspace)$/.test(e.key)) return;
   }
   if (e.key === 'Escape') {
+    lugFrom = null;
     if (from) {
       from = null;
       render();

@@ -1,6 +1,6 @@
 // Parts mounted on the case: moving them off the board and back, and finding and moving the pads of their leads.
 import { groupOf, holeExists, isRail } from './breadboard.mjs';
-import { allPins, bodyRect, keepManual, netMap, partDef } from './doc.mjs';
+import { allPins, bodyRect, connect, keepManual, netMap, partDef } from './doc.mjs';
 import { underScrew } from './mounts.mjs';
 import { snap } from './smart.mjs';
 import { stripRot } from './strip.mjs';
@@ -132,6 +132,26 @@ export function moveLead(doc, cat, ref, pin, x, y) {
   const [d, part] = edit(doc, ref);
   part.leads[pin] = [x, y];
   d.routes = keepManual(d.routes);
+  return { doc: d };
+}
+// A jumper by hand from the pin of a case part to a hole. A free hole takes the lead itself; the hole of a part on the
+// board gets a pad nearby and a jumper from it, and the two pins are one net. Returns { doc } or { error }.
+export function jumperTo(doc, cat, id, x, y) {
+  const [ref, pin] = id.split('.'),
+    target = allPins(doc, cat).find(p => p.x === x && p.y === y && p.ref !== ref);
+  if (!target) return moveLead(doc, cat, ref, +pin, x, y);
+  const onCase = doc.parts.find(p => p.ref === target.ref).onCase,
+    d = connect(clone(doc), id, target.id),
+    part = d.parts.find(p => p.ref === ref);
+  pad(d, cat, ref, [+pin]);
+  const from = part.leads[pin];
+  if (!from) return { error: 'There is no free hole for another pad.' };
+  // to the pad of another case part, or to the pin itself
+  if (!onCase || String(from) !== String([x, y]))
+    d.routes = {
+      ...d.routes,
+      wires: [...d.routes.wires, { net: netMap(d).get(id), a: [...from], b: [x, y], manual: true }],
+    };
   return { doc: d };
 }
 // A lead for a pin that has none. Returns { doc } or { error }.

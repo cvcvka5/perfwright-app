@@ -212,6 +212,7 @@ $('stage').onclick = ev => {
     const onBoard = x >= 0 && y >= 0 && x < doc.board.cols && y < doc.board.rows;
     return onBoard && toast('There is a pin or a screw here. Shift-click cuts beside it with a knife.', true);
   }
+  if (tool === 'wire' && offBoardJumper(s, ev)) return;
   if (tool !== 'select') {
     const h = holeAt(s, ev);
     if (doc.board.bread && !holeExists(doc.board, ...h)) return toast('There is no hole there.', true);
