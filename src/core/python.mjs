@@ -25,7 +25,8 @@ export function readPython(source, language) {
 export class Python extends Interpreter {
   constructor(program, sim, wiring, onSerial = () => {}) {
     const micro = program.language !== 'python',
-      names = [...Array.from({ length: 30 }, (_, i) => 'GP' + i), 'LED'];
+      // a Pico stops at GPIO 29, the biggest ESP32 at 54
+      names = [...Array.from({ length: wiring.board?.esp ? 55 : 30 }, (_, i) => 'GP' + i), 'LED'];
     super(sim, wiring, names, onSerial);
     this.program = program;
     this.micro = micro; // the wording and the limits of MicroPython

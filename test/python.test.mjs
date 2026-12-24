@@ -848,3 +848,23 @@ test('the GPIO header of every Raspberry Pi', () => {
   const names = id => cat.get(id).pins.map(p => p.name);
   for (const id of ['rpi-pico-w', 'rpi-pico-2', 'rpi-pico-2-w']) assert.deepEqual(names(id), names('rpi-pico'));
 });
+
+test('ESP32 pins above 29 work, and screens are wired and written on any of its pins', () => {
+  assert.equal(
+    alone('from machine import Pin\nPin(42, Pin.OUT).on()\nprint(Pin(42).value())', { board: 'esp32-s3-devkitc-1' })
+      .out,
+    '1\n',
+  );
+  for (const [what, kind] of [
+    ['16x2 character LCD with ESP32-S3', 'lcd'],
+    ['ST7735 with ESP32-S3', 'tft'],
+  ]) {
+    const doc = made(what),
+      { vm } = boot(doc, exportPython(doc, cat).text);
+    vm.run(2);
+    const [screen] = vm.displays;
+    assert.equal(screen?.kind, kind, what);
+    if (kind === 'lcd') assert.match(screen.device.lines()[0], /^Hello/);
+    else assert.ok(new Set(new Uint32Array(screen.device.picture().pixels.buffer)).size > 1, what);
+  }
+});

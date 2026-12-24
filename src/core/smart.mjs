@@ -251,12 +251,16 @@ export function complete(doc, cat, ref) {
         d = connect(d, trimmer + '.2', trimmed.id);
         added.push(`${trimmer} 10 kΩ trimmer for ${trim}`);
       }
+      // the pins that are asked for by name stay free until their turn comes
+      const named = new Set(brain ? Object.values(signals).map(to => pinOn(brain, [to].flat()[0])) : []);
       for (const [name, to] of Object.entries(board && (!strict || boardOf(board.id)) ? signals : {})) {
         const [wanted, ohms] = [to].flat(),
           mine = pinOn(brain, wanted),
           any = strict ? !mine && /^D/.test(wanted) : !/^A\d$/.test(wanted) || brain.analog.length,
           p = pins.find(x => x.name === name),
-          q = bpin(x => x.name === mine) || (any ? bpin(spare) : null);
+          q =
+            bpin(x => x.name === mine || called(x) === mine) ||
+            (any ? bpin(x => spare(x) && !named.has(called(x))) : null);
         if (p && q && !netMap(d).has(p.id)) {
           const r = ohms && helper('res-quarter', ohms, p.pin - 1);
           if (r) d = connect(connect(d, q.id, r + '.1'), r + '.2', p.id);

@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- MicroPython on ESP32 boards takes pins above GPIO 29; `Pin(42)` used to fail with "invalid pin".
+- Auto now wires the data, clock and select pins of SPI screens and chips on ESP32 boards, so the starter program drives them.
 - While a circuit runs, a change to the code takes effect as soon as you stop typing. A line that does not compile yet leaves the old program running.
 - The trimmer on the contrast pin of a character LCD starts where the letters can be read. Before, it started half way and the screen stayed blank until you turned it.
 - The program written for an OLED or an LCD with an I2C backpack now writes on the screen. Before, it only listed the bus and the screen stayed blank.

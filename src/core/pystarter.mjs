@@ -128,10 +128,13 @@ BUS_DISPLAYS.push([
 // ---- MicroPython ----
 const SCK = [2, 6, 18, 22, 10, 14, 26],
   MOSI = [3, 7, 19, 23, 11, 15, 27];
-const spiOf = (sck, mosi, miso) => {
+// on an ESP32 any pins will do; a Pico has its two buses on fixed ones
+const spiOf = (at, sck, mosi, miso) => {
+  const more = miso === undefined ? '' : `, miso=Pin(${miso})`;
+  if (at.anyPins) return `SPI(1, sck=Pin(${sck}), mosi=Pin(${mosi})${more})`;
   const [a, b] = [SCK.indexOf(+sck) >> 2, MOSI.indexOf(+mosi) >> 2];
   return SCK.includes(+sck) && MOSI.includes(+mosi) && a === b
-    ? `SPI(${a}, sck=Pin(${sck}), mosi=Pin(${mosi})${miso === undefined ? '' : `, miso=Pin(${miso})`})`
+    ? `SPI(${a}, sck=Pin(${sck}), mosi=Pin(${mosi})${more})`
     : null;
 };
 // colour displays: how the program names their pins, width, height, the first column and row, the way they are written, and
@@ -146,7 +149,7 @@ const COLOUR = [
   pins,
   (it, at) => {
     const [sck, mosi, cs, dc, reset] = pins.map(at),
-      spi = spiOf(sck, mosi);
+      spi = spiOf(at, sck, mosi);
     return (
       spi && {
         need: ['Pin', 'SPI'],
@@ -372,12 +375,12 @@ const MICRO = {
       /^max7219-matrix$/,
       ['DIN', 'CLK', 'CS'],
       (it, at) =>
-        spiOf(at('CLK'), at('DIN')) && {
+        spiOf(at, at('CLK'), at('DIN')) && {
           need: ['Pin', 'SPI'],
           library: 'max7219',
           imports: ['from max7219 import Matrix8x8'],
           setup: [
-            `${it} = Matrix8x8(${spiOf(at('CLK'), at('DIN'))}, Pin(${at('CS')}, Pin.OUT), 1)`,
+            `${it} = Matrix8x8(${spiOf(at, at('CLK'), at('DIN'))}, Pin(${at('CS')}, Pin.OUT), 1)`,
             `${it}.brightness(4)`,
           ],
           each: [
@@ -391,9 +394,12 @@ const MICRO = {
       /^mcp3008$/,
       ['nCS', 'DIN', 'DOUT', 'CLK'],
       (it, at) =>
-        spiOf(at('CLK'), at('DIN'), at('DOUT')) && {
+        spiOf(at, at('CLK'), at('DIN'), at('DOUT')) && {
           need: ['Pin', 'SPI'],
-          setup: [`${it} = ${spiOf(at('CLK'), at('DIN'), at('DOUT'))}`, `select = Pin(${at('nCS')}, Pin.OUT, value=1)`],
+          setup: [
+            `${it} = ${spiOf(at, at('CLK'), at('DIN'), at('DOUT'))}`,
+            `select = Pin(${at('nCS')}, Pin.OUT, value=1)`,
+          ],
           each: [
             'for channel in range(8):',
             '    answer = bytearray(3)',
@@ -555,6 +561,7 @@ export function exportPython(doc, cat, title = 'board') {
   for (const part of doc.parts) {
     const known = say.parts.find(([test]) => test.test(part.id)),
       at = name => wired(part, name);
+    at.anyPins = !!boardOf(board.id).esp;
     if (!known || !known[1].every(at)) continue;
     const piece = known[2](
       `${/^ws/.test(part.id) ? 'strip' : /^mcp/.test(part.id) ? 'converter' : /4988|drv8|uln|tb66/.test(part.id) ? 'motor' : 'display'}${part.ref}`,
