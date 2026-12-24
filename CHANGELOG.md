@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- A button next to the board size makes the board just large enough for what is on it.
 - With the Jumper tool, click a pin of an off-board part and then a hole or pin on the board to run a jumper between them.
 - Pin names are written on the parts, and the solder side shows the parts faintly behind the copper.
 - Arduino sketches run on an Arduino Uno (a new part, wired with jumpers), a bare ATmega328P and an ATtiny85.
@@ -23,6 +24,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The gear next to the board size opens its settings in a box; before, they appeared in the side panel and were easy to miss.
 - Jumper wires no longer run across other parts' pins: they are drawn, and measured for cutting, around them.
 - `R` turns a part while you place it, also right after searching for it.
 - The solder side can be used like the component side: select, move, rotate, connect and delete parts. Traces and jumpers can be picked and deleted on both sides.
