@@ -432,7 +432,8 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
           key = `${ref}:${r.name}`;
         add(ref, 'reading', `P ${pin(r.pin - 1)} ${gnd} ${of(state[key] ?? r.usual)} 100`, { ...r, key, of });
       }
-    } else if (withMcu && id === 'hc-sr04') sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
+    } else if (withMcu && /^(hc-sr04|jsn-sr04t)$/.test(id))
+      sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
     else if (withMcu && (i2cModel(id) || wireModel(id) || listenerModel(id) || id === 'servo-sg90'))
       extras.push({ ref, id, def, value: p.value });
     else if (withMcu && id === 'buzzer-passive') {

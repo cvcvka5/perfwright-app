@@ -5,6 +5,7 @@ import { erc } from '../src/core/checks.mjs';
 import { withBoard } from '../src/core/smart.mjs';
 import { exportSketch } from '../src/core/sketch.mjs';
 import { compile } from '../src/core/compile.mjs';
+import { Sketch } from '../src/core/arduino.mjs';
 import { addPart, newDoc } from '../src/core/doc.mjs';
 import { cat, engine, load, show, wire } from './helpers.mjs';
 
@@ -132,5 +133,26 @@ test('a seven-segment digit: each segment is an LED between its pin and the comm
     ];
     const { volts } = expected(doc, cat, makeRunner(engine));
     assert.ok(Math.abs(Math.abs(volts.SEG.mean - (off === '5V' ? 5 : 0)) - 2) < 0.1, `${id} ${volts.SEG.mean}`);
+  }
+});
+
+test('the sketch written for an I2C display writes on it, not only scans the bus', () => {
+  for (const what of ['LCD1602 with I2C backpack with Arduino', 'SSD1306 OLED GND VCC with Arduino']) {
+    const { doc } = withBoard(what, cat),
+      { net, sim } = load(doc),
+      sketch = new Sketch(compile(exportSketch(doc, cat).text), sim, net.mcu, () => {});
+    sketch.run(1.5);
+    const [{ device }] = sketch.displays;
+    if (device.lines)
+      assert.deepEqual(
+        device.lines().map(line => line.trim()),
+        ['Hello', '2'],
+        what,
+      );
+    else
+      assert.ok(
+        [...Array(128 * 64).keys()].some(i => device.lit(i % 128, i >> 7)),
+        what,
+      );
   }
 });
