@@ -208,6 +208,11 @@ $('ctx').onkeydown = e => {
     const all = [...$('ctx').querySelectorAll('button')];
     all[(all.indexOf(document.activeElement) + move + all.length) % all.length].focus();
   }
+  if (e.key === 'Home' || e.key === 'End') {
+    e.preventDefault();
+    e.stopPropagation();
+    [...$('ctx').querySelectorAll('button')].at(e.key === 'Home' ? 0 : -1).focus();
+  }
 };
 addEventListener('pointerdown', e => {
   if (!$('ctx').contains(e.target)) closeMenus();

@@ -53,6 +53,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- `Home` and `End` go to the ends of the right-click menu.
 - The browser asks before closing a board that could not be saved.
 - The export menu is grouped by kind of file.
 - Undo and Redo are greyed out when there is nothing to undo or redo.
