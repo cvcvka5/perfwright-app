@@ -5,6 +5,7 @@ import { withBoard } from './smart.mjs';
 import { withRoutes } from './doc.mjs';
 import { exportPython } from './pystarter.mjs';
 import { exportSketch } from './sketch.mjs';
+import { brainOf } from './boards.mjs';
 
 // group, then [what is asked for, name on the card, icon]
 export const DEMO_GROUPS = [
@@ -68,6 +69,6 @@ export function sentenceDemo(text, cat) {
     g = made || generate(text, cat),
     d = withRoutes(g.doc, route(g.doc, cat).routes);
   const sketch = exportPython(d, cat).text || exportSketch(d, cat).text;
-  if (sketch) d.sketch = sketch;
+  if (sketch) d.programs = { [brainOf(d).ref]: sketch };
   return d;
 }

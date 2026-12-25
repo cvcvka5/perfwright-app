@@ -109,7 +109,7 @@ const liveActions = {
   run: () =>
     liveDo('Sending the program…', async link => {
       liveOutput = '';
-      const done = link.run(doc.sketch || '', liveKeep);
+      const done = link.run(program(), liveKeep);
       drawLive();
       const { error, stopped } = await done;
       return stopped ? 'Stopped.' : error ? 'The program stopped with an error.' : 'The program finished.';
@@ -127,7 +127,7 @@ const liveActions = {
     liveDo('Writing main.py…', async link => {
       liveSaving = true;
       drawLive();
-      const size = await link.saveMain(doc.sketch || '').finally(() => (liveSaving = false));
+      const size = await link.saveMain(program()).finally(() => (liveSaving = false));
       return `Saved main.py, ${size} bytes. It runs when the board next starts.`;
     });
   },
@@ -158,7 +158,7 @@ $('bin').addEventListener('submit', async e => {
 // the speed the program asks for, and the line ending its language reads
 function liveDefaults() {
   const python = languageName() !== 'arduino',
-    asked = +/Serial\.begin\(\s*(\d+)/.exec(doc.sketch || '')?.[1];
+    asked = +/Serial\.begin\(\s*(\d+)/.exec(program())?.[1];
   $('bbaud').value = BENCH_SPEEDS.includes(asked) ? asked : python ? 115200 : 9600;
   $('bend').selectedIndex = python ? 0 : 1;
 }

@@ -1,6 +1,9 @@
 // What the code editor needs to know about each language a board can run.
 
-const brain = () => brainOf(doc);
+// the board whose program is open
+let codeRef = '';
+const brain = () => brainOf(doc, codeRef);
+const program = () => programOf(doc, brain()?.ref ?? '') ?? '';
 const paint = (tokens, kindOfWord) =>
   tokens
     .map((token, i, all) => {
@@ -44,7 +47,7 @@ const PYTHON = {
   highlight: highlightPython,
   read: (text, language) => MCU.readPython(text, language),
   Run: () => MCU.Python,
-  starter: () => exportPython(doc, cat, projectName()),
+  starter: () => exportPython(doc, cat, projectName(), brain()?.ref),
   blank: 'import time\n\nwhile True:\n    time.sleep(1)\n',
   comment: '# ',
   indent: '    ',
@@ -59,7 +62,7 @@ const LANGUAGES = {
     highlight: highlightCpp,
     read: text => MCU.compile(text),
     Run: () => MCU.Sketch,
-    starter: () => exportSketch(doc, cat, projectName()),
+    starter: () => exportSketch(doc, cat, projectName(), brain()?.ref),
     blank: 'void setup() {\n  \n}\n\nvoid loop() {\n  \n}\n',
     comment: '// ',
     indent: '  ',

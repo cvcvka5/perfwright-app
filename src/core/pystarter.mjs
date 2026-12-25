@@ -551,8 +551,10 @@ const FULL = {
 };
 
 // Returns { name, text } or { error }
-export function exportPython(doc, cat, title = 'board') {
-  const board = doc.parts.find(p => ['micropython', 'python'].includes(boardOf(p.id)?.language));
+export function exportPython(doc, cat, title = 'board', ref) {
+  const board = doc.parts.find(
+    p => (!ref || p.ref === ref) && ['micropython', 'python'].includes(boardOf(p.id)?.language),
+  );
   if (!board) return { error: 'Add a Raspberry Pi or a Raspberry Pi Pico first.' };
   const { language, analog, bus: usualBus } = boardOf(board.id),
     isPico = language === 'micropython',

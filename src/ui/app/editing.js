@@ -57,8 +57,8 @@ const handOnly = d => keepManual(d.routes);
 // undo is for the board; the sketch and the meter readings have a life of their own
 const keepText = d => {
   const o = { ...d };
-  if (doc.sketch === undefined) delete o.sketch;
-  else o.sketch = doc.sketch;
+  if (doc.programs === undefined) delete o.programs;
+  else o.programs = doc.programs;
   return o;
 };
 function undo() {

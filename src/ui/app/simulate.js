@@ -39,7 +39,8 @@ const withKnobs = () => (simNet?.mcu ? [...simNet.mcu.i2c, ...simNet.mcu.lines, 
 const simText = n => new TextDecoder().decode(new Uint8Array(simx.memory.buffer, simx.sim_text(), n));
 function resetSim() {
   if (code && code.language !== languageName()) code = null; // the board was swapped for another
-  simNet = simNetlist(doc, cat, simState, { mcu: !!code });
+  if (code?.ref && !brainsOf(doc).some(p => p.ref === code.ref)) code = null; // or taken off
+  simNet = simNetlist(doc, cat, simState, { mcu: code ? (code.ref ?? brain().ref) : false });
   nano = null;
   serial = serialFromStart = '';
   simKey = circuitKey();
@@ -141,7 +142,7 @@ async function openSim() {
     render();
     return;
   }
-  if (doc.sketch && !code && brain()) runSketch();
+  if (program() && !code && brain()) runSketch();
   else {
     resetSim();
     render();
@@ -309,7 +310,7 @@ function simPanel() {
         (hex
           ? `<div class="row"><span style="flex:1"><b>${esc(code.name)}</b></span><button data-code="load">Change</button><button data-code="off">Remove</button></div>
       <pre id="serial" aria-label="Serial output" tabindex="0"></pre><div class="row"><input id="serialin" placeholder="Send over serial" aria-label="Send over serial" style="flex:1;min-width:0"><button data-code="send">Send</button></div>`
-          : `${codeOpen ? '' : `<p class="fine">${doc.sketch ? (codeError ? 'Your program has an error.' : `Your program runs on ${brain().ref}.`) : `Write code here and ${brain().ref} runs it on this board. It starts with a program that fits your wiring.`}</p><div class="row"><button class="primary" data-code="edit">${ic('square-code')}${doc.sketch ? 'Open the code' : 'Write code'}</button></div>`}${languageName() === 'arduino' ? `<p class="fine">Compiled elsewhere? <button class="link" data-code="load">Load a .hex file</button> or <button class="link" data-code="demo">run the pin demo</button>.</p>` : ''}`)
+          : `${codeOpen ? '' : `<p class="fine">${program() ? (codeError ? 'Your program has an error.' : `Your program runs on ${brain().ref}.`) : `Write code here and ${brain().ref} runs it on this board. It starts with a program that fits your wiring.`}</p><div class="row"><button class="primary" data-code="edit">${ic('square-code')}${program() ? 'Open the code' : 'Write code'}</button></div>`}${languageName() === 'arduino' ? `<p class="fine">Compiled elsewhere? <button class="link" data-code="load">Load a .hex file</button> or <button class="link" data-code="demo">run the pin demo</button>.</p>` : ''}`)
       : '';
   const beep = nano?.tones.length
     ? `<label class="knob aloud"><input type="checkbox" data-sound ${sound ? 'checked' : ''}>Play the buzzer aloud</label>`
@@ -364,7 +365,7 @@ const SKETCH_ACTIONS = {
   demo: () => loadCode('Pin demo: D2 to A5, one at a time', PINWALK),
   off() {
     code = null;
-    if (doc.sketch) return runSketch();
+    if (program()) return runSketch();
     resetSim();
     render();
   },
@@ -388,7 +389,7 @@ addPanel('sim', {
   drawOnBoard() {
     if (simx && simKey !== circuitKey()) {
       resetSim();
-      if (!code && doc.sketch && brain() && !codeError) runSketch();
+      if (!code && program() && brain() && !codeError) runSketch();
     }
     paintSim();
   },

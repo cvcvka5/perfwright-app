@@ -17,6 +17,7 @@ for (const [text] of DEMOS.filter(([v]) => !v.startsWith('__')))
     if (!board) return;
     // a demo with a board on it must not greet the reader with a warning
     assert.deepEqual(found, []);
-    assert.ok(d.sketch, 'a board comes with a program');
-    if (!['micropython', 'python'].includes(board.language)) compile(d.sketch);
+    const [sketch] = Object.values(d.programs ?? {});
+    assert.ok(sketch, 'a board comes with a program');
+    if (!['micropython', 'python'].includes(board.language)) compile(sketch);
   });

@@ -62,7 +62,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   const batteries = doc.parts.filter(p => BATTERY[p.id]);
   const groundNet = doc.nets.find(n => isGround(n.name))?.name ?? (batteries[0] && nm.get(batteries[0].ref + '.2'));
   // without a net called GND, the ground of the board that runs code counts
-  const brain = withMcu && brainOf(doc),
+  const brain = withMcu && brainOf(doc, withMcu),
     grounds = brain ? cat.get(brain.id).pins.flatMap(q => (q.role === 'ground' ? [`${brain.ref}.${q.n}`] : [])) : [],
     used = grounds.find(id => nm.has(id));
   if (groundNet) nodes[groundNet] = 0;

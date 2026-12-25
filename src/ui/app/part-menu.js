@@ -128,7 +128,7 @@ function boardMenu(at) {
     ...(flat
       ? [entry('Route board', 'route', clickOn('route')), entry('Clear routes', 'eraser', clickOn('clearroute'))]
       : []),
-    ...(brain() ? [entry(`Write ${language().title}`, 'square-code', openCode)] : []),
+    ...(brain() ? [entry(`Write ${language().title}`, 'square-code', () => openCode())] : []),
     '-',
     entry('Component side', 'cpu', clickOn('vtop'), '', view === 'top'),
     entry('Solder side', 'flip-horizontal-2', clickOn('vbot'), '', view === 'bottom'),

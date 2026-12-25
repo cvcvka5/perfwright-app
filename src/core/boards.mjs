@@ -224,4 +224,21 @@ const CPP = /^\s*(#include|void\s+(setup|loop)\s*\()/m,
 export const speaks = (id, text) =>
   boardOf(id)?.language === 'arduino' ? !PYTHON.test(text) || CPP.test(text) : !CPP.test(text);
 // the board of a project that runs code
-export const brainOf = doc => doc.parts.find(part => boardOf(part.id));
+export const brainsOf = doc => doc.parts.filter(part => boardOf(part.id));
+// the board asked for by name, else the first one
+export const brainOf = (doc, ref) => {
+  const all = brainsOf(doc);
+  return all.find(part => part.ref === ref) || all[0];
+};
+// Every board has its own program. One written before there was a board ('') belongs to the first.
+export const programOf = (doc, ref) =>
+  doc.programs?.[ref] ?? (ref === brainOf(doc)?.ref ? doc.programs?.[''] : undefined);
+export function withProgram(doc, ref = '', text) {
+  const programs = { ...doc.programs };
+  if (ref === (brainOf(doc)?.ref ?? '')) delete programs[''];
+  if (text) programs[ref] = text;
+  else delete programs[ref];
+  const next = { ...doc, programs };
+  if (!Object.keys(programs).length) delete next.programs;
+  return next;
+}

@@ -209,7 +209,8 @@ export function importWokwi(text, cat, sketch = '') {
   notes.push(...lost);
   const { doc: laid, failed } = arrange(doc, cat);
   const brain = sketch && brainOf(laid);
-  if (brain && speaks(brain.id, sketch)) laid.sketch = sketch.replaceAll('\r\n', '\n').slice(0, 100000);
+  if (brain && speaks(brain.id, sketch))
+    laid.programs = { [brain.ref]: sketch.replaceAll('\r\n', '\n').slice(0, 100000) };
   else if (brain) notes.push(`The code of this project is not one that ${brain.ref} can run here, so it stays behind.`);
   return { doc: laid, notes, skipped, failed };
 }

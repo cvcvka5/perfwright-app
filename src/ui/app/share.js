@@ -61,7 +61,7 @@ function sharedBoard({ doc: theirs, added }) {
         .join(''),
       // as a picture, nothing in it can run or take clicks
       picture = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg(theirs, cat, { view: 'top' }));
-    return `<p class="fine">Read only. ${theirs.board.cols} × ${theirs.board.rows} holes${theirs.board.strip ? ', stripboard' : ''}.${theirs.sketch ? ' It comes with a program, which has not been run.' : ''}</p>
+    return `<p class="fine">Read only. ${theirs.board.cols} × ${theirs.board.rows} holes${theirs.board.strip ? ', stripboard' : ''}.${theirs.programs ? ' It comes with a program, which has not been run.' : ''}</p>
     <img class="sharedpic" src="${picture}" alt="The shared board, seen from the component side">
     <h4>${plural(theirs.parts.length, 'part')}</h4>${parts}
     <h4>${plural(theirs.nets.length, 'net')}</h4>${nets}`;
