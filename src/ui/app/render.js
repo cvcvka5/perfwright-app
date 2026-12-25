@@ -36,10 +36,18 @@ function render() {
   $('zoom').querySelector('[data-z="-"]').disabled = CELL <= CELL_MIN;
   drawSheetTools();
   split = !!PANELS[tab].side && !codeOpen && matchMedia('(min-width: 1101px)').matches && $('left').offsetWidth > 0;
+  peek = codeOpen && tab === 'sim' && codeWide();
   for (const id of PANES) {
     const pane = $(id),
       scroll = pane.scrollTop;
-    pane.innerHTML = id === 'panel' ? PANELS[tab].html() : split ? PANELS[tab].side() : '';
+    const wanted = { panel: true, side: split, rshow: peek }[id];
+    pane.innerHTML = !wanted
+      ? ''
+      : id === 'panel'
+        ? PANELS[tab].html()
+        : id === 'side'
+          ? PANELS[tab].side()
+          : simPeek();
     pane.scrollTop = scroll;
   }
   drawBoard();

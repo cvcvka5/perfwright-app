@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-25
+
+### Changed
+
+- On a wide screen Code mode puts the editor in the middle, with the board, switches, sensors, displays and variables beside it. The scope and signal tools are in Simulate mode.
+
 ## [2.18.0] - 2026-12-25
 
 ### Added

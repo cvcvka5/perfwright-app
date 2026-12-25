@@ -28,7 +28,7 @@ The four buttons at the top set what the window is for. On a phone they are the 
 | Mode | Left | Right |
 | --- | --- | --- |
 | Design | the parts library | the selected part, checks, nets, tools |
-| Code | one file for each board that runs a program | the editor sits under the board |
+| Code | one file for each board that runs a program | the board, what the program drives, and its variables. The editor takes the middle |
 | Simulate | run controls, switches and sensors | parts, voltages, scope, serial output |
 | Build | the list of steps | the step you are on |
 

@@ -434,6 +434,12 @@ function simSide() {
     (inputsHtml() || '<p class="fine">This circuit has no switches or sensors to set.</p>')
   );
 }
+// what stands beside the editor: something to press, and something to watch
+function simPeek() {
+  if (!doc.parts.length) return '';
+  const trouble = `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>`;
+  return trouble + waitingForCode() + inputsHtml() + '<div id="simlive"></div>' + displayPanel();
+}
 function simPanel() {
   if (!doc.parts.length) return split ? '' : note('info', NOTHING_HERE);
   const hex = code?.program,
@@ -449,7 +455,7 @@ function simPanel() {
     : '';
   return (
     (split ? '' : simControls()) +
-    `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
+    (peek ? '' : `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>`) +
     otherErrors.map(t => note('error', esc(t))).join('') +
     (units.length > 1
       ? `<p class="fine">${units.map(u => u.ref).join(', ')} run together on one clock. A board may see another's pin up to 0.1 ms late.</p>`
@@ -463,10 +469,10 @@ function simPanel() {
           )
         : '') +
     board +
-    (split ? '' : waitingForCode()) +
-    displayPanel() +
-    (split ? '' : inputsHtml()) +
-    `<div id="simlive"></div>` +
+    (split || peek ? '' : waitingForCode()) +
+    (peek ? '' : displayPanel()) +
+    (split || peek ? '' : inputsHtml()) +
+    (peek ? '' : `<div id="simlive"></div>`) +
     scopeHtml() +
     signalsHtml() +
     `<h4>${ic('eye')}View</h4><label class="knob aloud"><input type="checkbox" data-volts ${showVolts ? 'checked' : ''}>Colour the copper by voltage</label>${showVolts ? '<div class="scale"></div><p class="fine" style="margin:0">Grey is ground, red is the highest supply. Point at a pin to probe it.</p>' : ''}${beep}` +

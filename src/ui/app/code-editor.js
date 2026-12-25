@@ -168,6 +168,8 @@ function drawCode() {
               ? 'Finished. The pins stay as they are'
               : `Running${memory?.(code.sketch) ?? ''}`;
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
+  // beside the editor the variables are always on screen, so their tab is not needed
+  if (codeWide() && codeSide === 'vars') codeSide = 'serial';
   $('cserial').hidden = $('cin').hidden = codeSide !== 'serial';
   $('cvars').hidden = codeSide !== 'vars';
   $('clog').hidden = codeSide !== 'log';
@@ -215,12 +217,16 @@ function showLine(l) {
     t.scrollTop = Math.max(0, y - t.clientHeight / 3);
   scrollCode();
 }
+const codeWide = () => matchMedia('(min-width: 1101px)').matches;
 let varsAt = 0;
 function paintVars(now) {
-  if (codeSide !== 'vars' || (!now && performance.now() - varsAt < 200)) return;
+  const wide = codeWide();
+  if ((!wide && codeSide !== 'vars') || (!now && performance.now() - varsAt < 200)) return;
   varsAt = performance.now();
+  const view = $(wide ? 'rvars' : 'cvars'),
+    title = wide ? '<h4>Variables</h4>' : '';
   if (!nano?.variables) {
-    $('cvars').innerHTML = '<p class="fine">Run the code to see its variables.</p>';
+    view.innerHTML = `${title}<p class="fine">Run the code to see its variables.</p>`;
     return;
   }
   const v = nano.variables(),
@@ -232,10 +238,11 @@ function paintVars(now) {
         )
         .join(''),
     own = nano.paused && v.locals.filter(l => l.name !== 'this');
-  $('cvars').innerHTML =
-    (own?.length ? `<h4>In ${esc(v.fn)}()</h4>${rows(own)}` : '') +
+  view.innerHTML =
+    title +
+    ((own?.length ? `<h4>In ${esc(v.fn)}()</h4>${rows(own)}` : '') +
       (v.globals.length ? `<h4>Everywhere</h4>${rows(v.globals)}` : '') ||
-    '<p class="fine">This program has no variables of its own.</p>';
+      '<p class="fine">This program has no variables of its own.</p>');
 }
 // the log follows its end, unless the reader has scrolled up
 function paintLog() {

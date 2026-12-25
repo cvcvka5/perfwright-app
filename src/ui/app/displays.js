@@ -169,7 +169,7 @@ const displaysOnBoard = () =>
     const p = doc.parts.find(q => q.ref === display.ref),
       box = screenBox(cat.get(p.id)),
       url = screenshot(display),
-      img = document.querySelector(`#panel img[data-screen="${display.ref}"]`),
+      img = document.querySelector(`:is(#panel, #rshow) img[data-screen="${display.ref}"]`),
       [x, y, w, h] = [box.x, box.y, box.w, box.h].map(n => n * CELL);
     if (img && img.src !== url) {
       img.src = url;

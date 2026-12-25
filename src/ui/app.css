@@ -3666,6 +3666,9 @@ body[data-mode='code'] #files {
   color: var(--m);
 }
 /* Code mode gives the editor the room; the board stays above it, to see what the program does */
+#beside {
+  display: none;
+}
 body[data-mode='code'] #code {
   height: max(var(--code, 0px), 62%);
 }
@@ -3675,6 +3678,55 @@ body[data-mode='code'] #stage {
 body[data-mode='code'] :is(#tools, #zoom),
 body[data-mode='simulate'] #tools {
   display: none;
+}
+/* with room to spare the editor takes the middle, the board and the variables stand beside it */
+@media (min-width: 1101px) {
+  body[data-mode='code'] {
+    --rw: 0px;
+    --preview: clamp(280px, 36%, 460px);
+  }
+  body[data-mode='code'] #right,
+  body[data-mode='code'] #cgrip,
+  body[data-mode='code'] #code [data-side='vars'] {
+    display: none;
+  }
+  body[data-mode='code'] #code {
+    top: 38px;
+    right: var(--preview);
+    height: auto;
+    border-top: 0;
+  }
+  body[data-mode='code'] #code header {
+    flex-wrap: wrap;
+  }
+  body[data-mode='code'] #stage {
+    inset: 38px 0 42% calc(100% - var(--preview));
+    border-left: 1px solid var(--line);
+  }
+  body[data-mode='code'] #beside {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--preview);
+    height: 42%;
+    overflow: auto;
+    padding: 8px 12px;
+    background: var(--s1);
+    border: solid var(--line);
+    border-width: 1px 0 0 1px;
+  }
+  body[data-mode='code'] .cbody {
+    display: grid;
+    grid-template: minmax(0, 68fr) minmax(0, 32fr) / 46px minmax(0, 1fr);
+  }
+  body[data-mode='code'] .cbody > .cside {
+    grid-column: 1 / -1;
+    width: auto;
+    max-width: none;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
 }
 @media (max-width: 1100px) {
   #modes span {

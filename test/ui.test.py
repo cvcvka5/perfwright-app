@@ -16,6 +16,13 @@ def check(name, cond, extra=""):
     print("ok  " if cond else "FAIL", name, "" if cond else extra)
 
 
+def open_tab(page, name):
+    # Code mode has no panel on a wide screen: its tabs are in Design
+    if page.evaluate("document.body.dataset.mode") == "code":
+        page.click('#modes [data-mode="design"]')
+    page.click(f'#tabs button[data-t="{name}"]')
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH"), args=["--no-sandbox"])
     pg = b.new_page(viewport={"width": 1500, "height": 900})
@@ -119,7 +126,7 @@ with sync_playwright() as p:
         "Fewer jumpers",
         "Design score",
     ]:
-        pg.click('#tabs button[data-t="smart"]')
+        open_tab(pg, "smart")
         pg.click(f'#panel button:has-text("{label}")')
         pg.wait_for_timeout(300)
     check("score card renders", "Design score" in pg.inner_text("#panel") or "/ 100" in pg.inner_text("#panel"))
@@ -146,7 +153,7 @@ with sync_playwright() as p:
         pg.locator("#vbot.on").count() == 1 and pg.locator("#stage #ov polyline, #stage #ov circle").count() > 0,
     )
     pg.screenshot(path=str(root / "dist" / "build.png"))
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     check("leaving build mode returns to the top view", pg.locator("#vtop.on").count() == 1)
     # simulate mode
     pg.click('#modes [data-mode="simulate"]')
@@ -162,7 +169,7 @@ with sync_playwright() as p:
     )
     check("no simulator error", pg.inner_text("#simerr") == "", pg.inner_text("#simerr"))
     pg.screenshot(path=str(root / "dist" / "sim.png"))
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     pg.click("#vsch")
     pg.wait_for_timeout(100)
     check(
@@ -193,7 +200,7 @@ with sync_playwright() as p:
     pg.wait_for_selector("#simlive .pinrow")
     pg.wait_for_timeout(300)
     check("the dropped LED lights in the simulator", "lit" in pg.inner_text("#simlive"), pg.inner_text("#simlive"))
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     pg.click("#clear")
     pg.click("#gallery [data-x]")
     pg.click("#auto")
@@ -265,7 +272,7 @@ with sync_playwright() as p:
         )
     )
     pg.set_input_files("#file", str(import_file))
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     pg.click("[data-fix]")
     check(
         "the fix button adds the missing capacitor",
@@ -371,12 +378,12 @@ with sync_playwright() as p:
     check("checks open with a verdict", "Ready to solder" in pg.inner_text("#panel"))
     pg.click('#panel [data-s="guide"]')
     check("verdict starts the build", pg.locator(".nowcard").count() == 1)
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     check(
         "smart tools are grouped",
         pg.locator("#panel h4.grouph").all_inner_texts() == ["Make", "Improve", "Check", "Bench"],
     )
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     pg.select_option("#exp", "png")
     pg.wait_for_selector("#panel img.shot")
     w = pg.evaluate("document.querySelector('#panel img.shot').naturalWidth")
@@ -418,7 +425,7 @@ with sync_playwright() as p:
         pg.locator('#side h4:has-text("Before power")').count() == 1
         and pg.locator('#side h4:has-text("Power on")').count() == 1,
     )
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('#panel [data-s="fault"]')
     pg.wait_for_selector(".meter")
     pg.fill('[data-read="5V"]', "5")
@@ -431,7 +438,7 @@ with sync_playwright() as p:
     pg.screenshot(path=str(root / "dist" / "fault.png"))
     pg.click("[data-tools-back]")
     check("back returns to the tools", pg.locator('#panel [data-s="fault"]').count() == 1)
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # own parts
     pg.click("#clear")
     pg.click("#gallery [data-x]")
@@ -556,7 +563,7 @@ with sync_playwright() as p:
     check("a wrong file is explained", "D2 on" in pg.inner_text("#serial"))
     pg.click('[data-code="off"]')
     check("code can be removed", pg.locator('[data-code="demo"]').count() == 1)
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # stripboard
     pg.click("#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
@@ -589,7 +596,7 @@ with sync_playwright() as p:
     pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_function("document.querySelector('#simlive').textContent.includes('lit')", timeout=10000)
     check("it simulates", True)
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     pg.select_option("#kind", "perf")
     check("and turns back", pg.evaluate(ok_) and not pg.evaluate("!!window.__pw.doc.board.strip"))
     # I2C displays
@@ -634,7 +641,7 @@ with sync_playwright() as p:
     check("and appear on the board", pg.locator("#ov image").count() == 2)
     pg.wait_for_timeout(400)
     pg.screenshot(path=str(root / "dist" / "i2c.png"))
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # everything connected
     pg.click("#clear")
     pg.click("#gallery [data-x]")
@@ -659,7 +666,7 @@ with sync_playwright() as p:
     )
     check("seen from below, a lit LED glows where the LED is", off < 2, off)
     pg.click("#vtop")
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.2"]', force=True)
     check("pointing at a pin traces its net", pg.locator("#trace circle").count() == 2)
     pg.click('#stage g[data-ref="R1"] .hit', force=True)
@@ -683,7 +690,7 @@ with sync_playwright() as p:
     pg.press("#reading", "Enter")
     pg.wait_for_timeout(200)
     check("a right reading ticks the step", pg.locator('.step.done:has-text("LEDNET should read")').count() == 1)
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # the code editor
     pg.fill("#gen", "traffic light")
     pg.press("#gen", "Enter")
@@ -701,10 +708,9 @@ with sync_playwright() as p:
     check("a pin without wiring is pointed out", "D7 is not connected" in pg.inner_text("#cmsg"))
     pg.click('#cgut [data-l="8"]')
     pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Paused at line 8')", timeout=5000)
-    pg.click('[data-side="vars"]')
-    a = int(pg.inner_text("#cvars .pinrow small"))
+    a = int(pg.inner_text("#rvars .pinrow small"))
     pg.click("#cpause")
-    pg.wait_for_function(f"+document.querySelector('#cvars .pinrow small').textContent === {a + 1}", timeout=5000)
+    pg.wait_for_function(f"+document.querySelector('#rvars .pinrow small').textContent === {a + 1}", timeout=5000)
     check("it stops at a marked line and shows variables", True)
     pg.click("#cstep")
     pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Paused at line 9')", timeout=5000)
@@ -717,14 +723,14 @@ with sync_playwright() as p:
     check("a mistake is explained", "Line 7" in pg.inner_text("#cmsg") and "semicolon" in pg.inner_text("#cmsg"))
     pg.screenshot(path=str(root / "dist" / "mistake.png"))
     pg.fill("#csrc", sk)
-    pg.click('#tabs button[data-t="checks"]')
+    pg.click('#modes [data-mode="design"]')
     check("the editor closes with Simulate", pg.locator("#code").is_hidden())
     check("the sketch is saved with the project", pg.evaluate("Object.values(window.__pw.doc.programs)[0].includes('n++;')"))
     pg.click('#modes [data-mode="code"]')
     pg.wait_for_function("document.querySelector('#cserial').textContent.includes('2')", timeout=10000)
     check("and runs again next time", True)
     pg.click('[data-c="close"]')
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # photo of the board: a drawing of the solder side, tilted, stands in for one
     pg.click("#demos")
     pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
@@ -739,7 +745,7 @@ with sync_playwright() as p:
     )
     f = root / "dist" / "photo.png"
     f.write_bytes(base64.b64decode(q["png"]))
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('[data-s="photo"]')
     pg.set_input_files("#photofile", str(f))
     pg.wait_for_selector('.marks [data-corner="3"]')
@@ -772,11 +778,11 @@ with sync_playwright() as p:
     pg.click('.spot:has-text("Joined")')
     pg.click("[data-again]")
     check("and leads to its build step", "bridge" in pg.inner_text(".nowcard").lower())
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # every Smart tool opens a page of its own and leads back to the list
     pg.click("#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     for key in ["place", "cmp", "jum", "fit", "pwr", "mcu", "score"]:
         pg.locator(f'#panel [data-s="{key}"]').scroll_into_view_if_needed()
         pg.click(f'#panel [data-s="{key}"]')
@@ -791,7 +797,7 @@ with sync_playwright() as p:
     pg.fill("#gen", "a rocket")
     pg.press("#gen", "Enter")
     check("a sentence it does not know gets an explanation", pg.locator("#panel .item.error").count() == 1)
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # serial numbers as curves
     pg.fill("#gen", "traffic light")
     pg.press("#gen", "Enter")
@@ -808,11 +814,11 @@ with sync_playwright() as p:
     check("serial numbers are drawn as curves", pixels > 1500, pixels)
     pg.screenshot(path=str(root / "dist" / "plot.png"))
     pg.click('[data-side="serial"]')
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # wires to cut, and steps read aloud
     pg.click("#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('[data-s="wires"]')
     jumpers = pg.evaluate("window.__pw.doc.routes.wires.length")
     check("every jumper is on the cut list", pg.locator(".cutwire").count() == jumpers)
@@ -828,7 +834,7 @@ with sync_playwright() as p:
     pg.keyboard.press("PageDown")
     check("a foot pedal marks a step done", pg.locator(".step.done").count() == done + 1)
     pg.uncheck("[data-aloud]")
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # a Wokwi project as a zip, with its sketch
     import zipfile
 
@@ -858,7 +864,7 @@ with sync_playwright() as p:
     pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_function("document.querySelector('#simlive')?.textContent.includes('lit')", timeout=15000)
     check("its sketch runs on the board", True)
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # a module with its pins in another order
     oled = "ssd1306-i2c-gnd-vcc"
     pg.fill("#gen", "SSD1306 OLED 0.96in I2C (GND VCC SCL SDA) with Arduino")
@@ -866,7 +872,7 @@ with sync_playwright() as p:
     ref = pg.evaluate(f"window.__pw.doc.parts.find(p => p.id === '{oled}').ref")
     supply = "(ref, n) => window.__pw.doc.nets.find(net => net.pins.includes(ref + '.' + n))?.name"
     before = [pg.evaluate(f"({supply})('{ref}', {n})") for n in (1, 2)]
-    pg.click('#tabs button[data-t="part"]')
+    open_tab(pg, "part")
     pg.fill("#q", "ssd1306")
     pg.click(f'#plist .part[data-id="{oled}"]')
     pg.click("[data-mypins]")
@@ -886,7 +892,7 @@ with sync_playwright() as p:
     # what tolerances do
     pg.click("#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('[data-s="real"]')
     pg.wait_for_selector("#panel .tw table", timeout=20000)
     drift = pg.inner_text("#panel .tw")
@@ -963,11 +969,11 @@ with sync_playwright() as p:
     pg.select_option("[data-scope-edge]", "")
     pg.click('[data-sim="run"]')
     pg.select_option("[data-scope-span]", "2")
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # the parts drawer
     pg.click("#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('[data-s="drawer"]')
     check("an empty drawer means buying everything", "9 parts to buy" in pg.inner_text("#panel"))
 
@@ -987,7 +993,7 @@ with sync_playwright() as p:
         "window.__pw.doc = (d => { d.parts.find(p => p.value === '470').value = '1.05k'; return d; })(structuredClone(window.__pw.doc))"
     )
     pg.keyboard.press("Escape")
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('[data-s="drawer"]')
     pg.click("[data-near]")
     check("a close value can be used", pg.evaluate("window.__pw.doc.parts.filter(p => p.value === '1k').length") == 2)
@@ -997,11 +1003,11 @@ with sync_playwright() as p:
     pg.click("[data-unbuilt]")
     pg.reload()
     pg.wait_for_selector("#stage svg")
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('[data-s="drawer"]')
     check("any value can go in the drawer", pg.input_value('[data-stock-value="4.7k"]') == "25")
     check("the drawer survives a reload", pg.input_value('[data-stock-value="1k"]') == "10")
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # a sensor on the bus, read by the sketch that is written for it
     pg.fill("#gen", "BME280 with Arduino")
     pg.click("#genbtn")
@@ -1060,7 +1066,7 @@ with sync_playwright() as p:
     pg.click("#vsch")
     pg.wait_for_timeout(300)  # a few frames of the running simulation
     check("the schematic has no board overlay on it", pg.locator("#stage #ov").count() == 0)
-    check("the screen stays in the panel", pg.locator('#panel img[data-screen="M2"]').count() == 1)
+    check("the screen stays in the panel", pg.locator(':is(#panel, #rshow) img[data-screen="M2"]').count() == 1)
     pg.click("#vbot")
     pg.wait_for_timeout(300)
     check("a screen is not drawn on the solder side", pg.locator("#stage #ov image").count() == 0)
@@ -1078,7 +1084,7 @@ with sync_playwright() as p:
         """() => { const d = structuredClone(window.__pw.doc);
                    Object.assign(d.parts.find(p => p.ref === 'M2'), { onCase: true, leads: {} }); window.__pw.doc = d; }"""
     )
-    pg.wait_for_selector('#panel img[data-screen="M2"]')
+    pg.wait_for_selector(':is(#panel, #rshow) img[data-screen="M2"]')
     pg.wait_for_timeout(300)
     check("a screen wired off the board is not drawn on it", pg.locator("#stage #ov image").count() == 0)
     simulate("TM1637 with Arduino")
@@ -1122,7 +1128,7 @@ with sync_playwright() as p:
         timeout=30000,
     )
     size = pg.evaluate(
-        "(({ naturalWidth: w, naturalHeight: h }) => [w, h])(document.querySelector('#panel img[data-screen]'))"
+        "(({ naturalWidth: w, naturalHeight: h }) => [w, h])(document.querySelector(':is(#panel, #rshow) img[data-screen]'))"
     )
     check("a colour display shows the picture of the sketch", size == [320, 240], size)
     pg.screenshot(path=str(root / "dist" / "tft.png"))
@@ -1179,10 +1185,10 @@ with sync_playwright() as p:
     pg.wait_for_selector('#simlive:has-text("red + blue")', timeout=15000)
     check("an RGB LED mixes its colours", True)
     pg.screenshot(path=str(root / "dist" / "seg.png"))
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # names, pins and short help while typing
     pg.click("[data-c=close]") if pg.is_visible("[data-c=close]") else None
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     pg.fill("#gen", "LED with Pico")
     pg.click("#genbtn")
     pg.click('#modes [data-mode="simulate"]')
@@ -1217,9 +1223,10 @@ with sync_playwright() as p:
     pg.keyboard.press("ArrowDown")
     check("the arrows move the choice", pg.get_attribute("#coffer1", "aria-selected") == "true")
     pg.keyboard.press("Escape")
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # the pins over time, with the bytes on them
     simulate("BME280 with Pico")
+    pg.click('#modes [data-mode="simulate"]')
     pg.click('[data-signals="open"]')
     pg.wait_for_function(
         "document.querySelector('#talks')?.textContent.includes('I2C 0x76 (M2) writes')", timeout=30000
@@ -1243,7 +1250,7 @@ with sync_playwright() as p:
     # mounting holes
     pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    pg.click('#tabs button[data-t="smart"]')
+    open_tab(pg, "smart")
     pg.click('#panel [data-s="mounts"]')
     clean = "window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok && !window.__pw.E.drc(window.__pw.doc, window.__pw.cat).some(x => x.sev === 'error')"
     check(
@@ -1267,7 +1274,7 @@ with sync_playwright() as p:
     check("a step says which leg goes where", "longer leg is plus" in pg.inner_text(".nowcard .tip"))
     check("the build starts with drilling", "Drill 4 holes" in pg.locator(".step").nth(1).inner_text())
     pg.screenshot(path=str(root / "dist" / "mounts.png"))
-    pg.click('#tabs button[data-t="checks"]')
+    open_tab(pg, "checks")
     # the layout optimiser, also where the page may not start a worker (the desktop window)
     page_file = root / "dist" / "index.html"
     held_back = root / "dist" / "no-worker.html"
@@ -1285,7 +1292,7 @@ with sync_playwright() as p:
         opt.click('#gallery [data-demo="555 blinker 2 Hz"]')
         layout = "JSON.stringify(window.__pw.doc.parts.map(p => [p.ref, p.x, p.y, p.rot || 0]))"
         was = opt.evaluate(layout)
-        opt.click('#tabs button[data-t="smart"]')
+        open_tab(opt, "smart")
         opt.click('[data-s="opt"]')
         opt.click('[data-opt="start"]')
         opt.wait_for_selector('[data-opt="stop"]')
@@ -1338,7 +1345,7 @@ with sync_playwright() as p:
         )
         bb.screenshot(path=str(root / "dist" / f"breadboard-{width}.png"))
         if width > 800:
-            bb.click('#tabs button[data-t="checks"]')
+            open_tab(bb, "checks")
             check("nothing to solder, ready to plug in", "Ready to plug in" in bb.inner_text("#panel"))
             bb.click('#panel [data-move]')
             bb.wait_for_function("!window.__pw.doc.board.bread")
@@ -1567,7 +1574,7 @@ with sync_playwright() as p:
     ed.click("#undo")
     check("undo takes the moves back", place_of("D1") == was, place_of("D1"))
     # arrange, route and check, across the views
-    ed.click('#tabs button[data-t="smart"]')
+    open_tab(ed, "smart")
     ed.click('#panel button:has-text("Auto-place")')
     ed.wait_for_timeout(500)
     ed.click("#route")
