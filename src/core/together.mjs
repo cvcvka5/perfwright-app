@@ -2,8 +2,10 @@
 // the board that is furthest behind, so no board sees a change before it has happened.
 import { HZ } from './board.mjs';
 
-// 20 us: a board can be this late in seeing what another one did
-export const SLICE = 320;
+// While pins are changing, the boards meet every 20 us. In quiet stretches they take longer turns, up to 0.1 ms,
+// which is what one board alone does. So a board can be at most 0.1 ms late in seeing what another one did.
+export const FINE = 320,
+  COARSE = 1600;
 
 // boards: Board instances sharing `sim`. Runs for `seconds` or until `deadline` (ms) or a board pauses.
 export function runTogether(boards, sim, seconds, deadline = Infinity) {
@@ -12,9 +14,15 @@ export function runTogether(boards, sim, seconds, deadline = Infinity) {
     start = now(),
     end = start + Math.round(seconds * HZ);
   let time = start,
-    loops = 0;
+    loops = 0,
+    slice = FINE;
+  // boards with no wire between them have nothing to tell each other
+  const seen = new Set();
+  const linked = boards.some(b => b.wiring.pins.some(p => p.used !== false && (seen.has(p.node) || !seen.add(p.node))));
+  if (!linked) slice = COARSE;
   while (time < end && !boards.some(b => b.paused)) {
-    let limit = Math.min(end, time + SLICE);
+    let limit = Math.min(end, time + slice),
+      changed = false;
     for (const b of boards) if (b.cycles < limit) limit = b.due(b.cycles, limit);
     // furthest behind first; when one changes a pin, the others stop there too
     for (const b of [...boards].sort((a, c) => a.cycles - c.cycles)) {
@@ -26,6 +34,7 @@ export function runTogether(boards, sim, seconds, deadline = Infinity) {
         e.board = b; // so the person is told whose program stopped
         throw e;
       }
+      changed ||= b.changed;
       if (b.changed) limit = Math.max(time, Math.min(limit, b.cycles));
     }
     const next = now();
@@ -33,6 +42,7 @@ export function runTogether(boards, sim, seconds, deadline = Infinity) {
     // a board that ran ahead shows its pins when the circuit gets there
     for (const b of boards) if (b.cycles <= next) b.settle();
     time = next;
+    if (linked) slice = changed ? FINE : Math.min(COARSE, slice * 2);
     if (!(++loops & 15) && performance.now() > deadline) break;
   }
   return (time - start) / HZ;

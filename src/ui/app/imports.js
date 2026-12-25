@@ -147,9 +147,18 @@ function openText(text, name, sketch) {
       );
     else openOwnFormat(text, name);
   } catch (e) {
-    tab = 'checks';
-    out(note('error', esc(e.message)));
+    importFailed(e, name);
   }
+}
+// what went wrong in a plain sentence, then what the reader said
+function importFailed(e, name) {
+  tab = 'checks';
+  out(
+    note(
+      'error',
+      `<b>Could not open ${esc(name || 'this file')}</b>Your open project was not changed.<br><small>${esc(e.message)}</small>`,
+    ),
+  );
 }
 // One project file, or a Wokwi project as a zip or as its separate files.
 async function openFiles(files) {
@@ -179,8 +188,7 @@ async function openFiles(files) {
     const title = /diagram\.json$/i.test(main) ? files[0].name : main;
     openText(texts.get(main), title.replace(/^diagram\.json$|(\.perfwright)?\.(json|net|zip)$/i, ''), sketch);
   } catch (e) {
-    tab = 'checks';
-    out(note('error', esc(e.message)));
+    importFailed(e, files[0]?.name);
   }
 }
 $('backupbtn').onclick = () => {

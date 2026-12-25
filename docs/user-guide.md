@@ -314,7 +314,7 @@ While a program runs, **Pins over time** shows every pin of the board that chang
 
 Each board that runs a program keeps its own. With two or more on the design, pick one in the list above the editor to see its code, output and variables. In Simulate they all run at once on one clock, and a breakpoint on one stops them all.
 
-Pins wired between boards carry their level and PWM to the other side. A board may see a change up to 20 µs late. Serial, I2C and SPI between two boards are not simulated yet. Join their grounds: the simulator does it for you and says so, but the real boards need the wire.
+Pins wired between boards carry their level and PWM to the other side. A board may see a change up to 0.1 ms late. The more boards there are, the slower the simulation runs; the time shown says how fast it is going. Serial, I2C and SPI between two boards are not simulated yet. Join their grounds: the simulator does it for you and says so, but the real boards need the wire.
 
 ### Arduino code
 

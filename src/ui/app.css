@@ -1150,6 +1150,26 @@ textarea {
   height: 12px;
   color: var(--m);
 }
+#nosave {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--s2);
+  border: 1px solid var(--bad);
+  border-radius: var(--r-s);
+}
+#nosave[hidden] {
+  display: none;
+}
 footer {
   display: flex;
   align-items: center;
@@ -1927,7 +1947,8 @@ button:disabled {
 .ctabs button.on {
   color: var(--a);
 }
-#cserial {
+#cserial,
+#clog {
   flex: 1;
   margin: 0;
   padding: 6px 10px;
@@ -3421,4 +3442,9 @@ h4 .link {
     border: 0;
     border-bottom: 1px solid var(--line);
   }
+}
+
+/* five tabs have to fit beside the code */
+.cside .ctabs {
+  flex-wrap: wrap;
 }

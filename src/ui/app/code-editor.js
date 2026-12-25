@@ -58,6 +58,7 @@ function runSketch() {
     resetSim();
     if (e.line === undefined) throw e;
     codeError = { line: e.line, text: e.message };
+    logIt(brain().ref, `does not compile, line ${e.line}: ${e.message}`);
   }
   render();
   if (codeError) showLine(codeError.line);
@@ -169,6 +170,8 @@ function drawCode() {
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
   $('cserial').hidden = $('cin').hidden = codeSide !== 'serial';
   $('cvars').hidden = codeSide !== 'vars';
+  $('clog').hidden = codeSide !== 'log';
+  paintLog();
   $('cplot').hidden = codeSide !== 'plot';
   drawLive();
   plotted = null;
@@ -234,6 +237,15 @@ function paintVars(now) {
       (v.globals.length ? `<h4>Everywhere</h4>${rows(v.globals)}` : '') ||
     '<p class="fine">This program has no variables of its own.</p>';
 }
+// the log follows its end, unless the reader has scrolled up
+function paintLog() {
+  const box = $('clog'),
+    text = runLog.join('\n');
+  if (codeSide !== 'log' || box.textContent === text) return;
+  const end = box.scrollTop + box.clientHeight > box.scrollHeight - 8;
+  box.textContent = text;
+  if (end) box.scrollTop = box.scrollHeight;
+}
 // the numbers in the serial output as curves
 let plotted = null;
 function paintPlot() {
@@ -263,6 +275,7 @@ function tickCode() {
   }
   paintVars(false);
   paintPlot();
+  paintLog();
   const halted = !!nano?.paused;
   if (halted !== lastHalt || (nano?.hints?.size || 0) !== codeShown || !!nano?.finished !== lastDone) {
     lastHalt = halted;

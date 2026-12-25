@@ -19,6 +19,12 @@ let code = null,
 let units = [], // { ref, code, nano, serial, fromStart }
   otherErrors = [];
 const runners = () => units.map(u => u.nano);
+// What happened and what the boards printed, newest last. Read only.
+let runLog = [];
+function logIt(ref, text) {
+  runLog.push(`${simx ? simx.sim_time().toFixed(3) : '0.000'}  ${ref.padEnd(4)} ${text}`);
+  if (runLog.length > 500) runLog.shift();
+}
 const unitOf = ref => units.find(u => u.ref === ref);
 function showUnit(ref) {
   const unit = unitOf(ref);
@@ -41,6 +47,7 @@ function codeFor(part, before) {
   } catch (e) {
     if (e.line === undefined) throw e;
     otherErrors.push(`${part.ref} does not run. Line ${e.line}: ${e.message}`);
+    logIt(part.ref, `does not compile, line ${e.line}: ${e.message}`);
     return null;
   }
 }
@@ -104,9 +111,13 @@ function resetSim() {
       const own = programs.find(c => c.ref === mcu.ref),
         unit = { ref: mcu.ref, code: own, serial: '', fromStart: '' },
         decoder = new TextDecoder();
+      let line = '';
       unit.nano = new own.Run(own.sketch || own.program, sim, mcu, b => {
         const text = decoder.decode(Uint8Array.of(b), { stream: true });
         unit.serial = (unit.serial + text).slice(-12000);
+        const lines = (line + text).split('\n');
+        line = lines.pop().slice(0, 200);
+        for (const whole of lines) logIt(mcu.ref, whole.replace(/\r$/, ''));
         if (unit.fromStart.length < 20000) unit.fromStart += text;
         if (unit.nano === nano) {
           serial = unit.serial;
@@ -114,6 +125,7 @@ function resetSim() {
         }
       });
       if (own.sketch) unit.nano.breaks = breaksOf(mcu.ref);
+      logIt(mcu.ref, 'started');
       return unit;
     });
     nano = unitOf(shown)?.nano ?? null;
@@ -147,6 +159,7 @@ function simRun() {
           }
           // a board that has just reached a breakpoint comes to the front, once
           const stopped = heldUnit();
+          if (stopped && !was) logIt(stopped.ref, `paused at line ${stopped.nano.line}`);
           if (stopped && !was && !nano?.paused) {
             codeOpen = true;
             pickBoard(stopped.ref);
@@ -154,6 +167,7 @@ function simRun() {
         } catch (e) {
           const at = units.find(u => u.nano === e.board) ?? units[0],
             who = units.length > 1 ? `${at.ref}: ` : '';
+          logIt(at.ref, e.line ? `stopped in line ${e.line}: ${e.message}` : e.message);
           if (e.line) {
             if (at.ref !== brain()?.ref) pickBoard(at.ref);
             codeError = { line: e.line, text: e.message };
@@ -377,7 +391,7 @@ function simPanel() {
     `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
     otherErrors.map(t => note('error', esc(t))).join('') +
     (units.length > 1
-      ? `<p class="fine">${units.map(u => u.ref).join(', ')} run together on one clock. A board may see another's pin up to 20 µs late.</p>`
+      ? `<p class="fine">${units.map(u => u.ref).join(', ')} run together on one clock. A board may see another's pin up to 0.1 ms late.</p>`
       : '') +
     (codeError && !simError
       ? note('error', `<b>The program does not run</b>Line ${codeError.line}: ${esc(codeError.text)}`)

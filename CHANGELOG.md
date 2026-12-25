@@ -8,6 +8,9 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 - Every board on a design keeps its own program. The editor has a list to pick whose is shown, and older files open as before.
 - All boards with a program run together on one clock, however many there are. A breakpoint on one stops them all.
+- A read-only log beside the code lists what started, stopped and was printed, for every board.
+- A warning stays up while the work cannot be saved, and the status bar says when you are offline.
+- A file that cannot be opened is named, with a note that the open project did not change.
 
 ## [2.2.0] - 2026-12-25
 
