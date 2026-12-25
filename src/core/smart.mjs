@@ -256,7 +256,7 @@ export function complete(doc, cat, ref) {
       // the pins that are asked for by name stay free until their turn comes
       const named = new Set(brain ? Object.values(signals).map(to => pinOn(brain, [to].flat()[0])) : []);
       const tooHigh = out5V && brain?.high < 5;
-      for (const [name, to] of Object.entries(board && !tooHigh && (!strict || boardOf(board.id)) ? signals : {})) {
+      for (const [name, to] of Object.entries(board && (!strict || boardOf(board.id)) ? signals : {})) {
         const [wanted, ohms] = [to].flat(),
           mine = pinOn(brain, wanted),
           any = strict ? !mine && /^D/.test(wanted) : !/^A\d$/.test(wanted) || brain.analog.length,
@@ -264,7 +264,14 @@ export function complete(doc, cat, ref) {
           q =
             bpin(x => x.name === mine || called(x) === mine) ||
             (any ? bpin(x => spare(x) && !named.has(called(x))) : null);
-        if (p && q && !netMap(d).has(p.id)) {
+        if (p && q && !netMap(d).has(p.id) && tooHigh) {
+          // 22k over 39k makes about 3.2 V of 5 V and barely loads a comparator's pull-up
+          const [upper, lower] = ['22k', '39k'].map(value => helper('res-quarter', value, p.pin - 1));
+          if (!upper || !lower) continue;
+          d = connect(connect(connect(d, p.id, upper + '.1'), upper + '.2', q.id), q.id, lower + '.1');
+          join('GND', lower + '.2');
+          added.push(`${name} to ${q.name} through a divider of ${upper} 22 kΩ and ${lower} 39 kΩ`);
+        } else if (p && q && !netMap(d).has(p.id)) {
           const r = ohms && helper('res-quarter', ohms, p.pin - 1);
           if (r) d = connect(connect(d, q.id, r + '.1'), r + '.2', p.id);
           else d = connect(d, q.id, p.id);

@@ -4,7 +4,8 @@ import { expected, makeRunner } from '../src/core/bench.mjs';
 import { addPart, newDoc } from '../src/core/doc.mjs';
 import { moduleOf } from '../src/core/modules.mjs';
 import { isSimulated, simNetlist } from '../src/core/sim.mjs';
-import { cat, read } from './helpers.mjs';
+import { cat, load, read } from './helpers.mjs';
+import { withBoard } from '../src/core/smart.mjs';
 
 const { instance } = await WebAssembly.instantiate(read('sim/target/wasm32-unknown-unknown/release/perfsim.wasm'), {});
 const run = makeRunner(instance.exports);
@@ -180,4 +181,24 @@ test('a relay module takes its input, so the program that switches it has someth
   assert.deepEqual(skipped, []);
   const input = items.find(it => it.kind === 'relayin');
   assert.match(text.split('\n')[input.index], /^R \d+ 0 1000$/);
+});
+
+test('a gas sensor reaches a 3.3 V board through dividers that keep its 5 V outputs in range', () => {
+  for (const board of ['Pico', 'ESP32-S3']) {
+    const { doc, ok } = withBoard(`MQ-2 with ${board}`, cat);
+    assert.ok(ok, board);
+    const sensor = doc.parts.find(p => p.id === 'mq-2').ref,
+      brain = doc.parts.find(p => cat.get(p.id).cat === 'board').ref,
+      taps = doc.nets.filter(n => !/GND|VCC|3V3/.test(n.name) && n.pins.some(x => x.startsWith(brain + '.')));
+    assert.equal(taps.length, 2, board);
+    for (const tap of taps) assert.ok(!tap.pins.some(x => x.startsWith(sensor + '.')), `${board} ${tap.name}`);
+    // the gas at both ends: the most that arrives stays under 3.3 V, and a high still reads as high
+    const most = taps.map(() => 0);
+    for (const at of [0.001, 0.999]) {
+      const s = load(doc, { [sensor]: at });
+      for (let i = 0; i < 20; i++) s.sim.step(0.001);
+      taps.forEach((tap, i) => (most[i] = Math.max(most[i], s.v(tap.name))));
+    }
+    for (const volts of most) assert.ok(volts > 2.5 && volts < 3.4, `${board} ${volts}`);
+  }
 });
