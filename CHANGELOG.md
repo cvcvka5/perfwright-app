@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-25
+
+### Added
+
+- The words in the datasheet PDF can be selected and searched.
+
 ## [2.16.1] - 2026-12-25
 
 ### Changed

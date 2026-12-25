@@ -40,7 +40,21 @@ const BOARD_ON_PAPER = {
 const recolour = (svg, inks) => svg.replace(/#[0-9a-f]{6}/gi, c => inks[c.toLowerCase()] ?? c);
 
 const text = (x, y, s, size = 3.4, more = '') =>
-  `<text x="${x}" y="${y}" font-size="${size}" ${more}>${esc(String(s))}</text>`;
+  `<text x="${x}" y="${y}" font-size="${size}" data-t="1" ${more}>${esc(String(s))}</text>`;
+// the page's own words and where they stand, so that the PDF can offer them for selecting and searching
+export function pageTexts(svg) {
+  const plain = s =>
+    s.replace(/&(amp|lt|gt|quot|#39);/g, (_, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
+  return [
+    ...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)" data-t="1"([^>]*)>([^<]*)<\/text>/g),
+  ].map(([, x, y, size, more, words]) => ({
+    x: +x,
+    y: +y,
+    size: +size,
+    end: more.includes('text-anchor="end"'),
+    words: plain(words),
+  }));
+}
 const rule = (y, x0 = LEFT, x1 = RIGHT, colour = LINE) =>
   `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${colour}" stroke-width=".25"/>`;
 // breaks a sentence into lines of at most `chars` characters

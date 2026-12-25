@@ -23,7 +23,13 @@ async function pageJpeg(svg, fonts) {
   canvas.height = height;
   canvas.getContext('2d').drawImage(img, 0, 0, width, height);
   const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.92));
-  return { jpeg: new Uint8Array(await blob.arrayBuffer()), width, height, link: { url: REPO, box: LINK_BOX } };
+  return {
+    jpeg: new Uint8Array(await blob.arrayBuffer()),
+    width,
+    height,
+    link: { url: REPO, box: LINK_BOX },
+    texts: pageTexts(svg),
+  };
 }
 // the board from an angle, on white; nothing where the browser cannot draw in 3D
 function view3dPicture() {
