@@ -1,7 +1,25 @@
 // Demo boards, the gallery, and building a circuit from a sentence.
 
+function integrate(t) {
+  const made = plainly(() => addParts(doc.parts.length ? doc : null, t, cat));
+  if (!made.ok)
+    return showResult('wand-sparkles', 'Added to your design', note('error', 'No free space for these parts.'));
+  commit(made.doc);
+  showResult(
+    'wand-sparkles',
+    'Added to your design',
+    made.added.map(a => note('ok', esc(a))).join('') +
+      (made.failed.length ? note('warning', `No room for: ${esc(made.failed.join(', '))}`) : '') +
+      note('info', 'Undo takes it all back. Code you have written was not changed.'),
+  );
+}
 function genText(t) {
   if (!t.trim()) return;
+  // Parts named on their own join the design that is open, and so do two or more on an empty board. A circuit asked for
+  // by what it does still comes as a design of its own.
+  const wanted = mentions(t),
+    circuit = /555|blink|traffic|regulat|supply|divid|pass|amplif|filter|night|mosfet|\bleds on\b/i.test(t);
+  if (!circuit && wanted.parts.length && (doc.parts.length || wanted.parts.length > 1)) return integrate(t);
   const g = plainly(() => withBoard(t, cat) || generate(t, cat));
   if (!g.ok) {
     showResult('wand-sparkles', 'Text to circuit', note('error', esc(g.error)));

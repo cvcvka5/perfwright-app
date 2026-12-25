@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-25
+
+### Added
+
+- Describing parts, such as "add a buzzer and two buttons", puts them into the open design, wired, as one undo step. Words are matched whole, so "OLED" is no longer read as an LED.
+
 ## [2.7.0] - 2026-12-25
 
 ### Changed
