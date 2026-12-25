@@ -153,7 +153,7 @@ $('route').onclick = () => {
   out(
     note(
       r.failed.length ? 'warning' : 'ok',
-      `<b>Routed${boardKind(doc.board) === 'perf' ? ` (${$('profile').selectedOptions[0].text})` : ''}</b>${doc.board.bread ? '' : doc.board.strip ? r.stats.cuts + ' track cuts, ' : r.stats.bridges + ' solder bridges, '}${r.stats.wires} jumpers (${r.stats.wireLen} holes), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
+      `<b>Routed${boardKind(doc.board) === 'perf' ? ` (${$('profile').selectedOptions[0].text})` : ''}</b>${doc.board.bread ? '' : doc.board.strip ? plural(r.stats.cuts, 'track cut') + ', ' : plural(r.stats.bridges, 'solder bridge') + ', '}${plural(r.stats.wires, 'jumper')} (${plural(r.stats.wireLen, 'hole')}), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
     ),
   );
   tab = 'checks';
