@@ -9,7 +9,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - A right-click menu for the board, parts, the library and the side panel tabs. It also arranges the page: show or hide each bar and panel tab, move the parts library to the other side, or reset the layout.
 - About twenty more parts work in Simulate: buck and boost modules, the TL431, the logic level converter, the microphone, current and heart-rate modules, the IR receiver, optocouplers, the reflective sensor, the 3-pin fan and the piezo disc.
 - The starter programs now drive RGB LEDs and 7-segment digits, and read DIP, tilt and reed switches. An RGB LED used to stay dark.
-- Auto now wires buttons, switches, knobs, light and temperature sensors, analog sensor modules, RGB LEDs, buzzers and 7-segment digits to the board, so dropping one gives a circuit you can press and turn in Simulate. Gas sensors stay unwired on 3.3 V boards, because their outputs reach 5 V.
+- Auto now wires buttons, switches, knobs, light and temperature sensors, analog sensor modules, RGB LEDs, buzzers and 7-segment digits to the board, so dropping one gives a circuit you can press and turn in Simulate. On a 3.3 V board, gas and sound sensor outputs reach 5 V, so Auto puts a voltage divider on each.
 - Asking for a part by its full name gets that part; "DIP switch 4 position" used to place the 2 position one.
 - MicroPython on ESP32 boards takes pins above GPIO 29; `Pin(42)` used to fail with "invalid pin".
 - Auto now wires the data, clock and select pins of SPI screens and chips on ESP32 boards, so the starter program drives them.

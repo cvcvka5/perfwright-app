@@ -20,7 +20,7 @@ const knob = (low, high) => ({ pins: { W: 'A0' }, ties: { [low]: 'GND', [high]: 
 // a sensor that is only a resistance needs a second resistor under it to give a voltage
 const divider = (sense, supply) => ({ pins: { [sense]: 'A0' }, ties: { [supply]: 'VCC' }, down: sense });
 const analog = { pins: { VOUT: 'A0' }, ties: { VS: 'VCC' } };
-// its outputs swing to 5 V, so a 3.3 V board is left unwired rather than damaged
+// its outputs swing to 5 V, so a 3.3 V board gets them through a divider
 const gas = { pins: { AO: 'A0', DO: 'D2' }, out5V: true };
 // colour pins through a resistor each, from D9, which can dim them
 const colours = (names, ties) => ({ pins: Object.fromEntries(names.map((n, i) => [n, ['D' + (9 + i), '220']])), ties });
