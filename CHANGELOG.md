@@ -85,6 +85,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The start gallery says "1 part", not "1 parts".
 - Escape in a value or net name field puts the old text back.
 - A saved version with one part says "1 part".
 - The shortcut list shows the redo, paste and search keys, and the desktop ones.
