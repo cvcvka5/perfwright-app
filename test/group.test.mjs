@@ -6,7 +6,7 @@ import { generate } from '../src/core/recipes.mjs';
 import { drc, lvs, erc } from '../src/core/checks.mjs';
 import { route } from '../src/core/route.mjs';
 import { parseProject } from '../src/core/project.mjs';
-import { extract, insertBlock, moveGroup, partsInside, removeGroup, turnGroup } from '../src/core/group.mjs';
+import { extract, insertBlock, moveGroup, partsInside, removeGroup, turnGroup, lockGroup } from '../src/core/group.mjs';
 const blink = generate('555 blinker 2 Hz', cat).doc,
   all = blink.parts.map(p => p.ref);
 const sound = d => {
@@ -80,4 +80,19 @@ test('a selection turns as one piece and keeps its connections', () => {
     d.parts.map(p => (p.rot || 0) % 4),
   );
   assert.equal(turnGroup(newDoc(10, 10), cat, ['R1']), null);
+});
+
+test('several parts are locked together, and freed when all of them already are', () => {
+  const one = lockGroup(blink, [all[0]]),
+    both = lockGroup(one, all.slice(0, 2));
+  assert.deepEqual(
+    both.parts.slice(0, 3).map(p => !!p.fixed),
+    [true, true, false],
+  );
+  assert.deepEqual(
+    lockGroup(both, all.slice(0, 2))
+      .parts.slice(0, 2)
+      .map(p => !!p.fixed),
+    [false, false],
+  );
 });

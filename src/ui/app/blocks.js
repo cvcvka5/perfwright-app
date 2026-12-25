@@ -237,6 +237,10 @@ function groupKey(e) {
     shift((view === 'bottom' ? -step[0] : step[0]) * by, step[1] * by);
     return true;
   }
+  if (actionOf(e) === 'lock') {
+    commit(lockGroup(doc, picked()));
+    return true;
+  }
   if (actionOf(e) === 'rotate' && view !== 'schematic') {
     turn(e.shiftKey ? 3 : 1);
     return true;

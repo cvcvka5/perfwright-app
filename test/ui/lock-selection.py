@@ -1,0 +1,10 @@
+for x in (150, 320):
+    page.click('#plist .part[data-id="ne555"]')
+    page.locator("#stage svg").click(position={"x": x, "y": 170})
+page.keyboard.press("Escape")
+page.keyboard.press("Control+a")
+fixed = lambda: page.evaluate("window.__pw.doc.parts.map(p => !!p.fixed)")
+page.keyboard.press("l")
+check("L keeps everything selected in place", fixed() == [True, True], fixed())
+page.keyboard.press("l")
+check("L again frees it", fixed() == [False, False], fixed())
