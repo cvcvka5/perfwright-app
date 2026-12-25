@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-25
+
+### Added
+
+- Export the project as a datasheet PDF: cover, parts, pinouts, schematic, both board sides, 3D view and assembly steps, light for printing, with an option to print the board at true size.
+
 ## [2.10.0] - 2026-12-25
 
 ### Added

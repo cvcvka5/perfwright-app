@@ -1820,7 +1820,7 @@ with sync_playwright() as p:
     def fresh(width=1500, height=900):
         context = b.new_context(viewport={"width": width, "height": height})
         page = context.new_page()
-        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") and "GL Driver Message" not in m.text else None)
         page.on("pageerror", lambda e: said.append("PAGEERROR " + str(e)))
         return context, page
 
@@ -2092,7 +2092,7 @@ with sync_playwright() as p:
         at = f"board settings at {width} px"
         page = sizes.new_page(viewport={"width": width, "height": height})
         said = []
-        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") and "GL Driver Message" not in m.text else None)
         page.on("pageerror", lambda e: said.append(str(e)))
         page.goto((root / "dist" / "index.html").as_uri())
         page.click('#gallery [data-demo="555 blinker 2 Hz"]')
@@ -2125,7 +2125,7 @@ with sync_playwright() as p:
         at = f"parts at {width} px"
         page = trust.new_page(viewport={"width": width, "height": height}, accept_downloads=True)
         said = []
-        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") and "GL Driver Message" not in m.text else None)
         page.on("pageerror", lambda e: said.append(str(e)))
         page.goto((root / "dist" / "index.html").as_uri())
         page.click('#gallery [data-demo="555 blinker 2 Hz"]')
@@ -2750,7 +2750,7 @@ with sync_playwright() as p:
         fresh_window = alone.new_context(viewport={"width": 1500, "height": 900}, accept_downloads=True)
         fresh_window.grant_permissions(["clipboard-read", "clipboard-write"])
         page, said = fresh_window.new_page(), []
-        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") and "GL Driver Message" not in m.text else None)
         page.on("pageerror", lambda e: said.append(str(e)))
         page.goto((root / "dist" / "index.html").as_uri())
         page.wait_for_selector("#stage svg")

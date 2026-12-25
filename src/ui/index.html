@@ -364,6 +364,21 @@
       /></label>
       <div id="cmdlist" role="listbox" aria-label="Results"></div>
     </dialog>
+    <dialog id="pdfdlg" aria-labelledby="pdfh">
+      <header class="dh"><h3 id="pdfh">Datasheet as PDF</h3></header>
+      <form id="pdfform" class="pdfform">
+        <label>Project name<input name="title" required maxlength="80" /></label>
+        <label>Description, optional<textarea name="description" rows="3" maxlength="600"></textarea></label>
+        <label>Author, optional<input name="author" maxlength="60" /></label>
+        <label>Version, optional<input name="version" maxlength="20" placeholder="1.0" /></label>
+        <label class="check"
+          ><input type="checkbox" name="real" />Match real size: print the board 1:1, with a ruler</label
+        >
+        <div class="row">
+          <button class="primary">Save PDF</button><button type="button" id="pdfcancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="projects" aria-labelledby="projh">
       <header class="dh">
         <h3 id="projh">Projects</h3>

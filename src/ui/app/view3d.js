@@ -70,6 +70,7 @@ function v3dUpload() {
     eye: gl.getUniformLocation(program, 'eye'),
   });
 }
+let v3dPaper = false; // for a picture that will be printed
 function v3dDraw() {
   const { gl, cam } = v3d || {};
   if (!gl) return;
@@ -82,7 +83,8 @@ function v3dDraw() {
     canvas.height = h;
   }
   gl.viewport(0, 0, w, h);
-  gl.clearColor(0.055, 0.067, 0.086, 1);
+  if (v3dPaper) gl.clearColor(1, 1, 1, 1);
+  else gl.clearColor(0.055, 0.067, 0.086, 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniformMatrix4fv(v3d.view, false, VIEW3D.look(cam, w / Math.max(1, h)));
   gl.uniform3fv(v3d.eye, VIEW3D.facing(cam));

@@ -3480,3 +3480,27 @@ h4 .link {
     display: none;
   }
 }
+
+.pdfform {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+.pdfform label {
+  display: grid;
+  gap: 4px;
+}
+.pdfform textarea {
+  resize: vertical;
+  font: inherit;
+  color: var(--t);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  padding: 6px 8px;
+}
+.pdfform label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

@@ -118,6 +118,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &item("export-kicadpcb", "KiCad PCB…", None)?, &item("export-gerber", "Gerber files…", None)?,
         &item("export-svg", "Board SVG…", None)?, &item("export-png", "Board PNG…", None)?,
         &item("export-sketch", "Arduino sketch…", None)?, &item("export-python", "Python program…", None)?,
+        &item("export-pdf", "Datasheet (PDF)…", None)?,
         &item("export-guide", "Build guide…", None)?,
         &item("export-report", "Check report…", None)?, &item("export-schem", "Schematic SVG…", None)?,
         &item("export-print", "Print sheet 1:1…", None)?,

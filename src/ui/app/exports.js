@@ -35,6 +35,7 @@ const EXPORTS = {
     title: 'Back up everything',
     make: () => ({ name: 'perfwright-backup.json', text: makeBackup(held(), cat) }),
   },
+  pdf: { title: 'Datasheet (PDF)', make: () => askPdf() },
   json: { title: 'Project JSON', make: () => ({ name: fileName() + '.json', text: projectText() }) },
   sketch: { title: 'Arduino sketch', make: () => exportSketch(doc, cat, projectName()) },
   python: { title: 'Python program (Raspberry Pi, Pico)', make: () => exportPython(doc, cat, projectName()) },
@@ -50,7 +51,7 @@ const EXPORTS = {
 const EXPORT_GROUPS = [
   ['Project', ['json', 'backup']],
   ['Lists and reports', ['bom', 'shopping', 'wires', 'net', 'report']],
-  ['Drawings and guide', ['guide', 'print', 'cuts', 'schem', 'svg', 'png']],
+  ['Drawings and guide', ['pdf', 'guide', 'print', 'cuts', 'schem', 'svg', 'png']],
   ['PCB and circuit', ['kicadpcb', 'gerber', 'spice']],
   ['Code', ['sketch', 'python']],
 ];
@@ -147,6 +148,7 @@ async function saveNow(file) {
 async function exportAs(key) {
   try {
     const file = await EXPORTS[key].make();
+    if (!file) return;
     if (file.error) toast(file.error, true);
     else if (window.__TAURI__) await saveOnDesktop(file);
     else offerDownload(file);
