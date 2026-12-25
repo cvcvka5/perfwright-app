@@ -90,6 +90,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- Build with an empty description box does nothing instead of showing an error.
 - The view buttons report which one is on.
 - The start gallery says "1 part", not "1 parts".
 - Escape in a value or net name field puts the old text back.
