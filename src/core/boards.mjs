@@ -97,7 +97,7 @@ const esp = (name, adc, bus, [sck, mosi, miso, cs], code = {}) => ({
   name,
   language: 'micropython',
   io: /^GP\d+$/,
-  rails: { '5V': 5, '3V3': 3.3 },
+  rails: { '5V': 5, VIN: 5, '3V3': 3.3 }, // the DevKit V1 calls its USB 5 V pin VIN
   high: 3.3,
   above: 2.475,
   below: 0.825,

@@ -221,6 +221,7 @@ function paintSim() {
       ]);
     } else if (it.kind === 'lamp') mixed.set(it.ref, { ...mixed.get(it.ref), at: [mx, my], [it.colour]: cur });
     else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
+    else if (it.kind === 'relayin') states.push([it.ref, cur > 5e-4 ? 'pulled in' : 'released']);
     else if (it.kind === 'regulator') {
       const { text, bad } = regulatorState(regulatorOf(it.id), v[it.input], v[it.out], cur);
       states.push([it.ref, text, bad]);

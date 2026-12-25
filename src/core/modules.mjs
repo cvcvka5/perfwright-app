@@ -140,6 +140,8 @@ const MODULES = [
   [/^a3144$/, click('OUT', { pin: 'GND', ohms: 20 })],
   [/^reed-switch/, click('1', { pin: '2', ohms: 0.1 })],
   // coil resistance from the Songle data sheet. It pulls in at 75 % of its voltage and lets go at 10 %
+  // the module switches its own contacts, which have no pins on the board: only whether it is told to
+  [/^relay-module-1ch$/, { input: { pin: 'IN' } }],
   [/^srd-05vdc/, { relay: { ohms: 70, pull: 3.75, hold: 0.5 } }],
   [/^srd-12vdc/, { relay: { ohms: 400, pull: 9, hold: 1.2 } }],
 ];

@@ -141,8 +141,10 @@ export function complete(doc, cat, ref) {
     // a board on the canvas is the supply; otherwise a two-pin header
     const b = board && pinHoles(board, cat);
     if (b) {
+      // the 5 V pin goes by VBUS on a Pico and by VIN on the ESP32 DevKit V1
       const out =
-        b.find(p => p.name === (rail === '3V3' ? '3V3' : '5V')) || (rail === 'VCC' && b.find(p => p.name === 'VBUS'));
+        b.find(p => p.name === (rail === '3V3' ? '3V3' : '5V')) ||
+        (rail === 'VCC' && b.find(p => p.name === 'VBUS' || (p.name === 'VIN' && boardOf(board.id)?.esp)));
       const gnd = b.find(p => p.role === 'ground' && !netMap(d).has(p.id));
       if (out && !netMap(d).has(out.id)) n ? n.pins.push(out.id) : d.nets.push({ name: rail, pins: [out.id] });
       const g = d.nets.find(q => q.name === 'GND');

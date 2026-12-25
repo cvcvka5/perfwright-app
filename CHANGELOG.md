@@ -48,6 +48,9 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- The 1-channel relay module now works in Simulate: it shows whether the program has pulled it in.
+- On an ESP32 DevKit V1, Auto now feeds 5 V parts from the VIN pin. An I2C display or clock beside it was wired to 3.3 V and never answered.
+- On laptop screens the describe box and the hint beside the steps are no longer cut off.
 - Auto-place, Find a better layout and Auto no longer put parts under a module that reaches past its pins, such as a sensor board.
 - The gear next to the board size opens its settings in a box; before, they appeared in the side panel and were easy to miss.
 - Jumper wires no longer run across other parts' pins: they are drawn, and measured for cutting, around them.

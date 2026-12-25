@@ -104,6 +104,9 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       volts({ pin, of }) {
         add(ref, 'thermometer', `P ${at(pin)} ${gnd} ${of(state[ref] ?? 21)} 100`, { of });
       },
+      input({ pin }) {
+        add(ref, 'relayin', `R ${at(pin)} ${gnd} 1000`);
+      },
       relay({ ohms, pull, hold }) {
         const [com, coil, no, nc, coil2] = cat.get(id).pins.map(q => pinNode(`${ref}.${q.n}`));
         add(ref, 'relay', `Y ${coil} ${coil2} ${com} ${no} ${nc} ${ohms} ${pull} ${hold}`);
