@@ -5,7 +5,12 @@ let codeOpen = false,
   codeWarnings = [],
   codeSide = 'serial',
   codeHeight = 300;
-const breaks = new Set();
+// breakpoints belong to a board; `breaks` are those of the one shown
+const breakSets = new Map();
+const breaksOf = ref => breakSets.get(ref) ?? breakSets.set(ref, new Set()).get(ref);
+let breaks = new Set();
+// the board that is stopped, which stops the clock for all
+const heldUnit = () => units.find(u => u.nano.paused);
 try {
   codeHeight = Math.max(180, Math.min(700, +localStorage.getItem('perfwright-code-height') || 300));
 } catch {}
@@ -71,15 +76,22 @@ function pickBoard(ref) {
   clearTimeout(saveSoon);
   save();
   codeRef = ref;
-  breaks.clear();
+  breaks = breaksOf(ref);
   codeError = null;
   codeWarnings = [];
   codePainted = '';
-  openCode(ref);
+  showUnit(ref);
+  // a board that already runs the text it has keeps running
+  if (!code || (code.source !== undefined && code.source !== program())) return openCode(ref);
+  resetSignals();
+  $('csrc').value = program();
+  drawCode();
+  render();
 }
 $('cboard').addEventListener('change', e => pickBoard(e.target.value));
 function openCode(ref) {
   if (typeof ref === 'string') codeRef = ref;
+  breaks = breaksOf(brain()?.ref);
   if (tab !== 'sim') setTab('sim');
   codeOpen = true;
   if (!program()) {
@@ -145,13 +157,15 @@ function drawCode() {
     ? 'Has an error'
     : !running
       ? 'Not running'
-      : halted
-        ? `Paused at line ${nano.line}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
-        : stale
-          ? 'Changed. Run it to try the new version'
-          : nano.finished
-            ? 'Finished. The pins stay as they are'
-            : `Running${memory?.(code.sketch) ?? ''}`;
+      : !halted && heldUnit()
+        ? `Stopped: ${heldUnit().ref} is paused`
+        : halted
+          ? `Paused at line ${nano.line}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
+          : stale
+            ? 'Changed. Run it to try the new version'
+            : nano.finished
+              ? 'Finished. The pins stay as they are'
+              : `Running${memory?.(code.sketch) ?? ''}`;
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
   $('cserial').hidden = $('cin').hidden = codeSide !== 'serial';
   $('cvars').hidden = codeSide !== 'vars';
@@ -292,6 +306,8 @@ function codeAct(k) {
   }
   if (k === 'wipe') {
     serial = '';
+    const unit = unitOf(brain()?.ref);
+    if (unit) unit.serial = '';
     $('cserial').textContent = '';
     return;
   }

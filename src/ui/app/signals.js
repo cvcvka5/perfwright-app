@@ -27,7 +27,7 @@ function resetSignals() {
   talksShown = '';
   signals = null;
   if (!nano) return;
-  const { mcu } = simNet,
+  const mcu = nano.wiring,
     netOf = netMap(doc),
     lines = mcu.pins
       .filter(({ used }) => used)
@@ -41,7 +41,7 @@ function resetSignals() {
   nano.heard = talk => signals.hear(talk);
 }
 // Called after every step of the simulator while a program runs
-const signalSample = volts => signals?.sample(simx.sim_time(), volts, volts[simNet.mcu.gnd], nano.cycles);
+const signalSample = volts => signals?.sample(simx.sim_time(), volts, volts[nano.wiring.gnd], nano.cycles);
 
 const speaking = line => signals.talks.some(({ lines }) => lines.includes(line.name));
 // the lines worth a row, with the place of each

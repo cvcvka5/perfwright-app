@@ -120,31 +120,40 @@ export class Board {
     while (this.cycles < end && !this.paused) {
       const from = this.cycles;
       let stop = Math.min(end, from + 1600); // the circuit is never more than 0.1 ms behind
-      for (const s of this.sonars) for (const t of [s.from, s.to]) if (t > from && t < stop) stop = t;
-      for (const { device } of this.lines)
-        if (device.plan.length) stop = Math.min(stop, Math.max(from + 1, device.plan[0][0] * 16));
+      stop = this.due(from, stop);
       this.changed = false;
       this.exec(stop);
       if (this.paused && this.cycles === from) break;
       this.sim.step(Math.max(1, this.cycles - from) / HZ);
-      this.drive();
-      if (this.changed) this.sim.step(1 / HZ); // let the new level show at once, so pulse lengths come out right
-      this.moved = false;
-      this.sense();
-      if (this.moved) {
-        // what a chip answers is there for the next instruction
-        this.sim.step(1 / HZ);
-        this.inputs(this.sim.volts());
-      }
-      while (this.wires()) {
-        // the board sees the new level at once, and so does the device itself
-        this.sim.step(1 / HZ);
-        this.inputs(this.sim.volts());
-      }
-      this.after();
+      this.settle();
       if (!(++loops & 15) && performance.now() > deadline) break;
     }
     return (this.cycles - start) / HZ;
+  }
+  // Once the circuit has caught up with this board: what its pins do reaches the parts, and theirs reach it.
+  settle() {
+    this.drive();
+    if (this.changed) this.sim.step(1 / HZ); // let the new level show at once, so pulse lengths come out right
+    this.moved = false;
+    this.sense();
+    if (this.moved) {
+      // what a chip answers is there for the next instruction
+      this.sim.step(1 / HZ);
+      this.inputs(this.sim.volts());
+    }
+    while (this.wires()) {
+      // the board sees the new level at once, and so does the device itself
+      this.sim.step(1 / HZ);
+      this.inputs(this.sim.volts());
+    }
+    this.after();
+  }
+  // the next moment a part on this board does something by itself
+  due(from, stop) {
+    for (const s of this.sonars) for (const t of [s.from, s.to]) if (t > from && t < stop) stop = t;
+    for (const { device } of this.lines)
+      if (device.plan.length) stop = Math.min(stop, Math.max(from + 1, device.plan[0][0] * 16));
+    return stop;
   }
   // pitch of a passive buzzer in Hz, 0 when it is silent
   pitch(t) {
