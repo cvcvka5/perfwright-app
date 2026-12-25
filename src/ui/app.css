@@ -3461,3 +3461,22 @@ h4 .link {
 .cside .ctabs {
   flex-wrap: wrap;
 }
+
+/* the tools have a strip of their own under the board, so they never cover it */
+@media (min-width: 801px) and (min-height: 501px) {
+  #stagewrap:has(> #tools:not([hidden]), > #sheettools:not([hidden])) #stage {
+    bottom: calc(var(--code, 0px) + 58px);
+  }
+  #tools {
+    bottom: calc(8px + var(--code, 0px));
+  }
+}
+#sheettools button > span {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  #sheettools button > span {
+    display: none;
+  }
+}

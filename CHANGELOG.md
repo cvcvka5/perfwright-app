@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-25
+
+### Fixed
+
+- The tools under the board covered its lower rows. They now have a strip of their own.
+
 ## [2.8.0] - 2026-12-25
 
 ### Added
