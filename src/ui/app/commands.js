@@ -1,6 +1,14 @@
 // Command search (Ctrl+K): every action by name.
 
 const clickOn = id => () => $(id).click();
+// offered when the board has more than one of the selected part
+function selectAlike() {
+  const one = doc.parts.find(p => p.ref === selected),
+    same = one ? doc.parts.filter(p => p.id === one.id).map(p => p.ref) : [];
+  if (same.length < 2) return [];
+  const title = `Select every ${cat.get(one.id).name}`;
+  return [{ group: 'Part', title, icon: 'layout-grid', run: () => pick(same) }];
+}
 function commands(q) {
   const list = [
     ...(selected && doc.parts.some(p => p.ref === selected)
@@ -13,6 +21,7 @@ function commands(q) {
           run: () => partAction(act, selected),
         }))
       : []),
+    ...selectAlike(),
     // only when asked for: a whole board would bury the other commands
     ...(q.trim()
       ? doc.parts.map(p => ({

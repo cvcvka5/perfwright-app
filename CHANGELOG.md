@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Ctrl K can select every part of the same kind as the selected one.
 - "Copy the parts list" in Ctrl K puts the BOM on the clipboard.
 - Ctrl K finds nets by name or pin and marks them on the board.
 - F8 and Shift F8 step through the findings and mark each on the board.
