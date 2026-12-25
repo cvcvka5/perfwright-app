@@ -175,3 +175,14 @@ export function alignGroup(doc, cat, refs, axis) {
   chosen.forEach((p, i) => (p[axis] += at - edges[i]));
   return chosen.every(p => fits({ ...d, parts: d.parts.filter(q => q !== p) }, cat, p)) ? d : null;
 }
+// Spaces three or more parts evenly by their leftmost ('x') or topmost ('y') pins; the outer two stay.
+export function spreadGroup(doc, cat, refs, axis) {
+  const d = clone(doc),
+    edge = p => Math.min(...pinHoles(p, cat).map(h => h[axis])),
+    chosen = d.parts.filter(p => refs.includes(p.ref));
+  if (chosen.length < 3 || chosen.some(p => p.onCase)) return null;
+  const from = chosen.map(p => [p, edge(p)]).sort((a, b) => a[1] - b[1]),
+    step = (from.at(-1)[1] - from[0][1]) / (from.length - 1);
+  from.forEach(([p, at], i) => (p[axis] += Math.round(from[0][1] + i * step) - at));
+  return chosen.every(p => fits({ ...d, parts: d.parts.filter(q => q !== p) }, cat, p)) ? d : null;
+}
