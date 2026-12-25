@@ -139,7 +139,8 @@ function newProject() {
 
 let doomed = null;
 function drawProjects() {
-  const all = projectList(store);
+  const q = $('projq').value.trim().toLowerCase(),
+    all = projectList(store).filter(p => p.name.toLowerCase().includes(q));
   $('projlist').innerHTML = all.length
     ? all
         .map(
@@ -149,15 +150,17 @@ function drawProjects() {
     ${doomed === p.id ? `<button class="danger" data-rm="${p.id}">Delete for good</button>` : `<button class="sq" data-rm="${p.id}" title="Delete" aria-label="Delete ${esc(p.name)}">${ic('trash-2')}</button>`}</div>`,
         )
         .join('')
-    : `<p class="fine">Nothing saved yet. Place a part and this board is kept here.</p>`;
+    : `<p class="fine">${q ? 'No project has that name.' : 'Nothing saved yet. Place a part and this board is kept here.'}</p>`;
 }
 function showProjects() {
   closeMenus();
   doomed = null;
+  $('projq').value = '';
   drawProjects();
   $('projects').showModal();
 }
 $('projbtn').onclick = showProjects;
+$('projq').oninput = drawProjects;
 $('projnew').onclick = () => {
   $('projects').close();
   newProject();
