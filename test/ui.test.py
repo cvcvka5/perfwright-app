@@ -1375,6 +1375,22 @@ with sync_playwright() as p:
             check("an upright tablet gives the board the whole width", stage["width"] > width - 20, stage)
         tab.context.close()
 
+    # the desktop apps run this check on themselves before a release, so run it here too
+    rust = (root / "src-tauri" / "src" / "main.rs").read_text()
+    desk = b.new_context(viewport={"width": 1280, "height": 800}).new_page()
+    said = []
+    desk.expose_function("smoke", lambda text: said.append(text))
+    desk.add_init_script("window.__TAURI__ = {core: {invoke: (c, a) => (c === 'smoke_report' ? window.smoke(a.text) : Promise.resolve())}}")
+    desk.goto((root / "dist" / "index.html").as_uri())
+    desk.wait_for_timeout(300)
+    desk.evaluate(rust.split('const SMOKE: &str = r##"')[1].split('"##;')[0])
+    for _ in range(120):
+        if said:
+            break
+        desk.wait_for_timeout(200)
+    check("the desktop self-check passes", bool(said) and said[0].startswith("ok"), said)
+    desk.context.close()
+
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))

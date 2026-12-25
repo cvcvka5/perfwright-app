@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-25
+
+### Fixed
+
+- The desktop apps pass their own start-up check again, and the Design, Build and Simulate menu commands now leave Code mode.
+
 ## [3.0.0] - 2026-12-25
 
 ### Changed

@@ -172,7 +172,9 @@ if (window.__TAURI__) {
   window.perfOpen = (text, name) => openText(text, name);
   window.perfMenu = id => {
     if (id.startsWith('export-')) exportAs(id.slice(7));
-    else if (id.startsWith('tab-')) setTab(id.slice(4));
-    else $(id)?.click();
+    else if (id.startsWith('tab-')) {
+      if (codeOpen) closeCode();
+      setTab(id.slice(4));
+    } else $(id)?.click();
   };
 }

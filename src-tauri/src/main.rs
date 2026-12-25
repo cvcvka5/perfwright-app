@@ -64,7 +64,7 @@ setTimeout(async () => {
   try {
     if (q('#gallery').hidden) q('#demos').click();
     q('#gallery [data-demo]').click(); await sleep(500);
-    q('#tabs button[data-t="sim"]').click();
+    q('#modes [data-mode="simulate"]').click();
     let seen = '';
     for (let i = 0; i < 60; i++) { await sleep(100); seen += q('#simlive').textContent.split('Net voltages')[0]; }
     if (q('#simerr').textContent) throw new Error(q('#simerr').textContent);
