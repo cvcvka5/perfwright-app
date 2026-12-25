@@ -54,6 +54,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The project list opens with the search box ready, and Enter opens the first match.
+- The project list opens with the search box ready, and Enter opens the first match.
 - The Nets panel names each pin.
 - `Page Up` and `Page Down` move a page in the `Ctrl K` list, `Ctrl Home` and `Ctrl End` go to its ends.
 - `Home` and `End` go to the ends of the right-click menu.
