@@ -269,6 +269,11 @@ function codeAct(k) {
     if (!serial) return toast('Nothing has been printed yet.', true);
     return saveNow({ name: fileName() + ' serial.txt', text: serial });
   }
+  if (k === 'wipe') {
+    serial = '';
+    $('cserial').textContent = '';
+    return;
+  }
   if (k === 'starter') {
     const s = language().starter();
     if (s.error) return toast(s.error, true);
