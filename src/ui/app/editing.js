@@ -238,11 +238,15 @@ function toast(msg, bad) {
   t.textContent = msg;
   t.classList.toggle('bad', !!bad);
   t.hidden = false;
-  clearTimeout(toastT);
-  toastT = setTimeout(() => {
-    t.hidden = true;
-  }, 6000);
+  fadeToast();
 }
+function fadeToast() {
+  clearTimeout(toastT);
+  toastT = setTimeout(() => ($('toast').hidden = true), 6000);
+}
+// it stays for as long as it is being read
+$('toast').onmouseenter = () => clearTimeout(toastT);
+$('toast').onmouseleave = fadeToast;
 // drag a card onto the board (pointer events: HTML5 drag and drop is unreliable in WebKit)
 let press = null,
   swallow = false;
