@@ -1485,6 +1485,18 @@ a.dl {
 .meter td {
   vertical-align: middle;
 }
+.meter tr.read-ok input[data-read] {
+  border-color: var(--ok);
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+.meter tr.read-near input[data-read] {
+  border-color: var(--warn);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.meter tr.read-bad input[data-read] {
+  border-color: var(--bad);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
 .meter input[data-read] {
   width: 58px;
   height: 28px;

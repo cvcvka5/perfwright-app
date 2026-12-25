@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-25
+
+### Changed
+
+- The fault finder includes the microcontroller, rings the two probe points on the board for the row you are filling in, and colours each reading green, amber or red.
+
 ## [2.6.0] - 2026-12-25
 
 ### Added
