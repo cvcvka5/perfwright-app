@@ -47,8 +47,9 @@ with sync_playwright() as p:
     check("hole numbers round the board are all on screen", edge[0] > 0 and edge[1], edge)
     # the gallery fills the stage and lies over the corner buttons: shut it to zoom
     pg.click("#gallery [data-x]")
-    for _ in range(12):
-        pg.click('#zoom [data-z="+"]')
+    closer = pg.locator('#zoom [data-z="+"]')
+    while closer.is_enabled():
+        closer.click()
     edge = pg.evaluate(
         """() => { const stage = document.querySelector('#stage'); stage.scrollLeft = stage.scrollTop = 0;
                    const s = stage.getBoundingClientRect();
