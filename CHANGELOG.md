@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-12-25
+
+### Fixed
+
+- Asking for one part "with" a board by its full name opens it as before, instead of adding a similar part to the open design.
+
 ## [2.11.0] - 2026-12-25
 
 ### Added

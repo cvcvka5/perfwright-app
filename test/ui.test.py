@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: logs.append("PAGEERROR " + str(e)))
     pg.goto((pathlib.Path(__file__).resolve().parent.parent / "dist" / "index.html").as_uri())
     pg.wait_for_selector("#stage svg")
-    check("gallery lists the demo circuits on first load", pg.locator("#gallery .demos button").count() == 26)
+    check("gallery lists the demo circuits on first load", pg.locator("#gallery .demos button").count() == 28)
     pg.wait_for_selector("#gallery .demos .pv svg")
     check("the cards in view draw their board", pg.locator("#gallery .demos .pv svg").count() >= 4)
     bare = pg.eval_on_selector_all("#gallery [data-demo] .cap", "els => els.filter(e => !e.querySelector('svg *')).map(e => e.textContent)")

@@ -19,7 +19,9 @@ function genText(t) {
   // by what it does still comes as a design of its own.
   const wanted = mentions(t),
     circuit = /555|blink|traffic|regulat|supply|divid|pass|amplif|filter|night|mosfet|\bleds on\b/i.test(t);
-  if (!circuit && wanted.parts.length && (doc.parts.length || wanted.parts.length > 1)) return integrate(t);
+  // one part "with" a board, named in full, is a design of its own, unless the sentence says to add it
+  const own = !/^\s*(add|also|plus|and)\b/i.test(t) && wanted.parts.length < 2 && plainly(() => withBoard(t, cat));
+  if (!circuit && !own && wanted.parts.length && (doc.parts.length || wanted.parts.length > 1)) return integrate(t);
   const g = plainly(() => withBoard(t, cat) || generate(t, cat));
   if (!g.ok) {
     showResult('wand-sparkles', 'Text to circuit', note('error', esc(g.error)));
