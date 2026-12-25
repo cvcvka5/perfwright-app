@@ -102,6 +102,8 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear) {
   return best;
 }
 
+const onBoardWhole = (board, r) =>
+  r.x0 >= -0.51 && r.y0 >= -0.51 && r.x1 <= board.cols - 0.49 && r.y1 <= board.rows - 0.49;
 const is33 = (def, pin) => /3V3|3\.3/i.test(pin.name) || /3v3/i.test(def.id);
 const DIGITAL = ['logic', 'ic', 'timer', 'memory', 'rtc', 'interface', 'adc', 'analog', 'driver', 'display-driver'];
 const SIGNAL = /^(OUT|TRIG|ECHO|DATA|DOUT|DQ|SIG|S)$/i;
@@ -410,7 +412,12 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
 export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile } = {}) {
   if (doc.board.strip) rot = stripRot(cat.get(id), rot);
   if (doc.board.bread) rot = breadRot(cat.get(id), rot);
-  const spot = snap(doc, cat, id, x, y, rot);
+  // keep out from under what other parts are drawn as, unless that would send this one far away
+  const clear = snap(doc, cat, id, x, y, rot, '?', undefined, true),
+    spot =
+      clear && Math.hypot(clear.x - x, clear.y - y) <= 14 && onBoardWhole(doc.board, bodyRect(clear, cat))
+        ? clear
+        : snap(doc, cat, id, x, y, rot);
   if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
   let d = addPart(doc, cat, id, spot.x, spot.y, rot, value);
   const ref = d.parts.at(-1).ref,
