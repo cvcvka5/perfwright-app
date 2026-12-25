@@ -6,7 +6,7 @@ function drawVersions() {
     ? all
         .map(
           (v, i) => `<div class="proj">
-    <span class="ver">${ic('history')}<span><b>${esc(v.name)}</b><small>${v.doc.parts.length} parts · ${v.doc.board.cols} × ${v.doc.board.rows} · ${new Date(v.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</small></span></span>
+    <span class="ver">${ic('history')}<span><b>${esc(v.name)}</b><small>${plural(v.doc.parts.length, 'part')} · ${v.doc.board.cols} × ${v.doc.board.rows} · ${new Date(v.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</small></span></span>
     <button data-back="${i}">Restore</button>
     ${doomedVersion === i ? `<button class="danger" data-drop="${i}">Delete for good</button>` : `<button class="sq" data-drop="${i}" title="Delete" aria-label="Delete ${esc(v.name)}">${ic('trash-2')}</button>`}</div>`,
         )
