@@ -12,6 +12,15 @@ function commands(q) {
           run: () => partAction(act, selected),
         }))
       : []),
+    // only when asked for: a whole board would bury the other commands
+    ...(q.trim()
+      ? doc.parts.map(p => ({
+          group: 'On the board',
+          title: `${p.ref} · ${cat.get(p.id).name}${p.value ? ' · ' + p.value : ''}`,
+          icon: 'circuit-board',
+          run: () => findPart(p.ref),
+        }))
+      : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
     ...[
       ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
@@ -116,6 +125,16 @@ function commands(q) {
     ...parts,
     { group: 'Generate', title: `Build "${q.trim()}"`, icon: 'wand-sparkles', run: () => genText(q.trim()) },
   ];
+}
+function findPart(ref) {
+  leaveModes();
+  armed = null;
+  multi = [];
+  selected = ref;
+  render();
+  $('stage')
+    .querySelector(`g[data-ref="${CSS.escape(ref)}"]`)
+    ?.scrollIntoView({ block: 'center', inline: 'center' });
 }
 function arm(id, value = '') {
   leaveModes();
