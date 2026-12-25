@@ -10,7 +10,7 @@ import { scanPython } from '../src/core/pyparse.mjs';
 import { simNetlist } from '../src/core/sim.mjs';
 import { dropGrow, withBoard } from '../src/core/smart.mjs';
 import { erc } from '../src/core/checks.mjs';
-import { cat, read } from './helpers.mjs';
+import { cat, read, wire } from './helpers.mjs';
 
 const x = (await WebAssembly.instantiate(read('sim/target/wasm32-unknown-unknown/release/perfsim.wasm'), {})).instance
   .exports;
@@ -884,4 +884,15 @@ test('a 5 V part beside an ESP32 DevKit V1 is fed from its VIN pin and answers',
     assert.match(net.text, /V \d+ 0 5\n/, id);
     assert.doesNotThrow(() => vm.run(0.9), id);
   }
+});
+
+test('MicroPython: the DS1302 starter reads the clock', () => {
+  const doc = wire(
+      'ds1302',
+      { VCC2: '3V3', VCC1: 'GND', GND: 'GND', CE: 'GP7', IO: 'GP6', SCLK: 'GP5' },
+      { board: 'rpi-pico' },
+    ),
+    b = boot(doc, exportPython(doc, cat, 'clock').text);
+  b.vm.run(0.5);
+  assert.match(b.out(), /\[20\d\d, \d+, \d+, \d+, \d+, \d+, \d+\]/);
 });

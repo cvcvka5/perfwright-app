@@ -161,9 +161,100 @@ class Strip {
   }
 }
 
+// Clock chip on three wires of its own: a command byte, then the data, the lowest bit first.
+const bcd = n => (Math.floor(n / 10) << 4) | (n % 10),
+  plain = b => (b >> 4) * 10 + (b & 15);
+class Ds1302 {
+  constructor(_, { level, drive }) {
+    this.level = level;
+    this.drive = drive;
+    this.offset = 0; // from the computer's clock
+    this.halted = null; // the time it stopped at
+    this.locked = false;
+    this.ram = new Uint8Array(31);
+    this.version = 0;
+    this.busy = false;
+  }
+  time() {
+    return this.halted ?? Date.now() + this.offset;
+  }
+  // seconds, minutes, hours, date, month, day, year, write protect
+  clock() {
+    const d = new Date(this.time()),
+      fields = [d.getSeconds(), d.getMinutes(), d.getHours(), d.getDate(), d.getMonth() + 1, d.getDay() + 1];
+    return [...fields, d.getFullYear() % 100].map(bcd).concat(this.locked ? 128 : 0);
+  }
+  edge(pin, high) {
+    if (pin === 'CE') {
+      this.busy = high;
+      this.command = null;
+      this.byte = this.bits = 0;
+      this.drive('IO', null);
+      return;
+    }
+    if (pin !== 'SCLK' || !this.busy) return;
+    const reading = this.command !== null && this.command & 1;
+    if (!high) {
+      if (reading) this.drive('IO', !!((this.byte >> this.bits++) & 1));
+      if (this.bits === 8) this.next = true;
+      return;
+    }
+    if (reading) {
+      if (this.next) this.load();
+      return;
+    }
+    if (this.level('IO') > 2) this.byte |= 1 << this.bits;
+    if (++this.bits < 8) return;
+    if (this.command === null) this.begin(this.byte);
+    else this.store(this.byte);
+  }
+  begin(command) {
+    this.byte = this.bits = 0;
+    if (!(command & 128)) return;
+    this.command = command;
+    this.memory = !!(command & 64);
+    this.burst = ((command >> 1) & 31) === 31;
+    this.at = this.burst ? 0 : (command >> 1) & 31;
+    this.snap = this.clock();
+    if (command & 1) this.load();
+  }
+  // the next byte to send
+  load() {
+    this.byte = (this.memory ? this.ram : this.snap)[this.at] ?? 0;
+    this.bits = 0;
+    this.next = false;
+    if (this.burst) this.at++;
+  }
+  store(byte) {
+    const at = this.at;
+    if (this.burst) this.at++;
+    this.byte = this.bits = 0;
+    this.version++;
+    if (!this.memory && at === 7) this.locked = !!(byte & 128);
+    else if (this.locked) return;
+    else if (this.memory) this.ram[at] = byte;
+    else this.set(at, byte);
+  }
+  set(at, byte) {
+    if (at > 6) return;
+    const now = this.time(),
+      d = new Date(now);
+    if (at === 0) d.setSeconds(plain(byte & 127));
+    if (at === 1) d.setMinutes(plain(byte));
+    if (at === 2) d.setHours(plain(byte & 63));
+    if (at === 3) d.setDate(plain(byte));
+    if (at === 4) d.setMonth(plain(byte) - 1);
+    if (at === 6) d.setFullYear(2000 + plain(byte));
+    const stop = at === 0 ? !!(byte & 128) : this.halted !== null;
+    this.halted = stop ? d.getTime() : null;
+    this.offset = d.getTime() - Date.now();
+  }
+}
+
 export const SCREENS = [
   { test: /^lcd-(1602|2004)$/, kind: 'lcd', Make: ParallelLcd, supply: 'VDD', ground: 'VSS', held: [] },
   { test: /^tm1637-display$/, kind: 'digits', Make: Tm1637, supply: 'VCC', ground: 'GND', held: ['CLK', 'DIO'] },
   { test: /^max7219-matrix$/, kind: 'dots', Make: Max7219, supply: 'VCC', ground: 'GND', held: [] },
   { test: /^ws2812b-strip$/, kind: 'strip', Make: Strip, supply: '+5V', ground: 'GND', held: [] },
+  { test: /^ds1302$/, kind: 'clock', Make: Ds1302, supply: 'VCC2', ground: 'GND', held: [], driven: ['IO'] },
 ].map(model => ({ driven: ['DIO'], knobs: [], ...model }));

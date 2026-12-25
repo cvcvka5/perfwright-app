@@ -394,6 +394,17 @@ const MICRO = {
       }),
     ],
     [
+      /^ds1302$/,
+      ['CE', 'IO', 'SCLK'],
+      (it, at) => ({
+        need: ['Pin'],
+        library: 'ds1302',
+        imports: ['from ds1302 import DS1302'],
+        setup: [`${it} = DS1302(clk=Pin(${at('SCLK')}), dio=Pin(${at('IO')}), cs=Pin(${at('CE')}))`],
+        each: [`print(${it}.date_time())`],
+      }),
+    ],
+    [
       /^max7219-matrix$/,
       ['DIN', 'CLK', 'CS'],
       (it, at) =>
