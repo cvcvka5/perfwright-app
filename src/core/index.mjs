@@ -19,6 +19,7 @@ export { toBread, fromBread } from './breadmove.mjs';
 export { holeExists, holeName, breadRot } from './breadboard.mjs';
 export * as CASE from './enclosure.mjs';
 export { toCase, toBoard, moveLead, jumperTo, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
+export { findingKey, notIgnored, ignore, restore } from './ignore.mjs';
 export { boardOf, brainOf, brainsOf, programOf, withProgram, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';

@@ -3295,7 +3295,7 @@ h4 .link {
     display: none;
   }
   body.no-toolbar .hrow.tools,
-  body.focus header,
+  body.focus > header,
   body.no-steps #flow,
   body.focus #flow,
   body.no-zoombar #zoom {
@@ -3317,8 +3317,9 @@ h4 .link {
     border: 0;
     overflow: hidden;
   }
+  /* the header is gone from the grid, so the board takes the first row */
   body.focus {
-    grid-template-rows: 0 minmax(0, 1fr) 0;
+    grid-template-rows: minmax(0, 1fr) 0;
   }
   /* compact: the same things, closer together */
   body[data-density='compact'] .hrow {
