@@ -78,3 +78,9 @@ function markParts(e) {
   drawBoard();
   return true;
 }
+// Escape in a panel field puts back what was there
+$('panel').addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !e.target.matches('input[data-v], input.netname')) return;
+  e.target.value = e.target.defaultValue;
+  e.target.blur();
+});

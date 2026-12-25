@@ -1,0 +1,8 @@
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 170})
+page.keyboard.press("Escape")
+page.locator('#stage g[data-ref="U1"] rect.hit').first.click(force=True)
+field = page.locator("#panel input[data-v]")
+field.fill("abc")
+field.press("Escape")
+check("Escape puts the old value back", field.input_value() == "" and page.evaluate("window.__pw.doc.parts[0].value || ''") == "")
