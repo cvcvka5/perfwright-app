@@ -104,7 +104,8 @@ test('a button, knob, sensor, RGB LED, buzzer or digit dropped beside an Arduino
   ]) {
     const g = withBoard(`${cat.get(id).name} with Arduino`, cat);
     assert.ok(g?.ok && g.doc.parts.some(p => p.id === id), id);
-    assert.equal(exportSketch(g.doc, cat).error, undefined, id);
+    const program = exportSketch(g.doc, cat).text;
+    assert.match(program, /digitalRead|analogRead|OUTPUT/, id); // the program does something with it
     assert.equal(simNetlist(g.doc, cat, {}, { mcu: true }).skipped.length, 0, id);
   }
 });

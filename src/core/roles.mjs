@@ -44,12 +44,21 @@ function roleOf(doc, cat, nm, board, { id: pinId, code, measures }) {
     const { p, def, name } = x,
       id = p.id;
     if (def.cat === 'led' && def.pins.length === 2) return make('led', x, 'led', { low: name === 'K' });
+    // one colour of an RGB LED; the pins of a common anode one are named after their cathodes
+    if (def.cat === 'led' && /^[RGB][AK]?$/.test(name)) return make('led', x, 'led', { low: name.endsWith('K') });
+    const digit = /^(DIG|D)[1-4]$/.test(name);
+    if (/^(sevenseg|[sc][ac]56)/.test(id) && (digit || /^([a-g]|DP)$/i.test(name))) {
+      const anode = /^.a56|-ca$/.test(id);
+      return make('led', x, 'led', { low: digit ? !anode : anode });
+    }
     if (/^tact-/.test(id)) {
       const far = other(x, name[0] === 'A' ? 'B1' : 'A1') || other(x, name[0] === 'A' ? 'B2' : 'A2');
       return make('button', x, 'button', { low: !isSupply(far) });
     }
     if (/^(SW|SEL)$/.test(name)) return make('button', x, 'button', { low: true });
     if (/^(slide|toggle|ss-12)/.test(id)) return make('button', x, 'switch', { low: true });
+    // a switch that closes to ground: DIP, tilt and reed
+    if (/^(dipsw-|sw-520d|reed-switch)/.test(id)) return make('button', x, 'switch', { low: true });
     if (id === '74hc595' && { SER: 1, SRCLK: 1, RCLK: 1 }[name])
       return make('shift', x, { SER: 'data', SRCLK: 'clock', RCLK: 'latch' }[name], { leg: name });
     if (name === 'TRIG' && def.cat === 'sensor') return make('trig', x, 'trig');

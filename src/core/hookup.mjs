@@ -30,10 +30,9 @@ const segments = (names, digits = {}) => ({
   ...digits,
 });
 const oneDigit = (names, common) => ({ ...segments(names), ties: { [common]: common === 'CC' ? 'GND' : 'VCC' } });
-const fourDigits = names => {
-  const s = segments(names);
-  return { pins: { ...s.pins, DIG1: 'D10', DIG2: 'D11', DIG3: 'D12', DIG4: 'D13' } };
-};
+const fourDigits = (names, digit) => ({
+  pins: { ...segments(names).pins, ...Object.fromEntries([1, 2, 3, 4].map(n => [digit + n, 'D' + (9 + n)])) },
+});
 const HOOKUP = {
   'tact-6x6': button('A1', 'B1'),
   'tact-12x12': button('A1', 'B1'),
@@ -79,9 +78,9 @@ const HOOKUP = {
   'sevenseg-1d-ca': oneDigit('ABCDEFG', 'CA'),
   'sc56-11': oneDigit('abcdefg', 'CC'),
   'sa56-11': oneDigit('abcdefg', 'CA'),
-  'sevenseg-4d-cc': fourDigits('ABCDEFG'),
-  'cc56-12': fourDigits('abcdefg'),
-  'ca56-12': fourDigits('abcdefg'),
+  'sevenseg-4d-cc': fourDigits('ABCDEFG', 'D'),
+  'cc56-12': fourDigits('abcdefg', 'DIG'),
+  'ca56-12': fourDigits('abcdefg', 'DIG'),
   ne555: { ties: { RESET: 'VCC' } },
   '74hc595': { ties: { nOE: 'GND', nSRCLR: 'VCC' }, pins: { SER: 'MOSI', SRCLK: 'SCK', RCLK: 'CS' }, strict: true },
   'lcd-1602': character('VO'),
