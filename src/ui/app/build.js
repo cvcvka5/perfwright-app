@@ -24,6 +24,13 @@ function finishStep() {
   const next = all.findIndex((s, i) => i > buildAt && !isDone(s));
   goStep(next < 0 ? buildAt + 1 : next);
 }
+// the next step still to do, round from the end to the start
+function nextOpenStep() {
+  const all = steps(),
+    later = all.findIndex((s, i) => i > buildAt && !isDone(s)),
+    at = later < 0 ? all.findIndex(s => !isDone(s)) : later;
+  if (at >= 0) goStep(at);
+}
 function openBuild() {
   resetAsked = false;
   const all = steps();
@@ -152,6 +159,7 @@ addPanel('guide', {
     if (e.key === 'ArrowRight') goStep(buildAt + 1);
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') goStep(buildAt - 1);
     else if (e.key === 'PageDown') finishStep();
+    else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) nextOpenStep();
     else if (e.key === 'Enter' && !e.target.closest?.('.row, .link')) finishStep();
     else return false;
     e.preventDefault();

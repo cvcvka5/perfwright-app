@@ -81,6 +81,7 @@ const KEYS = [
     [
       ['← →', 'Previous or next step'],
       ['Enter', 'Mark the step done'],
+      ['N', 'Next step still to do'],
       ['Page Down', 'The same, for a foot pedal'],
     ],
   ],

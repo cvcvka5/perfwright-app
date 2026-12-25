@@ -1,0 +1,10 @@
+if page.locator("#gallery").is_visible():
+    page.click("#gallery [data-x]")
+page.fill("#gen", "traffic light")
+page.press("#gen", "Enter")
+page.click('#tabs button[data-t="guide"]')
+page.locator('[data-g="1"]').check()
+page.click('.step[data-at="0"]')
+page.keyboard.press("n")
+now = page.get_attribute(".step.now", "data-at")
+check("N skips the done step", now == "2", now)
