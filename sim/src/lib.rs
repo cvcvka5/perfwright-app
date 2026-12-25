@@ -150,6 +150,7 @@ pub struct Sim {
     /// Current through each element (amps), first node to second.
     pub i: Vec<f64>,
     pub time: f64,
+    factor: Factor,
 }
 
 impl Sim {
@@ -554,7 +555,7 @@ impl Sim {
                     }
                 }
             }
-            let next = gauss(&mut a, &mut b, size).ok_or("the circuit has no solution: check for two supplies shorted together")?;
+            let next = self.factor.solve(&mut a, &mut b, size).ok_or("the circuit has no solution: check for two supplies shorted together")?;
             full.copy_from_slice(&next);
             let mut change = 0.0f64;
             for k in 0..size {
@@ -657,25 +658,73 @@ impl Matrix<'_> {
     }
 }
 
-fn gauss(a: &mut [f64], b: &mut [f64], n: usize) -> Option<Vec<f64>> {
-    for col in 0..n {
-        let pivot = (col..n).max_by(|&i, &j| a[i * n + col].abs().total_cmp(&a[j * n + col].abs()))?;
-        if a[pivot * n + col].abs() < 1e-14 { return None; }
-        if pivot != col {
-            for k in 0..n { a.swap(col * n + k, pivot * n + k); }
-            b.swap(col, pivot);
+// A circuit matrix is nearly all zeros, and between two steps it is mostly the same matrix: only the right side
+// changes. So it is taken apart once, keeping what is not zero, and used again until an element changes it.
+#[derive(Default)]
+struct Factor {
+    of: Vec<f64>,
+    swaps: Vec<usize>,
+    // for each column: the rows below with their multiplier, then the row of U to its right
+    lower: Vec<(usize, f64)>,
+    upper: Vec<(usize, f64)>,
+    ends: Vec<(usize, usize)>,
+    diagonal: Vec<f64>,
+}
+
+impl Factor {
+    fn solve(&mut self, a: &mut [f64], b: &mut [f64], n: usize) -> Option<Vec<f64>> {
+        if self.of[..] != a[..] {
+            self.of.clear();
+            self.of.extend_from_slice(a);
+            if self.take_apart(a, n).is_none() {
+                self.of.clear();
+                return None;
+            }
         }
-        for row in col + 1..n {
-            let f = a[row * n + col] / a[col * n + col];
-            if f == 0.0 { continue; }
-            for k in col..n { a[row * n + k] -= f * a[col * n + k]; }
-            b[row] -= f * b[col];
+        let mut from = 0;
+        for col in 0..n {
+            b.swap(col, self.swaps[col]);
+            let value = b[col];
+            let to = self.ends[col].0;
+            if value != 0.0 {
+                for &(row, f) in &self.lower[from..to] { b[row] -= f * value; }
+            }
+            from = to;
         }
+        let mut x = vec![0.0; n];
+        for row in (0..n).rev() {
+            let from = if row == 0 { 0 } else { self.ends[row - 1].1 };
+            let sum: f64 = self.upper[from..self.ends[row].1].iter().map(|&(k, g)| g * x[k]).sum();
+            x[row] = (b[row] - sum) / self.diagonal[row];
+        }
+        Some(x)
     }
-    let mut x = vec![0.0; n];
-    for row in (0..n).rev() {
-        let sum: f64 = (row + 1..n).map(|k| a[row * n + k] * x[k]).sum();
-        x[row] = (b[row] - sum) / a[row * n + row];
+
+    fn take_apart(&mut self, a: &mut [f64], n: usize) -> Option<()> {
+        self.swaps.clear();
+        self.lower.clear();
+        self.upper.clear();
+        self.ends.clear();
+        self.diagonal.clear();
+        for col in 0..n {
+            let pivot = (col..n).max_by(|&i, &j| a[i * n + col].abs().total_cmp(&a[j * n + col].abs()))?;
+            if a[pivot * n + col].abs() < 1e-14 { return None; }
+            if pivot != col {
+                for k in col..n { a.swap(col * n + k, pivot * n + k); }
+            }
+            self.swaps.push(pivot);
+            let diagonal = a[col * n + col];
+            self.diagonal.push(diagonal);
+            let start = self.upper.len();
+            self.upper.extend((col + 1..n).filter_map(|k| (a[col * n + k] != 0.0).then(|| (k, a[col * n + k]))));
+            for row in col + 1..n {
+                let f = a[row * n + col] / diagonal;
+                if f == 0.0 { continue; }
+                self.lower.push((row, f));
+                for &(k, above) in &self.upper[start..] { a[row * n + k] -= f * above; }
+            }
+            self.ends.push((self.lower.len(), self.upper.len()));
+        }
+        Some(())
     }
-    Some(x)
 }

@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.12.1] - 2026-12-25
+
+### Changed
+
+- The circuit solver is several times faster with many boards: eight Arduinos now run faster than real time.
+
 ## [2.12.0] - 2026-12-25
 
 ### Added
