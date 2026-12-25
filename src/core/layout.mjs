@@ -23,6 +23,14 @@ export function overhang(board, r) {
     past = (low, high, holes) => Math.max(0, -edge - low) + Math.max(0, high - (holes - 1 + edge));
   return past(r.x0, r.x1, board.cols) + past(r.y0, r.y1, board.rows);
 }
+// more than half a hole past the edge is not a fit; less is a connector's lip
+export const STICKS_OUT = 0.5;
+// how far all the bodies of a layout reach past the edge, counting only those that do not fit
+export const stickingOut = (doc, cat) =>
+  doc.parts.reduce((sum, p) => {
+    const by = p.onCase ? 0 : overhang(doc.board, bodyRect(p, cat));
+    return sum + (by > STICKS_OUT ? by : 0);
+  }, 0);
 export function layoutPenalty(doc, cat) {
   let pen = 0;
   const rects = doc.parts.map(p => bodyRect(p, cat)),
@@ -43,7 +51,7 @@ export function layoutPenalty(doc, cat) {
   for (let i = 0; i < rects.length; i++) {
     const r = rects[i];
     const out = body[i] ? overhang(doc.board, r) : 0;
-    if (out) pen += out + 1;
+    if (out) pen += out > STICKS_OUT ? 8 * out + 8 : out + 1;
     const hs = pinHoles(doc.parts[i], cat);
     for (const h of hs) if (underScrew(doc.board, h.x, h.y)) pen += 12;
     for (const h of hs) if (h.x < 0 || h.y < 0 || h.x >= doc.board.cols || h.y >= doc.board.rows) pen += 2;

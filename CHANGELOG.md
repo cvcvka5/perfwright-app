@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.2.4] - 2026-12-25
+
+### Fixed
+
+- "Smallest board" and auto-place could leave the microcontroller or a display hanging over the edge.
+
 ## [2.2.3] - 2026-12-25
 
 ### Fixed

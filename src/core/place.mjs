@@ -4,7 +4,7 @@ import { breadPlace } from './breadlayout.mjs';
 import { drc } from './checks.mjs';
 import { clone, mulberry32 } from './util.mjs';
 import { bodyRect, withRoutes } from './doc.mjs';
-import { hpwl, layoutPenalty } from './layout.mjs';
+import { hpwl, layoutPenalty, stickingOut } from './layout.mjs';
 import { resized } from './mounts.mjs';
 import { aroundCase } from './leads.mjs';
 import { route } from './route.mjs';
@@ -21,7 +21,7 @@ function placeBoard(doc, cat, opts) {
   const seed0 = opts.seed ?? 7;
   for (let k = 0; k < 6; k++) {
     const d = autoPlace1(doc, cat, { ...opts, seed: seed0 + k * 101 });
-    const e = drc(d, cat).filter(x => x.sev === 'error').length;
+    const e = drc(d, cat).filter(x => x.sev === 'error').length * 1000 + stickingOut(d, cat);
     if (e < bestE) {
       best = d;
       bestE = e;
@@ -130,7 +130,7 @@ export function fitBoard(doc, cat, sizes) {
     const placed = autoPlace(d, cat, { iters: 1500 });
     const rt = route(placed, cat, { profile: 'balanced' });
     // stripboard has shorts until the cuts are in, so the checks look at the routed board
-    if (drc(withRoutes(placed, rt.routes), cat).some(x => x.sev === 'error')) {
+    if (stickingOut(placed, cat) || drc(withRoutes(placed, rt.routes), cat).some(x => x.sev === 'error')) {
       rows.push({ cols, rows: r, fits: false });
       continue;
     }
