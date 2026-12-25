@@ -1165,7 +1165,7 @@ textarea {
   padding: 8px 12px;
   background: var(--s2);
   border: 1px solid var(--bad);
-  border-radius: 8px;
+  border-radius: var(--r-s);
 }
 #nosave[hidden] {
   display: none;
