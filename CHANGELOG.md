@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The Projects box has a search field.
 - Paste a project, a KiCad netlist or a schematic with `Ctrl V` to open it.
 - `Ctrl K` has Zoom to the selection.
 - The Nets panel deletes a whole net, and pointing at a net there marks it on the board.
