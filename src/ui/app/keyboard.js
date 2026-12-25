@@ -5,6 +5,7 @@ const KEYS = [
     'Anywhere',
     [
       ['Ctrl K', 'Search commands, parts and projects'],
+      ['F8', 'Next finding, Shift for the one before'],
       ['Ctrl ,', 'Settings'],
       ['Ctrl O', 'Projects'],
       ['Ctrl S', 'Save the project to a file'],
@@ -129,6 +130,10 @@ document.addEventListener('keydown', e => {
   // with Ctrl these keys are the browser's own zoom
   const zoomKey = { '+': '+', '=': '+', '-': '-', 0: '0' }[e.key];
   if (zoomKey && !e.ctrlKey && !e.metaKey && !e.altKey && view !== 'schematic') zoomTo(zoomKey)();
+  if (e.key === 'F8') {
+    e.preventDefault();
+    stepFinding(e.shiftKey ? -1 : 1);
+  }
   const action = actionOf(e);
   if (TOOLBAR.some(t => t[0] === action)) setTool(action);
   if (action === 'rotate') {
