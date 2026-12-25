@@ -79,6 +79,15 @@ $('q').oninput = () => {
   limit = 60;
   renderList();
 };
+// Enter takes the top match to the board; Escape empties the box
+$('q').onkeydown = e => {
+  if (e.key === 'Enter') $('plist').querySelector('.part')?.click();
+  if (e.key === 'Escape' && e.target.value) {
+    e.preventDefault();
+    e.target.value = '';
+    e.target.oninput();
+  }
+};
 function renderList() {
   const q = $('q').value.toLowerCase().trim(),
     g = GROUPS.find(x => x.k === catFilter),
