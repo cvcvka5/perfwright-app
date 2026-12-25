@@ -63,6 +63,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- A message stays while the pointer is on it.
 - A click on the share link selects all of it.
 - The zoom buttons name their keys.
 - Enter in the board size boxes applies the size.

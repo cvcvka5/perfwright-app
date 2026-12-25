@@ -1,0 +1,12 @@
+if page.locator("#gallery").is_visible():
+    page.click("#gallery [data-x]")
+page.keyboard.press("Control+k")
+page.fill("#cmdq", "copy the parts list")
+page.keyboard.press("Enter")
+page.wait_for_selector("#toast:not([hidden])")
+page.hover("#toast")
+page.wait_for_timeout(7000)
+check("the message stays under the pointer", page.locator("#toast").is_visible())
+page.mouse.move(5, 5)
+page.wait_for_timeout(7000)
+check("and goes after it leaves", not page.locator("#toast").is_visible())
