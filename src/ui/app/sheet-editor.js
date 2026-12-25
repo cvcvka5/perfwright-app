@@ -55,7 +55,7 @@ function drawSheetTools() {
   bar.hidden = !onSheet();
   if (bar.hidden) return;
   const button = (data, icon, title, on, off) =>
-    `<button ${data} title="${title}" aria-label="${title}" aria-pressed="${!!on}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''}>${ic(icon)}</button>`;
+    `<button ${data} title="${title}" aria-label="${title}" aria-pressed="${!!on}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''}>${ic(icon)}<span>${title.split(' (')[0].replace(' automatically', '')}</span></button>`;
   const naming = sheetSel && (sheetSel.wire !== undefined || sheetSel.label || sheetSel.name),
     net = naming ? netOfSel() : null;
   bar.innerHTML =

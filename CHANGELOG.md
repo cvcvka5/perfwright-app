@@ -4,6 +4,54 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-12-25
+
+### Fixed
+
+- Asking for one part "with" a board by its full name opens it as before, instead of adding a similar part to the open design.
+
+## [2.11.0] - 2026-12-25
+
+### Added
+
+- Export the project as a datasheet PDF: cover, parts, pinouts, schematic, both board sides, 3D view and assembly steps, light for printing, with an option to print the board at true size.
+
+## [2.10.0] - 2026-12-25
+
+### Added
+
+- Two examples with two boards: one sends to the other over serial, one signals it on a wire. Both open with their programs.
+
+## [2.9.1] - 2026-12-25
+
+### Fixed
+
+- With two or more boards, a board could stop reading its inputs, so a signal from another board never arrived.
+
+## [2.9.0] - 2026-12-25
+
+### Changed
+
+- The schematic tools carry their names, not only icons.
+
+## [2.8.1] - 2026-12-25
+
+### Fixed
+
+- The tools under the board covered its lower rows. They now have a strip of their own.
+
+## [2.8.0] - 2026-12-25
+
+### Added
+
+- Describing parts, such as "add a buzzer and two buttons", puts them into the open design, wired, as one undo step. Words are matched whole, so "OLED" is no longer read as an LED.
+
+## [2.7.0] - 2026-12-25
+
+### Changed
+
+- The fault finder includes the microcontroller, rings the two probe points on the board for the row you are filling in, and colours each reading green, amber or red.
+
 ## [2.6.0] - 2026-12-25
 
 ### Added

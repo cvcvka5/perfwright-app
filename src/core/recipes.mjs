@@ -249,7 +249,7 @@ export const RECIPES = [
   {
     kind: 'LED with resistor',
     say: 'LED from 5 V 10 mA',
-    fits: t => /led/.test(t),
+    fits: t => /\bleds?\b/.test(t),
     build({ t, P, N, num, volts, notes }) {
       const vs = volts(5),
         ma = num(/(\d+(?:\.\d+)?)\s*ma/, 10);
@@ -309,7 +309,7 @@ export const RECIPES = [
   {
     kind: 'RC low-pass',
     say: 'low pass 1 kHz',
-    fits: t => /rc|low.?pass|filter/.test(t),
+    fits: t => /\brc\b|low.?pass|filter/.test(t),
     build({ P, N, hertz, notes }) {
       const fc = hertz(1000);
       const C = 100e-9;

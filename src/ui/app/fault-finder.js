@@ -1,6 +1,7 @@
 // The fault finder: names the fault that explains the readings.
 
 let faultOut = null,
+  faultNet = '', // the net being measured, ringed on the board
   faultBusy = 0,
   faultKey = '';
 addTool('fault', {
@@ -14,6 +15,33 @@ addTool('fault', {
       faultOut = null;
       faultKey = circuitKey();
     }
+  },
+  drawOnBoard(s) {
+    if (!faultNet || view === 'schematic') return;
+    const at = id => allPins(doc, cat).find(p => p.id === id),
+      red = at(doc.nets.find(n => n.name === faultNet)?.pins[0]),
+      black = at(doc.nets.find(n => isGround(n.name))?.pins[0]);
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('pointer-events', 'none');
+    g.setAttribute('class', 'probes');
+    g.innerHTML = [
+      [black, '#111', 'black'],
+      [red, '#ff3b30', 'red'],
+    ]
+      .map(([p, colour]) =>
+        p
+          ? `<circle cx="${cx(p.x)}" cy="${cy(p.y)}" r="${CELL * 0.75}" fill="none" stroke="#fff" stroke-width="${CELL * 0.34}"/><circle cx="${cx(p.x)}" cy="${cy(p.y)}" r="${CELL * 0.75}" fill="none" stroke="${colour}" stroke-width="${CELL * 0.2}"/>`
+          : '',
+      )
+      .join('');
+    s.appendChild(g);
+  },
+  // the row being typed in shows its two probe points on the board
+  focus(net) {
+    if (net === faultNet) return;
+    faultNet = net;
+    S()?.querySelector('.probes')?.remove();
+    if (S()) this.drawOnBoard(S());
   },
   html() {
     if (!doc.nets.length) return note('info', 'Open a wired board first.');
@@ -30,8 +58,8 @@ addTool('fault', {
     const readings = readingsNow(),
       nets = Object.keys(good).filter(n => n !== ground?.name),
       pin = n => doc.nets.find(q => q.name === n)?.pins[0];
-    return `<p class="fine">Power the board and put the black probe on ${ground ? `${ground.pins[0]} (${esc(ground.name)})` : 'ground'}. Touch the red probe to each pin and type what the meter shows. Two or three readings are often enough.</p>
-      <table class="meter"><tr><th>Net</th><th>Red probe on</th><th>Good board</th><th>You read</th></tr>${nets.map(n => `<tr><td>${esc(n)}</td><td>${pin(n)}</td><td>${sayVolts(good[n])}</td><td><input data-read="${esc(n)}" value="${readings[n] === 'moving' ? '' : (readings[n] ?? '')}" inputmode="decimal" placeholder="V" aria-label="Voltage on ${esc(n)}"><label title="The reading keeps changing"><input type="checkbox" data-moving="${esc(n)}" ${readings[n] === 'moving' ? 'checked' : ''}>moves</label></td></tr>`).join('')}</table>
+    return `<p class="fine">Power the board and put the black probe on ${ground ? `${ground.pins[0]} (${esc(ground.name)})` : 'ground'}. Click a box in <b>You read</b>: the board rings where the black and red probes go. A row turns green when your reading matches, amber when it is close and red when it is wrong. Two or three readings are often enough.</p>
+      <table class="meter"><tr><th>Net</th><th>Red probe on</th><th>Good board</th><th>You read</th></tr>${nets.map(n => `<tr class="${verdictOf(good[n], readings[n])}"><td>${esc(n)}</td><td>${pin(n)}</td><td>${sayVolts(good[n])}</td><td><input data-read="${esc(n)}" value="${readings[n] === 'moving' ? '' : (readings[n] ?? '')}" inputmode="decimal" placeholder="V" aria-label="Voltage on ${esc(n)}"><label title="The reading keeps changing"><input type="checkbox" data-moving="${esc(n)}" ${readings[n] === 'moving' ? 'checked' : ''}>moves</label></td></tr>`).join('')}</table>
       ${benchGood.skipped.length ? note('warning', `Not simulated: ${benchGood.skipped.join(', ')}. Readings on nets they drive cannot be compared.`) : ''}
       <div class="row"><button class="primary" data-find ${faultBusy ? 'disabled' : ''}>${ic('stethoscope')}${faultBusy ? `Trying faults, ${Math.round(faultBusy * 100)} %` : 'Find the fault'}</button><button data-forget>Clear</button></div>${faultOut || ''}`;
   },
@@ -48,6 +76,8 @@ addTool('fault', {
     const el = e.target;
     if (el.dataset.read !== undefined) {
       setReading(el.dataset.read, parseVolts(el.value));
+      const row = el.closest('tr');
+      row.className = verdictOf(benchGood?.volts[el.dataset.read], readingsNow()[el.dataset.read]);
       const box = $('panel').querySelector(`[data-moving="${CSS.escape(el.dataset.read)}"]`);
       if (box) box.checked = false;
     }
@@ -108,4 +138,14 @@ addTool('fault', {
       chips
     );
   },
+});
+// how a reading compares with the good board
+function verdictOf(good, read) {
+  if (!good || read === undefined || read === null) return '';
+  if (read === 'moving') return good.max - good.min < 0.1 ? 'read-bad' : 'read-ok';
+  const off = Math.max(0, good.min - read, read - good.max);
+  return off <= 0.2 ? 'read-ok' : off <= 0.6 ? 'read-near' : 'read-bad';
+}
+$('panel').addEventListener('focusin', e => {
+  if (e.target.dataset.read !== undefined) TOOLS[toolPanel]?.focus?.(e.target.dataset.read);
 });

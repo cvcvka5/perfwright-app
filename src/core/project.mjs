@@ -152,6 +152,11 @@ export function parseProject(text, cat) {
     );
   const ignored = list(j.ignored ?? [], 500, 'ignored findings').filter(k => typeof k === 'string' && k.length <= 300);
   if (ignored.length) d.ignored = ignored;
+  // what the datasheet says about the project
+  const info = Object.entries({ name: 80, description: 600, author: 60, version: 20 }).flatMap(([key, most]) =>
+    typeof j.info?.[key] === 'string' && j.info[key] ? [[key, j.info[key].slice(0, most)]] : [],
+  );
+  if (info.length) d.info = Object.fromEntries(info);
   if (j.enclosure != null) d.enclosure = readEnclosure(j.enclosure, fail);
   const notes = list(j.notes ?? [], MAX_NOTES, 'notes').flatMap(n => {
     entry(n, 'note');

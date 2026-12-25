@@ -433,7 +433,7 @@ const FILLER =
   /^(a|an|the|with|on|and|to|my|using|use|read|connect(ed)?|hook(ed)?|up|arduino|nano|raspberry|rpi|pi|pico|esp32|esp32-?[sch]\d|[sch]\d|xiao|sensor|module|board|circuit)$/;
 const PI = '\\b(?:raspberry ?pi|raspberry|rpi|pi) ?';
 const ESP = '\\besp ?32[- ]?';
-const BOARD_WORDS = [
+export const BOARD_WORDS = [
   ['\\bxiao (esp32[- ]?)?s3', 'seeed-xiao-esp32s3'],
   ['\\bxiao (esp32[- ]?)?c6', 'seeed-xiao-esp32c6'],
   ['\\bxiao( esp32)?([- ]?c3)?', 'seeed-xiao-esp32c3'],

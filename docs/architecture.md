@@ -142,6 +142,11 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `boards` | The boards that run code in the simulator: their pins, levels and language |
 | `board` | A board wired into the circuit simulator |
 | `runner` | What every kind of code on a board needs, whatever its language: pins, signals that run by themselves, waiting, and stopping at a line |
+| `intent` | Reads which parts a sentence asks for and adds them to the open design |
+| `datasheet` | The pages of the PDF export, as drawings in millimetres |
+| `pdfwrite` | Writes a PDF from page pictures |
+| `pdf` | Asks for the project's details and saves the datasheet |
+| `multidemo` | Examples with two boards that talk to each other |
 | `ignore` | Findings the person chose not to hear about again |
 | `together` | Runs several boards on one circuit and one clock |
 | `mcu` | Runs a compiled Arduino sketch on an emulated ATmega328P (Arduino Nano, 16 MHz) wired into the circuit simulator |

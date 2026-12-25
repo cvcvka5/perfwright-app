@@ -42,6 +42,13 @@ export const DEMO_GROUPS = [
     ],
   ],
   [
+    'Two boards',
+    [
+      ['__serial', 'Two Nanos over serial', 'cable'],
+      ['__wire', 'One Nano signals another', 'spline'],
+    ],
+  ],
+  [
     'Raspberry Pi Pico',
     [
       ['__pico', 'Pico + I2C sensor', 'radar'],

@@ -310,6 +310,10 @@ The **scope** draws up to four nets. Under it are the lowest, highest and mean v
 
 While a program runs, **Pins over time** shows every pin of the board that changes, one under the other, with the bytes sent over I2C, SPI and serial. Click a message to see it on the pins. Scroll to zoom, drag to go back in time. "Save as VCD" writes a file for PulseView or GTKWave.
 
+### Datasheet
+
+**Export > Datasheet (PDF)** asks for the project's name, and if you like a description, author and version. The PDF has a cover, parts, pinouts, the schematic, both sides of the board, the 3D view and the assembly steps, on a pale background that is cheap to print. With **Match real size** the board pages print 1:1 with a ruler to check against, over several pages for a large board. The text in the PDF cannot be selected, because each page is drawn as a picture.
+
 ### More than one board
 
 Each board that runs a program keeps its own. With two or more on the design, pick one in the list above the editor to see its code, output and variables. In Simulate they all run at once on one clock, and a breakpoint on one stops them all.

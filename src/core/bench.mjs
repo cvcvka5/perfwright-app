@@ -32,7 +32,7 @@ export const nodeCount = net => Math.max(0, ...Object.values(net.nodes), ...Obje
 
 // { net: { mean, min, max, period } } for a working board, plus what the simulator had to leave out
 export function expected(doc, cat, run) {
-  const net = simNetlist(doc, cat);
+  const net = simNetlist(doc, cat, {}, { mcu: true });
   if (!/^V /m.test(net.text)) return null;
   const s = run(net.text, nodeCount(net));
   if (!s) return null;
@@ -146,7 +146,7 @@ export function chipSupplies(doc, cat) {
 // Every single fault worth trying: { text, refs, doc } or { text, refs, dead: net }. The likeliest kinds come first.
 export function faults(doc, cat) {
   const out = [],
-    skipped = new Set(simNetlist(doc, cat).skipped),
+    skipped = new Set(simNetlist(doc, cat, {}, { mcu: true }).skipped),
     change = fn => {
       const d = structuredClone(doc);
       fn(d);
@@ -261,7 +261,7 @@ export function* findFault(doc, cat, readings, run) {
     groups = new Map();
   for (let i = 0; i < list.length; i++) {
     const f = list[i],
-      net = simNetlist(f.doc || doc, cat);
+      net = simNetlist(f.doc || doc, cat, {}, { mcu: true });
     const text = f.dead
       ? net.text
           .split('\n')

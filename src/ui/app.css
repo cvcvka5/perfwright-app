@@ -1485,6 +1485,18 @@ a.dl {
 .meter td {
   vertical-align: middle;
 }
+.meter tr.read-ok input[data-read] {
+  border-color: var(--ok);
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+.meter tr.read-near input[data-read] {
+  border-color: var(--warn);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.meter tr.read-bad input[data-read] {
+  border-color: var(--bad);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
 .meter input[data-read] {
   width: 58px;
   height: 28px;
@@ -3448,4 +3460,47 @@ h4 .link {
 /* five tabs have to fit beside the code */
 .cside .ctabs {
   flex-wrap: wrap;
+}
+
+/* the tools have a strip of their own under the board, so they never cover it */
+@media (min-width: 801px) and (min-height: 501px) {
+  #stagewrap:has(> #tools:not([hidden]), > #sheettools:not([hidden])) #stage {
+    bottom: calc(var(--code, 0px) + 58px);
+  }
+  #tools {
+    bottom: calc(8px + var(--code, 0px));
+  }
+}
+#sheettools button > span {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  #sheettools button > span {
+    display: none;
+  }
+}
+
+.pdfform {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+.pdfform label {
+  display: grid;
+  gap: 4px;
+}
+.pdfform textarea {
+  resize: vertical;
+  font: inherit;
+  color: var(--t);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  padding: 6px 8px;
+}
+.pdfform label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

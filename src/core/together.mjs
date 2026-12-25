@@ -6,6 +6,8 @@ import { HZ } from './board.mjs';
 // which is what one board alone does. So a board can be at most 0.1 ms late in seeing what another one did.
 export const FINE = 320,
   COARSE = 1600;
+// the most a board can run past the end of its turn
+const STATEMENT = 200;
 
 // The serial port of a board that sends on D1 and listens on D0 (Arduino Uno, Nano, Pro Mini and bare ATmega328P).
 const nodeOf = (board, name) => board.wiring.pins.find(p => p.used !== false && p.name === name)?.node;
@@ -66,8 +68,9 @@ export function runTogether(boards, sim, seconds, deadline = Infinity) {
     }
     const next = now();
     if (next > time) sim.step((next - time) / HZ);
-    // a board that ran ahead shows its pins when the circuit gets there
-    for (const b of boards) if (b.cycles <= next) b.settle();
+    // A board that ran ahead shows its pins when the circuit gets there. One statement past counts as there: a board
+    // that always ends a few cycles ahead would otherwise never read its inputs.
+    for (const b of boards) if (b.cycles <= next + STATEMENT) b.settle();
     time = next;
     if (linked) slice = changed ? FINE : Math.min(COARSE, slice * 2);
     if (!(++loops & 15) && performance.now() > deadline) break;
