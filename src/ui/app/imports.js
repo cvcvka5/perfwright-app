@@ -204,3 +204,17 @@ addEventListener('drop', e => {
   e.preventDefault();
   openFiles([...e.dataTransfer.files]);
 });
+// a project or netlist copied from a message or an editor is opened as if it were a file
+const PASTED = [
+  [/^\{[\s\S]*"parts"/, 'pasted.json'],
+  [/^\(export\s/, 'pasted.net'],
+  [/^\(kicad_sch\s/, 'pasted.kicad_sch'],
+];
+addEventListener('paste', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+  const text = e.clipboardData?.getData('text').trim() || '',
+    name = PASTED.find(([looks]) => looks.test(text))?.[1];
+  if (!name) return;
+  e.preventDefault();
+  openFiles([new File([text], name)]);
+});
