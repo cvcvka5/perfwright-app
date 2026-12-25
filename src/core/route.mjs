@@ -9,12 +9,12 @@ import { score } from './review.mjs';
 
 // wire: what a jumper costs before its length. over: what each hole of a part it has to cross adds.
 export const ROUTE_PROFILES = {
-  balanced: { wire: 6, bend: 0.15, maxJump: 12, over: 1.5 },
-  traces: { wire: 40, bend: 0.05, maxJump: 12, over: 1.5 },
-  fewbends: { wire: 12, bend: 1.2, maxJump: 10, over: 1.5 },
+  balanced: { wire: 6, bend: 0.15, maxJump: 24, over: 16 },
+  traces: { wire: 40, bend: 0.05, maxJump: 24, over: 16 },
+  fewbends: { wire: 12, bend: 1.2, maxJump: 20, over: 16 },
   wires: { wire: 1.2, bend: 0.1, maxJump: 30, over: 0.3 },
-  clear: { wire: 6, bend: 0.15, maxJump: 30, over: 25 },
-  tidy: { wire: 8, bend: 3, maxJump: 14, over: 3 },
+  clear: { wire: 3, bend: 0.15, maxJump: 40, over: 200 },
+  tidy: { wire: 8, bend: 3, maxJump: 24, over: 16 },
 };
 class Heap {
   constructor() {

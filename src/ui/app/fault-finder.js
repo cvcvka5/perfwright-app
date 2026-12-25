@@ -2,6 +2,7 @@
 
 let faultOut = null,
   faultNet = '', // the net being measured, ringed on the board
+  faultStep = -1, // which net the guide is at, -1 when the table is used on its own
   faultBusy = 0,
   faultKey = '';
 addTool('fault', {
@@ -59,11 +60,21 @@ addTool('fault', {
       nets = Object.keys(good).filter(n => n !== ground?.name),
       pin = n => doc.nets.find(q => q.name === n)?.pins[0];
     return `<p class="fine">Power the board and put the black probe on ${ground ? `${ground.pins[0]} (${esc(ground.name)})` : 'ground'}. Click a box in <b>You read</b>: the board rings where the black and red probes go. A row turns green when your reading matches, amber when it is close and red when it is wrong. Two or three readings are often enough.</p>
+      ${guideCard(nets, good, readings, pin)}
       <table class="meter"><tr><th>Net</th><th>Red probe on</th><th>Good board</th><th>You read</th></tr>${nets.map(n => `<tr class="${verdictOf(good[n], readings[n])}"><td>${esc(n)}</td><td>${pin(n)}</td><td>${sayVolts(good[n])}</td><td><input data-read="${esc(n)}" value="${readings[n] === 'moving' ? '' : (readings[n] ?? '')}" inputmode="decimal" placeholder="V" aria-label="Voltage on ${esc(n)}"><label title="The reading keeps changing"><input type="checkbox" data-moving="${esc(n)}" ${readings[n] === 'moving' ? 'checked' : ''}>moves</label></td></tr>`).join('')}</table>
       ${benchGood.skipped.length ? note('warning', `Not simulated: ${benchGood.skipped.join(', ')}. Readings on nets they drive cannot be compared.`) : ''}
       <div class="row"><button class="primary" data-find ${faultBusy ? 'disabled' : ''}>${ic('stethoscope')}${faultBusy ? `Trying faults, ${Math.round(faultBusy * 100)} %` : 'Find the fault'}</button><button data-forget>Clear</button></div>${faultOut || ''}`;
   },
   click(e) {
+    const step = e.target.closest('[data-step]')?.dataset.step;
+    if (step !== undefined) {
+      faultStep = +step;
+      render();
+      const input = $('panel').querySelector('#fault-step');
+      if (input) input.focus();
+      else this.focus('');
+      return;
+    }
     if (e.target.closest('[data-find]')) this.find();
     else if (e.target.closest('[data-forget]')) {
       doc = { ...doc, readings: {} };
@@ -76,8 +87,10 @@ addTool('fault', {
     const el = e.target;
     if (el.dataset.read !== undefined) {
       setReading(el.dataset.read, parseVolts(el.value));
+      // the guide is drawn again, so that it says at once how the reading compares
       const row = el.closest('tr');
-      row.className = verdictOf(benchGood?.volts[el.dataset.read], readingsNow()[el.dataset.read]);
+      if (row) row.className = verdictOf(benchGood?.volts[el.dataset.read], readingsNow()[el.dataset.read]);
+      else render();
       const box = $('panel').querySelector(`[data-moving="${CSS.escape(el.dataset.read)}"]`);
       if (box) box.checked = false;
     }
@@ -149,3 +162,22 @@ function verdictOf(good, read) {
 $('panel').addEventListener('focusin', e => {
   if (e.target.dataset.read !== undefined) TOOLS[toolPanel]?.focus?.(e.target.dataset.read);
 });
+// one net at a time: where the probes go, what to expect, one box to type in
+function guideCard(nets, good, readings, pin) {
+  if (faultStep < 0 || faultStep >= nets.length)
+    return `<div class="row"><button data-step="0">${ic('list-checks')}Guide me, one net at a time</button></div>`;
+  const net = nets[faultStep],
+    verdict = verdictOf(good[net], readings[net]),
+    said = {
+      'read-ok': 'Matches.',
+      'read-near': 'Close. Check the joint and the meter range.',
+      'read-bad': 'Wrong. Look at this net first.',
+    }[verdict];
+  return `<div class="faultstep ${verdict}">
+    <p><b>Step ${faultStep + 1} of ${nets.length}: net ${esc(net)}</b></p>
+    <p>Black probe on the black ring, red probe on the red ring (${pin(net)}). A good board reads <b>${sayVolts(good[net])}</b>.</p>
+    <label>You read <input id="fault-step" data-read="${esc(net)}" value="${readings[net] === 'moving' ? '' : (readings[net] ?? '')}" inputmode="decimal" placeholder="V" aria-label="Reading for this step"></label>
+    <p class="said" role="status">${said ?? ''}</p>
+    <div class="row">${faultStep ? `<button data-step="${faultStep - 1}">Back</button>` : ''}<button class="primary" data-step="${faultStep + 1}">${faultStep + 1 < nets.length ? 'Next net' : 'Finish'}</button><button data-step="-1">Close guide</button></div>
+  </div>`;
+}

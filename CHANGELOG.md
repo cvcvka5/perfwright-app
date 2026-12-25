@@ -4,6 +4,36 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-25
+
+### Added
+
+- The words in the datasheet PDF can be selected and searched.
+
+## [2.16.1] - 2026-12-25
+
+### Changed
+
+- The board tools are now tested against every view and mode.
+
+## [2.16.0] - 2026-12-25
+
+### Added
+
+- The schematic zooms, a drag over empty paper selects several symbols and moves them together, and the wire being drawn turns at right angles.
+
+## [2.15.0] - 2026-12-25
+
+### Added
+
+- The fault finder can guide you one net at a time, saying where the probes go, what a good board reads and how your reading compares.
+
+## [2.14.0] - 2026-12-25
+
+### Changed
+
+- Every routing style but "Fewest bridges" now keeps jumpers off parts, taking a longer way or solder instead.
+
 ## [2.13.0] - 2026-12-25
 
 ### Added

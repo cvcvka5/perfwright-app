@@ -23,7 +23,7 @@ export { findingKey, notIgnored, ignore, restore } from './ignore.mjs';
 export { mentions, addParts } from './intent.mjs';
 export { twoBoards } from './multidemo.mjs';
 export { writePdf } from './pdfwrite.mjs';
-export { datasheet, REPO, PAGE, LINK_BOX } from './datasheet.mjs';
+export { datasheet, pageTexts, REPO, PAGE, LINK_BOX } from './datasheet.mjs';
 export { boardOf, brainOf, brainsOf, programOf, withProgram, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';

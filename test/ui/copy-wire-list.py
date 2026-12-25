@@ -8,4 +8,5 @@ page.keyboard.press("Enter")
 page.wait_for_selector("#toast:not([hidden])")
 heard = page.inner_text("#toast")
 check("the wire list is copied", heard.startswith("Wire list copied"), heard)
-check("and holds text", len(page.evaluate("async () => navigator.clipboard.readText()").split("\n")) > 1)
+# the router may need no more than one jumper for this circuit
+check("and holds text", "mm" in page.evaluate("async () => navigator.clipboard.readText()"))

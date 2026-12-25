@@ -312,7 +312,7 @@ While a program runs, **Pins over time** shows every pin of the board that chang
 
 ### Datasheet
 
-**Export > Datasheet (PDF)** asks for the project's name, and if you like a description, author and version. The PDF has a cover, parts, pinouts, the schematic, both sides of the board, the 3D view and the assembly steps, on a pale background that is cheap to print. With **Match real size** the board pages print 1:1 with a ruler to check against, over several pages for a large board. The text in the PDF cannot be selected, because each page is drawn as a picture.
+**Export > Datasheet (PDF)** asks for the project's name, and if you like a description, author and version. The PDF has a cover, parts, pinouts, the schematic, both sides of the board, the 3D view and the assembly steps, on a pale background that is cheap to print. With **Match real size** the board pages print 1:1 with a ruler to check against, over several pages for a large board. The headings, tables and steps can be selected and searched; labels inside the drawings cannot.
 
 ### More than one board
 

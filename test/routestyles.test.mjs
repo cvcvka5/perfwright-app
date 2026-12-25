@@ -31,6 +31,6 @@ test('every style wires every demo exactly as its nets say', () => {
     }
 });
 test('jumpers stay off parts', () => {
-  assert.ok(crossed('balanced') < 60);
-  assert.ok(crossed('clear') < 10);
+  assert.ok(crossed('balanced') < 8);
+  assert.ok(crossed('clear') < 4);
 });
