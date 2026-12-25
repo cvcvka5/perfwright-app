@@ -41,7 +41,7 @@ const KEYS = [
     [
       ['@rotate', 'Rotate, Shift the other way'],
       ['@stand', 'Stand a resistor or diode up'],
-      ['← ↑ → ↓', 'Move one hole'],
+      ['← ↑ → ↓', 'Move one hole, Shift for five'],
       ['@lock', 'Keep in place, or free to move'],
       ['Ctrl D', 'Duplicate'],
       ['Del', 'Remove'],
@@ -165,7 +165,8 @@ document.addEventListener('keydown', e => {
   const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (step && onBoard && !armed && view !== 'schematic') {
     e.preventDefault();
-    nudge(view === 'bottom' ? -step[0] : step[0], step[1]);
+    const by = e.shiftKey ? 5 : 1; // Shift for longer moves
+    nudge((view === 'bottom' ? -step[0] : step[0]) * by, step[1] * by);
   }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
     e.preventDefault();
