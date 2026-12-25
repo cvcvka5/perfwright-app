@@ -169,3 +169,15 @@ test('parts with a model: the count in the README is right, and chips that run c
   assert.match(String(read('README.md')), new RegExp(`${modelled} of them work in the simulator`));
   assert.ok(isSimulated(cat, 'ne555') && isSimulated(cat, 'bme280') && !isSimulated(cat, 'attiny13'));
 });
+
+test('a relay module takes its input, so the program that switches it has something to show', () => {
+  const doc = addPart(newDoc(30, 20), cat, 'relay-module-1ch', 2, 2);
+  doc.nets = [
+    { name: '+5V', pins: ['U1.1', 'U1.3'] },
+    { name: 'GND', pins: ['U1.2'] },
+  ];
+  const { items, skipped, text } = simNetlist(doc, cat);
+  assert.deepEqual(skipped, []);
+  const input = items.find(it => it.kind === 'relayin');
+  assert.match(text.split('\n')[input.index], /^R \d+ 0 1000$/);
+});

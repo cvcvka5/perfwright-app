@@ -868,3 +868,12 @@ test('ESP32 pins above 29 work, and screens are wired and written on any of its 
     else assert.ok(new Set(new Uint32Array(screen.device.picture().pixels.buffer)).size > 1, what);
   }
 });
+
+test('a 5 V part beside an ESP32 DevKit V1 is fed from its VIN pin and answers', () => {
+  for (const id of ['lcd-1602-i2c', 'ds1307']) {
+    const d = dropGrow(addPart(newDoc(70, 60), cat, 'esp32-devkit-v1', 2, 2), cat, id, 30, 10).doc,
+      { net, vm } = boot(d, exportPython(d, cat, 't').text);
+    assert.match(net.text, /V \d+ 0 5\n/, id);
+    assert.doesNotThrow(() => vm.run(0.9), id);
+  }
+});
