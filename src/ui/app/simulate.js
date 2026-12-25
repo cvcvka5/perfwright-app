@@ -391,7 +391,7 @@ function simPanel() {
     `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
     otherErrors.map(t => note('error', esc(t))).join('') +
     (units.length > 1
-      ? `<p class="fine">${units.map(u => u.ref).join(', ')} run together on one clock. A board may see another's pin up to 20 µs late.</p>`
+      ? `<p class="fine">${units.map(u => u.ref).join(', ')} run together on one clock. A board may see another's pin up to 0.1 ms late.</p>`
       : '') +
     (codeError && !simError
       ? note('error', `<b>The program does not run</b>Line ${codeError.line}: ${esc(codeError.text)}`)
