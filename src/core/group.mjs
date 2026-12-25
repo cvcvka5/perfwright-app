@@ -1,7 +1,7 @@
 // Working on several parts at once: move, copy, and keep a group as a reusable block.
 // A block is a small document of its own, with the parts moved to the top left.
 import { shareMeasured } from './measured.mjs';
-import { newDoc, nextRef, bodyRect, removePart, shifted } from './doc.mjs';
+import { newDoc, nextRef, bodyRect, removePart, shifted, pinHoles } from './doc.mjs';
 import { clone } from './util.mjs';
 import { isGround, isSupply } from './names.mjs';
 import { sharePinouts } from './pinout.mjs';
@@ -169,7 +169,9 @@ export function alignGroup(doc, cat, refs, axis) {
   const d = clone(doc),
     chosen = d.parts.filter(p => refs.includes(p.ref));
   if (chosen.some(p => p.onCase)) return null;
-  const at = Math.min(...chosen.map(p => p[axis]));
-  for (const p of chosen) p[axis] = at;
+  // a turned part reaches back from pin 1, so the leftmost or topmost pin is what lines up
+  const edges = chosen.map(p => Math.min(...pinHoles(p, cat).map(h => h[axis]))),
+    at = Math.min(...edges);
+  chosen.forEach((p, i) => (p[axis] += at - edges[i]));
   return chosen.every(p => fits({ ...d, parts: d.parts.filter(q => q !== p) }, cat, p)) ? d : null;
 }

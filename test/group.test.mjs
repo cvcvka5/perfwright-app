@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newDoc, withRoutes } from '../src/core/doc.mjs';
+import { newDoc, withRoutes, pinHoles } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
 import { generate } from '../src/core/recipes.mjs';
 import { drc, lvs, erc } from '../src/core/checks.mjs';
@@ -125,4 +125,19 @@ test('parts line up on the leftmost or topmost, or not at all', () => {
   );
   d.parts[1].y = 2;
   assert.equal(alignGroup(d, cat, ['U1', 'U2'], 'x'), null);
+});
+
+test('turned parts line up by their pins, not by where pin 1 is', () => {
+  const d = newDoc(30, 20);
+  d.parts.push({ ref: 'U1', id: 'ne555', x: 2, y: 2, rot: 0 }, { ref: 'U2', id: 'ne555', x: 18, y: 14, rot: 2 });
+  const left = alignGroup(d, cat, ['U1', 'U2'], 'x'),
+    edge = ref =>
+      Math.min(
+        ...pinHoles(
+          left.parts.find(p => p.ref === ref),
+          cat,
+        ).map(h => h.x),
+      );
+  assert.equal(edge('U1'), 2);
+  assert.equal(edge('U2'), 2);
 });
