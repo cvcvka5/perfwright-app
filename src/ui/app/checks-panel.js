@@ -108,3 +108,12 @@ $('panel').addEventListener('keydown', e => {
     showCause(e);
   }
 });
+// F8 walks the findings, like the errors in a code editor
+function stepFinding(by) {
+  if (tab !== 'checks') setTab('checks');
+  const items = [...$('panel').querySelectorAll('[data-finding]')];
+  if (!items.length) return toast('Nothing to fix.');
+  const at = items.findIndex(item => item.classList.contains('shown')),
+    next = at < 0 ? (by > 0 ? 0 : items.length - 1) : (at + by + items.length) % items.length;
+  if (next !== at) items[next].click(); // a click on the shown one would hide it
+}
