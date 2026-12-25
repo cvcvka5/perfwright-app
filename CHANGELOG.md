@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-25
+
+### Fixed
+
+- With two or more boards, a board could stop reading its inputs, so a signal from another board never arrived.
+
 ## [2.9.0] - 2026-12-25
 
 ### Changed
