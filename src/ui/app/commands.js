@@ -44,6 +44,16 @@ function commands(q) {
       icon: 'flip-horizontal-2',
       run: clickOn('vbot'),
     },
+    ...(selected || picked().length
+      ? [
+          {
+            group: 'View',
+            title: 'Zoom to the selection',
+            icon: 'zoom-in',
+            run: () => zoomToParts(picked().length ? picked() : [selected]),
+          },
+        ]
+      : []),
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },
     { group: 'View', title: '3D view', icon: 'box', run: show3d },
     {
