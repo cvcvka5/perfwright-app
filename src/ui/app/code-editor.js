@@ -265,6 +265,10 @@ function codeAct(k) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  if (k === 'keep') {
+    if (!serial) return toast('Nothing has been printed yet.', true);
+    return saveNow({ name: fileName() + ' serial.txt', text: serial });
+  }
   if (k === 'starter') {
     const s = language().starter();
     if (s.error) return toast(s.error, true);
