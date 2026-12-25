@@ -201,7 +201,7 @@ function paintSim() {
     if (!p) continue;
     const r = bodyRect(p, cat),
       card = p.onCase && s.querySelector(`[data-ref="${p.ref}"] .hit`), // drawn below the board
-      mx = card ? card.x.baseVal.value + card.width.baseVal.value / 2 : ((r.x0 + r.x1) / 2) * CELL + CELL / 2,
+      mx = card ? card.x.baseVal.value + card.width.baseVal.value / 2 : cx((r.x0 + r.x1) / 2), // mirrored from below
       my = card ? card.y.baseVal.value + card.height.baseVal.value / 2 : ((r.y0 + r.y1) / 2) * CELL + CELL / 2,
       cur = i[it.index];
     if (it.kind === 'led') {
@@ -230,7 +230,7 @@ function paintSim() {
       const on = !!simState[switchKey(it)],
         said = it.momentary ? (on ? 'PRESSED' : '') : it.kind === 'spdt' ? (on ? 'B' : 'A') : on ? 'ON' : 'OFF';
       o.push(
-        `<rect x="${(r.x0 + 0.5) * CELL}" y="${(r.y0 + 0.5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="3" fill="none" stroke="${on ? INK.ok : INK.info}" stroke-width="2"/>`,
+        `<rect x="${cx(view === 'bottom' ? r.x1 : r.x0)}" y="${(r.y0 + 0.5) * CELL}" width="${(r.x1 - r.x0) * CELL}" height="${(r.y1 - r.y0) * CELL}" rx="3" fill="none" stroke="${on ? INK.ok : INK.info}" stroke-width="2"/>`,
       );
       // the ways of a DIP switch are told apart in the table
       if (said && it.kind !== 'dip') o.push(tag(mx, my, said, on ? INK.ok : INK.t));
@@ -252,7 +252,8 @@ function paintSim() {
   }
   let hum = 0;
   if (code && nano?.lamp !== undefined) states.push([brain().ref, `its own LED is ${nano.lamp ? 'on' : 'off'}`]);
-  o.push(...displaysOnBoard());
+  const screens = displaysOnBoard(); // also refreshes the pictures in the panel
+  if (view === 'top') o.push(...screens); // from below the face of a screen cannot be seen
   for (const t of nano?.servos || [])
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
   for (const { ref, angle, skips } of nano?.steppers || [])
@@ -270,7 +271,7 @@ function paintSim() {
   }
   playTone(simOn ? hum : 0);
   o.push(probeTag(v));
-  overlay(s).innerHTML = o.join('');
+  if (view !== 'schematic') overlay(s).innerHTML = o.join(''); // the sheet has no holes to draw over
   const live = $('simlive');
   if (!live) return;
   live.innerHTML = `<h4>${ic('activity')}Parts</h4>${states.map(([r, t, bad]) => `<div class="pinrow"><span>${r}</span><small class="${bad ? 'bad' : ''}">${t}</small></div>`).join('') || '<small>Nothing to show.</small>'}

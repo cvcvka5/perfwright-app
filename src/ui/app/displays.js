@@ -175,6 +175,7 @@ const displaysOnBoard = () =>
       img.src = url;
       document.querySelector(`[data-caption="${display.ref}"]`).textContent = caption(display);
     }
+    if (p.onCase) return ''; // off the board: its place on the board holds nothing
     const turn = box.turn ? ` rotate(${box.turn} ${x + w / 2} ${y + h / 2})` : '',
       frame = `transform="translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})${turn}" x="${x}" y="${y}" width="${w}" height="${h}"`;
     // a colour display keeps its proportions, on a dark glass; the others fill it

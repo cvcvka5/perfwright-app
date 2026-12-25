@@ -621,6 +621,14 @@ with sync_playwright() as p:
     pg.wait_for_timeout(150)
     check("a pin can be probed", "5.00 V" in pg.locator("#ov").inner_html())
     pg.screenshot(path=str(root / "dist" / "live.png"))
+    pg.click("#vbot")
+    pg.wait_for_selector("#stage #ov > circle[opacity]")
+    off = pg.evaluate(
+        """() => { const mid = e => { const r = e.getBoundingClientRect(); return r.x + r.width / 2; };
+                   return Math.abs(mid(document.querySelector('#ov > circle[opacity]')) - mid(document.querySelector('#stage [data-ref="D1"] .hit'))); }"""
+    )
+    check("seen from below, a lit LED glows where the LED is", off < 2, off)
+    pg.click("#vtop")
     pg.click('#tabs button[data-t="checks"]')
     pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.2"]', force=True)
     check("pointing at a pin traces its net", pg.locator("#trace circle").count() == 2)
@@ -1019,6 +1027,16 @@ with sync_playwright() as p:
     pg.fill("#csrc", pg.input_value("#csrc").replace("Hello", "Edited"))
     pg.wait_for_function("window.__pw.displays[0]?.device.lines()[0].startsWith('Edited')", timeout=30000)
     check("an edited text reaches the screen without pressing Run", True)
+    pg.click("#vsch")
+    pg.wait_for_timeout(300)  # a few frames of the running simulation
+    check("the schematic has no board overlay on it", pg.locator("#stage #ov").count() == 0)
+    check("the screen stays in the panel", pg.locator('#panel img[data-screen="M2"]').count() == 1)
+    pg.click("#vbot")
+    pg.wait_for_timeout(300)
+    check("a screen is not drawn on the solder side", pg.locator("#stage #ov image").count() == 0)
+    pg.click("#vtop")
+    pg.wait_for_selector("#stage #ov image")
+    check("the screen returns to the board", True)
     before = pg.input_value("#csrc")
     pg.fill("#csrc", before.replace('"Edited', '"Half'))
     pg.fill("#csrc", before.replace('"Edited', 'Half'))
@@ -1026,6 +1044,13 @@ with sync_playwright() as p:
     check("a half-typed line leaves the old program running", pg.evaluate("window.__pw.displays[0].device.lines()[0].startsWith('Edited')"))
     pg.fill("#csrc", before)
     pg.screenshot(path=str(root / "dist" / "lcd.png"))
+    pg.evaluate(
+        """() => { const d = structuredClone(window.__pw.doc);
+                   Object.assign(d.parts.find(p => p.ref === 'M2'), { onCase: true, leads: {} }); window.__pw.doc = d; }"""
+    )
+    pg.wait_for_selector('#panel img[data-screen="M2"]')
+    pg.wait_for_timeout(300)
+    check("a screen wired off the board is not drawn on it", pg.locator("#stage #ov image").count() == 0)
     simulate("TM1637 with Arduino")
     pg.wait_for_function("window.__pw.displays[0]?.device.segments().some(Boolean)", timeout=30000)
     check("a TM1637 shows numbers", True)

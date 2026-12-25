@@ -48,6 +48,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Fixed
 
+- While a circuit runs, screens, voltages and other board drawings no longer cover the schematic. On the solder side, and for a screen wired off the board, no screen is drawn on the board; lit parts seen from below are marked where they sit.
 - The 1-channel relay module now works in Simulate: it shows whether the program has pulled it in.
 - On an ESP32 DevKit V1, Auto now feeds 5 V parts from the VIN pin. An I2C display or clock beside it was wired to 3.3 V and never answered.
 - On laptop screens the describe box and the hint beside the steps are no longer cut off.
