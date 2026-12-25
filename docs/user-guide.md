@@ -41,7 +41,9 @@ Build a board on the computer, then open the project file on the phone and follo
 
 ## Finding things
 
-`Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts.
+`Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts. It also finds a part or a net on your board, selects every part on a net or of one kind, and copies the parts list or the wire list to the clipboard. `F8` and `Shift` + `F8` step through the findings of the checks.
+
+The status bar names the hole under the pointer. Click the net, error or wiring count there to open its panel, or the board size to open the board settings.
 
 ## Projects
 
@@ -219,7 +221,7 @@ Everything lives in this browser, so clearing its data clears your work. "Back u
 
 ## Version history
 
-The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board back, and one Undo returns to where you were. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
+The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board back, and one Undo returns to where you were. **Open as new** starts a project from that version and leaves this one as it is. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
 
 ## Notes and name tags
 
@@ -232,6 +234,8 @@ Notes show on both sides of the board, and notes and tags are on the build step 
 ## Working on several parts
 
 Drag a box around parts, or `Shift`-click them. Then drag, use the arrow keys, copy, cut, paste or delete. Copies keep the wiring between the copied parts. Supply and ground nets join the ones already on the board.
+
+`Ctrl K` aligns the selected parts left or by their tops, and spaces three or more evenly across or down. `L` locks or frees them all, and `R` turns them as one piece. Selected resistors, capacitors, diodes or LEDs can be given one value together.
 
 **Save as a block** keeps a selection for any project. Blocks are in the library under **Yours**, next to a few ready-made ones.
 
@@ -268,7 +272,7 @@ Your parts are saved in your library and travel inside project files. A part of 
 
 ## Can you trust a part?
 
-The **Part** panel says what each pinout rests on.
+The **Part** panel says what each pinout rests on. **Copy pinout** under the pinout puts the pin numbers and names on the clipboard.
 
 - **Pins checked against datasheet** means that someone compared the pin names, one by one, with the maker's datasheet. **Datasheet** opens it. The mark covers the pins only, not the body size, and it goes away when you give the part your own pin order. 50 common chips, boards, transistors, regulators and diodes carry it; a part without the mark may still be right, it just has not been compared.
 - **1:1 footprint** saves a sheet with the holes and the body at true size. Print it at 100 %, measure the 50 mm line, and lay your module on it.
@@ -396,7 +400,7 @@ For a Raspberry Pi Pico with MicroPython:
 
 Libraries your program imports, such as a display driver, must already be on the board. The simulator has its own; the board does not get them from here.
 
-For any board, **Monitor** shows what it prints, and the field below sends a line to it. Arduino sketches cannot be uploaded from here; upload with the Arduino IDE, close its serial monitor, then connect.
+For any board, **Monitor** shows what it prints, and the field below sends a line to it. The arrow keys in that field bring back earlier lines, and the output can be saved as a text file or cleared. Arduino sketches cannot be uploaded from here; upload with the Arduino IDE, close its serial monitor, then connect.
 
 **Compare** sets what the board printed beside what the simulator printed, line by line from the start, and draws the numbers as curves: solid for the board, dashed for the simulator. Lines that differ are marked. Numbers within 5 % count as the same. Run the program in the simulator too. **Clear** starts the board's side again.
 
@@ -414,13 +418,15 @@ Steps go from low parts to tall ones, then bridges, wires and tests. The board f
 
 The first step lists the wire you need. Each part says which leg goes in which hole and how to recognise it: the stripe on a capacitor, the ring on a diode, the notch on a chip. The printed build guide has the same notes.
 
+`N` goes to the next step that is not done. **Mark all earlier steps done** ticks everything before the current one, for a board you already started. **Reset** clears the ticks on the second press.
+
 Tick **Read each step aloud** to keep your eyes on the board. A foot pedal or a presentation remote works too: Page Down marks a step done and goes on, Page Up goes back.
 
 The last steps are measurements. Type what your meter shows. A right reading ticks the step. After a wrong one, **Find the fault** takes your readings to the fault finder.
 
 ## Wires to cut
 
-**Smart > Wires to cut** lists every jumper, and every lead to a part on the case, with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
+**Smart > Wires to cut** lists every jumper, and every lead to a part on the case, with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. `Ctrl K`, **Copy the wire list**, puts the list on the clipboard. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
 
 ## Real part values
 
