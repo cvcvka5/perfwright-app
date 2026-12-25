@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-25
+
+### Added
+
+- Parts show what they are doing on the board: a servo arm at its angle, a turning motor and stepper, a relay contact, and rings around a sounding buzzer. When nothing moves because no program is written, Simulate offers to run a starter program.
+
 ## [2.4.0] - 2026-12-25
 
 ### Added
