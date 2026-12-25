@@ -130,6 +130,7 @@ function zoomToParts(refs) {
 $('zoom').onclick = e => {
   const z = e.target.closest('button')?.dataset.z;
   if (!z) return;
+  if (view === 'schematic') return sheetZoom(z);
   zoomed = true; // the Fit button shows the whole board, on a phone too
   if (z === '+') CELL = Math.min(CELL_MAX, CELL + 4);
   else if (z === '-') CELL = Math.max(CELL_MIN, CELL - 4);

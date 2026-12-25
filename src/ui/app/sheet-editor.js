@@ -16,20 +16,35 @@ function sheetReset() {
   sheetFrom = null;
   sheetSel = null;
 }
+let sheetScale = 1;
+// the drawing at the chosen zoom: its own coordinates stay, only its size on the screen changes
+const zoomSheet = svg =>
+  svg.replace(
+    / width="([\d.]+)" height="([\d.]+)"/,
+    (_, w, h) => ` width="${w * sheetScale}" height="${h * sheetScale}"`,
+  );
+function sheetZoom(step) {
+  const svgEl = $('stage').querySelector('svg'),
+    fit = Math.min($('stage').clientWidth / svgEl.viewBox.baseVal.width, 1);
+  sheetScale = step === '+' ? Math.min(3, sheetScale * 1.25) : step === '-' ? Math.max(0.25, sheetScale / 1.25) : fit;
+  render();
+}
 const sheetPicture = (d = doc) => {
   const stage = $('stage');
-  return schematic(d, cat, {
-    ...sheetColumns(),
-    min: { width: stage.clientWidth - 8, height: stage.clientHeight - 8 },
-    edit: !modeOn(),
-    mark: {
-      refs: [selected, ...picked(), ...hl].filter(Boolean),
-      pins: [pinA, sheetFrom, sheetPin()].filter(Boolean),
-      net: selNet || netMap(d).get(pinA),
-      wire: sheetSel?.wire,
-      label: sheetSel?.label,
-    },
-  });
+  return zoomSheet(
+    schematic(d, cat, {
+      ...sheetColumns(),
+      min: { width: stage.clientWidth - 8, height: stage.clientHeight - 8 },
+      edit: !modeOn(),
+      mark: {
+        refs: [selected, ...picked(), ...hl].filter(Boolean),
+        pins: [pinA, sheetFrom, sheetPin()].filter(Boolean),
+        net: selNet || netMap(d).get(pinA),
+        wire: sheetSel?.wire,
+        label: sheetSel?.label,
+      },
+    }),
+  );
 };
 // draws the sheet and keeps the place in it, also for the keyboard
 function drawSheet(d) {
@@ -285,14 +300,18 @@ $('sheettools').onkeydown = e => {
 // Returns { to(event), drop() } for a symbol that is being dragged.
 function symbolDrag(ref, start) {
   const from = sheetPoint(start),
-    at = sheetLayout(doc, cat, sheetColumns()).get(ref);
+    layout = sheetLayout(doc, cat, sheetColumns()),
+    moved = picked().includes(ref) ? picked() : [ref];
   let next = null;
   return {
     to(ev) {
       const [x, y] = sheetPoint(ev);
       if (!next && Math.hypot(x - from[0], y - from[1]) < 5) return;
-      next = moveSymbol(doc, cat, ref, at.x + x - from[0], at.y + y - from[1], sheetColumns());
-      selected = ref;
+      next = moved.reduce((d, r) => {
+        const at = layout.get(r);
+        return moveSymbol(d, cat, r, at.x + x - from[0], at.y + y - from[1], sheetColumns());
+      }, doc);
+      if (moved.length < 2) selected = ref;
       sheetReset();
       drawSheet(next);
     },
@@ -349,7 +368,49 @@ $('stage').addEventListener(
   },
   { passive: true },
 );
-// the wire that is being drawn follows the pointer
+// a drag over empty paper draws a box and takes the symbols inside it
+$('stage').addEventListener('mousedown', e => {
+  const svgEl = $('stage').querySelector('svg');
+  if (e.button || !onSheet() || armed || sheetTool !== 'select' || sheetFrom) return;
+  if (!svgEl?.contains(e.target) || e.target.closest('[data-ref], [data-pin-of], [data-label], [data-wire]')) return;
+  e.preventDefault();
+  const from = sheetPoint(e),
+    box = document.createElementNS(NS, 'rect');
+  box.setAttribute('class', 'boxing');
+  box.setAttribute('fill', INK.a);
+  box.setAttribute('fill-opacity', '.12');
+  box.setAttribute('stroke', INK.a);
+  let to = null;
+  const move = m => {
+      const at = sheetPoint(m);
+      if (!to && Math.hypot(at[0] - from[0], at[1] - from[1]) < 8) return;
+      if (!to) svgEl.appendChild(box);
+      to = at;
+      box.setAttribute('x', Math.min(from[0], to[0]));
+      box.setAttribute('y', Math.min(from[1], to[1]));
+      box.setAttribute('width', Math.abs(to[0] - from[0]));
+      box.setAttribute('height', Math.abs(to[1] - from[1]));
+    },
+    up = () => {
+      removeEventListener('mousemove', move);
+      removeEventListener('mouseup', up);
+      if (!to) return;
+      const inside = [...sheetLayout(doc, cat, sheetColumns())]
+        .filter(([, at]) => at.x >= Math.min(from[0], to[0]) && at.x <= Math.max(from[0], to[0]))
+        .filter(([, at]) => at.y >= Math.min(from[1], to[1]) && at.y <= Math.max(from[1], to[1]))
+        .map(([ref]) => ref);
+      swallow = true;
+      setTimeout(() => {
+        swallow = false;
+      }, 50);
+      sheetReset();
+      pick(inside);
+      render();
+    };
+  addEventListener('mousemove', move);
+  addEventListener('mouseup', up);
+});
+// the wire that is being drawn follows the pointer, at right angles like the wire it will be
 $('stage').addEventListener('mousemove', e => {
   if (!onSheet() || !sheetFrom) return;
   const svgEl = $('stage').querySelector('svg'),
@@ -357,15 +418,16 @@ $('stage').addEventListener('mousemove', e => {
   if (!pin) return;
   let line = svgEl.querySelector('.ghost');
   if (!line) {
-    line = document.createElementNS(NS, 'line');
+    line = document.createElementNS(NS, 'polyline');
     line.setAttribute('class', 'ghost');
+    line.setAttribute('fill', 'none');
     line.setAttribute('stroke', INK.a);
     line.setAttribute('stroke-width', '2');
     svgEl.appendChild(line);
   }
   const [x, y] = sheetPoint(e);
-  for (const [name, value] of Object.entries({ x1: pin.getAttribute('cx'), y1: pin.getAttribute('cy'), x2: x, y2: y }))
-    line.setAttribute(name, value);
+  const [px, py] = [pin.getAttribute('cx'), pin.getAttribute('cy')];
+  line.setAttribute('points', `${px},${py} ${x},${py} ${x},${y}`);
 });
 
 // ---- the other view ----

@@ -31,7 +31,6 @@ function render() {
   });
   if (!zoomed) fit();
   $('tools').hidden = modeOn() || view === 'schematic';
-  $('zoom').hidden = view === 'schematic';
   $('zoom').querySelector('[data-z="+"]').disabled = CELL >= CELL_MAX;
   $('zoom').querySelector('[data-z="-"]').disabled = CELL <= CELL_MIN;
   drawSheetTools();
