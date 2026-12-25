@@ -1,0 +1,11 @@
+page.keyboard.press("Control+k")
+AT = "+document.querySelector('#cmdlist [aria-selected=true]').dataset.i"
+n = page.evaluate("document.querySelectorAll('#cmdlist [role=option]').length")
+page.keyboard.press("PageDown")
+check("Page Down moves a page", page.evaluate(AT) == 8)
+page.keyboard.press("Control+End")
+check("Ctrl End goes to the last", page.evaluate(AT) == n - 1)
+page.keyboard.press("Control+Home")
+check("Ctrl Home goes to the first", page.evaluate(AT) == 0)
+page.keyboard.press("PageUp")
+check("Page Up stops at the top", page.evaluate(AT) == 0)
