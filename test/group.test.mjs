@@ -6,7 +6,16 @@ import { generate } from '../src/core/recipes.mjs';
 import { drc, lvs, erc } from '../src/core/checks.mjs';
 import { route } from '../src/core/route.mjs';
 import { parseProject } from '../src/core/project.mjs';
-import { extract, insertBlock, moveGroup, partsInside, removeGroup, turnGroup, lockGroup } from '../src/core/group.mjs';
+import {
+  extract,
+  insertBlock,
+  moveGroup,
+  partsInside,
+  removeGroup,
+  turnGroup,
+  lockGroup,
+  alignGroup,
+} from '../src/core/group.mjs';
 const blink = generate('555 blinker 2 Hz', cat).doc,
   all = blink.parts.map(p => p.ref);
 const sound = d => {
@@ -95,4 +104,25 @@ test('several parts are locked together, and freed when all of them already are'
       .map(p => !!p.fixed),
     [false, false],
   );
+});
+
+test('parts line up on the leftmost or topmost, or not at all', () => {
+  const d = newDoc(30, 20);
+  d.parts.push({ ref: 'U1', id: 'ne555', x: 2, y: 2, rot: 0 }, { ref: 'U2', id: 'ne555', x: 12, y: 9, rot: 0 });
+  assert.deepEqual(
+    alignGroup(d, cat, ['U1', 'U2'], 'x').parts.map(p => [p.x, p.y]),
+    [
+      [2, 2],
+      [2, 9],
+    ],
+  );
+  assert.deepEqual(
+    alignGroup(d, cat, ['U1', 'U2'], 'y').parts.map(p => [p.x, p.y]),
+    [
+      [2, 2],
+      [12, 2],
+    ],
+  );
+  d.parts[1].y = 2;
+  assert.equal(alignGroup(d, cat, ['U1', 'U2'], 'x'), null);
 });
