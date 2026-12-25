@@ -9,6 +9,7 @@ function setView(v) {
   $('vtop').classList.toggle('on', v === 'top');
   $('vbot').classList.toggle('on', v === 'bottom');
   $('vsch').classList.toggle('on', v === 'schematic');
+  for (const id of ['vtop', 'vbot', 'vsch']) $(id).setAttribute('aria-pressed', $(id).classList.contains('on'));
 }
 function overlay(s) {
   let g = s.querySelector('#ov');
