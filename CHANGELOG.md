@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-25
+
+### Changed
+
+- The schematic tools carry their names, not only icons.
+
 ## [2.8.1] - 2026-12-25
 
 ### Fixed

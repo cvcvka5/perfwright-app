@@ -1,6 +1,6 @@
 {
   "name": "perfwright",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "description": "Perfboard layout studio that runs in the browser: place parts, wire them, route, check and build.",
   "type": "module",
   "private": true,
