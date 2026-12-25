@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.11.2] - 2026-12-25
+
+### Fixed
+
+- Sensors, displays and servos are drawn larger than their pins, and other parts could be put under the drawing. Automatic placing now keeps the whole picture free, and a servo is drawn as the plug it really puts on the board.
+
 ## [2.11.1] - 2026-12-25
 
 ### Fixed

@@ -648,10 +648,11 @@ export function artBody(d, u, value) {
     const px = (x0 + x1) / 2;
     leads();
     if (/servo/.test(d.id)) {
+      // a servo hangs on its cable, off the board: only its plug stands on the holes, with a small sign of it
       o.push(
-        R(px - u * 4.5, y0 - u * 5.5, u * 9, u * 4.6, '#2866c4', 5, EDGE),
-        C(px - u * 2, y0 - u * 3.2, u * 1.5, '#e8edf3', EDGE),
-        R(px - u * 2.4, y0 - u * 3.55, u * 6, u * 0.7, '#f4f4f4', u * 0.35, EDGE),
+        R(px - u * 1.4, y0 - u * 2.1, u * 2.8, u * 1.7, '#2866c4', 4, EDGE),
+        C(px - u * 0.6, y0 - u * 1.25, u * 0.55, '#e8edf3', EDGE),
+        R(px - u * 0.7, y0 - u * 1.4, u * 1.8, u * 0.3, '#f4f4f4', u * 0.15, EDGE),
       );
     } else {
       const r = u * 3.2;
@@ -776,6 +777,7 @@ export function artBox(d) {
   if (k === 'sonar') ext(mx - 8.6, top - 7.2, mx + 8.6, top + 1.2);
   else if (k === 'keypad') ext(mx - 3.9, top - 8.2, mx + 3.9, top + 0.7);
   else if (k === 'pir') ext(mx - 4.9, top - 9.2, mx + 4.9, top + 0.5);
+  else if (/servo/.test(d.id)) ext(mx - 1.5, top - 2.3, mx + 1.5, top + 0.6);
   else if (k === 'motor') ext(mx - 4.6, top - 7.2, mx + 4.6, top + 0.6);
   else if (k === 'knob') ext(mx - 3.1, top - 5.7, mx + 3.1, top + 0.7);
   else if (k === 'matrix' || /tm1637/.test(d.id)) ext(x0 - 1, top - 5.1, x1 + 1, top + 0.7);
