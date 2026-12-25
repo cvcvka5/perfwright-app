@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-25
+
+### Added
+
+- The fault finder can guide you one net at a time, saying where the probes go, what a good board reads and how your reading compares.
+
 ## [2.14.0] - 2026-12-25
 
 ### Changed

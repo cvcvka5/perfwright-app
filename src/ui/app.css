@@ -3504,3 +3504,25 @@ h4 .link {
   align-items: center;
   gap: 8px;
 }
+
+.faultstep {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--a);
+  border-radius: var(--r-s);
+  background: var(--s2);
+}
+.faultstep.read-ok {
+  border-left-color: var(--ok);
+}
+.faultstep.read-near {
+  border-left-color: var(--warn);
+}
+.faultstep.read-bad {
+  border-left-color: var(--bad);
+}
+.faultstep input {
+  width: 90px;
+  margin-left: 8px;
+}
