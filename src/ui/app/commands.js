@@ -4,11 +4,12 @@ const clickOn = id => () => $(id).click();
 function commands(q) {
   const list = [
     ...(selected && doc.parts.some(p => p.ref === selected)
-      ? partActions(selected).map(([act, icon, title]) => ({
+      ? partActions(selected).map(([act, icon, title, key]) => ({
           group: 'Part',
           title: `${title} ${selected}`,
           words: act === 'Delete' ? 'delete erase' : '',
           icon,
+          keys: shownKey(key),
           run: () => partAction(act, selected),
         }))
       : []),

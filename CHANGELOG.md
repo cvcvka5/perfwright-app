@@ -54,6 +54,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Ctrl K shows the keys of the actions for the selected part.
 - Clicking the project name selects it, ready to be typed over.
 - The zoom buttons turn off when the board cannot go closer or farther.
 - Deleting a saved block takes a second press, like projects and versions.

@@ -1,0 +1,7 @@
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 170})
+page.keyboard.press("Escape")
+page.locator('#stage g[data-ref="U1"] rect.hit').first.click(force=True)
+page.keyboard.press("Control+k")
+row = page.locator("#cmdlist [role=option]", has_text="Rotate U1").inner_text()
+check("part commands show their keys", row.strip().endswith("R"), row)
