@@ -20,6 +20,8 @@ const KEYS = [
     'View',
     [
       ['Ctrl wheel', 'Zoom (or pinch)'],
+      ['+ −', 'Zoom in or out'],
+      ['0', 'Fit the board'],
       ['Middle drag', 'Pan'],
       ['Ctrl B', 'Parts library'],
       ['Ctrl Alt B', 'Side panel'],
@@ -124,6 +126,9 @@ document.addEventListener('keydown', e => {
       setTool('select');
     }
   }
+  // with Ctrl these keys are the browser's own zoom
+  const zoomKey = { '+': '+', '=': '+', '-': '-', 0: '0' }[e.key];
+  if (zoomKey && !e.ctrlKey && !e.metaKey && !e.altKey && view !== 'schematic') zoomTo(zoomKey)();
   const action = actionOf(e);
   if (TOOLBAR.some(t => t[0] === action)) setTool(action);
   if (action === 'rotate') {
