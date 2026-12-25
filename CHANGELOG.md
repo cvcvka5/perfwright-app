@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The Nets panel deletes a whole net, and pointing at a net there marks it on the board.
 - `Shift R` turns a part, or a selection, anticlockwise.
 - `Shift R` turns a part, or a selection, anticlockwise.
 - `R` turns a selection of several parts as one piece.
