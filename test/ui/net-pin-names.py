@@ -1,0 +1,8 @@
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 170})
+page.keyboard.press("Escape")
+page.click('#stage circle[data-pin="U1.1"]')
+page.click('#stage circle[data-pin="U1.8"]')
+page.click('button[data-t="nets"]')
+text = page.locator("#panel .netpins").inner_text()
+check("the Nets panel names the pins", "GND" in text and "VCC" in text, text)

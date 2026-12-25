@@ -1,8 +1,17 @@
 // The Nets panel: rename nets and take pins off them.
 
+// "U1.1" alone says little: the name printed on the part, when it has one
+function pinName(id) {
+  const [ref, n] = id.split('.'),
+    part = doc.parts.find(p => p.ref === ref),
+    name = part && cat.get(part.id).pins.find(p => String(p.n) === n)?.name;
+  return name && name !== n ? name : '';
+}
 const netItem = ({ name, pins }) => {
-  const pin = id =>
-    `<button class="netpin" data-del="${id}" title="Remove ${id} from this net">${id}${ic('x')}</button>`;
+  const pin = id => {
+    const name = pinName(id);
+    return `<button class="netpin" data-del="${id}" title="Remove ${id} from this net">${id}${name && ` <small>${esc(name)}</small>`}${ic('x')}</button>`;
+  };
   return `<div class="item" data-net="${esc(name)}"><div>
     <input class="netname" data-n="${esc(name)}" value="${esc(name)}" aria-label="Net name">
     <div class="netpins">${pins.map(pin).join('')}</div></div>

@@ -53,6 +53,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The Nets panel names each pin.
 - `Page Up` and `Page Down` move a page in the `Ctrl K` list, `Ctrl Home` and `Ctrl End` go to its ends.
 - `Home` and `End` go to the ends of the right-click menu.
 - The browser asks before closing a board that could not be saved.
