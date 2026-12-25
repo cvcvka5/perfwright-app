@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-25
+
+### Added
+
+- Two examples with two boards: one sends to the other over serial, one signals it on a wire. Both open with their programs.
+
 ## [2.9.1] - 2026-12-25
 
 ### Fixed

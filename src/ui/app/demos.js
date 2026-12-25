@@ -56,6 +56,7 @@ $('gen').onkeydown = e => {
 let previews = new Map();
 function buildDemo(v) {
   if (!v.startsWith('__')) return sentenceDemo(v, cat);
+  if (v === '__serial' || v === '__wire') return twoBoards(v.slice(2), cat);
   let d = newDoc(v === '__nano' ? 44 : 50, 30);
   d.board.cols = v === '__nano' ? 44 : 50;
   if (v === '__nano') {
