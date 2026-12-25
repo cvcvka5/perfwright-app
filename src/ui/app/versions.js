@@ -7,7 +7,7 @@ function drawVersions() {
         .map(
           (v, i) => `<div class="proj">
     <span class="ver">${ic('history')}<span><b>${esc(v.name)}</b><small>${plural(v.doc.parts.length, 'part')} · ${v.doc.board.cols} × ${v.doc.board.rows} · ${new Date(v.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</small></span></span>
-    <button data-back="${i}">Restore</button>
+    <button data-back="${i}">Restore</button><button data-fork="${i}">Open as new</button>
     ${doomedVersion === i ? `<button class="danger" data-drop="${i}">Delete for good</button>` : `<button class="sq" data-drop="${i}" title="Delete" aria-label="Delete ${esc(v.name)}">${ic('trash-2')}</button>`}</div>`,
         )
         .reverse()
@@ -35,6 +35,20 @@ function saveVersion(name) {
   toast(`Kept as "${item.versions.at(-1).name}".`);
   drawVersions();
 }
+// the version becomes a project of its own, and this one stays as it is
+function forkVersion(i) {
+  const v = project().versions[i];
+  try {
+    const d = parseProject(v.doc, cat),
+      name = `${projectName()} (${v.name})`;
+    delete d.name;
+    $('versions').close();
+    startDoc(d, name);
+    toast(`Opened as "${projectName()}".`);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
 function restoreVersion(i) {
   const v = project().versions[i];
   try {
@@ -59,6 +73,7 @@ $('verlist').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.back) return restoreVersion(+b.dataset.back);
+  if (b.dataset.fork) return forkVersion(+b.dataset.fork);
   const i = +b.dataset.drop;
   if (doomedVersion !== i) doomedVersion = i;
   else {

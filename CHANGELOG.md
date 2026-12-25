@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- A saved version can be opened as a new project.
 - Three or more selected parts can be spaced evenly across or down.
 - Command search selects every part on a net.
 - N in Build mode goes to the next step that is not done.
