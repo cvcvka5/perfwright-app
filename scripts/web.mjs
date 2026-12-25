@@ -9,7 +9,7 @@ export function writeWeb(root, html, version) {
     '</title>',
     () =>
       '</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">' +
-      '<link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#0e1116">',
+      '<link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#1a1a1c">',
   );
   const manifest = {
     name: 'Perfwright',
@@ -18,8 +18,8 @@ export function writeWeb(root, html, version) {
     start_url: './',
     scope: './',
     display: 'standalone',
-    background_color: '#0e1116',
-    theme_color: '#0e1116',
+    background_color: '#1a1a1c',
+    theme_color: '#1a1a1c',
     icons: [
       { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
       { src: 'icon.png', sizes: '1024x1024', type: 'image/png' },

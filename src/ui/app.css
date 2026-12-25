@@ -2,24 +2,24 @@
 .dark,
 :root {
   color-scheme: dark;
-  --bg: #0e1116;
-  --s1: #151a22;
-  --s2: #1c232d;
-  --s3: #252e3a;
-  --line: #2b3542;
-  --t: #e8eef6;
-  --m: #9aa9bc;
-  --a: #f0b94b;
-  --a-ink: #201503;
+  --bg: #1a1a1c;
+  --s1: #222224;
+  --s2: #2b2b2e;
+  --s3: #35353a;
+  --line: #38383d;
+  --t: #e4e4e7;
+  --m: #a6a6ae;
+  --a: #e8a33d;
+  --a-ink: #17130b;
   --copper: #d9874a;
-  --ok: #4cc38a;
-  --bad: #ff6b5e;
-  --warn: #f0b94b;
-  --info: #67b0ff;
-  --r: 10px;
+  --ok: #46c35a;
+  --bad: #ff7a72;
+  --warn: #e3b341;
+  --info: #5cc8e6;
+  --r: 8px;
   --r-s: 8px;
   --r-xs: 6px;
-  --r-l: 12px;
+  --r-l: 8px;
   --ruler-room: 18px;
 }
 .dark {
@@ -457,7 +457,7 @@ aside {
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: #0a0d11 radial-gradient(circle, #1b222c 1px, transparent 1.4px) 0 0/22px 22px;
+  background: #131314 radial-gradient(circle, var(--s2) 1px, transparent 1.4px) 0 0/22px 22px;
 }
 #stage {
   position: absolute;
