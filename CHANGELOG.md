@@ -53,6 +53,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The export menu is grouped by kind of file.
 - Undo and Redo are greyed out when there is nothing to undo or redo.
 - `Shift` with an arrow key moves five holes.
 - Auto is off by default. Turn it on with its button; the choice is remembered.
