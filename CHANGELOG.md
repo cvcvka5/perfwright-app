@@ -53,6 +53,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Undo and Redo are greyed out when there is nothing to undo or redo.
 - `Shift` with an arrow key moves five holes.
 - Auto is off by default. Turn it on with its button; the choice is remembered.
 - A solder bridge is described as straight lines from corner to corner, not as a list of every pad.
