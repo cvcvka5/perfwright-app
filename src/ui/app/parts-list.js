@@ -70,6 +70,7 @@ $('chips').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   catFilter = b.dataset.c;
+  doomedBlock = null;
   limit = 60;
   showChip();
   $('plist').scrollTop = 0;

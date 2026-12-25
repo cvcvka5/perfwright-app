@@ -1,0 +1,11 @@
+for x in (150, 320):
+    page.click('#plist .part[data-id="ne555"]')
+    page.locator("#stage svg").click(position={"x": x, "y": 170})
+page.keyboard.press("Escape")
+page.keyboard.press("Control+a")
+page.fill("#blockname", "pair")
+page.click("[data-g-save]")
+page.click("#plist [data-unblock]")
+page.click('#chips [data-c="all"]')
+page.click('#chips [data-c="own"]')
+check("leaving the group forgets the asking", page.locator("#plist button.danger").count() == 0)
