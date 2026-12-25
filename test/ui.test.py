@@ -1360,6 +1360,21 @@ with sync_playwright() as p:
         check(f"at {width} px the page does not scroll sideways", sideways <= 0, sideways)
     narrow.close()
 
+    # tablets: upright the board is on top, and at the bench the step buttons stay at the bottom
+    for width, height in ((820, 1180), (1180, 820)):
+        tab = b.new_context(viewport={"width": width, "height": height}, has_touch=True, is_mobile=True).new_page()
+        tab.on("pageerror", lambda e: logs.append("TABLET " + str(e)))
+        tab.goto((root / "dist" / "index.html").as_uri())
+        tab.tap('#gallery [data-demo="555 blinker 2 Hz"]')
+        tab.tap('#modes [data-mode="build"]')
+        tab.wait_for_timeout(300)
+        bar = tab.locator('.nowcard .row:has([data-b="done"])').bounding_box()
+        check(f"at {width} x {height} the step bar is at the bottom", bar["y"] + bar["height"] == height, bar)
+        if width < height:
+            stage = tab.locator("#stage").bounding_box()
+            check("an upright tablet gives the board the whole width", stage["width"] > width - 20, stage)
+        tab.context.close()
+
     # a phone: one panel at a time, and fingers
     phone = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True).new_page()
     phone.on("pageerror", lambda e: logs.append("PHONE " + str(e)))

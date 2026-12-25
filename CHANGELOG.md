@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-25
+
+### Added
+
+- On a tablet, Build mode keeps previous, done and next in a bar at the bottom of the screen.
+
 ## [2.20.0] - 2026-12-25
 
 ### Changed

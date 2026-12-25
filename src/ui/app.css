@@ -3811,3 +3811,27 @@ body[data-mode='simulate'] #tools {
     font-size: calc(11px * var(--text, 1));
   }
 }
+
+/* at the bench on a tablet, previous, done and next stay under the thumb */
+@media (pointer: coarse) and (min-width: 801px) and (min-height: 501px) and (orientation: landscape),
+  (pointer: coarse) and (min-width: 601px) and (orientation: portrait) {
+  body[data-mode='build'] {
+    padding-bottom: 64px;
+  }
+  body[data-mode='build'] .nowcard .row {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    margin: 0;
+    padding: 9px 12px;
+    flex-wrap: nowrap;
+    background: var(--s1);
+    border-top: 1px solid var(--line);
+    z-index: 6;
+  }
+  body[data-mode='build'] .nowcard .row .primary {
+    flex: 1;
+  }
+}

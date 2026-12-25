@@ -48,6 +48,8 @@ On a small screen the board is on top and one panel at a time opens below it. Th
 | Join two pins | Zoom in until the pins are easy to hit, then tap one and the other |
 | Rotate, duplicate or remove a part | Tap it and open **Part** |
 
+On a tablet, **Build** keeps previous, done and next in a bar along the bottom of the screen.
+
 Build a board on the computer, then open the project file on the phone and follow **Build** at the bench.
 
 ## Finding things
