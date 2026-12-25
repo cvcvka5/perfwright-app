@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- `R` turns a selection of several parts as one piece.
+- `R` turns a selection of several parts as one piece.
 - `Ctrl K` also finds the parts on your board, by name such as `R3` or by value, and selects the one you pick.
 - Copy a picture of the board, from the right-click menu or `Ctrl K`, and paste it into a message.
 - A right-click menu for the board, parts, the library and the side panel tabs. It also arranges the page: show or hide each bar and panel tab, move the parts library to the other side, or reset the layout.

@@ -186,6 +186,14 @@ function shift(dx, dy) {
     toast('They do not all fit there.', true);
   }
 }
+function turn(turns) {
+  const d = turnGroup(doc, cat, picked(), turns);
+  if (d) commitMoved(d);
+  else {
+    render();
+    toast('There is no room to turn them here.', true);
+  }
+}
 function groupKey(e) {
   const mod = e.ctrlKey || e.metaKey,
     k = e.key.toLowerCase(),
@@ -222,8 +230,8 @@ function groupKey(e) {
     shift(view === 'bottom' ? -step[0] : step[0], step[1]);
     return true;
   }
-  if (actionOf(e) === 'rotate') {
-    toast('Rotate parts one at a time.', true);
+  if (actionOf(e) === 'rotate' && view !== 'schematic') {
+    turn(1);
     return true;
   }
   return false;
