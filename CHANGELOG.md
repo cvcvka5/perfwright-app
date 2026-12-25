@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Enter in the part search picks the first match, and Escape empties the box.
 - The DS1302 clock works in the simulator, with libraries and starter programs.
 - ADXL345 accelerometer and VL53L0X distance sensor work in the simulator, with libraries and starter programs.
 - The Projects box has a search field.
