@@ -108,6 +108,25 @@ const fit = whole => {
   );
   CELL = Math.max(CELL, (!whole && partsFit(el)?.cell) || 0);
 };
+// fills the view with the chosen parts and a little board round them
+function zoomToParts(refs) {
+  const bodies = doc.parts.filter(p => refs.includes(p.ref)).map(p => bodyRect(p, cat));
+  if (!bodies.length || view === 'schematic') return;
+  const edge = key => bodies.map(b => b[key]),
+    x0 = Math.min(...edge('x0')),
+    x1 = Math.max(...edge('x1')),
+    y0 = Math.min(...edge('y0')),
+    y1 = Math.max(...edge('y1')),
+    el = $('stage');
+  CELL = Math.max(
+    CELL_MIN,
+    Math.min(CELL_MAX, Math.floor(Math.min(el.clientWidth / (x1 - x0 + 5), el.clientHeight / (y1 - y0 + 5)))),
+  );
+  zoomed = true;
+  render();
+  el.scrollLeft = cx((x0 + x1) / 2) - el.clientWidth / 2;
+  el.scrollTop = cy((y0 + y1) / 2) - el.clientHeight / 2;
+}
 $('zoom').onclick = e => {
   const z = e.target.closest('button')?.dataset.z;
   if (!z) return;
