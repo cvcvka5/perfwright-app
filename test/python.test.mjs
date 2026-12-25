@@ -613,6 +613,14 @@ test('the libraries of Adafruit and RPLCD on a Raspberry Pi', () => {
     "0.00 0.00 9.81\n{'x': 0.0, 'y': 0.0, 'z': 1.0}\n",
   );
   says(
+    'ADXL345 with Raspberry Pi 4',
+    'import adafruit_adxl34x\nprint("%.2f %.2f %.2f" % adafruit_adxl34x.ADXL345(i2c).acceleration)',
+    '0.00 0.00 9.81\n',
+  );
+  says('VL53L0X with Raspberry Pi 4', 'import adafruit_vl53l0x\nprint(adafruit_vl53l0x.VL53L0X(i2c).range)', '345\n', {
+    'M2:distance': 345,
+  });
+  says(
     'ADS1115 with Raspberry Pi 4',
     'import adafruit_ads1x15.ads1115 as ADS\nfrom adafruit_ads1x15.analog_in import AnalogIn\nprint(AnalogIn(ADS.ADS1115(i2c), ADS.P0).voltage)',
     '0.0\n',

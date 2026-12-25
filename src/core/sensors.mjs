@@ -142,6 +142,48 @@ class Motion extends Registers {
   }
 }
 
+// ---- ADXL345: which way is down, low byte first ----
+class Accel extends Registers {
+  constructor(see) {
+    super(see);
+    this.memory[0x00] = 0xe5;
+  }
+  set(at, byte) {
+    if (at) this.memory[at] = byte;
+  }
+  sample() {
+    if (!(this.memory[0x2d] & 8)) return; // measuring is off until asked for
+    const roll = (this.see('roll') * Math.PI) / 180,
+      pitch = (this.see('pitch') * Math.PI) / 180,
+      format = this.memory[0x31],
+      // full resolution keeps 256 steps to a g at every range
+      g = format & 8 ? 256 : 256 >> (format & 3);
+    [-Math.sin(pitch), Math.sin(roll) * Math.cos(pitch), Math.cos(roll) * Math.cos(pitch)].forEach((value, i) => {
+      const raw = Math.round(value * g);
+      this.memory[0x32 + 2 * i] = raw & 255;
+      this.memory[0x33 + 2 * i] = (raw >> 8) & 255;
+    });
+  }
+}
+
+// ---- VL53L0X: time of flight distance. Only the registers that start a measurement and read it ----
+class Ranger extends Registers {
+  constructor(see) {
+    super(see);
+    this.memory[0xc0] = 0xee;
+  }
+  set(at, byte) {
+    if (at === 0xc0) return;
+    this.memory[at] = byte;
+    if (at === 0x00 && byte & 7) this.memory[0x13] = 7; // a result is ready at once
+    if (at === 0x0b && !(this.memory[0x00] & 6)) this.memory[0x13] = 0;
+  }
+  sample() {
+    const mm = this.see('distance');
+    this.put(0x1e, mm > 1200 ? 8190 : Math.round(mm)); // beyond its reach it says 8190
+  }
+}
+
 // ---- 16-bit registers: ADS1115 and INA219 ----
 class Words {
   constructor(see) {
@@ -340,6 +382,8 @@ export const SENSORS = [
   [/^(gy-)?bmp280$/, 'air', byPin(/^SDO$/, 0x76, 0x76, 0x77), see => new Air(see, false), [TEMPERATURE, PRESSURE]],
   [/^adafruit-bmp280/, 'air', byPin(/^SDO$/, 0x77, 0x76, 0x77), see => new Air(see, false), [TEMPERATURE, PRESSURE]],
   [/^mpu6050$/, 'motion', byPin(/^AD0$/, 0x68, 0x68, 0x69), see => new Motion(see), [...TILT, TEMPERATURE]],
+  [/^(adafruit-)?adxl345$/, 'motion', byPin(/^SDO$/, 0x53, 0x53, 0x1d), see => new Accel(see), TILT.slice(0, 2)],
+  [/^(adafruit-)?vl53l0x$/, 'distance', 0x29, see => new Ranger(see), [['distance', 'mm', 30, 2000, 10, 300]]],
   [/^(adafruit-|ky-053-)?ads1115$/, 'adc', byPin(/^ADDR$/, 0x48, 0x48, 0x49, 0x4a, 0x4b), see => new Adc(see), []],
   [/^(adafruit-)?ina219(-stemma-qt)?$/, 'power', 0x40, see => new Power(see), []],
   [/^adafruit-aht20$/, 'humidity', 0x38, see => new Aht20(see), [TEMPERATURE, HUMIDITY]],

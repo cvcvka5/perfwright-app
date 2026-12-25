@@ -136,6 +136,30 @@ test('MPU6050: gravity points down however it is tilted', () => {
   near(side[2], 9.81, 0.02);
   near(side[3], 0, 0.02);
 });
+test('ADXL345: gravity follows the tilt', () => {
+  const code = sketch(
+    'Adafruit_ADXL345_U.h',
+    '#include <Adafruit_Sensor.h>\nAdafruit_ADXL345_Unified accel = Adafruit_ADXL345_Unified(12345);',
+    `Serial.println(accel.begin()); accel.setRange(ADXL345_RANGE_4_G);
+    sensors_event_t e; accel.getEvent(&e);
+    Serial.println(e.acceleration.x); Serial.println(e.acceleration.y); Serial.println(e.acceleration.z);`,
+  );
+  const flat = run(board('adxl345'), code, 0.3, { roll: 0, pitch: 0 });
+  assert.equal(flat[0], '1');
+  near(flat[1], 0, 0.05);
+  near(flat[3], 9.81, 0.1);
+  near(run(board('adafruit-adxl345'), code, 0.3, { roll: 90, pitch: 0 })[2], 9.81, 0.1);
+});
+test('VL53L0X: the distance comes back in millimetres', () => {
+  const code = sketch(
+    'Adafruit_VL53L0X.h',
+    'Adafruit_VL53L0X lox = Adafruit_VL53L0X();\nVL53L0X_RangingMeasurementData_t m;',
+    'Serial.println(lox.begin()); lox.rangingTest(&m, false); Serial.println(m.RangeStatus); Serial.println(m.RangeMilliMeter);',
+  );
+  for (const id of ['vl53l0x', 'adafruit-vl53l0x'])
+    assert.deepEqual(run(board(id), code, 0.3, { distance: 345 }), ['1', '0', '345'], id);
+  assert.deepEqual(run(board('vl53l0x'), code, 0.3, { distance: 2000 }).slice(1), ['4', '8190']);
+});
 test('AHT20 and SHT31', () => {
   const sees = { temperature: 23.5, humidity: 61 };
   const aht = run(
@@ -229,7 +253,7 @@ test('every sensor model belongs to a part, and its knobs start inside their ran
 });
 
 test('the sketch written for a sensor runs and prints what it sees', () => {
-  const sees = { temperature: 23.5, humidity: 61, pressure: 990, light: 400, roll: 0, pitch: 0, turn: 0 };
+  const sees = { temperature: 23.5, humidity: 61, pressure: 990, light: 400, roll: 0, pitch: 0, turn: 0, distance: 300 };
   const said = {
     'gy-bme280': ['temperature 23.5', 'humidity 61', 'hPa 990'],
     'gy-bmp280': ['temperature 23.5', 'hPa 990'],
@@ -239,6 +263,8 @@ test('the sketch written for a sensor runs and prints what it sees', () => {
     mpu6050: ['x 0.0', 'z 9.8'],
     bh1750: ['lux 400'],
     ina219: ['mA ', 'V '],
+    adxl345: ['x 0.0', 'z 9.8'],
+    vl53l0x: ['mm 300'],
     ads1115: ['A0 V ', 'A3 V '],
   };
   for (const [id, lines] of Object.entries(said)) {

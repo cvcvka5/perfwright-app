@@ -72,6 +72,13 @@ const READERS = [
     { before: EVENTS },
   ],
   [
+    /adxl345/,
+    'Adafruit_ADXL345_Unified',
+    it => ['x', 'y', 'z'].map(axis => [axis, `e_${it}.acceleration.${axis}`]),
+    { header: 'Adafruit_ADXL345_U', before: it => [`sensors_event_t e_${it};`, `${it}.getEvent(&e_${it});`] },
+  ],
+  [/vl53l0x/, 'Adafruit_VL53L0X', it => [['mm', `${it}.readRange()`]]],
+  [
     /ina219/,
     'Adafruit_INA219',
     it => [
