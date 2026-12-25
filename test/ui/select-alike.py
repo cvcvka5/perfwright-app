@@ -1,0 +1,13 @@
+for x in (150, 320):
+    page.click('#plist .part[data-id="ne555"]')
+    page.locator("#stage svg").click(position={"x": x, "y": 170})
+page.keyboard.press("Escape")
+page.click('#plist .part[data-id="res-quarter"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 300})
+page.keyboard.press("Escape")
+page.locator('#stage g[data-ref="U1"] rect.hit').first.click(force=True)
+page.keyboard.press("Control+k")
+page.fill("#cmdq", "select every")
+page.keyboard.press("Enter")
+head = page.locator("#panel h3").first.inner_text()
+check("every part of the same kind is selected", head == "2 parts selected", head)
