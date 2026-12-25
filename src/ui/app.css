@@ -1150,6 +1150,26 @@ textarea {
   height: 12px;
   color: var(--m);
 }
+#nosave {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--s2);
+  border: 1px solid var(--bad);
+  border-radius: 8px;
+}
+#nosave[hidden] {
+  display: none;
+}
 footer {
   display: flex;
   align-items: center;

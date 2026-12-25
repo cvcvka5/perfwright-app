@@ -51,7 +51,10 @@ function showProject(ok = true) {
   $('psave').title = ok
     ? 'Saved in this browser as you work'
     : 'Storage is full or blocked. Export the project to keep it.';
+  // stays until a save works again
+  $('nosave').hidden = ok;
 }
+$('nosave-file').onclick = () => exportAs('json');
 function rename(name) {
   if (!project()) store.items[store.current] = { name: UNTITLED, updated: Date.now(), doc };
   project().name = cleanText(name) || UNTITLED;
