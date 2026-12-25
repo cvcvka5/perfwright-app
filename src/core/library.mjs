@@ -788,7 +788,16 @@ export const CLASSES = {
   },
   Wire: {
     methods: {
-      begin: F(['u8?'], 'v', noop),
+      // with an address the board is a device that another board talks to
+      begin: F(['u8?'], 'v', (vm, [, address]) => {
+        vm.wireAddress = address ?? null;
+      }),
+      onReceive: F(['fn'], 'v', (vm, [, fn]) => {
+        vm.onWire.receive = vm.p.funcs[fn - 1];
+      }),
+      onRequest: F(['fn'], 'v', (vm, [, fn]) => {
+        vm.onWire.request = vm.p.funcs[fn - 1];
+      }),
       setClock: F(['u32'], 'v', noop),
       end: F([], 'v', noop),
       beginTransmission: F(['u8'], 'v', (vm, [, a]) => {
@@ -804,8 +813,24 @@ export const CLASSES = {
       }),
       endTransmission: F(['b?'], 'u8', vm => (i2c(vm, vm.wire.to, vm.wire.out) ? 0 : 2)),
       requestFrom: F(['u8', 'u8', 'b?'], 'u8', (vm, [, a, n]) => {
-        vm.wire.back = i2c(vm, a, [], n) || [];
-        return vm.wire.back.length;
+        const board = vm.peer(a);
+        if (!board) {
+          vm.wire.back = i2c(vm, a, [], n) || [];
+          return vm.wire.back.length;
+        }
+        // the other board has to run its onRequest before there is anything to read
+        const asked = { kind: 'request' },
+          until = vm.cycles + 1600000;
+        board.wireQueue.push(asked);
+        vm.hold({
+          step: 160,
+          poll() {
+            if (!asked.done && vm.cycles < until) return;
+            vm.wire.back = (asked.reply ?? []).slice(0, n);
+            return vm.wire.back.length;
+          },
+        });
+        return 0;
       }),
       available: F([], 'i16', vm => vm.wire.back.length),
       read: F([], 'i16', vm => vm.wire.back.shift() ?? -1),

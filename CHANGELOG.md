@@ -4,6 +4,24 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-25
+
+### Added
+
+- Parts the simulator has no model for are marked "not simulated" on the board. A NEO-6M GPS module sends a made-up position to an Arduino listening on its D0.
+
+## [2.12.1] - 2026-12-25
+
+### Changed
+
+- The circuit solver is several times faster with many boards: eight Arduinos now run faster than real time.
+
+## [2.12.0] - 2026-12-25
+
+### Added
+
+- I2C between boards: with SDA and SCL wired together, one Arduino answers another through Wire.begin(address), onReceive and onRequest.
+
 ## [2.11.2] - 2026-12-25
 
 ### Fixed
