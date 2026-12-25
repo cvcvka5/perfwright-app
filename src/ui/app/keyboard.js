@@ -11,6 +11,8 @@ const KEYS = [
       ['Ctrl P', 'Print the board at true size'],
       ['Ctrl Z', 'Undo'],
       ['Ctrl Y', 'Redo'],
+      ['Ctrl Shift Z', 'Redo too'],
+      ['Ctrl V', 'Open a pasted project or netlist'],
       ['?', 'This list'],
     ],
   ],
@@ -22,6 +24,7 @@ const KEYS = [
       ['Ctrl B', 'Parts library'],
       ['Ctrl Alt B', 'Side panel'],
       ['Ctrl .', 'Only the board'],
+      ['Page Up, Down', 'Move through the search list'],
     ],
   ],
   [
@@ -79,6 +82,8 @@ const KEYS = [
     ],
   ],
 ];
+// the desktop app has a few of its own
+if (window.__TAURI__) KEYS[0][1].push(['Ctrl N', 'New project'], ['Ctrl 1 2 3', 'Checks, guide, simulate']);
 function showKeys() {
   closeMenus();
   $('keylist').innerHTML = KEYS.map(
