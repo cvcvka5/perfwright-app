@@ -163,3 +163,13 @@ export function lockGroup(doc, refs) {
     else p.fixed = true;
   return d;
 }
+// Puts the parts on the column ('x') or row ('y') of the first one there. Returns null when two would
+// collide, or a part sits on the case.
+export function alignGroup(doc, cat, refs, axis) {
+  const d = clone(doc),
+    chosen = d.parts.filter(p => refs.includes(p.ref));
+  if (chosen.some(p => p.onCase)) return null;
+  const at = Math.min(...chosen.map(p => p[axis]));
+  for (const p of chosen) p[axis] = at;
+  return chosen.every(p => fits({ ...d, parts: d.parts.filter(q => q !== p) }, cat, p)) ? d : null;
+}

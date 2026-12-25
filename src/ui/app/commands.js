@@ -22,6 +22,12 @@ function commands(q) {
         }))
       : []),
     ...selectAlike(),
+    ...(picked().length > 1
+      ? [
+          ['Align left', 'x', 'arrow-left'],
+          ['Align tops', 'y', 'arrow-up-from-line'],
+        ].map(([title, axis, icon]) => ({ group: 'Part', title, icon, run: () => align(axis) }))
+      : []),
     // only when asked for: a whole board would bury the other commands
     ...(q.trim()
       ? doc.parts.map(p => ({

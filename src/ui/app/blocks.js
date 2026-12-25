@@ -107,6 +107,7 @@ function blockClick(e) {
 const groupPanel =
   () => `<h3>${picked().length} parts selected</h3><p class="fine">${picked().join(', ')}</p><div class="labform"><label>Save as a block<input id="blockname" maxlength="40" placeholder="Motor driver"></label></div>
   <div class="row"><button class="primary" data-g-save>${ic('blocks')}Save block</button><button data-g-dup>${ic('copy')}Duplicate</button><button data-g-rm>${ic('trash-2')}Remove</button></div>
+  <div class="row"><button data-g-left>${ic('arrow-left')}Align left</button><button data-g-top>${ic('arrow-up-from-line')}Align tops</button></div>
   <p class="fine">Drag any of them or use the arrow keys to move them all. <kbd>Shift</kbd> + click adds or drops a part, <kbd>Ctrl</kbd> + <kbd>C</kbd> and <kbd>V</kbd> also work between projects.</p>`;
 const duplicatePicked = () => {
   const refs = picked(),
@@ -117,6 +118,8 @@ function groupPanelClick(e) {
   if (e.target.closest('[data-g-save]')) saveBlock($('blockname').value);
   else if (e.target.closest('[data-g-dup]')) duplicatePicked();
   else if (e.target.closest('[data-g-rm]')) removePicked();
+  else if (e.target.closest('[data-g-left]')) align('x');
+  else if (e.target.closest('[data-g-top]')) align('y');
   else return false;
   return true;
 }
@@ -191,6 +194,11 @@ function shift(dx, dy) {
     render();
     toast('They do not all fit there.', true);
   }
+}
+function align(axis) {
+  const d = alignGroup(doc, cat, picked(), axis);
+  if (d) commitMoved(d);
+  else toast('They do not fit in one line there.', true);
 }
 function turn(turns) {
   const d = turnGroup(doc, cat, picked(), turns);
