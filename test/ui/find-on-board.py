@@ -1,0 +1,10 @@
+for y in (100, 260):
+    page.click('#plist .part[data-id="ne555"]')
+    page.locator("#stage svg").click(position={"x": 200, "y": y})
+page.keyboard.press("Escape")
+page.keyboard.press("Control+k")
+page.fill("#cmdq", "u2")
+page.keyboard.press("Enter")
+page.keyboard.press("Delete")
+left = page.evaluate("window.__pw.doc.parts.map(p => p.ref)")
+check("search finds a part on the board by its name and selects it", left == ["U1"], left)
