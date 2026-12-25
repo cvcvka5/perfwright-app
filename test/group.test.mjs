@@ -6,7 +6,7 @@ import { generate } from '../src/core/recipes.mjs';
 import { drc, lvs, erc } from '../src/core/checks.mjs';
 import { route } from '../src/core/route.mjs';
 import { parseProject } from '../src/core/project.mjs';
-import { extract, insertBlock, moveGroup, partsInside, removeGroup } from '../src/core/group.mjs';
+import { extract, insertBlock, moveGroup, partsInside, removeGroup, turnGroup } from '../src/core/group.mjs';
 const blink = generate('555 blinker 2 Hz', cat).doc,
   all = blink.parts.map(p => p.ref);
 const sound = d => {
@@ -60,4 +60,24 @@ test('selecting by box and removing', () => {
   assert.equal(partsInside(blink, cat, [0, 0], [29, 19]).length, 9);
   assert.equal(removeGroup(blink, all).parts.length, 0);
   assert.equal(removeGroup(blink, all).nets.length, 0);
+});
+
+test('a selection turns as one piece and keeps its connections', () => {
+  const big = { ...newDoc(60, 40), parts: [], nets: [] },
+    d = insertBlock(big, cat, extract(blink, cat, all), 20, 10).doc,
+    refs = d.parts.map(p => p.ref);
+  const once = turnGroup(d, cat, refs);
+  assert.deepEqual(once.nets, d.nets);
+  assert.deepEqual(
+    once.parts.map(p => p.rot),
+    d.parts.map(p => ((p.rot || 0) + 1) % 4),
+  );
+  sound(once);
+  let back = d;
+  for (let i = 0; i < 4; i++) back = turnGroup(back, cat, refs);
+  assert.deepEqual(
+    back.parts.map(p => (p.rot || 0) % 4),
+    d.parts.map(p => (p.rot || 0) % 4),
+  );
+  assert.equal(turnGroup(newDoc(10, 10), cat, ['R1']), null);
 });

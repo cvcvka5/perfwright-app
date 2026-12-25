@@ -51,7 +51,7 @@ export { makeZip } from './zip.mjs';
 export { DEMO_GROUPS, DEMOS, sentenceDemo } from './demos.mjs';
 export { exportNetlist, exportSpice, exportBom, exportShopping, exportWires, exportReport } from './exports.mjs';
 export { circuitHash, progress } from './flow.mjs';
-export { extract, insertBlock, moveGroup, removeGroup, partsInside } from './group.mjs';
+export { extract, insertBlock, moveGroup, removeGroup, partsInside, turnGroup } from './group.mjs';
 export { guide, marksOf, spoken } from './guide.mjs';
 export { guidebook } from './guidebook.mjs';
 export { hpwl } from './layout.mjs';

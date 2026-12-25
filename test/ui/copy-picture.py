@@ -1,0 +1,6 @@
+page.keyboard.press("Control+k")
+page.fill("#cmdq", "copy a picture")
+page.keyboard.press("Enter")
+page.wait_for_selector("#toast:not([hidden])")
+kinds = page.evaluate("async () => (await navigator.clipboard.read()).flatMap(i => [...i.types])")
+check("the board can be copied as a picture", "image/png" in kinds, kinds)

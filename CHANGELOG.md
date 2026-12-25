@@ -6,6 +6,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The Projects box has a search field.
+- Paste a project, a KiCad netlist or a schematic with `Ctrl V` to open it.
+- `Ctrl K` has Zoom to the selection.
+- The Nets panel deletes a whole net, and pointing at a net there marks it on the board.
+- `Shift R` turns a part, or a selection, anticlockwise.
+- `Shift R` turns a part, or a selection, anticlockwise.
+- `R` turns a selection of several parts as one piece.
+- `R` turns a selection of several parts as one piece.
+- `Ctrl K` also finds the parts on your board, by name such as `R3` or by value, and selects the one you pick.
+- Copy a picture of the board, from the right-click menu or `Ctrl K`, and paste it into a message.
 - A right-click menu for the board, parts, the library and the side panel tabs. It also arranges the page: show or hide each bar and panel tab, move the parts library to the other side, or reset the layout.
 - About twenty more parts work in Simulate: buck and boost modules, the TL431, the logic level converter, the microphone, current and heart-rate modules, the IR receiver, optocouplers, the reflective sensor, the 3-pin fan and the piezo disc.
 - The starter programs now drive RGB LEDs and 7-segment digits, and read DIP, tilt and reed switches. An RGB LED used to stay dark.

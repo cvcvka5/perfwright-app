@@ -12,6 +12,15 @@ function commands(q) {
           run: () => partAction(act, selected),
         }))
       : []),
+    // only when asked for: a whole board would bury the other commands
+    ...(q.trim()
+      ? doc.parts.map(p => ({
+          group: 'On the board',
+          title: `${p.ref} · ${cat.get(p.id).name}${p.value ? ' · ' + p.value : ''}`,
+          icon: 'circuit-board',
+          run: () => findPart(p.ref),
+        }))
+      : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
     ...[
       ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
@@ -35,6 +44,16 @@ function commands(q) {
       icon: 'flip-horizontal-2',
       run: clickOn('vbot'),
     },
+    ...(selected || picked().length
+      ? [
+          {
+            group: 'View',
+            title: 'Zoom to the selection',
+            icon: 'zoom-in',
+            run: () => zoomToParts(picked().length ? picked() : [selected]),
+          },
+        ]
+      : []),
     { group: 'View', title: 'Schematic', icon: 'workflow', run: clickOn('vsch') },
     { group: 'View', title: '3D view', icon: 'box', run: show3d },
     {
@@ -95,6 +114,13 @@ function commands(q) {
       icon: 'download',
       run: () => exportAs(key),
     })),
+    {
+      group: 'Export',
+      title: 'Copy a picture of the board',
+      words: 'image clipboard png',
+      icon: 'copy',
+      run: copyPicture,
+    },
     ...blocks.map(b => ({ group: 'Block', title: b.name, icon: 'blocks', run: () => placeBlock(b.doc) })),
     ...STARTERS.map(([n, t]) => ({ group: 'Block', title: n, icon: 'blocks', run: () => placeBlock(starter(t)) })),
     ...projectList(store)
@@ -116,6 +142,16 @@ function commands(q) {
     ...parts,
     { group: 'Generate', title: `Build "${q.trim()}"`, icon: 'wand-sparkles', run: () => genText(q.trim()) },
   ];
+}
+function findPart(ref) {
+  leaveModes();
+  armed = null;
+  multi = [];
+  selected = ref;
+  render();
+  $('stage')
+    .querySelector(`g[data-ref="${CSS.escape(ref)}"]`)
+    ?.scrollIntoView({ block: 'center', inline: 'center' });
 }
 function arm(id, value = '') {
   leaveModes();

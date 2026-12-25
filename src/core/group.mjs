@@ -112,6 +112,34 @@ export function moveGroup(doc, cat, refs, dx, dy) {
   const others = d.parts.filter(p => !set.has(p.ref));
   return moved.every(p => fits({ ...d, parts: [...others, p] }, cat, p)) ? d : null;
 }
+// Turns the parts a quarter clockwise as one piece, `turns` times. When they do not fit where they are, the
+// nearest place within 20 holes is taken. Returns null if there is none, or a part sits on the case.
+export function turnGroup(doc, cat, refs, turns = 1) {
+  const set = new Set(refs),
+    moving = doc.parts.filter(p => set.has(p.ref));
+  if (!moving.length || moving.some(p => p.onCase)) return null;
+  const mid = key => Math.round((Math.min(...moving.map(p => p[key])) + Math.max(...moving.map(p => p[key]))) / 2),
+    cx = mid('x'),
+    cy = mid('y');
+  let turned = clone(moving);
+  for (let i = 0; i < turns % 4; i++)
+    turned = turned.map(p => ({ ...p, x: cx - (p.y - cy), y: cy + (p.x - cx), rot: ((p.rot || 0) + 1) % 4 }));
+  const others = doc.parts.filter(p => !set.has(p.ref)),
+    offsets = [];
+  for (let dy = -20; dy <= 20; dy++) for (let dx = -20; dx <= 20; dx++) offsets.push([dx, dy]);
+  offsets.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  for (const [dx, dy] of offsets) {
+    const placed = turned.map(p => shifted(p, dx, dy)),
+      // Turned as one piece they keep their places to each other, so only the board and the others can be in
+      // the way. Strips and breadboard rows run one way, so there they are checked against each other too.
+      against = p => (doc.board.strip || doc.board.bread ? [...others, ...placed] : [...others, p]);
+    if (placed.every(p => fits({ ...doc, parts: against(p) }, cat, p))) {
+      const byRef = new Map(placed.map(p => [p.ref, p]));
+      return { ...clone(doc), parts: doc.parts.map(p => byRef.get(p.ref) || clone(p)) };
+    }
+  }
+  return null;
+}
 export const removeGroup = (doc, refs) => refs.reduce((d, r) => removePart(d, r), doc);
 export const partsInside = (doc, cat, a, b) => {
   const x0 = Math.min(a[0], b[0]),
