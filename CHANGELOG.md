@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-25
+
+### Added
+
+- Parts the simulator has no model for are marked "not simulated" on the board. A NEO-6M GPS module sends a made-up position to an Arduino listening on its D0.
+
 ## [2.12.1] - 2026-12-25
 
 ### Changed

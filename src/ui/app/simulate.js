@@ -51,6 +51,23 @@ function codeFor(part, before) {
     return null;
   }
 }
+// A GPS module has no sky in here. It sends the same made-up position once a second to a board whose D0 is on its TX.
+const GPS_FIX = '$GPGGA,120000.00,5207.8000,N,01137.8000,E,1,08,0.9,55.0,M,45.0,M,,*47\r\n';
+let gpsAt = 0;
+function feedGps() {
+  if (!units.length || simx.sim_time() < gpsAt) return;
+  gpsAt = simx.sim_time() + 1;
+  const nm = netMap(doc),
+    netOf = (part, name) => nm.get(`${part.ref}.${cat.get(part.id).pins.find(p => p.name === name).n}`);
+  for (const gps of doc.parts.filter(p => p.id === 'neo6m')) {
+    const line = netOf(gps, 'TX');
+    for (const { ref, nano: board } of units) {
+      const part = doc.parts.find(p => p.ref === ref),
+        rx = cat.get(part.id).pins.find(p => p.name === 'D0');
+      if (line && rx && nm.get(`${ref}.${rx.n}`) === line) board.send(GPS_FIX);
+    }
+  }
+}
 function loadCode(name, text) {
   // the emulated chip is an ATmega328P
   if (boardOf(brain()?.id)?.tiny) return toast('A .hex file runs on an ATmega328P only, not on an ATtiny85.', true);
@@ -132,6 +149,7 @@ function resetSim() {
     MCU.linkI2c(runners());
     nano = unitOf(shown)?.nano ?? null;
   }
+  gpsAt = 0;
   scopeReset();
   resetSignals();
   resetSegments();
@@ -196,6 +214,7 @@ function simRun() {
       if (!heldUnit()) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
     }
     if (simx.sim_time() > 1.5 && !simError) markRan();
+    feedGps();
     turnKnobs();
     syncInputs();
     paintSim();
@@ -361,6 +380,11 @@ function paintSim() {
     if (row) row[1] = hz ? `sounding, ${hz.toFixed(0)} Hz` : 'silent';
   }
   playTone(simOn ? hum : 0);
+  // a part that has no model says so where it stands, so that it is not mistaken for one that is off
+  for (const ref of simNet.skipped) {
+    const at = partMiddle(ref);
+    if (at) o.push(tag(...at, 'not simulated', INK.warn));
+  }
   o.push(probeTag(v));
   if (view !== 'schematic') overlay(s).innerHTML = o.join(''); // the sheet has no holes to draw over
   const live = $('simlive');
