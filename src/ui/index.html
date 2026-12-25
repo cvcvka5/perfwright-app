@@ -108,10 +108,13 @@
         </div>
         <i class="sep"></i>
         <div class="seg">
-          <button id="vtop" class="on" title="Component side"><s data-ic="cpu"></s><span class="lbl">Top</span></button
-          ><button id="vbot" title="Solder side">
+          <button id="vtop" class="on" title="Component side" aria-pressed="true">
+            <s data-ic="cpu"></s><span class="lbl">Top</span></button
+          ><button id="vbot" title="Solder side" aria-pressed="false">
             <s data-ic="flip-horizontal-2"></s><span class="lbl">Solder side</span></button
-          ><button id="vsch" title="Schematic"><s data-ic="workflow"></s><span class="lbl">Schematic</span></button>
+          ><button id="vsch" title="Schematic" aria-pressed="false">
+            <s data-ic="workflow"></s><span class="lbl">Schematic</span>
+          </button>
         </div>
         <button id="v3d" title="3D view"><s data-ic="box"></s><span class="lbl">3D</span></button>
         <i class="sep"></i>
