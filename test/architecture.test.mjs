@@ -97,3 +97,22 @@ test('every text size follows the size the reader chose', () => {
   for (const [line] of css.matchAll(/(font-size: |font:\s+(\d00 )?)\d[^;]*;/g))
     if (!css.includes('@media print') || !line.includes('10pt')) assert.match(line, /var\(--text, 1\)/, line);
 });
+
+// docs/design-system.md: the type scale is closed
+test('every text size is on the scale', () => {
+  const css = String(read('src/ui/app.css'));
+  for (const [line, size] of css.matchAll(/(?:font-size:|font:)[^;]*?([\d.]+)px[^;]*;/g))
+    assert.ok(['11', '12', '13', '14', '15', '16', '19'].includes(size), line);
+});
+
+// docs/design-system.md: two button heights; only navigation and the step controls are larger
+test('every button is 28 or 34 high, or is one of the named large targets', () => {
+  const css = String(read('src/ui/app.css')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const height = /(?<![-\w])(?:min-)?height: (\d+)px/.exec(body)?.[1];
+    if (!height || height === '28' || height === '34') continue;
+    for (const selector of selectors.split(',').map(s => s.trim()))
+      if (/(^|[\s>])button([.:[]|$)|button\.[\w-]+$/.test(selector))
+        assert.match(selector, /tabs|#activity|\.cats|\.nowcard/, `${selector} is ${height}px high`);
+  }
+});

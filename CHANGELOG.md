@@ -73,6 +73,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Text and button sizes keep to one scale, and the delete buttons in the Nets panel line up.
 - The board size in the status bar opens the board settings.
 - A message stays while the pointer is on it.
 - A click on the share link selects all of it.
