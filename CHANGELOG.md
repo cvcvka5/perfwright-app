@@ -63,6 +63,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Enter in the board size boxes applies the size.
 - Resetting the build steps takes a second press.
 - Enter in the block name box saves the block.
 - Clicking the net, error or wiring count in the status bar opens its panel.
