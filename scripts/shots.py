@@ -88,6 +88,7 @@ with sync_playwright() as p:
     save(pg, "screenshot")
     pg.click("#dimsbtn")
     save(pg, "board-settings")
+    pg.keyboard.press("Escape")
     tab(pg, "checks")
     pg.click("#vsch")
     pg.wait_for_timeout(300)
@@ -181,7 +182,7 @@ with sync_playwright() as p:
     save(pg, "versions")
     pg.keyboard.press("Escape")
     pg.click("#lookbtn")
-    pg.check('#look input[value="light"]')
+    pg.select_option("#pref-theme", "light")
     pg.keyboard.press("Escape")
     box = pg.locator("#stage svg").bounding_box()
     for text, across, down in (("9 V in here", 0.45, 0.2), ("LED faces the front", 0.4, 0.55)):
@@ -192,6 +193,36 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(4000)  # the last message fades first
     save(pg, "light-notes")
+
+    # for the user guide: what Auto adds to a dropped LED, and a part that is kept where it is
+    pg = fresh()
+    pg.click("#demos") if pg.locator("#gallery").is_visible() else None
+    pg.click("#auto")
+    pg.fill("#q", "LED 5 mm")
+    pg.click('#plist .part[data-id="led-5mm"]')
+    box = pg.locator("#stage svg").bounding_box()
+    pg.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.4)
+    pg.wait_for_timeout(700)
+    save(pg, "auto-drop")
+
+    pg = fresh()
+    demo(pg, "555 blinker 2 Hz")
+    pg.click('#stage g[data-ref="U1"] .hit', button="right", force=True)
+    pg.click('#ctx [data-act="l"]')
+    pg.mouse.click(5, 300)
+    pg.wait_for_timeout(300)
+    area = pg.locator('#stage g[data-ref="U1"]').bounding_box()
+    clip = {"x": area["x"] - 130, "y": area["y"] - 110, "width": area["width"] + 260, "height": area["height"] + 220}
+    Image.open(io.BytesIO(pg.screenshot(clip=clip))).convert("RGB").save(out / "keep-in-place.png", optimize=True)
+
+    pg = fresh()
+    demo(pg, "555 blinker 2 Hz")
+    tab(pg, "checks")
+    pg.click('#stage g[data-ref="R1"] .hit', button="right", force=True)
+    save(pg, "part-menu")
+    pg.keyboard.press("Escape")
+    pg.click("#foot", button="right")
+    save(pg, "layout-menu")
 
     # a volume pot and two jacks on wires off the board
     pg = fresh()
