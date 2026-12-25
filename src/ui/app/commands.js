@@ -205,6 +205,13 @@ $('cmdq').oninput = () => {
   drawCommands();
 };
 $('cmdq').onkeydown = e => {
+  // a page at a time; with Ctrl, Home and End go to the ends, and without it they stay with the text
+  const jump = { PageDown: at + 8, PageUp: at - 8, ...(e.ctrlKey && { Home: 0, End: shown.length }) }[e.key];
+  if (jump !== undefined) {
+    e.preventDefault();
+    at = jump;
+    drawCommands(); // keeps it inside the list
+  }
   const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (move) {
     e.preventDefault();
