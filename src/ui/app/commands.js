@@ -164,6 +164,7 @@ function commands(q) {
       icon: 'copy',
       run: copyPicture,
     },
+    { group: 'Export', title: 'Copy the wire list', words: 'clipboard jumpers cut', icon: 'copy', run: copyWireList },
     { group: 'Export', title: 'Copy the parts list', words: 'bom clipboard csv', icon: 'copy', run: copyPartsList },
     ...blocks.map(b => ({ group: 'Block', title: b.name, icon: 'blocks', run: () => placeBlock(b.doc) })),
     ...STARTERS.map(([n, t]) => ({ group: 'Block', title: n, icon: 'blocks', run: () => placeBlock(starter(t)) })),

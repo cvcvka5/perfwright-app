@@ -101,6 +101,15 @@ async function copyPartsList() {
     toast('The clipboard is not available here. Export the BOM instead.', true);
   }
 }
+async function copyWireList() {
+  if (!doc.parts.length) return toast('Place some parts first.', true);
+  try {
+    await navigator.clipboard.writeText(exportWires(doc, cat));
+    toast('Wire list copied.');
+  } catch {
+    toast('The clipboard is not available here. Export the wire list instead.', true);
+  }
+}
 // The desktop app asks where to save.
 async function saveOnDesktop({ name, text, blob }) {
   const { invoke } = window.__TAURI__.core;
