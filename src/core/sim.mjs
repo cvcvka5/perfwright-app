@@ -85,7 +85,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
 
   // sensor modules and relays, from what modules.mjs says about them
   const addModule = ({ ref, id }, pieces, at) => {
-    const supply = at('VCC') ?? at('VS') ?? at('+') ?? at('+5V'),
+    const supply = at('VCC') ?? at('VDD') ?? at('3.3V') ?? at('VS') ?? at('+') ?? at('+5V'),
       gnd = at('GND') ?? at('-') ?? 0,
       several = pieces.filter(piece => piece.level).length > 1;
     const build = {
@@ -103,6 +103,38 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       },
       volts({ pin, of }) {
         add(ref, 'thermometer', `P ${at(pin)} ${gnd} ${of(state[ref] ?? 21)} 100`, { of });
+      },
+      load({ from, to, ohms }) {
+        add(ref, 'motor', `R ${at(from)} ${at(to)} ${ohms}`);
+      },
+      shunt({ volts, cathode, ref: sense, anode }) {
+        // an amplifier with its own supply drives a transistor once REF passes the reference inside
+        const inside = fresh(),
+          own = fresh(),
+          drive = fresh(),
+          base = fresh();
+        add(ref, 'ic', `V ${inside} ${at(anode)} ${volts}`);
+        lines.push(`V ${own} ${at(anode)} 5`);
+        lines.push(`A ${drive} ${at(sense)} ${inside} ${at(anode)} ${own} 0`);
+        lines.push(
+          `R ${drive} ${base} 10000`,
+          `C ${base} ${at(anode)} 1e-8`,
+          `Q ${at(cathode)} ${base} ${at(anode)} 1`,
+        );
+      },
+      converter(volts) {
+        const made = fresh(),
+          [input, out, common] = [at('IN+') ?? at('VIN+'), at('OUT+') ?? at('VOUT+'), at('IN-') ?? at('VIN-')];
+        add(ref, 'ic', `V ${made} ${common} ${volts}`);
+        lines.push(`W ${made} ${out} ${input} ${common} ${input} 0.1`, `R ${out} ${common} 10000`);
+        powered.add(out);
+      },
+      shifter({ low, high, lines: pairs }) {
+        items.push({ ref, kind: 'ic', index: lines.length });
+        for (const [a, b] of pairs.map(pair => pair.map(at))) {
+          lines.push(`R ${at(low)} ${a} 10000`, `R ${at(high)} ${b} 10000`);
+          lines.push(`M ${b} ${at(low)} ${a} 1 1.5`, `D ${a} ${b} 0.6`);
+        }
       },
       input({ pin }) {
         add(ref, 'relayin', `R ${at(pin)} ${gnd} 1000`);
@@ -435,7 +467,8 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
           key = `${ref}:${r.name}`;
         add(ref, 'reading', `P ${pin(r.pin - 1)} ${gnd} ${of(state[key] ?? r.usual)} 100`, { ...r, key, of });
       }
-    } else if (withMcu && /^(hc-sr04|jsn-sr04t)$/.test(id))
+    } else if (id === 'piezo-disc-7bb') two('buzzer', `R ${pin(0)} ${pin(1)} 100000`);
+    else if (withMcu && /^(hc-sr04|jsn-sr04t)$/.test(id))
       sonars.push({ ref, trig: at('TRIG'), echo: at('ECHO'), gnd: at('GND') });
     else if (withMcu && (i2cModel(id) || wireModel(id) || listenerModel(id) || id === 'servo-sg90'))
       extras.push({ ref, id, def, value: p.value });
