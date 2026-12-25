@@ -1,0 +1,12 @@
+if page.locator("#gallery").is_visible():
+    page.click("#gallery [data-x]")
+page.fill("#gen", "traffic light")
+page.press("#gen", "Enter")
+net = page.evaluate("window.__pw.doc.nets.find(n => new Set(n.pins.map(p => p.split('.')[0])).size > 2)")
+want = len({p.split(".")[0] for p in net["pins"]})
+page.keyboard.press("Control+k")
+page.fill("#cmdq", "select the parts on " + net["name"])
+page.keyboard.press("Enter")
+page.click('#tabs button[data-t="part"]')
+head = page.inner_text("#panel h3")
+check("every part on the net is selected", head.startswith(f"{want} parts selected"), head)

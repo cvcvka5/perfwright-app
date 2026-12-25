@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Command search selects every part on a net.
 - N in Build mode goes to the next step that is not done.
 - The arrow keys in the serial send box bring back earlier lines.
 - The serial output can be cleared.
