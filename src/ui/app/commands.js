@@ -49,6 +49,14 @@ function commands(q) {
           },
         }))
       : []),
+    ...(q.trim()
+      ? doc.nets.map(net => ({
+          group: 'On the board',
+          title: `Select the parts on ${net.name}`,
+          icon: 'layout-grid',
+          run: () => pick([...new Set(net.pins.map(id => id.split('.')[0]))]),
+        }))
+      : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
     ...[
       ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
