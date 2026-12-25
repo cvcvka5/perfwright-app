@@ -245,6 +245,7 @@
               <div class="ctabs">
                 <button data-side="serial">Serial</button><button data-side="plot">Plot</button
                 ><button data-side="vars">Variables</button
+                ><button data-side="log" title="What started, stopped and was printed">Log</button
                 ><button data-side="bench" title="A real board over USB (experimental)">Bench</button>
               </div>
               <pre id="cserial" tabindex="0" aria-label="Serial output"></pre>
@@ -253,6 +254,7 @@
                 <div id="cplotkey" class="legendline"></div>
               </div>
               <div id="cvars" hidden></div>
+              <pre id="clog" tabindex="0" aria-label="Log" hidden></pre>
               <div id="cbench" aria-label="Live bench" hidden>
                 <p class="benchtitle"><b>Live bench</b><small>experimental</small></p>
                 <p class="fine" id="bnone">

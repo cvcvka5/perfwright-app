@@ -1947,7 +1947,8 @@ button:disabled {
 .ctabs button.on {
   color: var(--a);
 }
-#cserial {
+#cserial,
+#clog {
   flex: 1;
   margin: 0;
   padding: 6px 10px;
@@ -3441,4 +3442,9 @@ h4 .link {
     border: 0;
     border-bottom: 1px solid var(--line);
   }
+}
+
+/* five tabs have to fit beside the code */
+.cside .ctabs {
+  flex-wrap: wrap;
 }

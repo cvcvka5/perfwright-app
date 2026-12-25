@@ -102,6 +102,7 @@ function leaveBoard() {
   nano = null;
   codeRef = '';
   otherErrors = [];
+  runLog = [];
   photo = null;
   $('toast').hidden = true; // a sketch belongs to one board
   selected = null;
