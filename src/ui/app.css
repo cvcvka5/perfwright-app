@@ -1369,7 +1369,7 @@ button.danger {
   gap: 10px;
   border: 0;
   background: transparent;
-  height: 34px;
+  height: 30px;
 }
 #ctx button span {
   flex: 1;
@@ -1378,6 +1378,21 @@ button.danger {
 #ctx button:hover,
 #ctx button:focus-visible {
   background: var(--s3);
+}
+#ctx > button > i {
+  width: 16px;
+}
+#ctx hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 6px;
+}
+#ctx {
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+}
+.tabs button.off:not(.on) {
+  display: none;
 }
 #ctx kbd:empty {
   display: none;

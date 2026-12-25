@@ -318,7 +318,10 @@ $('stage').oncontextmenu = ev => {
   ev.preventDefault();
   // copper lies over parts: the menu is still the menu of the part under it
   const part = partAt(ev);
+  menuFrom = document.activeElement;
   if (part && !armed && !from && view !== 'schematic' && !modeOn()) return partMenu(ev, part.dataset.ref);
+  // with something half done the right button gives it up; otherwise it asks for the board's menu
+  if (!armed && !from && !pinA) return boardMenu(ev);
   armed = null;
   pinA = null;
   from = null;

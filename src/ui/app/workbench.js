@@ -7,6 +7,7 @@ function applyPrefs() {
   const body = document.body;
   for (const id of ['activity', 'library', 'panel', 'toolbar', 'steps', 'statusbar', 'zoombar'])
     body.classList.toggle('no-' + id, !pref(id));
+  for (const b of $('tabs').querySelectorAll('[data-t]')) b.classList.toggle('off', !pref('tab.' + b.dataset.t));
   body.classList.toggle('swap', pref('swap'));
   body.classList.toggle('focus', focused);
   body.dataset.density = pref('density');

@@ -90,6 +90,16 @@ const SETTINGS = [
   onOffSetting('steps', 'Layout', 'Progress strip', 'The steps from parts to testing, above the board.'),
   onOffSetting('statusbar', 'Layout', 'Status bar', 'Counts, errors and hints along the bottom.'),
   onOffSetting('zoombar', 'Layout', 'Zoom buttons', 'In the corner of the board. Ctrl+wheel zooms either way.'),
+  ...[
+    ['checks', 'Checks'],
+    ['smart', 'Smart'],
+    ['guide', 'Build'],
+    ['sim', 'Simulate'],
+    ['part', 'Part'],
+    ['nets', 'Nets'],
+  ].map(([id, title]) =>
+    onOffSetting('tab.' + id, 'Panel tabs', title, 'Its tab in the side panel. It still shows while it is open.'),
+  ),
   onOffSetting('ruler', 'Board view', 'Hole numbers', 'Row and column numbers round the board.'),
   onOffSetting('tags', 'Board view', 'Part names', 'The name tag on every part, such as R1.'),
   elsewhere(

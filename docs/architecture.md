@@ -255,7 +255,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `imports` | Everything that comes into the app as a file: projects, KiCad netlists and schematics, and Wokwi projects |
 | `commands` | Command search (Ctrl+K): every action by name |
 | `keyboard` | Every keyboard shortcut, and the list that explains them |
-| `part-menu` | The menu on a right click |
+| `part-menu` | The menu on a right click: on a part, the board, a part in the library, a panel tab, or anywhere else |
 | `share` | Share a board as a link, and look at a board someone sent as one |
 | `offline` | The hosted copy stays in the browser, so it opens without a network and can be installed |
 | `start` | Opens the last board and draws the page for the first time |
