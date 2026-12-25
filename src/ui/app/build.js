@@ -1,6 +1,7 @@
 // Build: the soldering and test steps, one at a time.
 
-let buildAt = 0;
+let buildAt = 0,
+  resetAsked = false; // the ticks go on the second press, as Undo does not bring them back
 const steps = (good = benchVolts()) => [...guide(doc, cat).steps, ...testPlan(doc, cat, good)];
 const isDone = s => (doc.done || []).includes(s.key);
 function setDone(s, on) {
@@ -24,6 +25,7 @@ function finishStep() {
   goStep(next < 0 ? buildAt + 1 : next);
 }
 function openBuild() {
+  resetAsked = false;
   const all = steps();
   const first = all.findIndex(s => !isDone(s));
   goStep(first < 0 ? all.length - 1 : first);
@@ -56,7 +58,7 @@ function buildPanel() {
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
       ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.tip ? `<p class="tip">${ic('info')}<span>${esc(cur.tip)}</span></p>` : ''}${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' && !doc.board.bread ? `<p><button class="link" data-s="photo">Compare your board with the plan</button></p>` : ''}
       <div class="row"><button data-b="prev" aria-label="Previous step">${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" aria-label="Next step">${ic('arrow-right')}</button></div>
-      <small><span class="keyhint"><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. </span>${n} of ${all.length} done.${n ? ' <button class="link" data-b="reset">Reset</button>' : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
+      <small><span class="keyhint"><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. </span>${n} of ${all.length} done.${n ? ` <button class="link" data-b="reset">${resetAsked ? 'Press again to reset' : 'Reset'}</button>` : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
     all
       .map((s, i) => {
         const h = s.phase !== phase ? `<h4>${(phase = s.phase)}</h4>` : '';
@@ -121,13 +123,18 @@ addPanel('guide', {
     const box = e.target.dataset.g,
       action = e.target.closest('[data-b]')?.dataset.b,
       at = e.target.closest('[data-at]')?.dataset.at;
+    if (action !== 'reset') resetAsked = false;
     if (box !== undefined) {
       setDone(steps()[box], e.target.checked);
       render();
     } else if (action === 'prev') goStep(buildAt - 1);
     else if (action === 'next') goStep(buildAt + 1);
     else if (action === 'done') finishStep();
-    else if (action === 'reset') {
+    else if (action === 'reset' && !resetAsked) {
+      resetAsked = true;
+      render();
+    } else if (action === 'reset') {
+      resetAsked = false;
       doc = { ...doc, done: [] };
       save();
       goStep(0);
