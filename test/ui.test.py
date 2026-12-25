@@ -2743,5 +2743,19 @@ with sync_playwright() as p:
     check("notes survive a reload", page.evaluate("window.__pw.doc.notes.length") == 1)
     check("Note tool: no console errors", not said, said[:3])
     writing.close()
+    # one file per feature in test/ui, each on a fresh page: run(page) and check()
+    for f in sorted((root / "test" / "ui").glob("*.py")):
+        fresh_window = b.new_context(viewport={"width": 1500, "height": 900}, accept_downloads=True)
+        fresh_window.grant_permissions(["clipboard-read", "clipboard-write"])
+        page, said = fresh_window.new_page(), []
+        page.on("console", lambda m: said.append(m.text) if m.type in ("error", "warning") else None)
+        page.on("pageerror", lambda e: said.append(str(e)))
+        page.goto((root / "dist" / "index.html").as_uri())
+        page.wait_for_selector("#stage svg")
+        page.keyboard.press("Escape")
+        scope = {"page": page, "check": check, "root": root}
+        exec(compile(f.read_text(), str(f), "exec"), scope)
+        check(f.stem + ": no console errors", not said, said[:3])
+        fresh_window.close()
 print(len(ok), "ok,", len(errs), "failed")
 sys.exit(1 if errs else 0)
