@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.16.1] - 2026-12-25
+
+### Changed
+
+- The board tools are now tested against every view and mode.
+
 ## [2.16.0] - 2026-12-25
 
 ### Added
