@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The Part panel copies a pinout to the clipboard.
 - A saved version can be opened as a new project.
 - Three or more selected parts can be spaced evenly across or down.
 - Command search selects every part on a net.
