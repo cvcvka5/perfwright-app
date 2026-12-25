@@ -166,9 +166,15 @@ function showProjects() {
   $('projq').value = '';
   drawProjects();
   $('projects').showModal();
+  $('projq').focus();
 }
 $('projbtn').onclick = showProjects;
 $('projq').oninput = drawProjects;
+$('projq').onkeydown = e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault(); // the focus goes back to the projects button, which Enter would press again
+  $('projlist').querySelector('[data-open]')?.click();
+};
 $('projnew').onclick = () => {
   $('projects').close();
   newProject();
