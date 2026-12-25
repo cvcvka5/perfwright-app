@@ -537,6 +537,40 @@ class MPU6050:
     @gyro_range.setter
     def gyro_range(self, n): self._chip.ranges(self._chip.accel_range, n)
 `;
+const adafruitAdxl = `
+import struct
+class Range:
+    RANGE_2_G, RANGE_4_G, RANGE_8_G, RANGE_16_G = range(4)
+class ADXL345:
+    def __init__(self, i2c, address=0x53):
+        self._i2c, self._address = i2c, address
+        if i2c.readfrom_mem(address, 0, 1)[0] != 0xe5: raise OSError('no ADXL345 at this address')
+        self.range = Range.RANGE_2_G
+        i2c.writeto_mem(address, 0x2d, b'\\x08')
+    @property
+    def range(self): return self._range
+    @range.setter
+    def range(self, n):
+        self._range = n
+        self._i2c.writeto_mem(self._address, 0x31, bytes((8 | n,)))
+    # metres per second squared
+    @property
+    def acceleration(self): return tuple(v / 256 * 9.80665 for v in struct.unpack('<hhh', self._i2c.readfrom_mem(self._address, 0x32, 6)))
+`;
+const adafruitRanger = `
+import time
+class VL53L0X:
+    def __init__(self, i2c, address=0x29):
+        self._i2c, self._address = i2c, address
+        if i2c.readfrom_mem(address, 0xc0, 1)[0] != 0xee: raise OSError('no VL53L0X at this address')
+    # millimetres, 8190 when nothing is in reach
+    @property
+    def range(self):
+        self._i2c.writeto_mem(self._address, 0, b'\\x01')
+        time.sleep(0.03)
+        d = self._i2c.readfrom_mem(self._address, 0x1e, 2)
+        return d[0] << 8 | d[1]
+`;
 const adafruitAds = `
 import _chips
 P0, P1, P2, P3 = range(4)
@@ -671,6 +705,8 @@ export const SENSORS = {
   adafruit_sht31d: { full: adafruitTwo('SHT31D', 'temperature_humidity_sht', '0x44') },
   adafruit_bh1750: { full: adafruitBh1750 },
   adafruit_mpu6050: { full: adafruitMpu },
+  adafruit_adxl34x: { full: adafruitAdxl },
+  adafruit_vl53l0x: { full: adafruitRanger },
   adafruit_ads1x15: {
     full: 'import adafruit_ads1x15.ads1x15 as ads1x15\nfrom adafruit_ads1x15.ads1x15 import ADS1115, AnalogIn',
   },

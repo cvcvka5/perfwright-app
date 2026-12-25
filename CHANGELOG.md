@@ -6,13 +6,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- ADXL345 accelerometer and VL53L0X distance sensor work in the simulator, with libraries and starter programs.
 - The Projects box has a search field.
 - Paste a project, a KiCad netlist or a schematic with `Ctrl V` to open it.
 - `Ctrl K` has Zoom to the selection.
 - The Nets panel deletes a whole net, and pointing at a net there marks it on the board.
 - `Shift R` turns a part, or a selection, anticlockwise.
-- `Shift R` turns a part, or a selection, anticlockwise.
-- `R` turns a selection of several parts as one piece.
 - `R` turns a selection of several parts as one piece.
 - `Ctrl K` also finds the parts on your board, by name such as `R3` or by value, and selects the one you pick.
 - Copy a picture of the board, from the right-click menu or `Ctrl K`, and paste it into a message.

@@ -164,6 +164,53 @@ public:
     return true;
   }
 };`,
+  'Adafruit_ADXL345_U.h': `
+enum range_t { ADXL345_RANGE_2_G, ADXL345_RANGE_4_G, ADXL345_RANGE_8_G, ADXL345_RANGE_16_G };
+class Adafruit_ADXL345_Unified {
+  uint8_t address;
+public:
+  Adafruit_ADXL345_Unified(int32_t id = -1) { address = 0x53; }
+  bool begin(uint8_t a = 0x53) {
+    address = a; Wire.begin();
+    if (!busReadAt(address, 0x00, 1) || busBuffer[0] != 0xE5) return false;
+    busWrite(address, 0x2D, 0x08);
+    return true;
+  }
+  void setRange(int r) { busWrite(address, 0x31, 0x08 | r); }
+  int getRange() { busReadAt(address, 0x31, 1); return busBuffer[0] & 3; }
+  bool getEvent(sensors_event_t *e) {
+    if (!busReadAt(address, 0x32, 6)) return false;
+    busReadAt(address, 0x31, 1);
+    float perG = (busBuffer[0] & 8) ? 256 : 256 >> (busBuffer[0] & 3);
+    busReadAt(address, 0x32, 6);
+    e->acceleration.x = (int16_t)busWordLow(0) / perG * 9.80665; e->acceleration.y = (int16_t)busWordLow(2) / perG * 9.80665; e->acceleration.z = (int16_t)busWordLow(4) / perG * 9.80665;
+    e->timestamp = millis();
+    return true;
+  }
+};`,
+  'Adafruit_VL53L0X.h': `
+struct VL53L0X_RangingMeasurementData_t { uint16_t RangeMilliMeter; uint8_t RangeStatus; };
+class Adafruit_VL53L0X {
+  uint8_t address;
+public:
+  Adafruit_VL53L0X() { address = 0x29; }
+  bool begin(uint8_t a = 0x29) {
+    address = a; Wire.begin();
+    return busReadAt(address, 0xC0, 1) && busBuffer[0] == 0xEE;
+  }
+  uint16_t readRange() {
+    busWrite(address, 0x00, 0x01);
+    delay(30);
+    busReadAt(address, 0x1E, 2);
+    busWrite(address, 0x0B, 0x01);
+    return busWord(0);
+  }
+  int rangingTest(VL53L0X_RangingMeasurementData_t *m, bool debug = false) {
+    m->RangeMilliMeter = readRange();
+    m->RangeStatus = m->RangeMilliMeter >= 8190 ? 4 : 0;
+    return 0;
+  }
+};`,
   'Adafruit_INA219.h': `
 class Adafruit_INA219 {
   uint8_t address; float perStep;

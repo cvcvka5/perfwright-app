@@ -53,6 +53,28 @@ const BUS_PARTS = [
     }),
   ],
   [
+    /adxl345/,
+    (it, a) => ({
+      from: ['struct'],
+      setup: [`send(${a}, 0x2d, 0x08)  # starts measuring`],
+      each: [`send(${a}, 0x32)`, `x, y, z = struct.unpack('<hhh', receive(${a}, 6))`],
+      show: [['x y z in g', 'round(x / 256, 2), round(y / 256, 2), round(z / 256, 2)']],
+    }),
+  ],
+  [
+    /vl53l0x/,
+    (it, a) => ({
+      setup: [],
+      each: [
+        `send(${a}, 0x00, 0x01)  # one measurement`,
+        'time.sleep(0.03)',
+        `send(${a}, 0x1e)`,
+        `d = receive(${a}, 2)`,
+      ],
+      show: [['mm', 'd[0] << 8 | d[1]']],
+    }),
+  ],
+  [
     /bh1750/,
     (it, a) => ({
       setup: [`send(${a}, 0x10)`],
