@@ -150,6 +150,8 @@ export function parseProject(text, cat) {
     d.done = list(j.done, 4000, 'build progress').map(k =>
       typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'),
     );
+  const ignored = list(j.ignored ?? [], 500, 'ignored findings').filter(k => typeof k === 'string' && k.length <= 300);
+  if (ignored.length) d.ignored = ignored;
   if (j.enclosure != null) d.enclosure = readEnclosure(j.enclosure, fail);
   const notes = list(j.notes ?? [], MAX_NOTES, 'notes').flatMap(n => {
     entry(n, 'note');

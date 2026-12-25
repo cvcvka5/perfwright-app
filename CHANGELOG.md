@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-25
+
+### Added
+
+- Right-click a finding in Checks to ignore it, or every finding of its kind. Ignored ones are saved with the project and can be restored.
+
 ## [2.2.4] - 2026-12-25
 
 ### Fixed

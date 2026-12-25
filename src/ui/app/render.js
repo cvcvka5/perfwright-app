@@ -48,7 +48,7 @@ function render() {
     $('gallery').hidden = true;
   }
   const st = routeStats(doc.routes),
-    d = drc(doc, cat),
+    d = notIgnored(doc, drc(doc, cat)),
     l = lvs(doc, cat),
     de = d.filter(x => x.sev === 'error').length,
     // a count that opens the panel which explains it

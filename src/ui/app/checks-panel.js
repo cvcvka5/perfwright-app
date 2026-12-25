@@ -6,11 +6,11 @@ let checksFound = [], // every finding in the panel, in order
 function findings(list) {
   if (!list.length) return note('ok', 'Nothing to report.');
   return list
-    .map((finding, i) => {
+    .map(finding => {
       const n = checksFound.push(finding) - 1;
-      const fix = FIXABLE.includes(finding.code) ? `<br><button data-fix="${i}">Add the part</button>` : '';
+      const fix = FIXABLE.includes(finding.code) ? `<br><button data-fix="${n}">Add the part</button>` : '';
       const shown = shownCause?.said === finding.msg ? ' shown' : '';
-      return `<div class="item ${finding.sev}${shown}" data-finding="${n}" tabindex="0" role="button" title="Show where this is on the board">${ic(SEVERITY_ICON[finding.sev])}
+      return `<div class="item ${finding.sev}${shown}" data-finding="${n}" tabindex="0" role="button" title="Show where this is on the board. Right-click to ignore it.">${ic(SEVERITY_ICON[finding.sev])}
         <div><b>${finding.code.replace(/-/g, ' ')}</b>${esc(finding.msg)}${fix}</div></div>`;
     })
     .join('');
@@ -36,13 +36,41 @@ function wiringNote({ ok, matched, opens, shorts }) {
   return note(ok ? 'ok' : 'error', text);
 }
 
+// what was ignored stays in reach, so it can be brought back
+function ignoredList() {
+  if (!doc.ignored) return '';
+  return `<h4>${ic('eye-off')}Ignored (${doc.ignored.length})</h4>${doc.ignored
+    .map((key, i) => {
+      const [code, said] = key.split('|');
+      return `<div class="item info">${ic('eye-off')}<div><b>${esc(code.replace(/-/g, ' '))}</b>${esc(said ?? 'All of this kind')}<br><button data-restore="${i}">Restore</button></div></div>`;
+    })
+    .join('')}`;
+}
+$('panel').addEventListener('contextmenu', e => {
+  const row = e.target.closest('[data-finding]');
+  if (!row) return;
+  e.preventDefault();
+  const found = checksFound[+row.dataset.finding],
+    kind = found.code.replace(/-/g, ' ');
+  // an error can stop a board working, so it takes a second yes
+  const drop = key => () => {
+    if (found.sev === 'error' && !confirm(`This is an error, and the board may not work. Ignore it anyway?`)) return;
+    commit(ignore(doc, key));
+  };
+  menuFrom = row;
+  openMenu(e, kind, [
+    entry('Ignore this one', 'eye-off', drop(findingKey(found))),
+    entry(`Ignore all “${kind}”`, 'eye-off', drop(found.code)),
+  ]);
+});
+
 addPanel('checks', {
   title: 'Checks',
   icon: 'shield-check',
   drawOnBoard: drawCause,
   html() {
-    const rules = drc(doc, cat),
-      electrical = erc(doc, cat),
+    const rules = notIgnored(doc, drc(doc, cat)),
+      electrical = notIgnored(doc, erc(doc, cat)),
       wiring = lvs(doc, cat);
     checksFound = [];
     // a finding that was fixed takes its mark with it
@@ -53,16 +81,18 @@ addPanel('checks', {
     return `${lastOut || ''}${verdict(rules, electrical, wiring)}${move}
       <h4>${ic('ruler')}Board rules (${rules.length})</h4>${findings(rules)}
       <h4>${ic('zap')}Electrical (${electrical.length})</h4>${findings(electrical)}
-      <h4>${ic('cable')}Wiring matches the nets</h4>${wiringNote(wiring)}`;
+      <h4>${ic('cable')}Wiring matches the nets</h4>${wiringNote(wiring)}${ignoredList()}`;
   },
   click(e) {
     const move = e.target.closest('[data-move]');
     if (move) return (changeBoard(move.dataset.move), true);
     const netlist = e.target.closest('[data-netlist]');
     if (netlist) return (answerUpdate(netlist.dataset.netlist), true);
+    const back = e.target.closest('[data-restore]');
+    if (back) return (commit(restore(doc, doc.ignored[+back.dataset.restore])), true);
     const fix = e.target.closest('[data-fix]');
     if (!fix) return showCause(e);
-    const fixed = applyFix(doc, cat, erc(doc, cat)[+fix.dataset.fix]);
+    const fixed = applyFix(doc, cat, checksFound[+fix.dataset.fix]);
     if (!fixed) toast('No room or no matching supply net next to the pin. Add the part by hand.', true);
     else {
       commitMoved(fixed.doc);
