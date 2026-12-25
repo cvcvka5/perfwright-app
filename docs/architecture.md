@@ -227,6 +227,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `view` | Which side of the board is shown, and drawing on top of it |
 | `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
 | `build` | Build: the soldering and test steps, one at a time |
+| `live-parts` | What a part is doing, drawn on it while the circuit runs |
 | `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and feeds the scope |
 | `meter` | What a good board reads on each net, and what the user has measured |
 | `fault-finder` | The fault finder: names the fault that explains the readings |
