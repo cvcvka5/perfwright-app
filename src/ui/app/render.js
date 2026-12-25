@@ -8,6 +8,8 @@ function render() {
     drawTools();
   }
   $('kind').value = kind;
+  $('undo').disabled = !past.length;
+  $('redo').disabled = !future.length;
   $('profile').hidden = kind !== 'perf';
   $('vbot').disabled = kind === 'bread';
   if (kind === 'bread' && view === 'bottom') setView('top');

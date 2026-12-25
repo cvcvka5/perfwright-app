@@ -1,0 +1,7 @@
+check("nothing to undo or redo yet", page.is_disabled("#undo") and page.is_disabled("#redo"))
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 170})
+page.keyboard.press("Escape")
+check("a change can be undone", page.is_enabled("#undo") and page.is_disabled("#redo"))
+page.click("#undo")
+check("and then redone", page.is_enabled("#redo"))
