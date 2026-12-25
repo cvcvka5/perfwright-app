@@ -1,6 +1,7 @@
 // Demo boards, the gallery, and building a circuit from a sentence.
 
 function genText(t) {
+  if (!t.trim()) return;
   const g = plainly(() => withBoard(t, cat) || generate(t, cat));
   if (!g.ok) {
     showResult('wand-sparkles', 'Text to circuit', note('error', esc(g.error)));
