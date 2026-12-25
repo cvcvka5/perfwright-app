@@ -42,7 +42,7 @@ Autoroute in four styles or lay every trace by hand. Anything can hang off the b
 
 ### 3. Check and simulate
 
-LEDs light, buttons press, the copper takes the colour of its voltage and a scope follows four nets. The checks catch backwards parts, missing resistors and shorts.
+LEDs light, buttons press, the copper takes the colour of its voltage and a scope follows four nets. The checks catch backwards parts, missing resistors and shorts, and `F8` takes you from one finding to the next.
 
 ![Simulating the blinker, with copper coloured by voltage and a scope trace](docs/images/simulate-mode.png)
 
@@ -56,7 +56,7 @@ Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico or an ESP3
 
 ### 5. Solder
 
-One joint at a time, flipped to the solder side when the work is there, read aloud if you like. Or print every step.
+One joint at a time, flipped to the solder side when the work is there, read aloud if you like. Press `N` to jump to the next step still to do. Or print every step.
 
 ![Build mode on the mirrored solder side, with the current joint marked](docs/images/build-mode.png)
 
@@ -95,7 +95,7 @@ Right-click the board, a part, a panel tab or any bar. Hide what you don't use, 
 | | |
 |---|---|
 | **Parts** | 552 built in, and 488 of them work in the simulator, connectors included. Describe your own, sensors with your own values included, or set the pin order printed on your module |
-| **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, multi-part editing, reusable blocks, parts that Auto-place leaves where you put them |
+| **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, align and space evenly, reusable blocks, parts that Auto-place leaves where you put them |
 | **Auto** | Once turned on, a dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, editable schematic |
 | **From a sentence** | `555 blinker 2 Hz`, `divider 9 to 3.3`, `BME280 with Pico`. Fixed recipes, no language model |
@@ -103,14 +103,14 @@ Right-click the board, a part, a panel tab or any bar. Hide what you don't use, 
 | **Simulate** | Voltages on the copper, a four-channel scope, a timeline of the pins and buses |
 | **Code** | Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico or ESP32, Python on a Raspberry Pi, with breakpoints and variables. Compiled `.hex` files run too |
 | **Build** | Step-by-step soldering, read aloud, foot pedal, printed guide, 1:1 wire cut sheet |
-| **Arrange** | Right-click menus, side bars that hide and resize, a board-only view, settings with search |
+| **Arrange** | Right-click menus, side bars that hide and resize, a board-only view, dark and light themes, settings with search |
 | **At the bench** | Fault finder, real part tolerances, parts drawer, photo overlay |
-| **In and out** | KiCad netlists and schematics (and updates to them) and Wokwi projects in. KiCad PCB, Gerber, SPICE, BOM, shopping list, SVG, PNG and programs out |
+| **In and out** | KiCad netlists and schematics (and updates to them) and Wokwi projects in. KiCad PCB, Gerber, SPICE, BOM, shopping list, wire list, share links, SVG, PNG and programs out |
 | **Runs on** | Windows, Linux, macOS, any modern browser and phone screens. Offline, no account |
 
 - **Fault finder.** Type what your meter reads; it names the joints or parts that would explain it.
 - **Photo overlay.** Lay a photo of your board over the plan.
-- **Version history and backup.** Restore an earlier board, or move everything to another computer.
+- **Version history and backup.** Restore an earlier board, open it as a new project, or move everything to another computer.
 
 </details>
 
@@ -121,7 +121,9 @@ Right-click the board, a part, a panel tab or any bar. Hide what you don't use, 
 |---|---|
 | `Ctrl K` | Search commands, parts and projects |
 | `V` `T` `J` `E` `N` | Select, trace, jumper, erase, note |
-| `R` | Rotate |
+| `R` / `Shift R` | Rotate, either way |
+| `F8` | Next finding |
+| `+` `-` `0` | Zoom and fit |
 | `Ctrl Z` / `Ctrl Y` | Undo, redo |
 | `Ctrl B` / `Ctrl Alt B` | Hide the parts library / side panel |
 | `Ctrl .` | Only the board |
@@ -163,6 +165,8 @@ Or press the demo button on the left and pick one of 26 ready-made circuits, fro
 **Does it make PCB files?** The web app can export a two-layer KiCad PCB or Gerber files. No board made from them has been built and tested yet, so check them before ordering. Its main job is still boards you solder by hand.
 
 **Is it free?** Yes, Apache-2.0.
+
+**Can I send a board to someone?** The share button makes a link that carries the whole board. Nothing is stored on a server.
 
 **Where are my projects?** In your browser or the app. Use **Back up** in the Projects window to move them.
 
