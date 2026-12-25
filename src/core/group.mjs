@@ -153,3 +153,13 @@ export const partsInside = (doc, cat, a, b) => {
     })
     .map(p => p.ref);
 };
+// locks them all; when every one is locked already, frees them
+export function lockGroup(doc, refs) {
+  const d = clone(doc),
+    chosen = d.parts.filter(p => refs.includes(p.ref)),
+    free = chosen.every(p => p.fixed);
+  for (const p of chosen)
+    if (free) delete p.fixed;
+    else p.fixed = true;
+  return d;
+}
