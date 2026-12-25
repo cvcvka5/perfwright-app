@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-25
+
+### Changed
+
+- Every routing style but "Fewest bridges" now keeps jumpers off parts, taking a longer way or solder instead.
+
 ## [2.13.0] - 2026-12-25
 
 ### Added
