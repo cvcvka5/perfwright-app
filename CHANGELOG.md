@@ -63,6 +63,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The zoom buttons name their keys.
 - Enter in the board size boxes applies the size.
 - Resetting the build steps takes a second press.
 - Enter in the block name box saves the block.
