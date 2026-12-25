@@ -401,8 +401,21 @@ $('code').addEventListener('click', e => {
     drawCode();
   }
 });
+// what was sent, so the arrow keys bring it back as a terminal does
+const sent = [];
+let sentAt = 0;
+$('csend').addEventListener('keydown', e => {
+  const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!by || !sent.length) return;
+  e.preventDefault();
+  sentAt = Math.max(0, Math.min(sent.length, sentAt + by));
+  e.target.value = sent[sentAt] ?? '';
+});
 $('cin').addEventListener('submit', e => {
   e.preventDefault();
+  const line = $('csend').value;
+  if (line && line !== sent.at(-1)) sent.push(line);
+  sentAt = sent.length;
   nano?.send($('csend').value + '\n');
   $('csend').value = '';
 });
