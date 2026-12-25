@@ -231,7 +231,7 @@ function groupKey(e) {
     return true;
   }
   if (actionOf(e) === 'rotate' && view !== 'schematic') {
-    turn(1);
+    turn(e.shiftKey ? 3 : 1);
     return true;
   }
   return false;

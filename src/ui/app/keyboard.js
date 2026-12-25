@@ -39,7 +39,7 @@ const KEYS = [
   [
     'Selected part',
     [
-      ['@rotate', 'Rotate'],
+      ['@rotate', 'Rotate, Shift the other way'],
       ['@stand', 'Stand a resistor or diode up'],
       ['← ↑ → ↓', 'Move one hole'],
       ['@lock', 'Keep in place, or free to move'],
@@ -122,14 +122,15 @@ document.addEventListener('keydown', e => {
   const action = actionOf(e);
   if (TOOLBAR.some(t => t[0] === action)) setTool(action);
   if (action === 'rotate') {
+    const turns = e.shiftKey ? 3 : 1; // Shift turns the other way
     if (armed) {
-      armedRot = (armedRot + 1) % 4;
+      armedRot = (armedRot + turns) % 4;
       if (S() && view !== 'schematic') ghost(S()); // it turns at once, without waiting for the pointer to move
     } else if (selected) {
       const d = clone(doc);
       const p = d.parts.find(q => q.ref === selected);
       if (p.onCase) return toast('A part on the case has no direction on the board. Drag its pads instead.', true);
-      p.rot = ((p.rot || 0) + 1) % 4;
+      p.rot = ((p.rot || 0) + turns) % 4;
       commitMoved(d);
     }
   }

@@ -6,6 +6,8 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- `Shift R` turns a part, or a selection, anticlockwise.
+- `Shift R` turns a part, or a selection, anticlockwise.
 - `R` turns a selection of several parts as one piece.
 - `R` turns a selection of several parts as one piece.
 - `Ctrl K` also finds the parts on your board, by name such as `R3` or by value, and selects the one you pick.
