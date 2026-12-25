@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Selected resistors, capacitors, diodes or LEDs can be given one value together.
 - Selected parts can be aligned left or by their tops.
 - L locks or frees all the selected parts.
 - Ctrl K can select every part of the same kind as the selected one.
