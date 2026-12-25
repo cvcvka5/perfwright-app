@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-25
+
+### Added
+
+- Two routing styles, "Jumpers clear of parts" and "Tidy right angles". Every style now avoids running jumpers across parts, and tries again when a net finds no way.
+
 ## [2.3.0] - 2026-12-25
 
 ### Added
