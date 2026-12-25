@@ -12,6 +12,8 @@ const PART_ACTIONS = [
   ['Delete', 'trash-2', 'Remove', 'Del'],
 ];
 // Stand up is only offered for parts that can, and the Keep in place entry that switches it off says so
+// the letters can be changed in the settings; the other keys are fixed
+const shownKey = key => (KEYMAP.some(([id]) => id === key) ? keyOf(key) : key);
 const partActions = ref => {
   const part = doc.parts.find(p => p.ref === ref);
   // a part on the case has no direction on the board
@@ -77,7 +79,7 @@ function partMenu(ev, ref) {
     ev,
     ref,
     partActions(ref).map(([act, icon, text, key]) => ({
-      ...entry(text, icon, () => partAction(act, ref), KEYMAP.some(([id]) => id === key) ? keyOf(key) : key),
+      ...entry(text, icon, () => partAction(act, ref), shownKey(key)),
       act,
     })),
   );
