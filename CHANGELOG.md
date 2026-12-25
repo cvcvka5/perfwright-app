@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The DS1302 clock works in the simulator, with libraries and starter programs.
 - ADXL345 accelerometer and VL53L0X distance sensor work in the simulator, with libraries and starter programs.
 - The Projects box has a search field.
 - Paste a project, a KiCad netlist or a schematic with `Ctrl V` to open it.

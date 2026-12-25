@@ -443,6 +443,41 @@ public:
   size_t print(uint8_t v, int base = 10) { return number(String(v, base)); }
   size_t print(float v, int digits = 2) { return text(String(v, digits)); }
 };`,
+  'DS1302.h': `
+struct Time { uint8_t sec; uint8_t min; uint8_t hour; uint8_t date; uint8_t mon; uint8_t dow; uint16_t year; };
+class DS1302 {
+  uint8_t ce; uint8_t io; uint8_t sclk;
+  void out(uint8_t v) {
+    pinMode(io, OUTPUT);
+    for (uint8_t i = 0; i < 8; i++) { digitalWrite(io, (v >> i) & 1); digitalWrite(sclk, HIGH); digitalWrite(sclk, LOW); }
+  }
+  uint8_t in() {
+    uint8_t v = 0;
+    for (uint8_t i = 0; i < 8; i++) { if (digitalRead(io)) v |= 1 << i; digitalWrite(sclk, HIGH); digitalWrite(sclk, LOW); }
+    return v;
+  }
+  uint8_t read(uint8_t command) {
+    digitalWrite(ce, HIGH); out(command); pinMode(io, INPUT);
+    uint8_t v = in();
+    digitalWrite(ce, LOW);
+    return v;
+  }
+  void write(uint8_t command, uint8_t v) { digitalWrite(ce, HIGH); out(command); out(v); digitalWrite(ce, LOW); }
+  uint8_t pack(uint8_t n) { return ((n / 10) << 4) | (n % 10); }
+  uint8_t plain(uint8_t b) { return (b >> 4) * 10 + (b & 15); }
+public:
+  DS1302(uint8_t c, uint8_t d, uint8_t s) { ce = c; io = d; sclk = s; pinMode(c, OUTPUT); pinMode(s, OUTPUT); digitalWrite(c, LOW); digitalWrite(s, LOW); }
+  void writeProtect(bool on) { write(0x8E, on ? 0x80 : 0); }
+  void halt(bool on) { uint8_t s = read(0x81); write(0x80, on ? (s | 0x80) : (s & 0x7F)); }
+  void setTime(uint8_t h, uint8_t m, uint8_t s) { write(0x84, pack(h)); write(0x82, pack(m)); write(0x80, pack(s)); }
+  void setDate(uint8_t d, uint8_t m, uint16_t y) { write(0x86, pack(d)); write(0x88, pack(m)); write(0x8C, pack(y % 100)); }
+  Time getTime() {
+    Time t;
+    t.sec = plain(read(0x81) & 0x7F); t.min = plain(read(0x83)); t.hour = plain(read(0x85) & 0x3F);
+    t.date = plain(read(0x87)); t.mon = plain(read(0x89)); t.dow = plain(read(0x8B)); t.year = 2000 + plain(read(0x8D));
+    return t;
+  }
+};`,
   'TM1637Display.h': `
 const uint8_t SEG_A = 1; const uint8_t SEG_B = 2; const uint8_t SEG_C = 4; const uint8_t SEG_D = 8;
 const uint8_t SEG_E = 16; const uint8_t SEG_F = 32; const uint8_t SEG_G = 64; const uint8_t SEG_DP = 128;

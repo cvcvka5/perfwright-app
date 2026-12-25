@@ -291,6 +291,23 @@ const ON_PINS = [
     }),
   },
   {
+    test: /^ds1302$/,
+    needs: ['CE', 'IO', 'SCLK'],
+    write: (it, at) => ({
+      headers: ['DS1302'],
+      declare: [`DS1302 ${it}(${at('CE')}, ${at('IO')}, ${at('SCLK')});`],
+      setup: ['Serial.begin(9600);'],
+      loop: [
+        `Time t_${it} = ${it}.getTime();`,
+        `Serial.print(t_${it}.hour);`,
+        `Serial.print(":");`,
+        `Serial.print(t_${it}.min);`,
+        `Serial.print(":");`,
+        `Serial.println(t_${it}.sec);`,
+      ],
+    }),
+  },
+  {
     test: /^max7219-matrix$/,
     needs: ['DIN', 'CLK', 'CS'],
     write: (it, at) => ({

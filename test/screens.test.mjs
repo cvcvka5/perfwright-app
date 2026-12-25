@@ -7,7 +7,7 @@ import { exportSketch } from '../src/core/sketch.mjs';
 import { compile } from '../src/core/compile.mjs';
 import { Sketch } from '../src/core/arduino.mjs';
 import { addPart, newDoc } from '../src/core/doc.mjs';
-import { cat, engine, load, show, wire } from './helpers.mjs';
+import { cat, engine, load, runSketch, show, wire } from './helpers.mjs';
 
 const setup = (top, body) => `${top}\nvoid setup() {\n${body}\n}\nvoid loop() { }`;
 const POWER = { VSS: 'GND', VDD: '5V', RW: 'GND', A: '5V', K: 'GND' };
@@ -159,4 +159,22 @@ test('the sketch written for an I2C display writes on it, not only scans the bus
         what,
       );
   }
+});
+
+// Three wires of its own, so it listens like a display instead of answering on I2C.
+test('DS1302: keeps the time it is given and reads it back', () => {
+  const wires = { VCC2: '5V', VCC1: 'GND', GND: 'GND', CE: 'D7', IO: 'D6', SCLK: 'D5' };
+  const code = setup(
+    '#include <DS1302.h>\nDS1302 rtc(7, 6, 5);',
+    'Serial.begin(9600); rtc.writeProtect(false); rtc.halt(false); rtc.setTime(23, 59, 58); rtc.setDate(31, 12, 2030); Time t = rtc.getTime(); Serial.print(t.hour); Serial.print(":"); Serial.print(t.min); Serial.print(" "); Serial.print(t.date); Serial.print("."); Serial.print(t.mon); Serial.print("."); Serial.println(t.year);',
+  );
+  assert.match(runSketch('ds1302', wires, code, 0.5).said, /^23:59 31\.12\.2030/);
+});
+test('DS1302: a stopped clock stands still, and write protect holds the time', () => {
+  const wires = { VCC2: '5V', VCC1: 'GND', GND: 'GND', CE: 'D7', IO: 'D6', SCLK: 'D5' };
+  const code = setup(
+    '#include <DS1302.h>\nDS1302 rtc(7, 6, 5);',
+    'Serial.begin(9600); rtc.setTime(10, 20, 30); rtc.halt(true); rtc.writeProtect(true); rtc.setTime(1, 2, 3); delay(2000); Time t = rtc.getTime(); Serial.print(t.hour); Serial.print(":"); Serial.print(t.min); Serial.print(":"); Serial.println(t.sec);',
+  );
+  assert.match(runSketch('ds1302', wires, code, 2.5).said, /^10:20:30/);
 });

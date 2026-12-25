@@ -720,6 +720,53 @@ class W1ThermSensor:
         time.sleep(0.75)
         return self.bus.read_temp(self.rom)
 `;
+const ds1302 = `
+class DS1302:
+    def __init__(self, clk, dio, cs):
+        self.clk, self.dio, self.cs = clk, dio, cs
+        clk.init(clk.OUT, value=0)
+        cs.init(cs.OUT, value=0)
+    def _out(self, v):
+        self.dio.init(self.dio.OUT)
+        for i in range(8):
+            self.dio(v >> i & 1)
+            self.clk(1)
+            self.clk(0)
+    def _read(self, command):
+        self.cs(1)
+        self._out(command)
+        self.dio.init(self.dio.IN)
+        v = 0
+        for i in range(8):
+            v |= self.dio() << i
+            self.clk(1)
+            self.clk(0)
+        self.cs(0)
+        return v
+    def _write(self, command, v):
+        self.cs(1)
+        self._out(command)
+        self._out(v)
+        self.cs(0)
+    def _plain(self, command, mask=0x7f):
+        b = self._read(command) & mask
+        return (b >> 4) * 10 + (b & 15)
+    def _pack(self, n): return (n // 10) << 4 | n % 10
+    # [year, month, day, weekday, hour, minute, second]
+    def date_time(self, value=None):
+        if value is None:
+            return [2000 + self._plain(0x8d, 0xff), self._plain(0x89), self._plain(0x87), self._plain(0x8b), self._plain(0x85, 0x3f), self._plain(0x83), self._plain(0x81)]
+        year, month, day, _, hour, minute, second = value
+        self._write(0x8e, 0)
+        for command, n in ((0x8c, year % 100), (0x88, month), (0x86, day), (0x84, hour), (0x82, minute), (0x80, second)):
+            self._write(command, self._pack(n))
+    def year(self): return self.date_time()[0]
+    def month(self): return self.date_time()[1]
+    def day(self): return self.date_time()[2]
+    def hour(self): return self.date_time()[4]
+    def minute(self): return self.date_time()[5]
+    def second(self): return self.date_time()[6]
+`;
 // micro, full: the text for MicroPython and for a full-size Python; inner: for other libraries only
 const micro = text => ({ micro: text }),
   full = text => ({ full: text });
@@ -739,6 +786,7 @@ export const LIBRARIES = {
   pico_i2c_lcd: micro(i2cLcd),
   gpio_lcd: micro(gpioLcd),
   tm1637: micro(tm1637),
+  ds1302: micro(ds1302),
   max7219: micro(max7219),
   hcsr04: micro(hcsr04),
   bme280: micro(bme280),
