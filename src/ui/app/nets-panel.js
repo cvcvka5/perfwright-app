@@ -5,8 +5,26 @@ const netItem = ({ name, pins }) => {
     `<button class="netpin" data-del="${id}" title="Remove ${id} from this net">${id}${ic('x')}</button>`;
   return `<div class="item" data-net="${esc(name)}"><div>
     <input class="netname" data-n="${esc(name)}" value="${esc(name)}" aria-label="Net name">
-    <div class="netpins">${pins.map(pin).join('')}</div></div></div>`;
+    <div class="netpins">${pins.map(pin).join('')}</div></div>
+    <button class="sq" data-unnet title="Delete this net" aria-label="Delete net ${esc(name)}">${ic('trash-2')}</button></div>`;
 };
+// pointing at a net in the list shows where it runs
+function showNet(name) {
+  if (selNet === name) return;
+  selNet = name;
+  drawBoard();
+}
+$('panel').addEventListener('mouseover', e => {
+  if (tab === 'nets') showNet(e.target.closest('[data-net]')?.dataset.net || null);
+});
+$('panel').addEventListener('mouseleave', () => tab === 'nets' && showNet(null));
+function deleteNet(name) {
+  selNet = null;
+  const next = clone(doc);
+  next.nets = next.nets.filter(n => n.name !== name);
+  next.routes = { traces: [], wires: [], ...(next.board.strip ? { cuts: [] } : {}) };
+  commit(next);
+}
 function takeOffNet(name, pin) {
   const next = clone(doc),
     net = next.nets.find(n => n.name === name);
@@ -24,6 +42,10 @@ addPanel('nets', {
   click(e) {
     const pin = e.target.closest('[data-del]')?.dataset.del;
     if (pin) takeOffNet(e.target.closest('[data-net]').dataset.net, pin);
+    if (e.target.closest('[data-unnet]')) {
+      deleteNet(e.target.closest('[data-net]').dataset.net);
+      return true;
+    }
     return !!pin;
   },
   change(e) {
