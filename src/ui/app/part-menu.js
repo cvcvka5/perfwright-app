@@ -132,6 +132,7 @@ function boardMenu(at) {
     entry('Solder side', 'flip-horizontal-2', clickOn('vbot'), '', view === 'bottom'),
     entry('Schematic', 'workflow', clickOn('vsch'), '', view === 'schematic'),
     entry('3D view', 'box', show3d),
+    ...(flat ? [entry('Copy a picture', 'copy', copyPicture)] : []),
     '-',
     entry('Zoom in', 'zoom-in', zoomTo('+')),
     entry('Zoom out', 'zoom-out', zoomTo('-')),

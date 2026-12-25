@@ -73,6 +73,17 @@ function picture(markup) {
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
   });
 }
+// the board as a picture on the clipboard, to paste into a message or a post
+async function copyPicture() {
+  try {
+    // the picture is handed over as a promise: Safari refuses a write that starts late
+    const png = picture(svg(doc, cat, { view: boardSide(), cell: 24 }));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+    toast('Picture of the board copied.');
+  } catch {
+    toast('The clipboard is not available here. Export the board as PNG instead.', true);
+  }
+}
 // The desktop app asks where to save.
 async function saveOnDesktop({ name, text, blob }) {
   const { invoke } = window.__TAURI__.core;
