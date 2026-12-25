@@ -54,17 +54,18 @@ function render() {
     // a count that opens the panel which explains it
     opens = tab => `data-open="${tab}" role="button" tabindex="0"`;
   $('foot').innerHTML =
-    `<span id="hole">${pointed}</span><span>${ic('microchip')}${plural(doc.parts.length, 'part')}</span><span ${opens('nets')}>${ic('cable')}${plural(doc.nets.length, 'net')}</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${boardSize(doc.board)[0].toFixed(0)} × ${boardSize(doc.board)[1].toFixed(0)} mm</span><span>${ic(doc.board.bread ? 'cable' : doc.board.strip ? 'scissors' : 'spline')}${doc.board.bread ? '' : doc.board.strip ? plural(st.cuts, 'cut') + ', ' : plural(st.bridges, 'bridge') + ', '}${plural(st.wires, 'jumper')}</span><span ${opens('checks')} class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${plural(de, 'error')}</span><span ${opens('checks')} class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint"><i>v__VERSION__ ·</i> ${view === 'schematic' ? sheetHint() : tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there, Shift-click to cut with a knife to its right. Again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw, or to undo that.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
+    `<span id="hole">${pointed}</span><span>${ic('microchip')}${plural(doc.parts.length, 'part')}</span><span ${opens('nets')}>${ic('cable')}${plural(doc.nets.length, 'net')}</span><span data-board role="button" tabindex="0">${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${boardSize(doc.board)[0].toFixed(0)} × ${boardSize(doc.board)[1].toFixed(0)} mm</span><span>${ic(doc.board.bread ? 'cable' : doc.board.strip ? 'scissors' : 'spline')}${doc.board.bread ? '' : doc.board.strip ? plural(st.cuts, 'cut') + ', ' : plural(st.bridges, 'bridge') + ', '}${plural(st.wires, 'jumper')}</span><span ${opens('checks')} class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${plural(de, 'error')}</span><span ${opens('checks')} class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint"><i>v__VERSION__ ·</i> ${view === 'schematic' ? sheetHint() : tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there, Shift-click to cut with a knife to its right. Again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw, or to undo that.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
   $('cols').value = doc.board.cols;
   $('rows').value = doc.board.rows;
   drawFlow();
   drawCode();
 }
 const openFromStatus = e => {
-  const count = e.target.closest('[data-open]');
+  const count = e.target.closest('[data-open], [data-board]');
   if (!count || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
   e.preventDefault();
-  setTab(count.dataset.open);
+  if (count.dataset.open) setTab(count.dataset.open);
+  else $('dimsbtn').click();
 };
 $('foot').onclick = openFromStatus;
 $('foot').onkeydown = openFromStatus;

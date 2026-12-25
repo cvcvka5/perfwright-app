@@ -1166,9 +1166,11 @@ footer span {
   align-items: center;
   gap: 6px;
 }
+footer [data-board],
 footer [data-open] {
   cursor: pointer;
 }
+footer [data-board]:hover,
 footer [data-open]:hover {
   text-decoration: underline;
 }
