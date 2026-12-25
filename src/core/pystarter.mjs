@@ -65,7 +65,12 @@ const BUS_PARTS = [
     /vl53l0x/,
     (it, a) => ({
       setup: [],
-      each: [`send(${a}, 0x00, 0x01)  # one measurement`, 'time.sleep(0.03)', `send(${a}, 0x1e)`, `d = receive(${a}, 2)`],
+      each: [
+        `send(${a}, 0x00, 0x01)  # one measurement`,
+        'time.sleep(0.03)',
+        `send(${a}, 0x1e)`,
+        `d = receive(${a}, 2)`,
+      ],
       show: [['mm', 'd[0] << 8 | d[1]']],
     }),
   ],

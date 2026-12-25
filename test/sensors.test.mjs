@@ -253,7 +253,16 @@ test('every sensor model belongs to a part, and its knobs start inside their ran
 });
 
 test('the sketch written for a sensor runs and prints what it sees', () => {
-  const sees = { temperature: 23.5, humidity: 61, pressure: 990, light: 400, roll: 0, pitch: 0, turn: 0, distance: 300 };
+  const sees = {
+    temperature: 23.5,
+    humidity: 61,
+    pressure: 990,
+    light: 400,
+    roll: 0,
+    pitch: 0,
+    turn: 0,
+    distance: 300,
+  };
   const said = {
     'gy-bme280': ['temperature 23.5', 'humidity 61', 'hPa 990'],
     'gy-bmp280': ['temperature 23.5', 'hPa 990'],
