@@ -1,0 +1,8 @@
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 170})
+page.keyboard.press("Escape")
+bar = page.locator("body").inner_text()
+check("one part is not '1 parts'", "1 part" in bar and "1 parts" not in bar)
+page.keyboard.press("Control+o")
+box = page.locator("dialog[open]").inner_text()
+check("the Projects box says it too", "1 part ·" in box, box[:200])

@@ -145,7 +145,7 @@ function drawProjects() {
     ? all
         .map(
           p => `<div class="proj${p.id === store.current ? ' on' : ''}">
-    <button class="open" data-open="${p.id}">${ic('circuit-board')}<span><b>${esc(p.name)}</b><small>${p.doc.parts.length} parts · ${p.doc.board.cols} × ${p.doc.board.rows} · ${new Date(p.updated).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</small></span></button>
+    <button class="open" data-open="${p.id}">${ic('circuit-board')}<span><b>${esc(p.name)}</b><small>${plural(p.doc.parts.length, 'part')} · ${p.doc.board.cols} × ${p.doc.board.rows} · ${new Date(p.updated).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</small></span></button>
     <button class="sq" data-dup="${p.id}" title="Duplicate" aria-label="Duplicate ${esc(p.name)}">${ic('copy')}</button>
     ${doomed === p.id ? `<button class="danger" data-rm="${p.id}">Delete for good</button>` : `<button class="sq" data-rm="${p.id}" title="Delete" aria-label="Delete ${esc(p.name)}">${ic('trash-2')}</button>`}</div>`,
         )
