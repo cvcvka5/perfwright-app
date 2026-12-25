@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-25
+
+### Changed
+
+- A tablet held upright shows the board across the whole width with the panel under it.
+
 ## [2.19.0] - 2026-12-25
 
 ### Changed

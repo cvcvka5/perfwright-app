@@ -5,5 +5,9 @@ page.wait_for_timeout(300)
 page.click('#modes [data-mode="simulate"]')
 page.wait_for_selector("#stage .live-part", timeout=8000)
 first = page.inner_html("#stage .live-part")
-page.wait_for_timeout(1500)
-check("the servo arm is drawn and moves", page.inner_html("#stage .live-part") != first)
+# the arm sweeps back and forth, so a single later sample can land where it started
+moved = False
+for _ in range(40):
+    page.wait_for_timeout(130)
+    moved = moved or page.inner_html("#stage .live-part") != first
+check("the servo arm is drawn and moves", moved)
