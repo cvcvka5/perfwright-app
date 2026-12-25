@@ -62,6 +62,16 @@ $('pname').onchange = () => {
   rename($('pname').value);
   $('pname').value = projectName();
 };
+// a press selects the whole name, so typing replaces it; the release must not undo that
+let nameJustFocused = false;
+$('pname').onfocus = e => {
+  e.target.select();
+  nameJustFocused = true;
+};
+$('pname').onmouseup = e => {
+  if (nameJustFocused) e.preventDefault();
+  nameJustFocused = false;
+};
 $('pname').onkeydown = e => {
   if (e.key === 'Enter' || e.key === 'Escape') {
     if (e.key === 'Escape') $('pname').value = projectName();
