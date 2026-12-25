@@ -22,6 +22,13 @@ function save(scratch) {
     };
   persist();
 }
+let unsaved = false;
+// closing now would lose the work: let the browser ask
+addEventListener('beforeunload', e => {
+  if (!unsaved) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 function persist() {
   let ok = true;
   try {
@@ -30,6 +37,7 @@ function persist() {
   } catch {
     ok = false;
   }
+  unsaved = !ok;
   showProject(ok);
   return ok;
 }
