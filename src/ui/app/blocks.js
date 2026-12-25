@@ -83,14 +83,20 @@ const starter = text => {
     d.parts.map(p => p.ref),
   );
 };
+let doomedBlock = null;
 const blockList = () =>
-  `<div class="count">Blocks</div>${blocks.map((b, i) => `<div class="blk"><button data-block="${i}">${ic('blocks')}<span>${esc(b.name)}<small>${b.doc.parts.length} parts</small></span></button><button class="sq" data-unblock="${i}" title="Delete" aria-label="Delete ${esc(b.name)}">${ic('trash-2')}</button></div>`).join('')}${STARTERS.map(([n], i) => `<div class="blk"><button data-starter="${i}">${ic('blocks')}<span>${n}<small>ready made</small></span></button></div>`).join('')}<p class="fine">Select parts by dragging a box around them, then save them as a block.</p><div class="count">Parts</div>`;
+  `<div class="count">Blocks</div>${blocks.map((b, i) => `<div class="blk"><button data-block="${i}">${ic('blocks')}<span>${esc(b.name)}<small>${b.doc.parts.length} parts</small></span></button>${doomedBlock === i ? `<button class="danger" data-unblock="${i}">Delete for good</button>` : `<button class="sq" data-unblock="${i}" title="Delete" aria-label="Delete ${esc(b.name)}">${ic('trash-2')}</button>`}</div>`).join('')}${STARTERS.map(([n], i) => `<div class="blk"><button data-starter="${i}">${ic('blocks')}<span>${n}<small>ready made</small></span></button></div>`).join('')}<p class="fine">Select parts by dragging a box around them, then save them as a block.</p><div class="count">Parts</div>`;
 function blockClick(e) {
   const b = e.target.closest('button')?.dataset;
   if (!b) return false;
   if (b.block) placeBlock(blocks[+b.block].doc);
   else if (b.starter) placeBlock(starter(STARTERS[+b.starter][1]));
-  else if (b.unblock) {
+  else if (b.unblock && doomedBlock !== +b.unblock) {
+    // like projects and versions, a block goes on the second press
+    doomedBlock = +b.unblock;
+    renderList();
+  } else if (b.unblock) {
+    doomedBlock = null;
     const [gone] = blocks.splice(+b.unblock, 1);
     saveBlocks();
     renderList();

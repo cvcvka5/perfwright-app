@@ -54,6 +54,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Deleting a saved block takes a second press, like projects and versions.
 - The browser tab is named after the open project.
 - The project list opens with the search box ready, and Enter opens the first match.
 - The project list opens with the search box ready, and Enter opens the first match.
