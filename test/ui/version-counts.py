@@ -1,0 +1,8 @@
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 170})
+page.keyboard.press("Escape")
+page.click("#verbtn")
+page.fill("#vername", "one")
+page.click("#verform button")
+text = page.locator("#verlist").inner_text()
+check("a version with one part says so", "1 part ·" in text, text)
