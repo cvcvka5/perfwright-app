@@ -486,6 +486,8 @@ The icons at the left edge show and hide the parts library and the side panel, o
 
 On a Mac, use `Cmd` instead of `Ctrl`. Drag the inner edge of a side bar to change its width; double-click the edge to reset it.
 
+Right-click to get a menu. On a part it rotates, duplicates, locks or removes it. On the empty board it has undo, the views, zoom and routing. On a part in the library or a panel tab it has what belongs to those. Anywhere else it ticks bars on and off, moves the parts library to the other side and resets the layout. Text boxes and the code editor keep the browser's own menu.
+
 The settings page covers the theme, text size, spacing and accent colour, which bars are shown and on which side, hole numbers and part names, Auto and the routing style, the code text size, reading build steps aloud, and the letter for each tool. Search it by any word. A line marks what you have changed, and the arrow beside it puts the default back. The JSON button shows everything as text that you can edit or copy to another computer.
 
 The icon bar, resizing and hiding are for windows wider than a phone. Settings stay in this browser and are not part of a backup.
@@ -535,4 +537,4 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | `L` | keep in place, or free to move |
 | `Ctrl`/`Cmd` + `D`, `C`, `X`, `V`, `A` | duplicate, copy, cut, paste, select all |
 | `Ctrl`/`Cmd` + wheel, middle drag | zoom, pan |
-| Right click | part menu |
+| Right click | menu for what is under the pointer |

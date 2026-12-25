@@ -28,7 +28,7 @@ Perfwright is for anyone who builds circuits on perfboard, stripboard or breadbo
 
 ### 1. Place
 
-Type `555 blinker 2 Hz`, or drag parts in. A dropped part arrives with its supply, resistor or capacitor.
+Type `555 blinker 2 Hz`, or drag parts in. Turn **Auto** on and a dropped part arrives with its supply, resistor or capacitor.
 
 ![A 555 blinker, placed, routed and checked](docs/images/screenshot.png)
 
@@ -48,7 +48,7 @@ LEDs light, buttons press, the copper takes the colour of its voltage and a scop
 
 ### 4. Code it
 
-Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables.
+Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico or an ESP32 board, Python on a Raspberry Pi, with breakpoints and variables.
 
 | Sketch beside the board | Every pin over time |
 |---|---|
@@ -59,6 +59,14 @@ Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico, Python on
 One joint at a time, flipped to the solder side when the work is there, read aloud if you like. Or print every step.
 
 ![Build mode on the mirrored solder side, with the current joint marked](docs/images/build-mode.png)
+
+### Arrange it your way
+
+Right-click the board, a part, a panel tab or any bar. Hide what you don't use, move the parts library to the other side, and reset when you like.
+
+| On a part | On the window |
+|---|---|
+| ![The right-click menu of a resistor: rotate, duplicate, keep in place, wire off board, remove](docs/images/part-menu.png) | ![The layout menu with a tick beside each bar that is shown](docs/images/layout-menu.png) |
 
 <details>
 <summary><b>More screenshots</b>: 3D view, schematic, board settings, light theme, version history</summary>
@@ -86,17 +94,18 @@ One joint at a time, flipped to the solder side when the work is there, read alo
 
 | | |
 |---|---|
-| **Parts** | 552 built in, and 483 of them work in the simulator, connectors included. Describe your own, or set the pin order printed on your module |
+| **Parts** | 552 built in, and 483 of them work in the simulator, connectors included. Describe your own, sensors with your own values included, or set the pin order printed on your module |
 | **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, multi-part editing, reusable blocks, parts that Auto-place leaves where you put them |
-| **Auto** | A dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
+| **Auto** | Once turned on, a dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, editable schematic |
 | **From a sentence** | `555 blinker 2 Hz`, `divider 9 to 3.3`, `BME280 with Pico`. Fixed recipes, no language model |
 | **Checks** | Board rules, electrical faults, and copper that does not match the nets |
 | **Simulate** | Voltages on the copper, a four-channel scope, a timeline of the pins and buses |
-| **Code** | Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico, Python on a Raspberry Pi, with breakpoints and variables. Compiled `.hex` files run too |
+| **Code** | Arduino on a Nano, Uno, ATmega328P or ATtiny85, MicroPython on a Pico or ESP32, Python on a Raspberry Pi, with breakpoints and variables. Compiled `.hex` files run too |
 | **Build** | Step-by-step soldering, read aloud, foot pedal, printed guide, 1:1 wire cut sheet |
+| **Arrange** | Right-click menus, side bars that hide and resize, a board-only view, settings with search |
 | **At the bench** | Fault finder, real part tolerances, parts drawer, photo overlay |
-| **In and out** | KiCad netlists and schematics (and updates to them) and Wokwi projects in. SPICE, BOM, shopping list, SVG, PNG and programs out |
+| **In and out** | KiCad netlists and schematics (and updates to them) and Wokwi projects in. KiCad PCB, Gerber, SPICE, BOM, shopping list, SVG, PNG and programs out |
 | **Runs on** | Windows, Linux, macOS, any modern browser and phone screens. Offline, no account |
 
 - **Fault finder.** Type what your meter reads; it names the joints or parts that would explain it.
@@ -114,14 +123,17 @@ One joint at a time, flipped to the solder side when the work is there, read alo
 | `V` `T` `J` `E` `N` | Select, trace, jumper, erase, note |
 | `R` | Rotate |
 | `Ctrl Z` / `Ctrl Y` | Undo, redo |
+| `Ctrl B` / `Ctrl Alt B` | Hide the parts library / side panel |
+| `Ctrl .` | Only the board |
 | `Ctrl P` | Print at true size |
+| Right click | Menu for the part, board or window |
 | `?` | All shortcuts |
 
 </details>
 
 ## Install
 
-Get the newest version from [Releases](https://github.com/cvcvka5/perfwright-app/releases/latest).
+Get the newest release from [Releases](https://github.com/cvcvka5/perfwright-app/releases/latest). The [web app](https://cvcvka5.github.io/perfwright-app/) is newer: it has everything listed under Unreleased in the [changelog](CHANGELOG.md), such as PCB export, ESP32 boards and the right-click menu, which the downloads do not have yet.
 
 | System | File |
 |---|---|
@@ -142,11 +154,13 @@ The installers are not signed with a paid certificate yet, so Windows and macOS 
 2. Open **Simulate** and watch the LED blink.
 3. Open **Build** and follow the soldering steps.
 
+Or press the demo button on the left and pick one of 26 ready-made circuits, from a voltage divider to ESP32 sensors.
+
 [Getting started](docs/getting-started.md) goes through a first board. More projects are in [`examples/`](examples).
 
 ## Questions
 
-**Does it make PCB files?** No. It plans boards you solder by hand, or breadboards.
+**Does it make PCB files?** The web app can export a two-layer KiCad PCB or Gerber files. No board made from them has been built and tested yet, so check them before ordering. Its main job is still boards you solder by hand.
 
 **Is it free?** Yes, Apache-2.0.
 
