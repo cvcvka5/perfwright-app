@@ -60,6 +60,14 @@ const PART_WARNING = {
   'imported-approx-footprint': 'Hole positions for this package are approximate.',
 };
 
+async function copyPinout(def) {
+  try {
+    await navigator.clipboard.writeText(def.pins.map(p => `${p.n}\t${p.name}`).join('\n'));
+    toast('Pinout copied.');
+  } catch {
+    toast('The clipboard is not available here.', true);
+  }
+}
 addPanel('part', {
   title: 'Part',
   icon: 'microchip',
@@ -79,6 +87,7 @@ addPanel('part', {
       ${trustFacts(def)}
       ${PART_WARNING[def.verified] ? note('warning', PART_WARNING[def.verified]) : ''}${def.cat === 'own' ? ownButtons : ''}
       <h4>${ic('list')}Pinout</h4>${pinout(def)}${canReorder(def) ? myPinsButton(def) : ''}
+      <div class="row"><button data-pincopy="${def.id}">${ic('copy')}Copy pinout</button></div>
       <p class="fine">Pins are numbered by position on the package, which can differ from the maker's numbering.</p>`;
   },
   click(e) {
@@ -93,11 +102,13 @@ addPanel('part', {
     if (off) return placeOff(off.dataset.off);
     const edit = e.target.closest('[data-own-edit]'),
       remove = e.target.closest('[data-own-del]');
+    const copy = e.target.closest('[data-pincopy]');
+    if (copy) copyPinout(cat.get(copy.dataset.pincopy));
     const pins = e.target.closest('[data-mypins]');
     if (pins) editPins(pins.dataset.mypins);
     if (edit) editOwn(edit.dataset.ownEdit);
     if (remove) removeOwn(remove.dataset.ownDel);
-    return !!(edit || remove || pins);
+    return !!(edit || remove || pins || copy);
   },
   change(e) {
     if (drawerChange(e) || leadChange(e)) return;
