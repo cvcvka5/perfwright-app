@@ -129,6 +129,7 @@ function resetSim() {
       return unit;
     });
     MCU.linkSerial(runners());
+    MCU.linkI2c(runners());
     nano = unitOf(shown)?.nano ?? null;
   }
   scopeReset();

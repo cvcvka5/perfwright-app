@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-25
+
+### Added
+
+- I2C between boards: with SDA and SCL wired together, one Arduino answers another through Wire.begin(address), onReceive and onRequest.
+
 ## [2.11.2] - 2026-12-25
 
 ### Fixed

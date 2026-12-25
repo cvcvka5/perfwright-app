@@ -28,6 +28,11 @@ export class Sketch extends Runner {
     this.eeprom = new Uint8Array(1024).fill(255);
     this.patience = 1000;
     this.wire = { to: 0, out: [], back: [] };
+    // as a device on another board's I2C bus: Wire.begin(address) and what is to be done on a request
+    this.wireAddress = null;
+    this.onWire = {};
+    this.wireQueue = [];
+    this.answering = null;
     this.baud = 0;
     this.sent = 0;
     this.lent = 0;
@@ -195,6 +200,11 @@ export class Sketch extends Runner {
   }
   serve() {
     if (this.masked || this.inside) return;
+    if (this.answering) {
+      // onRequest has returned: what it wrote is the answer
+      Object.assign(this.answering, { reply: this.wire.out, done: true });
+      this.answering = null;
+    }
     for (const n of [0, 1])
       if (this.pending[n] && this.handlers[n]) {
         this.pending[n] = false;
@@ -203,6 +213,20 @@ export class Sketch extends Runner {
         this.enter(this.handlers[n].fn, true);
         return;
       }
+    const message = this.wireQueue.shift();
+    if (!message) return;
+    const handler = this.onWire[message.kind];
+    if (message.kind === 'receive') this.wire = { to: 0, out: [], back: [...message.bytes] };
+    else {
+      this.wire = { to: 0, out: [], back: [] };
+      if (handler) this.answering = message;
+      else Object.assign(message, { reply: [], done: true });
+    }
+    if (!handler) return;
+    if (message.kind === 'receive') this.stack.push(message.bytes.length);
+    this.inside = true;
+    this.cycles += 60;
+    this.enter(handler, true);
   }
   enter(f, isr = false) {
     this.frames.push({ fn: this.fn, pc: this.pc, fp: this.fp, line: this.line, isr, wait: this.wait });

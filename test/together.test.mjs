@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPart, newDoc, simNetlist } from '../src/core/index.mjs';
-import { compile, Sketch, runTogether, linkSerial } from '../src/core/mcu.mjs';
+import { compile, Sketch, runTogether, linkSerial, linkI2c } from '../src/core/mcu.mjs';
 import { cat, engine } from './helpers.mjs';
 
 const pin = (ref, name) => `${ref}.${cat.get('arduino-nano').pins.find(p => p.name === name).n}`;
@@ -94,4 +94,28 @@ test('serial goes from D1 of one board to D0 of the other', () => {
   linkSerial(run.boards);
   runTogether(run.boards, run.sim, 0.03);
   assert.equal(run.text(1), 'ping');
+});
+
+test('one board is an I2C device for the other', () => {
+  const two = chain(2);
+  two.doc.nets = [
+    { name: 'SDA', pins: [pin('M1', 'A4'), pin('M2', 'A4')] },
+    { name: 'SCL', pins: [pin('M1', 'A5'), pin('M2', 'A5')] },
+    two.doc.nets.at(-1),
+  ];
+  const master = `#include <Wire.h>
+    void setup() { Serial.begin(9600); Wire.begin(); delay(5);
+      Wire.beginTransmission(8); Wire.write('h'); Wire.write('i'); Wire.endTransmission(); delay(5);
+      Wire.requestFrom(8, 2); while (Wire.available()) { char c = Wire.read(); Serial.write(c); } }
+    void loop() {}`;
+  const device = `#include <Wire.h>
+    char got[3];
+    void take(int n) { for (int i = 0; i < n; i++) got[i] = Wire.read(); }
+    void give() { Wire.write(got[1]); Wire.write(got[0]); }
+    void setup() { Wire.begin(8); Wire.onReceive(take); Wire.onRequest(give); }
+    void loop() { delay(100); }`;
+  const run = start(two, i => (i ? device : master));
+  linkI2c(run.boards);
+  runTogether(run.boards, run.sim, 0.1);
+  assert.equal(run.text(0), 'ih');
 });

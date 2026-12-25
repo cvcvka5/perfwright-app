@@ -79,11 +79,18 @@ export class Runner extends Board {
     if (this.tried.size <= 2) this.hint(this.explainSilence(address));
     else for (const text of this.hints.keys()) if (text.startsWith('Nothing answers at')) this.hints.delete(text);
   }
+  // another board on the same SDA and SCL that answers to this address
+  peer(address) {
+    return this.peers?.find(b => b.wireAddress === address);
+  }
   // one I2C transfer: sends bytes and reads some back; null when nothing answers
   talk(address, out = [], count = 0) {
     const at = this.cycles;
     this.cycles += (out.length + count + 2) * 9 * 160;
-    const found = this.devices.filter(d => d.address === address && d.ready());
+    const found = this.devices.filter(d => d.address === address && d.ready()),
+      board = this.peer(address);
+    // another board that listens at this address gets the bytes in its onReceive
+    if (board && out.length) board.wireQueue.push({ kind: 'receive', bytes: [...out] });
     // the pins do not move for this, so whoever draws them is told
     const tell = back =>
       this.heard?.({
@@ -96,6 +103,10 @@ export class Runner extends Board {
         back,
         refs: found.map(({ ref }) => ref),
       });
+    if (!found.length && board) {
+      tell([]);
+      return [];
+    }
     if (!found.length) {
       tell(null);
       this.silent(address);

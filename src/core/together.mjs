@@ -36,6 +36,12 @@ export function linkSerial(boards) {
   }
 }
 
+// Boards whose SDA pins are wired together and whose SCL pins are too can talk over I2C.
+export function linkI2c(boards) {
+  const same = (a, b) => a.bus?.sda !== undefined && a.bus.sda === b.bus?.sda && a.bus.scl === b.bus.scl;
+  for (const board of boards) board.peers = boards.filter(other => other !== board && same(board, other));
+}
+
 // boards: Board instances sharing `sim`. Runs for `seconds` or until `deadline` (ms) or a board pauses.
 export function runTogether(boards, sim, seconds, deadline = Infinity) {
   if (boards.length === 1) return boards[0].run(seconds, deadline);
