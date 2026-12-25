@@ -29,6 +29,7 @@ async function showShare() {
   $('share').showModal();
 }
 $('sharebtn').onclick = showShare;
+$('sharelink').onclick = e => e.target.select(); // the link is only ever copied whole
 $('sharecopy').onclick = async () => {
   const box = $('sharelink');
   try {

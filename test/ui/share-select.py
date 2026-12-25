@@ -1,0 +1,10 @@
+if page.locator("#gallery").is_visible():
+    page.click("#gallery [data-x]")
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 200, "y": 170})
+page.keyboard.press("Escape")
+page.click("#sharebtn")
+page.wait_for_selector("#share[open]")
+page.click("#sharelink")
+chosen = page.eval_on_selector("#sharelink", "e => [e.selectionEnd - e.selectionStart, e.value.length]")
+check("a click selects the whole link", chosen[0] == chosen[1] > 0, chosen)
