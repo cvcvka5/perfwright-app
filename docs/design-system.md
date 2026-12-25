@@ -19,8 +19,8 @@ The values live in `:root` at the top of `src/ui/app.css`. Use the name, not the
 ## Shape and type
 
 - Corners: `--r-s` (8px) for buttons and fields, `--r` (10px) for cards, panels and grouped controls, `--r-l` (12px) for dialogs and floating bars, `--r-xs` (6px) for chips and thumbnails. A test fails on any other radius.
-- Text: IBM Plex Sans 13px. Smaller sizes are 12px and 11px. Headings: 19px gallery title, 16px card title, 15px brand, 14px for the command box and the current step.
-- Controls are 34px high, 28px inside a grouped control or a dense list.
+- Text: IBM Plex Sans 13px. Smaller sizes are 12px and 11px. Headings: 19px gallery title, 16px card title, 15px brand, 14px for the command box and the current step. The scale is closed: a test fails on any other size, half sizes included.
+- Buttons are 34px high, or 28px inside a grouped control, a menu or a dense list. Only navigation (tab bars, the side rail, the part categories) and the step controls in Build are larger. A test fails on any other height.
 - Scripts take colours from `INK` (`src/ui/app/state.js`), which reads the stylesheet.
 - `--ruler-room` (18px) is the space kept round the board for the hole numbers, in IBM Plex Mono and `--m`.
 - A dashed frame in the board-label yellow (`#ffe9ad`) marks a part kept in place.
@@ -32,3 +32,7 @@ The values live in `:root` at the top of `src/ui/app.css`. Use the name, not the
 - Every control has a text or an `aria-label`.
 - A change that replaces work asks first or can be undone.
 - Panels must still work on a phone, one at a time under the board.
+- At 1440, 1280 and 390px wide, every visible control has a name and no label is cut off. Text that may be shortened ends in an ellipsis.
+- In a list, the same action sits at the same edge on every row.
+
+The last two are checked on the drawn page (`test/ui/design-rules.py`).

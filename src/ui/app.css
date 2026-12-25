@@ -360,7 +360,7 @@ aside {
   gap: 3px;
   height: 50px;
   padding: 0 2px;
-  font-size: calc(10.5px * var(--text, 1));
+  font-size: calc(11px * var(--text, 1));
   color: var(--m);
 }
 .cats button svg {
@@ -988,7 +988,7 @@ th {
   font-size: calc(12px * var(--text, 1));
 }
 td button {
-  height: 26px;
+  height: 28px;
 }
 .tw {
   overflow-x: auto;
@@ -1026,7 +1026,7 @@ td button {
 .facts small {
   display: block;
   color: var(--m);
-  font-size: calc(10.5px * var(--text, 1));
+  font-size: calc(11px * var(--text, 1));
 }
 .facts b {
   font:
@@ -1384,7 +1384,7 @@ button.danger {
   gap: 10px;
   border: 0;
   background: transparent;
-  height: 30px;
+  height: 28px;
 }
 #ctx button span {
   flex: 1;
@@ -1414,7 +1414,7 @@ button.danger {
 }
 h4.grouph {
   color: var(--m);
-  font-size: calc(11.5px * var(--text, 1));
+  font-size: calc(12px * var(--text, 1));
   margin: 12px 0 4px;
 }
 .verdict {
@@ -1624,7 +1624,7 @@ button:disabled {
   border-radius: 50%;
   border: 1.5px solid var(--line);
   font:
-    600 calc(10.5px * var(--text, 1)) 'Plex Sans',
+    600 calc(11px * var(--text, 1)) 'Plex Sans',
     sans-serif;
 }
 #flow i svg {
@@ -1728,7 +1728,7 @@ button:disabled {
 #chl,
 #csrc {
   font:
-    500 calc(12.5px * var(--text, 1) * var(--code-zoom, 1)) / calc(19px * var(--text, 1) * var(--code-zoom, 1))
+    500 calc(13px * var(--text, 1) * var(--code-zoom, 1)) / calc(19px * var(--text, 1) * var(--code-zoom, 1))
       'Plex Mono',
     monospace;
   tab-size: 2;
@@ -1871,7 +1871,7 @@ button:disabled {
   height: 22px;
   padding: 0 10px;
   font:
-    500 calc(12.5px * var(--text, 1))/calc(22px * var(--text, 1)) 'Plex Mono',
+    500 calc(13px * var(--text, 1))/calc(22px * var(--text, 1)) 'Plex Mono',
     monospace;
   white-space: nowrap;
   cursor: pointer;
@@ -1919,7 +1919,7 @@ button:disabled {
   padding: 4px 6px 0;
 }
 .ctabs button {
-  height: 26px;
+  height: 28px;
   border: 0;
   background: transparent;
   color: var(--m);
@@ -2412,6 +2412,10 @@ h4 .link {
 #stage [data-pad] {
   cursor: move;
 }
+[data-net] > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
 .netname {
   width: 110px;
   height: 28px;
@@ -2476,7 +2480,7 @@ h4 .link {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: calc(11.5px * var(--text, 1));
+  font-size: calc(12px * var(--text, 1));
   color: var(--m);
 }
 .legendline i {
@@ -2488,7 +2492,7 @@ h4 .link {
 }
 .legendline b {
   font:
-    500 calc(11.5px * var(--text, 1)) 'Plex Mono',
+    500 calc(12px * var(--text, 1)) 'Plex Mono',
     monospace;
   color: var(--t);
 }
@@ -2709,7 +2713,7 @@ h4 .link {
     display: flex;
   }
   #tabs button {
-    font-size: calc(10.5px * var(--text, 1));
+    font-size: calc(11px * var(--text, 1));
   }
   body:not([data-sheet='panel']) #tabs button.on {
     color: var(--m);
