@@ -1,0 +1,11 @@
+for x in (150, 320):
+    page.click('#plist .part[data-id="ne555"]')
+    page.locator("#stage svg").click(position={"x": x, "y": 170})
+page.keyboard.press("Escape")
+page.evaluate("void (window.__pw.doc = { ...window.__pw.doc, nets: [{ name: 'SIGNAL', pins: ['U1.3', 'U2.2'] }] })")
+page.keyboard.press("Control+k")
+page.fill("#cmdq", "signal")
+check("the search lists nets", page.locator("#cmdlist [role=option]", has_text="Net SIGNAL").count() == 1)
+page.keyboard.press("Enter")
+on = page.locator("#tabs button.on").get_attribute("data-t")
+check("choosing a net opens the nets panel", on == "nets", on)

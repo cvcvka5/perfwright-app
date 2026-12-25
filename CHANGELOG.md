@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- Ctrl K finds nets by name or pin and marks them on the board.
 - F8 and Shift F8 step through the findings and mark each on the board.
 - Plus and minus zoom the board, and 0 fits it.
 - Enter in the part search picks the first match, and Escape empties the box.

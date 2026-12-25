@@ -22,6 +22,18 @@ function commands(q) {
           run: () => findPart(p.ref),
         }))
       : []),
+    ...(q.trim()
+      ? doc.nets.map(net => ({
+          group: 'On the board',
+          title: `Net ${net.name}`,
+          words: net.pins.join(' '),
+          icon: 'cable',
+          run: () => {
+            setTab('nets');
+            showNet(net.name);
+          },
+        }))
+      : []),
     { group: 'Board', title: 'Route board', icon: 'route', run: clickOn('route') },
     ...[
       ['perf', doc.board.bread ? 'Move to perfboard' : 'Change to perfboard'],
