@@ -7,6 +7,33 @@ import { HZ } from './board.mjs';
 export const FINE = 320,
   COARSE = 1600;
 
+// The serial port of a board that sends on D1 and listens on D0 (Arduino Uno, Nano, Pro Mini and bare ATmega328P).
+const nodeOf = (board, name) => board.wiring.pins.find(p => p.used !== false && p.name === name)?.node;
+const rate = board => board.baud ?? board.usart?.baudRate;
+
+// Wires TX to RX wherever the design does: what one board prints arrives at the other, at the speed of the line.
+export function linkSerial(boards) {
+  for (const from of boards) {
+    const tx = nodeOf(from, 'D1'),
+      to = tx === undefined ? [] : boards.filter(other => other !== from && nodeOf(other, 'D0') === tx);
+    if (!to.length) continue;
+    const usb = from.onSerial;
+    let free = 0;
+    const carry = byte => {
+      free = Math.max(free, from.cycles) + Math.round((10 * HZ) / (rate(from) || 9600));
+      for (const other of to) {
+        // at the wrong speed the listener makes no sense of it
+        const heard = rate(other) && rate(from) && Math.abs(rate(other) / rate(from) - 1) > 0.05 ? 0xff : byte;
+        other.coming.push([free, heard]);
+      }
+    };
+    if (from.usart) {
+      const before = from.usart.onByteTransmit;
+      from.usart.onByteTransmit = byte => (before(byte), carry(byte));
+    } else from.onSerial = byte => (usb(byte), carry(byte));
+  }
+}
+
 // boards: Board instances sharing `sim`. Runs for `seconds` or until `deadline` (ms) or a board pauses.
 export function runTogether(boards, sim, seconds, deadline = Infinity) {
   if (boards.length === 1) return boards[0].run(seconds, deadline);

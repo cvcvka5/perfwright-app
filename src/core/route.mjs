@@ -1,17 +1,20 @@
 // The router: joins every net with solder bridges and jumpers. compareRouters and minimizeJumpers try several routes.
 import { stripRoute } from './strip.mjs';
 import { breadRoute } from './breadlayout.mjs';
-import { netMap, allPins, keepManual, withRoutes } from './doc.mjs';
+import { netMap, allPins, bodyRect, keepManual, withRoutes } from './doc.mjs';
 import { holesUnderScrews } from './mounts.mjs';
 import { key } from './util.mjs';
 import { copperGroups, routeStats } from './copper.mjs';
 import { score } from './review.mjs';
 
+// wire: what a jumper costs before its length. over: what each hole of a part it has to cross adds.
 export const ROUTE_PROFILES = {
-  balanced: { wire: 6, bend: 0.15, maxJump: 12 },
-  traces: { wire: 40, bend: 0.05, maxJump: 12 },
-  fewbends: { wire: 12, bend: 1.2, maxJump: 10 },
-  wires: { wire: 1.2, bend: 0.1, maxJump: 30 },
+  balanced: { wire: 6, bend: 0.15, maxJump: 12, over: 1.5 },
+  traces: { wire: 40, bend: 0.05, maxJump: 12, over: 1.5 },
+  fewbends: { wire: 12, bend: 1.2, maxJump: 10, over: 1.5 },
+  wires: { wire: 1.2, bend: 0.1, maxJump: 30, over: 0.3 },
+  clear: { wire: 6, bend: 0.15, maxJump: 30, over: 25 },
+  tidy: { wire: 8, bend: 3, maxJump: 14, over: 3 },
 };
 class Heap {
   constructor() {
@@ -55,6 +58,18 @@ class Heap {
 export function route(doc, cat, opts = {}) {
   if (doc.board.strip) return stripRoute(doc, cat);
   if (doc.board.bread) return breadRoute(doc, cat);
+  // a net that found no way goes first the next time: it has the most need of the room
+  let best = null,
+    first = [];
+  for (let n = 0; n < 5; n++) {
+    const made = routeInOrder(doc, cat, opts, first);
+    if (!best || made.failed.length < best.failed.length) best = made;
+    if (!made.failed.length || made.failed.every(name => first.includes(name))) break;
+    first = [...new Set([...made.failed, ...first])];
+  }
+  return best;
+}
+function routeInOrder(doc, cat, opts, first) {
   const prof = { ...ROUTE_PROFILES[opts.profile || 'balanced'], ...opts };
   const { cols, rows } = doc.board;
   const nm = netMap(doc);
@@ -93,7 +108,18 @@ export function route(doc, cat, opts = {}) {
         ys = c.map(q => q[1]);
       return { n, span: Math.max(...xs) - Math.min(...xs) + (Math.max(...ys) - Math.min(...ys)), cells: c };
     })
-    .sort((a, b) => a.span - b.span || a.n.name.localeCompare(b.n.name));
+    .sort(
+      (a, b) =>
+        first.includes(b.n.name) - first.includes(a.n.name) || a.span - b.span || a.n.name.localeCompare(b.n.name),
+    );
+  // holes that have a part standing over them
+  const under = new Set();
+  for (const p of doc.parts) {
+    if (p.onCase) continue;
+    const r = bodyRect(p, cat);
+    for (let x = Math.ceil(r.x0 + 0.05); x < r.x1 - 0.05; x++)
+      for (let y = Math.ceil(r.y0 + 0.05); y < r.y1 - 0.05; y++) under.add(key(x, y));
+  }
   const free = (x, y, net) =>
     x >= 0 && y >= 0 && x < cols && y < rows && (!owner.has(key(x, y)) || owner.get(key(x, y)) === net);
   const D4 = [
@@ -145,9 +171,11 @@ export function route(doc, cat, opts = {}) {
         D4.forEach(([dx, dy], i) => tryTo(x + dx, y + dy, 1 + (dir >= 0 && dir !== i ? prof.bend : 0), i, 't'));
         if (!opts.noWire)
           D4.forEach(([dx, dy], i) => {
-            for (let L = 2; L <= prof.maxJump; L++) {
-              if (screws.has(key(x + dx * (L - 1), y + dy * (L - 1)))) break; // a jumper must not lie under a screw
-              tryTo(x + dx * L, y + dy * L, prof.wire + L * 0.4, i, 'w');
+            for (let L = 2, crossed = 0; L <= prof.maxJump; L++) {
+              const along = key(x + dx * (L - 1), y + dy * (L - 1));
+              if (screws.has(along)) break; // a jumper must not lie under a screw
+              if (under.has(along)) crossed++;
+              tryTo(x + dx * L, y + dy * L, prof.wire + L * 0.4 + crossed * prof.over, i, 'w');
             }
           });
       }

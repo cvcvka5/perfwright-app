@@ -12,7 +12,7 @@ export {
   addVersion,
   removeVersion,
 } from './appstate.mjs';
-export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.mjs';
+export { bandNames, kindOf, ledColour, screenBox, artBody, thumb, roomRect } from './art.mjs';
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
 export { cutList, cutSheet, bareEnds, padName } from './cutlist.mjs';
 export { toBread, fromBread } from './breadmove.mjs';

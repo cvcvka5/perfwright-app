@@ -28,7 +28,7 @@ import { Bus } from './i2c.mjs';
 import { Board, HZ, DRIVE } from './board.mjs';
 export { Sketch } from './arduino.mjs';
 export { compile } from './compile.mjs';
-export { runTogether } from './together.mjs';
+export { runTogether, linkSerial } from './together.mjs';
 export { scan } from './cparse.mjs';
 export { Python, readPython } from './python.mjs';
 export { suggest } from './complete.mjs';

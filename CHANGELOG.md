@@ -4,6 +4,24 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-25
+
+### Added
+
+- Serial between boards: on Arduino boards a wire from D1 of one to D0 of another carries what it prints, at the baud rate.
+
+## [2.5.0] - 2026-12-25
+
+### Added
+
+- Parts show what they are doing on the board: a servo arm at its angle, a turning motor and stepper, a relay contact, and rings around a sounding buzzer. When nothing moves because no program is written, Simulate offers to run a starter program.
+
+## [2.4.0] - 2026-12-25
+
+### Added
+
+- Two routing styles, "Jumpers clear of parts" and "Tidy right angles". Every style now avoids running jumpers across parts, and tries again when a net finds no way.
+
 ## [2.3.0] - 2026-12-25
 
 ### Added

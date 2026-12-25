@@ -17,7 +17,7 @@ test('router never shorts: every generated circuit passes LVS', () => {
 test('router comparison returns every profile with real stats; jumper minimizer never adds wires', () => {
   const g = gen('555 blinker 1 Hz');
   const c = compareRouters(g.doc, cat);
-  assert.equal(c.length, 4);
+  assert.equal(c.length, 6);
   assert.ok(c.every(x => x.bridges > 0));
   const base = route(g.doc, cat, { profile: 'balanced' }).stats.wires;
   const m = minimizeJumpers(g.doc, cat);

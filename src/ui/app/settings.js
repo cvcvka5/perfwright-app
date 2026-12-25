@@ -112,6 +112,8 @@ const SETTINGS = [
     ['traces', 'Fewest wires'],
     ['fewbends', 'Fewest bends'],
     ['wires', 'Fewest bridges'],
+    ['clear', 'Jumpers clear of parts'],
+    ['tidy', 'Tidy right angles'],
   ]),
   numberSetting('codeSize', 'Code and speech', 'Code text size', 'In pixels.', 12.5, 10, 22, 0.5),
   elsewhere(

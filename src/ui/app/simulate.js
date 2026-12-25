@@ -128,6 +128,7 @@ function resetSim() {
       logIt(mcu.ref, 'started');
       return unit;
     });
+    MCU.linkSerial(runners());
     nano = unitOf(shown)?.nano ?? null;
   }
   scopeReset();
@@ -285,15 +286,20 @@ function paintSim() {
       ]);
     } else if (it.kind === 'buzzer' || it.kind === 'motor' || it.kind === 'speaker') {
       const on = Math.abs(cur) > 0.002;
-      if (on) o.push(tag(mx, my, amps(cur)));
+      // a motor's shaft turns as fast as its current says, a sounder sends out rings
+      if (it.kind === 'motor') o.push(shaft(mx, my, on ? (simx.sim_time() * cur * 4000) % 360 : 0, on));
+      else if (on) o.push(soundRings(mx, my, simx.sim_time()));
+      if (on) o.push(tag(mx, my + CELL * 1.6, amps(cur)));
       states.push([
         it.ref,
         on ? (it.kind === 'motor' ? (cur < 0 ? 'turning backwards, ' : 'turning, ') : 'sounding, ') + amps(cur) : 'off',
       ]);
     } else if (it.kind === 'lamp') mixed.set(it.ref, { ...mixed.get(it.ref), at: [mx, my], [it.colour]: cur });
-    else if (it.kind === 'relay') states.push([it.ref, cur ? `pulled in, ${amps(cur)}` : 'released']);
-    else if (it.kind === 'relayin') states.push([it.ref, cur > 5e-4 ? 'pulled in' : 'released']);
-    else if (it.kind === 'regulator') {
+    else if (it.kind === 'relay' || it.kind === 'relayin') {
+      const closed = it.kind === 'relay' ? !!cur : cur > 5e-4;
+      o.push(contact(mx, my, closed));
+      states.push([it.ref, closed ? `pulled in${it.kind === 'relay' ? `, ${amps(cur)}` : ''}` : 'released']);
+    } else if (it.kind === 'regulator') {
       const { text, bad } = regulatorState(regulatorOf(it.id), v[it.input], v[it.out], cur);
       states.push([it.ref, text, bad]);
     } else if (it.kind === 'res') states.push([it.ref, amps(cur)]);
@@ -326,10 +332,20 @@ function paintSim() {
     if (u.nano.lamp !== undefined) states.push([u.ref, `its own LED is ${u.nano.lamp ? 'on' : 'off'}`]);
   const screens = displaysOnBoard(); // also refreshes the pictures in the panel
   if (view === 'top') o.push(...screens); // from below the face of a screen cannot be seen
-  for (const t of runners().flatMap(n => n.servos))
+  for (const t of runners().flatMap(n => n.servos)) {
+    const at = partMiddle(t.ref);
+    if (at)
+      o.push(
+        servoArm(...at, t.angle),
+        tag(at[0], at[1] + CELL * 1.6, t.angle === null ? 'no signal' : `${t.angle.toFixed(0)}°`),
+      );
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
-  for (const { ref, angle, skips } of runners().flatMap(n => n.steppers))
+  }
+  for (const { ref, angle, skips } of runners().flatMap(n => n.steppers)) {
+    const at = partMiddle(ref);
+    if (at) o.push(shaft(...at, angle % 360, !skips));
     states.push([ref, `at ${angle.toFixed(1)}°${skips ? ', the steps come too fast' : ''}`, skips]);
+  }
   for (const { ref, device, ready } of runners().flatMap(n => n.listeners)) {
     if (!device.state) continue;
     const { text, bad } = ready() ? device.state() : { text: 'has no supply', bad: true };
@@ -338,6 +354,8 @@ function paintSim() {
   for (const [board, t] of runners().flatMap(n => n.tones.map(t => [n, t]))) {
     const hz = board.pitch(t);
     hum ||= hz;
+    const at = hz && partMiddle(t.ref);
+    if (at) o.push(soundRings(...at, simx.sim_time()));
     const row = states.find(r => r[0] === t.ref);
     if (row) row[1] = hz ? `sounding, ${hz.toFixed(0)} Hz` : 'silent';
   }
@@ -365,6 +383,13 @@ function paintSim() {
     log.textContent = serial;
     if (end) log.scrollTop = log.scrollHeight;
   }
+}
+// a servo, a stepper or a screen does nothing until a program drives it: say so, and offer one
+const NEEDS_CODE = /^(servo-sg90|buzzer-passive|stepper-|lcd-|sh1106|ssd1306|oled|tm1637|max7219|ws2812|neopixel)/;
+function waitingForCode() {
+  const waiting = doc.parts.filter(p => NEEDS_CODE.test(p.id)).map(p => p.ref);
+  if (!waiting.length || !brain() || units.length) return '';
+  return `${note('info', `${waiting.join(', ')} ${waiting.length > 1 ? 'move or show' : 'moves or shows'} something only while a program runs.`)}<div class="row"><button class="primary" data-code="edit">${ic('play')}Run a starter program</button></div>`;
 }
 function simPanel() {
   if (!doc.parts.length) return note('info', 'Place and connect some parts, or open a demo, then simulate them here.');
@@ -402,6 +427,7 @@ function simPanel() {
           )
         : '') +
     board +
+    waitingForCode() +
     displayPanel() +
     inputsHtml() +
     `<div id="simlive"></div>` +

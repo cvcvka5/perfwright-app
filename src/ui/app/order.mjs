@@ -28,6 +28,7 @@ export const APP = [
   'view',
   'speech',
   'build',
+  'live-parts',
   'simulate',
   'meter',
   'fault-finder',
