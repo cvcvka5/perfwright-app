@@ -14,11 +14,54 @@ function drawVersions() {
         .join('')
     : `<p class="fine">No versions yet. Save one before a big change, such as moving to stripboard.</p>`;
 }
+// what each undo would take back, newest first
+function drawHistory() {
+  const states = [...past, doc];
+  $('histlist').innerHTML = past.length
+    ? states
+        .slice(-21)
+        .slice(1)
+        .map((state, i, shown) => {
+          const at = states.length - shown.length + i;
+          return `<div class="proj"><span class="ver">${ic('undo-2')}<span><b>${esc(changeNote(states[at - 1], state) || 'Changed labels or notes')}</b><small>${at === states.length - 1 ? 'The last change' : plural(states.length - 1 - at, 'change') + ' ago'}</small></span></span><button data-steps="${states.length - at}">Undo to before this</button></div>`;
+        })
+        .reverse()
+        .join('')
+    : '<p class="fine">Nothing to undo yet.</p>';
+}
+$('histlist').onclick = e => {
+  const steps = +e.target.closest('[data-steps]')?.dataset.steps;
+  for (let i = 0; i < steps; i++) undo();
+  if (steps) drawHistory();
+};
+// the line under a result that says what it did to the board
+function whatChanged(before, more = '') {
+  const note = changeNote(before, doc);
+  return note ? `<small class="whatchanged">${esc(note)}. ${more}</small>` : '';
+}
+// kept without asking before a step that rearranges the board; only the newest of each kind stays
+function keepBefore(what) {
+  if (!doc.parts.length) return false;
+  if (!project()) save();
+  if (!project()) return false;
+  const before = store,
+    name = `Before ${what}`;
+  let item = project();
+  const old = (item.versions ?? []).findIndex(v => v.name === name);
+  if (old >= 0) item = removeVersion(item, old);
+  item = { ...addVersion(item, name, doc, Date.now()), scratch: false };
+  store = { ...store, items: { ...store.items, [store.current]: item } };
+  if (persist()) return true;
+  store = before;
+  persist();
+  return false;
+}
 let doomedVersion = null;
 function showVersions() {
   closeMenus();
   doomedVersion = null;
   drawVersions();
+  drawHistory();
   $('versions').showModal();
 }
 function saveVersion(name) {

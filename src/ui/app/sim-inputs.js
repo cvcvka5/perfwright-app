@@ -47,11 +47,11 @@ function lockButton(ref, on) {
 }
 // shows on the controls what the switches are doing, also when they were worked on the board
 function syncInputs() {
-  for (const button of $('panel').querySelectorAll('[data-sw]'))
+  for (const button of inPanes('[data-sw]'))
     button.setAttribute('aria-pressed', String(!!simState[button.dataset.sw] === (button.dataset.on === '1')));
-  for (const button of $('panel').querySelectorAll('[data-push]'))
+  for (const button of inPanes('[data-push]'))
     button.setAttribute('aria-pressed', String(!!simState[button.dataset.push]));
-  for (const box of $('panel').querySelectorAll('[data-lock]')) box.checked = !!simState['lock:' + box.dataset.lock];
+  for (const box of inPanes('[data-lock]')) box.checked = !!simState['lock:' + box.dataset.lock];
 }
 
 // what a slider means: the number shown beside it, and the way back from a typed number
@@ -174,7 +174,7 @@ const APPLY = {
   sonar: (ref, value) => (simState[ref + ':cm'] = value),
   sense: (key, value) => (simState[key] = value),
 };
-$('panel').addEventListener('input', e => {
+onPanes('input', e => {
   const el = e.target;
   // a typed number moves its slider, which does the rest
   if (el.dataset.num !== undefined) {
@@ -207,7 +207,7 @@ function turnKnobs() {
   simx.sim_switch(step.index, step.first);
   simx.sim_switch(step.index + 1, step.second);
 }
-$('panel').addEventListener('pointerdown', e => {
+onPanes('pointerdown', e => {
   const { key, turn, at, push: button } = e.target.closest('[data-key], [data-turn], [data-push]')?.dataset || {};
   if (button !== undefined) push(button);
   if (key !== undefined) {
@@ -223,23 +223,23 @@ $('panel').addEventListener('pointerdown', e => {
 });
 addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
-$('panel').addEventListener('click', e => {
+onPanes('click', e => {
   const { sw, on } = e.target.closest('[data-sw]')?.dataset || {};
   if (sw === undefined) return;
   setSwitch(sw, on === '1');
   syncInputs();
 });
-$('panel').addEventListener('change', e => {
+onPanes('change', e => {
   if (e.target.dataset.lock !== undefined) lockButton(e.target.dataset.lock, e.target.checked);
 });
 // the space bar and Enter hold a focused push button as long as they are down
-$('panel').addEventListener('keydown', e => {
+onPanes('keydown', e => {
   if (!e.target.matches('[data-push]') || (e.key !== ' ' && e.key !== 'Enter')) return;
   e.preventDefault();
   e.stopPropagation();
   if (!e.repeat) push(e.target.dataset.push);
 });
-$('panel').addEventListener('keyup', e => {
+onPanes('keyup', e => {
   if (e.target.matches('[data-push]')) release();
 });
 // on the board a push button is held with the pointer, and Shift locks it

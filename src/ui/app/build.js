@@ -16,6 +16,7 @@ function goStep(i) {
   setView(all[buildAt].side === 'solder' ? 'bottom' : 'top');
   render();
   bringMarksIntoView();
+  $('side').querySelector('.step.now')?.scrollIntoView({ block: 'nearest' });
   sayStep(all[buildAt]);
 }
 function finishStep() {
@@ -46,20 +47,6 @@ function buildPanel() {
   const cur = all[buildAt],
     n = all.filter(isDone).length;
   const part = cur.ref && doc.parts.find(p => p.ref === cur.ref);
-  const STEP_IC = {
-    Prepare: 'grid-3x3',
-    'Mounting holes': 'circle-dot',
-    'Track cuts': 'scissors',
-    'Solder bridges': 'spline',
-    Parts: 'microchip',
-    'Jumper wires': 'cable',
-    'Case parts': 'box',
-    'Flying leads': 'cable',
-    Test: 'activity',
-    'Before power': 'shield-check',
-    'Power on': 'zap',
-  };
-  let phase = '';
   return (
     `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${n}"><i style="width:${(n / all.length) * 100}%"></i></div>
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
@@ -67,19 +54,37 @@ function buildPanel() {
       <div class="row"><button data-b="prev" aria-label="Previous step">${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" aria-label="Next step">${ic('arrow-right')}</button></div>
       ${all.slice(0, buildAt).some(s => !isDone(s)) ? `<p><button class="link" data-b="earlier">Mark all earlier steps done</button></p>` : ''}
       <small><span class="keyhint"><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. </span>${n} of ${all.length} done.${n ? ` <button class="link" data-b="reset">${resetAsked ? 'Press again to reset' : 'Reset'}</button>` : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
-    all
-      .map((s, i) => {
-        const h = s.phase !== phase ? `<h4>${(phase = s.phase)}</h4>` : '';
-        const p = s.ref && doc.parts.find(q => q.ref === s.ref);
-        return (
-          h +
-          `<div class="step${i === buildAt ? ' now' : ''}${isDone(s) ? ' done' : ''}" data-at="${i}" role="button" tabindex="0"><input type="checkbox" data-g="${i}" ${isDone(s) ? 'checked' : ''} aria-label="Step ${i + 1} done"><span class="art">${p ? thumb(cat.get(p.id), 54, 38, p.value) : ic(STEP_IC[s.phase] || 'wrench')}</span><span>${esc(s.text)}</span></div>`
-        );
-      })
-      .join('')
+    (split ? '' : stepList(all))
   );
 }
 
+const STEP_IC = {
+  Prepare: 'grid-3x3',
+  'Mounting holes': 'circle-dot',
+  'Track cuts': 'scissors',
+  'Solder bridges': 'spline',
+  Parts: 'microchip',
+  'Jumper wires': 'cable',
+  'Case parts': 'box',
+  'Flying leads': 'cable',
+  Test: 'activity',
+  'Before power': 'shield-check',
+  'Power on': 'zap',
+};
+function stepList(all) {
+  let phase = '';
+  return all
+    .map((s, i) => {
+      const h = s.phase !== phase ? `<h4>${(phase = s.phase)}</h4>` : '';
+      const p = s.ref && doc.parts.find(q => q.ref === s.ref);
+      return (
+        h +
+        `<div class="step${i === buildAt ? ' now' : ''}${isDone(s) ? ' done' : ''}" data-at="${i}" role="button" tabindex="0"><input type="checkbox" data-g="${i}" ${isDone(s) ? 'checked' : ''} aria-label="Step ${i + 1} done"><span class="art">${p ? thumb(cat.get(p.id), 54, 38, p.value) : ic(STEP_IC[s.phase] || 'wrench')}</span><span>${esc(s.text)}</span></div>`
+      );
+    })
+    .join('');
+}
+const buildSide = () => (doc.parts.length ? stepList(steps()) : '');
 function decorateBuild(s) {
   if (!doc.parts.length) return;
   const all = steps();
@@ -117,6 +122,7 @@ addPanel('guide', {
   icon: 'list-checks',
   takesBoard: true,
   html: buildPanel,
+  side: buildSide,
   drawOnBoard: decorateBuild,
   open: () => (doc.parts.length ? openBuild() : render()),
   close() {

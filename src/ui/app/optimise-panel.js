@@ -9,6 +9,8 @@ function stopSearch() {
   search.running = false;
   search.result = search.best;
   search.stopped = true;
+  search.job.end();
+  if (tab === 'smart' && toolPanel === 'opt') render();
 }
 function searchTold(run, told) {
   if (run !== search || !run.running) return;
@@ -16,7 +18,11 @@ function searchTold(run, told) {
     run.result = told.result.improved ? told.result : null;
     run.running = false;
     run.worker?.terminate();
-  } else Object.assign(run, told, { best: told.best || run.best });
+    run.job.end();
+  } else {
+    Object.assign(run, told, { best: told.best || run.best });
+    run.job.set(run.done / run.total);
+  }
   if (tab === 'smart' && toolPanel === 'opt') render();
 }
 // without a worker (the desktop window does not allow one) the search runs in short turns on the page
@@ -38,6 +44,7 @@ function startSearch() {
   stopSearch();
   const input = clone(doc),
     run = (search = { key: layoutKey(), done: 0, total: 1, best: null, result: null, running: true });
+  run.job = busy('Looking for a smaller layout', stopSearch);
   const fallBack = () => {
     if (run.done || !run.running) return;
     run.worker?.terminate();

@@ -15,6 +15,12 @@ const INK = Object.fromEntries(
   ]),
 );
 const $ = id => document.getElementById(id);
+// Simulate and Build put half of their panel in the left column, so what listens to one half listens to both
+const PANES = ['side', 'panel'];
+const onPanes = (type, fn) => PANES.forEach(id => $(id).addEventListener(type, fn));
+const inPanes = selector => PANES.flatMap(id => [...$(id).querySelectorAll(selector)]);
+// true while the left column takes its half; on a narrow screen or with the column hidden, the panel shows it all
+let split = false;
 let doc = newDoc(40, 24),
   past = [],
   future = [],

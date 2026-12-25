@@ -120,7 +120,13 @@ function commands(q) {
     { group: 'Project', title: 'New project', icon: 'file-plus-2', run: newProject },
     { group: 'Project', title: 'Print the board at true size', icon: 'printer', keys: 'Ctrl P', run: printBoard },
     { group: 'Project', title: 'Share a link to this board', icon: 'share-2', run: showShare },
-    { group: 'Project', title: 'Version history', icon: 'history', run: showVersions },
+    { group: 'Project', title: 'Version history', words: 'undo changes', icon: 'history', run: showVersions },
+    ...['Design', 'Code', 'Simulate', 'Build'].map(title => ({
+      group: 'View',
+      title: `${title} mode`,
+      icon: 'layout-grid',
+      run: () => setMode(title.toLowerCase()),
+    })),
     { group: 'Project', title: 'Open a project', icon: 'folder-open', keys: 'Ctrl O', run: showProjects },
     {
       group: 'Project',

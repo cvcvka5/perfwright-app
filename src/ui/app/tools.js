@@ -1,4 +1,4 @@
-// The Smart panel: a list of tools, and the panel of the tool that is open.
+// The Tools tab: a list of tools, and the panel of the tool that is open.
 //
 // Each tool describes itself with addTool:
 //   group, title, text, icon, colour   its button. A tool without a group has no button
@@ -68,7 +68,7 @@ async function patiently(work, onProgress) {
 }
 
 addPanel('smart', {
-  title: 'Smart',
+  title: 'Tools',
   icon: 'sparkles',
   html() {
     const open = TOOLS[toolPanel];

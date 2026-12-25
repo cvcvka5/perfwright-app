@@ -4,6 +4,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-25
+
+### Added
+
+- Four modes, Design, Code, Simulate and Build, each with its own layout.
+- One progress bar with a Stop button for slow work.
+- On a phone the schematic opens on one part, with a small map, a part stepper and a pin list.
+- A list of recent changes to undo back to, a saved version before Route and Auto-place, and a note on what they changed.
+- Neutral dark colours and rounder corners.
+
 ## [2.17.0] - 2026-12-25
 
 ### Added

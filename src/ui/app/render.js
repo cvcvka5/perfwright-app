@@ -29,15 +29,21 @@ function render() {
     b.classList.toggle('on', b.dataset.t === tab);
     b.setAttribute('aria-pressed', b.dataset.t === tab);
   });
+  drawMode();
   if (!zoomed) fit();
   $('tools').hidden = modeOn() || view === 'schematic';
   $('zoom').querySelector('[data-z="+"]').disabled = CELL >= CELL_MAX;
   $('zoom').querySelector('[data-z="-"]').disabled = CELL <= CELL_MIN;
   drawSheetTools();
-  const scroll = $('panel').scrollTop;
-  $('panel').innerHTML = PANELS[tab].html();
-  $('panel').scrollTop = scroll;
+  split = !!PANELS[tab].side && !codeOpen && matchMedia('(min-width: 1101px)').matches && $('left').offsetWidth > 0;
+  for (const id of PANES) {
+    const pane = $(id),
+      scroll = pane.scrollTop;
+    pane.innerHTML = id === 'panel' ? PANELS[tab].html() : split ? PANELS[tab].side() : '';
+    pane.scrollTop = scroll;
+  }
   drawBoard();
+  drawSheetPhone();
   showParts();
   const pl = $('placing');
   pl.hidden = !armed;

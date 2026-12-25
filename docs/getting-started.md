@@ -34,6 +34,6 @@ The last steps are measurements: what must not beep before you connect power, an
 
 ## 6. If it does not work
 
-Open **Smart > Fault finder** and type what your meter shows. Two or three readings are often enough for it to name the likely joint.
+Open **Tools > Fault finder** and type what your meter shows. Two or three readings are often enough for it to name the likely joint.
 
 Next: the [user guide](user-guide.md).

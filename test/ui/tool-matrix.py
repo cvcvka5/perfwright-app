@@ -9,7 +9,7 @@ corner = (board["x"] + board["width"] - 30, board["y"] + board["height"] - 30)
 had = state()
 bad = []
 for tool in tools:
-    for away in ["#vbot", "#vsch", '#tabs button[data-t="sim"]', '#tabs button[data-t="guide"]', "Escape", "#vtop"]:
+    for away in ["#vbot", "#vsch", '#modes [data-mode="simulate"]', '#modes [data-mode="build"]', "Escape", "#vtop"]:
         page.click("#vtop")
         page.click('#tabs button[data-t="checks"]')
         page.click(f'#tools [data-tool="{tool}"]')

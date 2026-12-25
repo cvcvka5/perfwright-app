@@ -3,6 +3,7 @@
 // Each panel describes itself with addPanel, next to its own code:
 //   title, icon     its tab
 //   html()          what it shows
+//   side()          optional, the part of it that goes in the left column while there is room
 //   click(e)        optional, returns true when it dealt with the click
 //   change(e)       optional
 // A panel with takesBoard also owns the board while it is open:
@@ -11,7 +12,8 @@
 //   boardClick(e)   a click on the board
 //   key(e)          returns true when it used the key
 
-const TAB_ORDER = ['checks', 'smart', 'guide', 'sim', 'part', 'nets'];
+// Simulate and Build are modes in the header, so they have no tab here
+const TAB_ORDER = ['part', 'checks', 'nets', 'smart'];
 const PANELS = {};
 const addPanel = (key, panel) => {
   PANELS[key] = panel;
@@ -63,12 +65,12 @@ $('tabs').onclick = e => {
   $('panel').scrollTop = 0;
   setTab(button.dataset.t);
 };
-$('panel').onclick = e => {
+onPanes('click', e => {
   if (PANELS[tab].click?.(e)) return;
   const key = e.target.closest('[data-s]')?.dataset.s;
   if (key) runTool(key);
-};
-$('panel').onchange = e => PANELS[tab].change?.(e);
+});
+onPanes('change', e => PANELS[tab].change?.(e));
 
 // a finding that names parts marks them on the board
 function markParts(e) {

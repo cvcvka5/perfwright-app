@@ -2,7 +2,7 @@ if page.locator("#gallery").is_visible():
     page.click("#gallery [data-x]")
 page.fill("#gen", "traffic light")
 page.press("#gen", "Enter")
-page.click('#tabs button[data-t="sim"]')
+page.click('#modes [data-mode="simulate"]')
 page.click('[data-code="edit"]')
 page.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Running')", timeout=30000)
 page.fill("#csrc", "int n = 0;\nvoid setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  n++;\n  Serial.println(n);\n  delay(100);\n}\n")

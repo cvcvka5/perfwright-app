@@ -110,6 +110,7 @@ Right-click the board, a part, a panel tab or any bar. Hide what you don't use, 
 
 - **Fault finder.** Type what your meter reads; it names the joints or parts that would explain it.
 - **Photo overlay.** Lay a photo of your board over the plan.
+- **Four modes.** Design, Code, Simulate and Build each lay the window out for that job.
 - **Version history and backup.** Restore an earlier board, open it as a new project, or move everything to another computer.
 
 </details>

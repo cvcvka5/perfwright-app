@@ -147,13 +147,15 @@ $('resize').onclick = () => {
 };
 for (const id of ['cols', 'rows']) $(id).onkeydown = e => e.key === 'Enter' && $('resize').onclick();
 $('route').onclick = () => {
-  const r = route(doc, cat, { profile: $('profile').value });
+  keepBefore('routing');
+  const before = doc,
+    r = route(doc, cat, { profile: $('profile').value });
   const d = withRoutes(doc, r.routes);
   commit(d);
   out(
     note(
       r.failed.length ? 'warning' : 'ok',
-      `<b>Routed${boardKind(doc.board) === 'perf' ? ` (${$('profile').selectedOptions[0].text})` : ''}</b>${doc.board.bread ? '' : doc.board.strip ? plural(r.stats.cuts, 'track cut') + ', ' : plural(r.stats.bridges, 'solder bridge') + ', '}${plural(r.stats.wires, 'jumper')} (${plural(r.stats.wireLen, 'hole')}), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.`,
+      `<b>Routed${boardKind(doc.board) === 'perf' ? ` (${$('profile').selectedOptions[0].text})` : ''}</b>${doc.board.bread ? '' : doc.board.strip ? plural(r.stats.cuts, 'track cut') + ', ' : plural(r.stats.bridges, 'solder bridge') + ', '}${plural(r.stats.wires, 'jumper')} (${plural(r.stats.wireLen, 'hole')}), ${r.failed.length ? 'failed nets: ' + r.failed.join(', ') : 'all nets routed'}.${whatChanged(before, 'Undo brings the old copper back.')}`,
     ),
   );
   tab = 'checks';

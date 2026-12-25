@@ -209,7 +209,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `settings` | Every setting in one list: what it is called, where it is kept, and the page that changes it |
 | `workbench` | The frame round the board: the icon bar, side bars that hide and resize, and a mode with only the board |
 | `panels` | The panel on the right: its tabs, and handing clicks and keys to the panel that is open |
-| `tools` | The Smart panel: a list of tools, and the panel of the tool that is open |
+| `tools` | The Tools tab: a list of tools, and the panel of the tool that is open |
 | `parts-list` | The list of parts on the left: groups, search and the preview under the pointer |
 | `pinout` | Pictures of the pins of a part |
 | `board` | The board in the middle: drawing, zoom, and what the pointer does on it |
@@ -226,13 +226,17 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `part-panel` | The Part panel: what the chosen part is, what it does in this circuit, and its pins |
 | `case-parts` | Parts on the case, on the page: moving one off the board and back, its leads, and dragging their pads |
 | `nets-panel` | The Nets panel: rename nets and take pins off them |
-| `smart-tools` | The Smart tools that work at once: placement, routing and estimates |
-| `optimise-panel` | The Smart tool that searches for a smaller layout: runs it, shows what it found, and applies it |
+| `smart-tools` | The tools on the Tools tab that work at once: placement, routing and estimates |
+| `optimise-panel` | The tool on the Tools tab that searches for a smaller layout: runs it, shows what it found, and applies it |
 | `render` | Draws the whole page from the document |
 | `view` | Which side of the board is shown, and drawing on top of it |
 | `speech` | Reads build steps aloud, for when both hands and both eyes are on the board |
 | `build` | Build: the soldering and test steps, one at a time |
 | `live-parts` | What a part is doing, drawn on it while the circuit runs |
+| `busy` | the shared progress bar with Stop |
+| `sheet-phone` | the schematic on a phone: one part, the whole sheet, or a pin list |
+| `changes` | one line on what differs between two states of a board |
+| `modes` | Design, Code, Simulate and Build |
 | `simulate` | Simulate: runs the circuit, draws what lights, moves and sounds, and feeds the scope |
 | `meter` | What a good board reads on each net, and what the user has measured |
 | `fault-finder` | The fault finder: names the fault that explains the readings |
@@ -269,7 +273,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `start` | Opens the last board and draws the page for the first time |
 <!-- end -->
 
-A panel, a Smart tool and an export are each described in one object, next to their code. The tabs, the menus, the command search and the clicks all read that description:
+A panel, a tool on the Tools tab and an export are each described in one object, next to their code. The tabs, the menus, the command search and the clicks all read that description:
 
 ```js
 addTool('score', {

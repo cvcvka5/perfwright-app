@@ -123,13 +123,13 @@ with sync_playwright() as p:
         pg.click(f'#panel button:has-text("{label}")')
         pg.wait_for_timeout(300)
     check("score card renders", "Design score" in pg.inner_text("#panel") or "/ 100" in pg.inner_text("#panel"))
-    pg.click('#tabs button[data-t="guide"]')
+    pg.click('#modes [data-mode="build"]')
     check("guide has steps", pg.locator(".step").count() > 10)
     # build mode
     pg.click("#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     pg.wait_for_timeout(200)
-    pg.click('#tabs button[data-t="guide"]')
+    pg.click('#modes [data-mode="build"]')
     first = pg.inner_text(".nowcard small")
     pg.keyboard.press("Enter")
     check(
@@ -149,7 +149,7 @@ with sync_playwright() as p:
     pg.click('#tabs button[data-t="checks"]')
     check("leaving build mode returns to the top view", pg.locator("#vtop.on").count() == 1)
     # simulate mode
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_selector("#simlive .pinrow")
     seen = []
     for _ in range(40):
@@ -189,7 +189,7 @@ with sync_playwright() as p:
     st = pg.evaluate("({p: window.__pw.doc.parts.length, c: window.__pw.doc.routes.traces.length})")
     check("a dragged LED arrives with resistor, supply and copper", st["p"] == 3 and st["c"] > 0, st)
     pg.screenshot(path=str(root / "dist" / "drop.png"))
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_selector("#simlive .pinrow")
     pg.wait_for_timeout(300)
     check("the dropped LED lights in the simulator", "lit" in pg.inner_text("#simlive"), pg.inner_text("#simlive"))
@@ -411,12 +411,12 @@ with sync_playwright() as p:
     # bench: test plan and fault finder
     pg.click("#demos")
     pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
-    pg.click('#tabs button[data-t="guide"]')
+    pg.click('#modes [data-mode="build"]')
     pg.wait_for_selector('.step:has-text("5V should read 5.00 V")')
     check(
         "build mode ends with checks before and after power",
-        pg.locator('#panel h4:has-text("Before power")').count() == 1
-        and pg.locator('#panel h4:has-text("Power on")').count() == 1,
+        pg.locator('#side h4:has-text("Before power")').count() == 1
+        and pg.locator('#side h4:has-text("Power on")').count() == 1,
     )
     pg.click('#tabs button[data-t="smart"]')
     pg.click('#panel [data-s="fault"]')
@@ -539,7 +539,7 @@ with sync_playwright() as p:
     # Arduino code in the simulator
     pg.fill("#gen", "traffic light")
     pg.press("#gen", "Enter")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_selector('[data-code="demo"]')
     check("the Nano is left out without code", "Not simulated: M1" in pg.inner_text("#panel"))
     pg.click('[data-code="demo"]')
@@ -580,13 +580,13 @@ with sync_playwright() as p:
     pg.mouse.click(s["x"] + c * 0.5, s["y"] + c * 0.5)
     check("clicking a hole cuts the strip", pg.evaluate("window.__pw.doc.routes.cuts.length") == n + 1)
     pg.keyboard.press("v")
-    pg.click('#tabs button[data-t="guide"]')
+    pg.click('#modes [data-mode="build"]')
     check(
         "the guide starts with the cuts",
-        pg.locator("#panel h4").all_inner_texts()[1] == "Track cuts",
-        pg.locator("#panel h4").all_inner_texts()[:3],
+        pg.locator("#side h4").all_inner_texts()[1] == "Track cuts",
+        pg.locator("#side h4").all_inner_texts()[:3],
     )
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_function("document.querySelector('#simlive').textContent.includes('lit')", timeout=10000)
     check("it simulates", True)
     pg.click('#tabs button[data-t="checks"]')
@@ -621,7 +621,7 @@ with sync_playwright() as p:
     f.write_text(json.dumps(proj))
     pg.set_input_files("#file", str(f))
     pg.click("#route")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_selector('[data-code="load"]')
     pg.set_input_files("#hexfile", str(root / "firmware" / "i2ctest.hex"))
     pg.wait_for_selector('#panel img[data-screen="M3"]')
@@ -687,7 +687,7 @@ with sync_playwright() as p:
     # the code editor
     pg.fill("#gen", "traffic light")
     pg.press("#gen", "Enter")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.click('[data-code="edit"]')
     pg.wait_for_function("document.querySelector('#cstate').textContent.startsWith('Running')", timeout=10000)
     check("the editor starts with a sketch for this board and runs it", "const int" in pg.input_value("#csrc"))
@@ -720,7 +720,7 @@ with sync_playwright() as p:
     pg.click('#tabs button[data-t="checks"]')
     check("the editor closes with Simulate", pg.locator("#code").is_hidden())
     check("the sketch is saved with the project", pg.evaluate("Object.values(window.__pw.doc.programs)[0].includes('n++;')"))
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="code"]')
     pg.wait_for_function("document.querySelector('#cserial').textContent.includes('2')", timeout=10000)
     check("and runs again next time", True)
     pg.click('[data-c="close"]')
@@ -795,7 +795,7 @@ with sync_playwright() as p:
     # serial numbers as curves
     pg.fill("#gen", "traffic light")
     pg.press("#gen", "Enter")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.click('[data-code="edit"]')
     wave = 'void setup() { Serial.begin(115200); }\nvoid loop() { Serial.print("sin:"); Serial.print(sin(millis() / 100.0)); Serial.print(" ramp:"); Serial.println(millis() % 500 / 500.0); delay(10); }\n'
     pg.fill("#csrc", wave)
@@ -855,7 +855,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('#panel h4:has-text("From Wokwi")')
     check("a Wokwi project is placed and routed", "3 parts, 3 nets" in pg.inner_text("#panel"))
     check("what is left out is said", "wokwi-tv" in pg.inner_text("#panel"))
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_function("document.querySelector('#simlive')?.textContent.includes('lit')", timeout=15000)
     check("its sketch runs on the board", True)
     pg.click('#tabs button[data-t="checks"]')
@@ -893,7 +893,7 @@ with sync_playwright() as p:
     check("real part values give a range for the blink rate", "1.69 Hz to 2.80 Hz" in drift and "C1" in drift, drift)
     pg.screenshot(path=str(root / "dist" / "real.png"))
     # the scope
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_selector('[data-watch="OUT"]')
     while pg.locator("#simlive .net.on").count():
         pg.locator("#simlive .net.on").first.dispatch_event("click")
@@ -916,7 +916,7 @@ with sync_playwright() as p:
     # a fast signal is never given a wrong frequency
     pg.fill("#gen", "555 blinker 500 Hz")
     pg.click("#genbtn")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_selector('[data-watch="OUT"]')
     pg.locator('[data-watch="OUT"]').dispatch_event("click")
     pg.wait_for_function(
@@ -1005,7 +1005,7 @@ with sync_playwright() as p:
     # a sensor on the bus, read by the sketch that is written for it
     pg.fill("#gen", "BME280 with Arduino")
     pg.click("#genbtn")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.click('[data-code="edit"]')
     check("the sketch uses the library of the sensor", "Adafruit_BME280 sensorM2" in pg.input_value("#csrc"))
     pg.press("#csrc", "Control+Enter")
@@ -1018,7 +1018,7 @@ with sync_playwright() as p:
     # a sensor on one wire, and a module that is clicked
     pg.fill("#gen", "DHT22 with Arduino")
     pg.click("#genbtn")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     if pg.locator('[data-code="edit"]').count():
         pg.click('[data-code="edit"]')
     pg.press("#csrc", "Control+Enter")
@@ -1026,7 +1026,7 @@ with sync_playwright() as p:
     check("a DHT22 is read through its library", True)
     pg.fill("#gen", "HC-SR501 with Arduino")
     pg.click("#genbtn")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     out = pg.evaluate(
         "(() => { const d = window.__pw.doc, m = d.parts.find(p => p.id === 'hc-sr501'); return d.nets.find(n => n.pins.includes(m.ref + '.2')).name; })()"
     )
@@ -1040,7 +1040,7 @@ with sync_playwright() as p:
     def simulate(what):
         pg.fill("#gen", what)
         pg.click("#genbtn")
-        pg.click('#tabs button[data-t="sim"]')
+        pg.click('#modes [data-mode="simulate"]')
         if pg.locator('[data-code="edit"]').count():
             pg.click('[data-code="edit"]')
         pg.press("#csrc", "Control+Enter")
@@ -1141,7 +1141,7 @@ with sync_playwright() as p:
     pg.screenshot(path=str(root / "dist" / "stepper.png"))
     pg.fill("#gen", "5 V regulator")
     pg.click("#genbtn")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_selector('#simlive:has-text("5 V, 0 mA")', timeout=15000)
     pg.evaluate(
         "(() => { const d = structuredClone(window.__pw.doc); d.nets.find(n => n.name === 'VIN').name = '6V'; window.__pw.doc = d; })()"
@@ -1166,7 +1166,7 @@ with sync_playwright() as p:
       window.__pw.doc = d;
     })()"""
     pg.evaluate(digit)
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.wait_for_function("window.__pw.displays[0]?.device.segments()[0] === 6", timeout=15000)
     check("a seven-segment digit shows a 1", True)
     mixed = """(() => {
@@ -1185,7 +1185,7 @@ with sync_playwright() as p:
     pg.click('#tabs button[data-t="checks"]')
     pg.fill("#gen", "LED with Pico")
     pg.click("#genbtn")
-    pg.click('#tabs button[data-t="sim"]')
+    pg.click('#modes [data-mode="simulate"]')
     pg.click('[data-code="edit"]')
     pg.wait_for_function("document.querySelector('#csrc').value.includes('from machine import')", timeout=10000)
     pg.fill("#csrc", "from machine import Pin\n")
@@ -1257,7 +1257,7 @@ with sync_playwright() as p:
     check("a click with the mounting hole tool removes one", pg.locator("#stage .mount").count() == 3)
     pg.mouse.click(box["x"] + 1.5 * hole, box["y"] + 1.5 * hole)
     check("and drills it again", pg.locator("#stage .mount").count() == 4)
-    pg.click('#tabs button[data-t="guide"]')
+    pg.click('#modes [data-mode="build"]')
     check(
         "the first step lists what to have ready",
         "of bare wire" in pg.inner_text(".nowcard .tip"),
@@ -1329,8 +1329,8 @@ with sync_playwright() as p:
         check(f"a breadboard has no solder pads, {width} px", bb.locator("#stage svg pattern#pad").count() == 0)
         sideways = bb.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         check(f"the page does not scroll sideways, {width} px", sideways <= 0, sideways)
-        bb.click('#tabs button[data-t="guide"]')
-        words = bb.inner_text("#panel")
+        bb.click('#modes [data-mode="build"]')
+        words = bb.inner_text("#side") + bb.inner_text("#panel")
         check(
             f"the guide names breadboard holes and needs no iron, {width} px",
             "Push in" in words and "jumper from" in words and "solder" not in words.lower(),
@@ -1364,11 +1364,11 @@ with sync_playwright() as p:
     check("the board has the room at first", seen() == [False, False], seen())
     phone.tap("#tabs [data-sheet]")
     check("Library opens under the board", seen() == [True, False], seen())
-    phone.tap('#tabs [data-t="guide"]')
+    phone.tap('#modes [data-mode="build"]')
     check("Build takes its place", seen() == [False, True], seen())
     done = phone.locator('[data-b="done"]').bounding_box()
     check("Mark done is on the screen and thumb sized", done["y"] + done["height"] < 780 and done["height"] >= 44, done)
-    phone.tap('#tabs [data-t="guide"]')
+    phone.tap('#modes [data-mode="build"]')
     check("the open tab closes its panel", seen() == [False, False], seen())
     phone.tap('#tabs [data-t="checks"]')
     phone.tap('#tabs [data-t="checks"]')
@@ -1422,11 +1422,11 @@ with sync_playwright() as p:
     # the code editor on a phone
     hand = b.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     hand.goto(pg.url)
-    hand.wait_for_function("!!document.querySelector('#tabs button[data-t=\"sim\"]')")
+    hand.wait_for_function("!!document.querySelector('#modes [data-mode=\"simulate\"]')")
     hand.evaluate(
         "() => { document.querySelector('#gen').value = 'DHT22 with Pico'; document.querySelector('#genbtn').click(); }"
     )
-    hand.evaluate("() => document.querySelector('#tabs button[data-t=\"sim\"]').click()")
+    hand.evaluate("() => document.querySelector('#modes [data-mode=\"simulate\"]').click()")
     hand.wait_for_selector('[data-code="edit"]', state="attached")
     hand.evaluate("() => document.querySelector('[data-code=\"edit\"]').click()")
     hand.wait_for_function("document.querySelector('#cserial').textContent.includes('temperature')", timeout=30000)
@@ -1605,7 +1605,7 @@ with sync_playwright() as p:
     # fingers on the sheet
     tip = b.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     tip.goto(pg.url)
-    tip.wait_for_function("!!document.querySelector('#tabs button[data-t=\"sim\"]')")
+    tip.wait_for_function("!!document.querySelector('#modes [data-mode=\"simulate\"]')")
     tip.evaluate(
         "() => { document.querySelector('#gen').value = 'LED from 5 V 10 mA'; document.querySelector('#genbtn').click(); }"
     )
@@ -1615,11 +1615,14 @@ with sync_playwright() as p:
     middle = lambda what: (lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] * 0.75))(tip.locator(what).bounding_box())
     x, y = middle('#stage g[data-ref="R1"] .hit')
     tip.touchscreen.tap(x, y)
+    # a phone opens zoomed on one part, so the distance in sheet units depends on the zoom
+    drawn = tip.get_attribute('#stage g[data-ref="R1"]', "transform")
+    was = float(drawn.split()[1].rstrip(")"))
     for kind, dy in [("touchStart", 0), ("touchMove", 10), ("touchMove", 40), ("touchMove", 80), ("touchEnd", 0)]:
         points = [] if kind == "touchEnd" else [{"x": x, "y": y + dy, "id": 0}]
         cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
     moved = tip.evaluate("window.__pw.doc.sheet && window.__pw.doc.sheet.symbols.R1")
-    check("a finger drags the selected symbol", moved and moved[1] >= 100, moved)
+    check("a finger drags the selected symbol", moved and moved[1] >= was + 30, [was, moved])
     tip.close()
     # parts on the case: pots, jacks and a switch off the board, their leads, and the box they go in
     case = b.new_page(viewport={"width": 1500, "height": 900})
@@ -1737,7 +1740,7 @@ with sync_playwright() as p:
     check("the printed guide has a wiring page", "<h2>Wiring</h2>" in page and "<h2>Flying leads</h2>" in page)
 
     # the simulator presses a switch on its card, and Build walks through the leads
-    case.evaluate("() => document.querySelector('#tabs button[data-t=\\\"sim\\\"]').click()")
+    case.evaluate("() => document.querySelector('#modes [data-mode=\\\"simulate\\\"]').click()")
     case.wait_for_timeout(1500)
     # the copper is coloured by voltage, so throwing the switch shows on it
     colours = "[...document.querySelectorAll('#stage svg [stroke]')].map(el => el.getAttribute('stroke')).join()"
@@ -1746,9 +1749,9 @@ with sync_playwright() as p:
     case.wait_for_timeout(1500)
     check("a switch on the case can be thrown in the simulator", case.evaluate(colours) != was)
     case.screenshot(path=str(root / "dist" / "case-sim.png"))
-    case.evaluate("() => document.querySelector('#tabs button[data-t=\\\"guide\\\"]').click()")
-    case.wait_for_selector("#panel .step")
-    case.locator("#panel .step", has_text="from pad (").first.click()
+    case.evaluate("() => document.querySelector('#modes [data-mode=\\\"build\\\"]').click()")
+    case.wait_for_selector(".step")
+    case.locator(".step", has_text="from pad (").first.click()
     check("a lead step marks its pad", case.locator("#stage #ov circle").count() >= 1)
     case.screenshot(path=str(root / "dist" / "case-build.png"))
     case.evaluate("() => document.querySelector('#tabs button[data-t=\"smart\"]').click()")
@@ -1888,8 +1891,9 @@ with sync_playwright() as p:
     harmless = lambda: bad_page.evaluate("!window.pwned && !document.querySelector('img[src=x]')")
     check("markup in a link stays text", harmless())
     bad_page.click("#sharedopen")
-    for panel in ("nets", "checks", "guide"):
+    for panel in ("nets", "checks"):
         bad_page.click(f'#tabs button[data-t="{panel}"]')
+    bad_page.click('#modes [data-mode="build"]')
     bad_page.wait_for_timeout(200)
     check("and still does in the copy", harmless())
     ctx.close()
@@ -2183,7 +2187,7 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
     shade = "getComputedStyle(document.body).backgroundColor"
     size = "parseFloat(getComputedStyle(document.body).fontSize)"
-    check("dark is the usual look", page.evaluate(shade) == "rgb(14, 17, 22)" and page.evaluate(size) == 13)
+    check("dark is the usual look", page.evaluate(shade) == "rgb(26, 26, 28)" and page.evaluate(size) == 13)
     page.click("#lookbtn")
     page.select_option("#pref-theme", "light")
     page.select_option("#pref-text", "larger")
@@ -2193,7 +2197,7 @@ with sync_playwright() as p:
     page.reload()
     page.wait_for_selector("#stage svg")
     check("both survive a reload", page.evaluate(shade) == "rgb(238, 241, 245)" and page.evaluate(size) > 16)
-    check("the code editor stays dark", page.evaluate("getComputedStyle(document.querySelector('#code')).color") == "rgb(232, 238, 246)")
+    check("the code editor stays dark", page.evaluate("getComputedStyle(document.querySelector('#code')).color") == "rgb(228, 228, 231)")
     for width in (801, 1024, 1440):
         page.set_viewport_size({"width": width, "height": 800})
         page.wait_for_timeout(200)
@@ -2455,7 +2459,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: said.append(str(e)))
     page.goto((root / "dist" / "index.html").as_uri())
     page.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    page.click('#tabs [data-t="sim"]')
+    page.click('#modes [data-mode="simulate"]')
     page.wait_for_selector("#scope")
     hit = lambda q: page.evaluate("q => document.querySelector(q).dispatchEvent(new MouseEvent('click', {bubbles: true}))", q)
     rows = lambda: page.inner_text("#scoperead")
@@ -2501,7 +2505,7 @@ with sync_playwright() as p:
         doc.parts = [['tact-6x6', 'SW1', 2, 2], ['slide-spdt', 'SW2', 8, 2], ['pot-9mm', 'RV1', 13, 5]]
           .map(([id, ref, x, y]) => ({ id, ref, x, y, rot: 0, value: '10k' }));
         pw.doc = doc; }""")
-    page.click('#tabs button[data-t="sim"]')
+    page.click('#modes [data-mode="simulate"]')
     page.wait_for_selector(".inputs [data-push]")
     pressed = "document.querySelector('.inputs [data-push]').getAttribute('aria-pressed')"
     spot = page.locator(".inputs [data-push]").bounding_box()
@@ -2553,7 +2557,7 @@ with sync_playwright() as p:
         doc.parts = [{ id: 'own-1', ref: 'U1', x: 5, y: 8, rot: 0, value: '' }];
         doc.nets = [{ name: 'GND', pins: ['U1.2'] }, { name: 'OUT', pins: ['U1.3'] }];
         pw.doc = doc; }""")
-    page.click('#tabs button[data-t="sim"]')
+    page.click('#modes [data-mode="simulate"]')
     page.wait_for_selector(".inputs [data-reading]")
     page.fill(".inputs [data-num]", "30")
     page.wait_for_function("/OUT[^0-9]*3\\.0/.test(document.querySelector('#simlive').innerText)")
@@ -2570,7 +2574,7 @@ with sync_playwright() as p:
     page.locator('#gallery [data-demo="BME280 with ESP32-S3"]').click()
     check("the ESP32-S3 demo has its program", "I2C" in page.evaluate("Object.values(window.__pw.doc.programs)[0]"))
     check("the ESP32-S3 demo has no errors", "0 errors" in page.inner_text("body"))
-    page.click('#tabs button[data-t="sim"]')
+    page.click('#modes [data-mode="simulate"]')
     page.get_by_role("button", name=re.compile("code", re.I)).first.click()
     page.wait_for_function("document.body.innerText.includes('I2C devices at')", timeout=20000)
     check("the ESP32-S3 program runs and finds the sensor", "0x76" in page.inner_text("body"))

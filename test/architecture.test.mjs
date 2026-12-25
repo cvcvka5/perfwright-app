@@ -113,6 +113,6 @@ test('every button is 28 or 34 high, or is one of the named large targets', () =
     if (!height || height === '28' || height === '34') continue;
     for (const selector of selectors.split(',').map(s => s.trim()))
       if (/(^|[\s>])button([.:[]|$)|button\.[\w-]+$/.test(selector))
-        assert.match(selector, /tabs|#activity|\.cats|\.nowcard/, `${selector} is ${height}px high`);
+        assert.match(selector, /tabs|#modes|#activity|\.cats|\.nowcard/, `${selector} is ${height}px high`);
   }
 });

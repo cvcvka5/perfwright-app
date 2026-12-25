@@ -92,9 +92,7 @@ const SETTINGS = [
   onOffSetting('zoombar', 'Layout', 'Zoom buttons', 'In the corner of the board. Ctrl+wheel zooms either way.'),
   ...[
     ['checks', 'Checks'],
-    ['smart', 'Smart'],
-    ['guide', 'Build'],
-    ['sim', 'Simulate'],
+    ['smart', 'Tools'],
     ['part', 'Part'],
     ['nets', 'Nets'],
   ].map(([id, title]) =>

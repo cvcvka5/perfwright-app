@@ -21,6 +21,17 @@
 - [Import and export](#import-and-export)
 - [Shortcuts](#shortcuts)
 
+## Modes
+
+The four buttons at the top set what the window is for. On a phone they are the bar at the bottom.
+
+| Mode | Left | Right |
+| --- | --- | --- |
+| Design | the parts library | the selected part, checks, nets, tools |
+| Code | one file for each board that runs a program | the editor sits under the board |
+| Simulate | run controls, switches and sensors | parts, voltages, scope, serial output |
+| Build | the list of steps | the step you are on |
+
 ## The progress bar
 
 Above the board are six stages: Parts, Wiring, Checks, Simulate, Solder and Test. The highlighted one is next, with a hint beside it. A red one needs attention. Click a stage to go to the right place. Changing the circuit after simulating it puts Simulate back on the list.
@@ -110,7 +121,7 @@ A connector often has to sit at the edge where the case has its opening. Put it 
 
 ## Optimise layout
 
-**Optimise layout** (Smart panel, under Improve) starts from the board as it is and moves, turns and swaps parts to use less wire, fewer jumpers and less room. It routes what it tries, so the numbers it shows are those of a routed board.
+**Optimise layout** (Tools tab, under Improve) starts from the board as it is and moves, turns and swaps parts to use less wire, fewer jumpers and less room. It routes what it tries, so the numbers it shows are those of a routed board.
 
 - A bar shows how far it is. **Stop** ends it and keeps the best board found by then.
 - **Now** and **Found** compare the copper to lay, the jumpers, the room used, and the checks.
@@ -132,7 +143,7 @@ It takes a few seconds to about a minute. The same board gives the same result. 
 
 Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
 
-The routing style changes the trade-off between bridges, bends and jumpers. **Smart > Compare routers** shows all four results.
+The routing style changes the trade-off between bridges, bends and jumpers. **Tools > Compare routers** shows all four results.
 
 ## The schematic
 
@@ -157,11 +168,13 @@ With the keyboard, `Tab` reaches symbols, pins, wires and labels, and `Enter` ch
 
 What you choose in one view stays chosen in the other: a part, a pin, or the net of a wire. The **Part** panel also shows a small picture of the part in the other view. Click it to go there.
 
-To build a circuit from nothing: start a new project, open Schematic, add the parts and set their values in **Part**, wire and label them, then run **Smart > Auto-place** and **Route**.
+To build a circuit from nothing: start a new project, open Schematic, add the parts and set their values in **Part**, wire and label them, then run **Tools > Auto-place** and **Route**.
+
+On a phone the schematic opens on one part, with a small map of the sheet. The arrows step through the parts, **Whole sheet** shows everything and **Pin list** reads the connections as text.
 
 ## Mounting holes
 
-**Smart > Mounting holes** puts a hole for an M3 screw in each corner. With **Mounting hole** (`M`) you click where you want one, and click again to take it away.
+**Tools > Mounting holes** puts a hole for an M3 screw in each corner. With **Mounting hole** (`M`) you click where you want one, and click again to take it away.
 
 A hole is drilled at 3.2 mm. The eight holes around it stay free, because the screw head covers them. Parts, solder and jumpers keep clear, and Checks says what is in the way. If you change the board size, each hole keeps its distance to the nearest edge.
 
@@ -183,7 +196,7 @@ Build fits the case parts, then solders one lead at a time. Wires to cut, its 1:
 
 ## Case and drill template
 
-**Smart > Case and drilling** plans the holes. Choose a box (Hammond 1590A, 1590B, 1590N1, 1590BB, 1591B, 1591C, 1591D or Tayda 125B) or enter your own outside sizes and wall thickness. The case parts are placed for you. Change the face and position of each, or drag its hole in the drawing. Say whether the board is fixed to the lid or behind the top, and turn or shift it.
+**Tools > Case and drilling** plans the holes. Choose a box (Hammond 1590A, 1590B, 1590N1, 1590BB, 1591B, 1591C, 1591D or Tayda 125B) or enter your own outside sizes and wall thickness. The case parts are placed for you. Change the face and position of each, or drag its hole in the drawing. Say whether the board is fixed to the lid or behind the top, and turn or shift it.
 
 Box sizes come from the makers' drawings, linked in the panel and on the print sheet. So do the hole diameters for the panel pot (7.1 mm, the washer bore of an M7 bushing), DC jack (8 mm), toggle switch (6.35 mm) and 3 mm and 5 mm LEDs (4.34 and 6.35 mm, with a holder). They are for the named part: measure yours, and type another diameter where it differs. Every other part needs its diameter from you.
 
@@ -222,6 +235,8 @@ Everything lives in this browser, so clearing its data clears your work. "Back u
 ## Version history
 
 The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board back, and one Undo returns to where you were. **Open as new** starts a project from that version and leaves this one as it is. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
+
+Route and Auto-place keep a version first, named "Before routing" or "Before auto-place", and say what they changed. The same window lists your recent changes, so you can undo back to any of them.
 
 ## Notes and name tags
 
@@ -436,29 +451,29 @@ The last steps are measurements. Type what your meter shows. A right reading tic
 
 ## Wires to cut
 
-**Smart > Wires to cut** lists every jumper, and every lead to a part on the case, with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. `Ctrl K`, **Copy the wire list**, puts the list on the clipboard. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
+**Tools > Wires to cut** lists every jumper, and every lead to a part on the case, with its length and colour, so you can cut them all before you solder. The length runs from hole to hole, plus 3 mm to strip at each end. Red and orange are kept for supplies and black for ground. `Ctrl K`, **Copy the wire list**, puts the list on the clipboard. **Sheet to cut on** draws them in true size: print it at 100 %, check that the test line measures 50 mm, lay the wire on it and cut.
 
 ## Real part values
 
-A resistor marked 1k may measure 950 or 1050 ohm, and a cheap electrolytic is often further off. **Smart > Real part values** simulates your circuit with values off by the usual tolerance, first one at a time and then all in the worst direction for each net. The table gives the range each net can end up in and names the part that matters most. If the range is too wide, buy that part with a tighter tolerance.
+A resistor marked 1k may measure 950 or 1050 ohm, and a cheap electrolytic is often further off. **Tools > Real part values** simulates your circuit with values off by the usual tolerance, first one at a time and then all in the worst direction for each net. The table gives the range each net can end up in and names the part that matters most. If the range is too wide, buy that part with a tighter tolerance.
 
 It assumes 5 % for resistors and supplies and 20 % for capacitors. Chips, transistors and LEDs are not varied, so real spread can be wider.
 
 ## Parts drawer
 
-**Smart > Parts drawer** compares the board with the parts you own. Type how many you have, and it lists what is missing. **Shopping list** saves that as a CSV file. If you have no 1k resistor but some 1.1k, it offers those. It suggests values within 10 %, and never a capacitor rated for a lower voltage.
+**Tools > Parts drawer** compares the board with the parts you own. Type how many you have, and it lists what is missing. **Shopping list** saves that as a CSV file. If you have no 1k resistor but some 1.1k, it offers those. It suggests values within 10 %, and never a capacitor rated for a lower voltage.
 
 To add parts that are not on this board, click one in the library and fill in **In my drawer**. When the board is finished, **I built it** takes its parts out. The drawer is stored on this computer and shared by all projects.
 
 ## Fault finder
 
-**Smart > Fault finder** lists each net, where to put the red probe and what a good board reads. Type what you measure, or tick **moves** when the reading keeps changing.
+**Tools > Fault finder** lists each net, where to put the red probe and what a good board reads. Type what you measure, or tick **moves** when the reading keeps changing.
 
 It then tries every bad joint, reversed diode, wrong resistor and solder bridge in the simulator. It lists the ones that give your readings and says which net to measure next. It assumes one fault at a time. **Redo** beside a result takes you back to the soldering step of that part.
 
 ## Compare with a photo
 
-**Smart > Compare with a photo** lays a picture of your board over the plan.
+**Tools > Compare with a photo** lays a picture of your board over the plan.
 
 1. Take the photo from straight above, in even light, with all four corners visible.
 2. Say which side it shows and drag the four marks onto the corner holes. **Turn** moves the labels round if the photo is rotated.

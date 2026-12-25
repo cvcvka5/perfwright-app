@@ -13,7 +13,7 @@ file = json.dumps({"board": board, "parts": parts, "nets": nets, "programs": {"M
 page.evaluate("document.querySelector('#gallery').hidden = true")
 page.set_input_files("#file", files=[{"name": "g.json", "mimeType": "application/json", "buffer": file.encode()}])
 page.wait_for_timeout(500)
-page.click('#tabs button[data-t="sim"]')
+page.click('#modes [data-mode="simulate"]')
 page.wait_for_function("document.querySelector('#stage').textContent.includes('not simulated')", timeout=10000)
 check("a part without a model is marked on the board", True)
 page.click('[data-code="edit"]')

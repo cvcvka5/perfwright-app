@@ -900,11 +900,26 @@ h4 svg {
   color: var(--a);
   background: var(--s2);
 }
-#panel {
+#panel,
+#side {
   overflow: auto;
   padding: 12px;
   flex: 1;
   min-height: 0;
+}
+#side {
+  display: none;
+}
+/* while there is room, Simulate and Build give the left column to their own controls */
+@media (min-width: 1101px) {
+  body[data-mode='simulate'] #left :is(.search, #chips, #plist),
+  body[data-mode='build'] #left :is(.search, #chips, #plist) {
+    display: none;
+  }
+  body[data-mode='simulate'] #side,
+  body[data-mode='build'] #side {
+    display: block;
+  }
 }
 .item {
   display: flex;
@@ -3525,4 +3540,210 @@ h4 .link {
 .faultstep input {
   width: 90px;
   margin-left: 8px;
+}
+
+/* the four modes, in the header */
+.whatchanged {
+  display: block;
+  color: var(--m);
+}
+#busy {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+#busy[hidden] {
+  display: none;
+}
+#busybar {
+  width: 160px;
+  margin: 0;
+}
+#sheetphone {
+  position: absolute;
+  top: 44px;
+  left: 8px;
+  right: 8px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+#sheetref {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+#sheetmini {
+  position: absolute;
+  top: 100px;
+  right: 8px;
+  z-index: 6;
+  padding: 4px;
+  pointer-events: none;
+}
+#sheetmini svg {
+  display: block;
+}
+#sheetmini .here {
+  fill: var(--a);
+  fill-opacity: 0.3;
+  stroke: var(--a);
+  stroke-width: 6;
+}
+#pinlist {
+  position: absolute;
+  inset: 94px 0 0;
+  z-index: 6;
+  overflow: auto;
+  padding: 0 12px 12px;
+  background: var(--bg);
+}
+#sheetphone[hidden],
+#sheetmini[hidden],
+#pinlist[hidden] {
+  display: none;
+}
+#modes {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+#modes button {
+  border: 0;
+  background: transparent;
+  color: var(--m);
+}
+#modes button.on {
+  background: var(--s3);
+  color: var(--t);
+  box-shadow: inset 0 -2px 0 var(--a);
+}
+#files {
+  display: none;
+}
+body[data-mode='code'] #left :is(.search, #chips, #plist) {
+  display: none;
+}
+body[data-mode='code'] #files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  overflow: auto;
+}
+#files h4 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 4px 8px;
+  color: var(--m);
+}
+#files button {
+  justify-content: flex-start;
+  text-align: left;
+  border-color: transparent;
+  background: transparent;
+  height: auto;
+  min-height: 34px;
+}
+#files button.on {
+  background: var(--s3);
+}
+#files small {
+  display: block;
+  color: var(--m);
+}
+/* Code mode gives the editor the room; the board stays above it, to see what the program does */
+body[data-mode='code'] #code {
+  height: max(var(--code, 0px), 62%);
+}
+body[data-mode='code'] #stage {
+  inset: 38px 0 max(var(--code, 0px), 62%);
+}
+body[data-mode='code'] :is(#tools, #zoom),
+body[data-mode='simulate'] #tools {
+  display: none;
+}
+@media (max-width: 1100px) {
+  #modes span {
+    display: none;
+  }
+}
+/* one header row on a computer: the search field gives way first, then the project name */
+@media (min-width: 1101px) {
+  .hrow:not(.tools) {
+    flex-wrap: nowrap;
+  }
+  .hrow:not(.tools) > :is(.brand, #modes, .grp) {
+    flex: none;
+  }
+  .hrow:not(.tools) .grp {
+    flex-wrap: nowrap;
+  }
+  .hrow:not(.tools) .projname {
+    min-width: 0;
+  }
+  .hrow:not(.tools) .projname input {
+    min-width: 60px;
+  }
+  #exp {
+    width: 116px;
+  }
+}
+/* a tablet: the name gives room; the theme and the shortcuts stay in the command search */
+@media (max-width: 1100px) {
+  .hrow:not(.tools) {
+    overflow-x: auto;
+  }
+  .hrow:not(.tools) .brand .lbl,
+  .hrow:not(.tools) .projname small,
+  #lookbtn,
+  #keysbtn {
+    display: none;
+  }
+  .hrow:not(.tools) .projname input {
+    width: 130px;
+  }
+}
+/* a phone: the four modes are a bar at the bottom edge, under the thumb */
+@media (max-width: 600px) {
+  body {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+  #modes {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    justify-content: space-around;
+    margin: 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: var(--s1);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #modes button {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 54px;
+  }
+  #modes span {
+    display: inline;
+    font-size: calc(11px * var(--text, 1));
+  }
 }

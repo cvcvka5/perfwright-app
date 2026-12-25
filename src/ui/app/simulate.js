@@ -416,15 +416,26 @@ function waitingForCode() {
   if (!waiting.length || !brain() || units.length) return '';
   return `${note('info', `${waiting.join(', ')} ${waiting.length > 1 ? 'move or show' : 'moves or shows'} something only while a program runs.`)}<div class="row"><button class="primary" data-code="edit">${ic('play')}Run a starter program</button></div>`;
 }
-function simPanel() {
-  if (!doc.parts.length) return note('info', 'Place and connect some parts, or open a demo, then simulate them here.');
-  const controls = `<div class="row"><button class="primary" data-sim="run">${ic(simOn ? 'pause' : 'play')}${simOn ? 'Pause' : 'Run'}</button><button data-sim="reset">${ic('rotate-ccw')}Restart</button><select data-sim-speed aria-label="Speed">${[
+const simControls = () =>
+  `<div class="row"><button class="primary" data-sim="run">${ic(simOn ? 'pause' : 'play')}${simOn ? 'Pause' : 'Run'}</button><button data-sim="reset">${ic('rotate-ccw')}Restart</button><select data-sim-speed aria-label="Speed">${[
     [0.1, '0.1×'],
     [1, '1×'],
     [5, '5×'],
   ]
     .map(([k, t]) => `<option value="${k}" ${k === simSpeed ? 'selected' : ''}>${t}</option>`)
     .join('')}</select><small id="simt"></small></div>`;
+const NOTHING_HERE = 'Place and connect some parts, or open a demo, then simulate them here.';
+// the left column: what you work with while it runs
+function simSide() {
+  if (!doc.parts.length) return note('info', NOTHING_HERE);
+  return (
+    simControls() +
+    waitingForCode() +
+    (inputsHtml() || '<p class="fine">This circuit has no switches or sensors to set.</p>')
+  );
+}
+function simPanel() {
+  if (!doc.parts.length) return split ? '' : note('info', NOTHING_HERE);
   const hex = code?.program,
     board = brain()
       ? `<h4>${ic('microchip')}${language().title}</h4>` +
@@ -437,7 +448,7 @@ function simPanel() {
     ? `<label class="knob aloud"><input type="checkbox" data-sound ${sound ? 'checked' : ''}>Play the buzzer aloud</label>`
     : '';
   return (
-    controls +
+    (split ? '' : simControls()) +
     `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
     otherErrors.map(t => note('error', esc(t))).join('') +
     (units.length > 1
@@ -452,9 +463,9 @@ function simPanel() {
           )
         : '') +
     board +
-    waitingForCode() +
+    (split ? '' : waitingForCode()) +
     displayPanel() +
-    inputsHtml() +
+    (split ? '' : inputsHtml()) +
     `<div id="simlive"></div>` +
     scopeHtml() +
     signalsHtml() +
@@ -512,6 +523,7 @@ addPanel('sim', {
   icon: 'play',
   takesBoard: true,
   html: simPanel,
+  side: simSide,
   open: openSim,
   drawOnBoard() {
     if (simx && simKey !== circuitKey()) {

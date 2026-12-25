@@ -1,0 +1,8 @@
+page.click("#demos"); page.click('#gallery [data-demo="LED from 5 V 10 mA"]'); page.wait_for_timeout(500)
+page.click("#route"); page.wait_for_timeout(300)
+page.click("#verbtn"); page.wait_for_timeout(300)
+check("a version is kept before routing", "Before routing" in page.inner_text("#verlist"), page.inner_text("#verlist"))
+check("the history lists the changes", page.locator("#histlist [data-steps]").count() > 0, page.inner_text("#histlist"))
+n = page.locator("#histlist [data-steps]").count()
+page.locator("#histlist [data-steps]").first.click(); page.wait_for_timeout(300)
+check("undo from the history goes back one", page.locator("#histlist [data-steps]").count() == n - 1)

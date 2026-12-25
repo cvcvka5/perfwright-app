@@ -21,6 +21,7 @@ export * as CASE from './enclosure.mjs';
 export { toCase, toBoard, moveLead, jumperTo, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
 export { findingKey, notIgnored, ignore, restore } from './ignore.mjs';
 export { mentions, addParts } from './intent.mjs';
+export { changeNote } from './changes.mjs';
 export { twoBoards } from './multidemo.mjs';
 export { writePdf } from './pdfwrite.mjs';
 export { datasheet, pageTexts, REPO, PAGE, LINK_BOX } from './datasheet.mjs';

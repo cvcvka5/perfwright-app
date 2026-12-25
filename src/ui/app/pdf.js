@@ -45,10 +45,18 @@ function view3dPicture() {
   }
 }
 async function makePdf(info, real) {
+  let stopped = false;
+  const job = busy('Drawing the PDF', () => (stopped = true));
   const pages = datasheet(doc, cat, info, { real, view3d: view3dPicture() }),
     fonts = fontRules(),
     made = [];
-  for (const svg of pages) made.push(await pageJpeg(svg, fonts));
+  for (const svg of pages) {
+    if (stopped) break;
+    made.push(await pageJpeg(svg, fonts));
+    job.set(made.length / pages.length);
+  }
+  job.end();
+  if (stopped) return null;
   return new Blob([writePdf(made)], { type: 'application/pdf' });
 }
 function askPdf() {
@@ -76,7 +84,7 @@ $('pdfform').addEventListener('submit', async e => {
   $('pdfdlg').close();
   toast('Drawing the pages…');
   const blob = await makePdf({ ...info, date: new Date().toISOString().slice(0, 10) }, real);
-  saveNow({ name: info.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() + '.pdf', blob });
+  if (blob) saveNow({ name: info.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() + '.pdf', blob });
   done?.(null);
 });
 $('pdfdlg').addEventListener('close', () => {

@@ -37,6 +37,13 @@
             <s data-ic="history"></s></button
           ><input id="pname" maxlength="60" aria-label="Project name" spellcheck="false" /><small id="psave"></small>
         </div>
+        <nav id="modes" aria-label="Mode">
+          <button data-mode="design" class="on" aria-pressed="true">
+            <s data-ic="circuit-board"></s><span>Design</span></button
+          ><button data-mode="code" aria-pressed="false"><s data-ic="square-code"></s><span>Code</span></button
+          ><button data-mode="simulate" aria-pressed="false"><s data-ic="play"></s><span>Simulate</span></button
+          ><button data-mode="build" aria-pressed="false"><s data-ic="list-checks"></s><span>Build</span></button>
+        </nav>
         <button id="cmdkbtn" title="Search commands (Ctrl+K)" aria-label="Search commands">
           <s data-ic="search"></s><span>Search commands, parts, projects</span><kbd>Ctrl K</kbd>
         </button>
@@ -195,6 +202,8 @@
         /></label>
         <div class="cats" id="chips"></div>
         <div id="plist"></div>
+        <nav id="files" aria-label="Programs"></nav>
+        <div id="side"></div>
       </aside>
       <div id="stagewrap">
         <nav id="flow" aria-label="Progress"></nav>
@@ -313,9 +322,27 @@
             hidden
           />
         </section>
+        <div id="busy" class="float" role="status" hidden>
+          <span id="busylabel"></span>
+          <div id="busybar" class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100">
+            <i></i>
+          </div>
+          <span id="busyshare"></span><button id="busystop">Stop</button>
+        </div>
         <div id="tools" class="float" role="toolbar" aria-label="Wiring tools"></div>
         <div id="sheettools" class="float" role="toolbar" aria-label="Schematic tools" hidden></div>
         <div id="placing" class="float" hidden></div>
+        <div id="sheetphone" class="float" role="toolbar" aria-label="Schematic on a small screen" hidden>
+          <button class="sq" data-sheetphone="-1" title="Part before" aria-label="Part before">
+            <s data-ic="arrow-left"></s></button
+          ><span id="sheetref" role="status"></span
+          ><button class="sq" data-sheetphone="1" title="Next part" aria-label="Next part">
+            <s data-ic="arrow-right"></s></button
+          ><button id="sheetwhole" data-sheetphone="whole">Whole sheet</button
+          ><button id="sheetlist" data-sheetphone="list">Pin list</button>
+        </div>
+        <div id="sheetmini" class="float" hidden></div>
+        <div id="pinlist" hidden></div>
         <form id="noteedit" class="float" autocomplete="off" hidden>
           <input name="text" maxlength="40" aria-label="Note text" placeholder="IN, +5V, motor" />
           <button class="sq" title="Save note" aria-label="Save note"><s data-ic="check"></s></button>
@@ -406,6 +433,8 @@
           <button class="primary">Save this version</button>
         </form>
         <div id="verlist"></div>
+        <h4>Changes since you opened this board</h4>
+        <div id="histlist"></div>
       </div>
     </dialog>
     <dialog id="share" aria-labelledby="shareh">
