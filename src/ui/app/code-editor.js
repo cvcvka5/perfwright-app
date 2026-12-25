@@ -5,7 +5,12 @@ let codeOpen = false,
   codeWarnings = [],
   codeSide = 'serial',
   codeHeight = 300;
-const breaks = new Set();
+// breakpoints belong to a board; `breaks` are those of the one shown
+const breakSets = new Map();
+const breaksOf = ref => breakSets.get(ref) ?? breakSets.set(ref, new Set()).get(ref);
+let breaks = new Set();
+// the board that is stopped, which stops the clock for all
+const heldUnit = () => units.find(u => u.nano.paused);
 try {
   codeHeight = Math.max(180, Math.min(700, +localStorage.getItem('perfwright-code-height') || 300));
 } catch {}
@@ -17,9 +22,7 @@ const sketchName = () =>
     .replace(/^_+|_+$/g, '')
     .slice(0, 40) || 'sketch';
 function setSketch(text) {
-  doc = { ...doc };
-  if (text) doc.sketch = text;
-  else delete doc.sketch;
+  doc = withProgram(doc, brain()?.ref, text);
   clearTimeout(saveSoon);
   saveSoon = setTimeout(save, 400);
 }
@@ -38,16 +41,16 @@ function runSketch() {
   try {
     const { id } = brain(),
       { read, Run, title } = language();
-    if (!speaks(id, doc.sketch || ''))
+    if (!speaks(id, program()))
       throw Object.assign(
         new Error(
           `This program is in another language. ${cat.get(id).name} runs ${title} here. The wand button writes a program that fits your wiring.`,
         ),
         { line: 1 },
       );
-    const sketch = read(doc.sketch || '', languageName());
+    const sketch = read(program(), languageName());
     codeWarnings = sketch.warnings;
-    code = { name: 'Your sketch', sketch, source: doc.sketch, Run: Run(), language: languageName() };
+    code = { name: 'Your sketch', sketch, source: program(), ref: brain().ref, Run: Run(), language: languageName() };
     simOn = true;
     resetSim();
   } catch (e) {
@@ -59,14 +62,43 @@ function runSketch() {
   render();
   if (codeError) showLine(codeError.line);
 }
-function openCode() {
+// with more than one board, a list to pick whose program is shown
+function drawBoards() {
+  const boards = brainsOf(doc),
+    pick = $('cboard');
+  pick.hidden = boards.length < 2;
+  pick.innerHTML = boards.map(p => `<option value="${p.ref}">${p.ref} · ${esc(cat.get(p.id).name)}</option>`).join('');
+  pick.value = brain()?.ref;
+}
+function pickBoard(ref) {
+  if (ref === brain()?.ref) return;
+  clearTimeout(rerun);
+  clearTimeout(saveSoon);
+  save();
+  codeRef = ref;
+  breaks = breaksOf(ref);
+  codeError = null;
+  codeWarnings = [];
+  codePainted = '';
+  showUnit(ref);
+  // a board that already runs the text it has keeps running
+  if (!code || (code.source !== undefined && code.source !== program())) return openCode(ref);
+  resetSignals();
+  $('csrc').value = program();
+  drawCode();
+  render();
+}
+$('cboard').addEventListener('change', e => pickBoard(e.target.value));
+function openCode(ref) {
+  if (typeof ref === 'string') codeRef = ref;
+  breaks = breaksOf(brain()?.ref);
   if (tab !== 'sim') setTab('sim');
   codeOpen = true;
-  if (!doc.sketch) {
+  if (!program()) {
     const { starter, blank } = language();
     setSketch(starter().text || blank);
   }
-  $('csrc').value = doc.sketch;
+  $('csrc').value = program();
   drawCode();
   if (!zoomed) render();
   $('csrc').focus({ preventScroll: true });
@@ -97,7 +129,8 @@ function drawCode() {
   const { title, memory } = language();
   $('codetitle').textContent = title;
   $('csrc').setAttribute('aria-label', title);
-  if (doc.sketch !== undefined && $('csrc').value !== doc.sketch) $('csrc').value = doc.sketch;
+  if ($('csrc').value !== program()) $('csrc').value = program();
+  drawBoards();
   paintCode();
   const msgs = [
     ...(codeError ? [['bad', codeError.line, codeError.text]] : []),
@@ -112,7 +145,7 @@ function drawCode() {
     )
     .join('');
   $('cmsg').hidden = !msgs.length;
-  const stale = code?.source !== doc.sketch,
+  const stale = code?.source !== program(),
     running = !!nano?.hints && !codeError,
     halted = nano?.paused;
   $('crun').innerHTML = ic('play') + (running && !stale ? 'Restart' : 'Run');
@@ -124,13 +157,15 @@ function drawCode() {
     ? 'Has an error'
     : !running
       ? 'Not running'
-      : halted
-        ? `Paused at line ${nano.line}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
-        : stale
-          ? 'Changed. Run it to try the new version'
-          : nano.finished
-            ? 'Finished. The pins stay as they are'
-            : `Running${memory?.(code.sketch) ?? ''}`;
+      : !halted && heldUnit()
+        ? `Stopped: ${heldUnit().ref} is paused`
+        : halted
+          ? `Paused at line ${nano.line}${nano.fn.name === 'main' ? '' : ` in ${nano.fn.name}()`}`
+          : stale
+            ? 'Changed. Run it to try the new version'
+            : nano.finished
+              ? 'Finished. The pins stay as they are'
+              : `Running${memory?.(code.sketch) ?? ''}`;
   for (const b of $('code').querySelectorAll('[data-side]')) b.classList.toggle('on', b.dataset.side === codeSide);
   $('cserial').hidden = $('cin').hidden = codeSide !== 'serial';
   $('cvars').hidden = codeSide !== 'vars';
@@ -257,11 +292,11 @@ function codeAct(k) {
   if (k === 'save') {
     if (window.__TAURI__)
       return window.__TAURI__.core
-        .invoke('save_file', { name: language().file(), text: doc.sketch || '' })
+        .invoke('save_file', { name: language().file(), text: program() })
         .catch(e => toast(String(e), true));
     const a = document.createElement('a');
     a.download = language().file();
-    a.href = URL.createObjectURL(new Blob([doc.sketch || ''], { type: 'text/plain' }));
+    a.href = URL.createObjectURL(new Blob([program()], { type: 'text/plain' }));
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -271,6 +306,8 @@ function codeAct(k) {
   }
   if (k === 'wipe') {
     serial = '';
+    const unit = unitOf(brain()?.ref);
+    if (unit) unit.serial = '';
     $('cserial').textContent = '';
     return;
   }
@@ -304,9 +341,9 @@ function edited() {
 // A circuit that is running takes up the new text by itself. A half-typed line does not stop it.
 let rerun = 0;
 function applyEdit() {
-  if (tab !== 'sim' || !simOn || nano?.paused || !brain() || code?.source === doc.sketch) return;
+  if (tab !== 'sim' || !simOn || nano?.paused || !brain() || code?.source === program()) return;
   try {
-    language().read(doc.sketch || '', languageName());
+    language().read(program(), languageName());
   } catch (e) {
     if (e.line === undefined) throw e;
     $('cstate').textContent = `Not running yet. Line ${e.line}: ${e.message}`;

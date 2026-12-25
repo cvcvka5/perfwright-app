@@ -37,7 +37,7 @@ function watchSegments(seconds) {
   glow.fill(0);
   segments.since = 0;
 }
-const displays = () => [...(nano?.displays || []), ...(segments?.shown.values() || [])];
+const displays = () => [...runners().flatMap(n => n.displays), ...(segments?.shown.values() || [])];
 
 const LED_ON = '#ff4b3e',
   LED_OFF = '#331a1a';

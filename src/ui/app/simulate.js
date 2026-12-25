@@ -15,11 +15,40 @@ let code = null,
   serial = '',
   serialFromStart = '', // the first of it, for the live bench
   simPace = 1;
+// Every board with a program runs. `code`, `nano` and `serial` are those of the board whose program is shown.
+let units = [], // { ref, code, nano, serial, fromStart }
+  otherErrors = [];
+const runners = () => units.map(u => u.nano);
+const unitOf = ref => units.find(u => u.ref === ref);
+function showUnit(ref) {
+  const unit = unitOf(ref);
+  code = unit?.code ?? null;
+  nano = unit?.nano ?? null;
+  serial = unit?.serial ?? '';
+  serialFromStart = unit?.fromStart ?? '';
+}
+// the program of a board that is not the one shown; a loaded .hex file stays on its board
+function codeFor(part, before) {
+  const loaded = before.find(u => u.ref === part.ref)?.code;
+  if (loaded?.program) return loaded;
+  const text = programOf(doc, part.ref);
+  if (!text) return null;
+  const spoken = boardOf(part.id).language,
+    { read, Run } = LANGUAGES[spoken];
+  try {
+    if (!speaks(part.id, text)) throw Object.assign(new Error('This program is in another language.'), { line: 1 });
+    return { sketch: read(text, spoken), source: text, Run: Run(), language: spoken, ref: part.ref };
+  } catch (e) {
+    if (e.line === undefined) throw e;
+    otherErrors.push(`${part.ref} does not run. Line ${e.line}: ${e.message}`);
+    return null;
+  }
+}
 function loadCode(name, text) {
   // the emulated chip is an ATmega328P
   if (boardOf(brain()?.id)?.tiny) return toast('A .hex file runs on an ATmega328P only, not on an ATtiny85.', true);
   try {
-    code = { name, program: MCU.readHex(text).program, Run: MCU.Nano, language: 'arduino' };
+    code = { name, program: MCU.readHex(text).program, Run: MCU.Nano, language: 'arduino', ref: brain().ref };
     codeOpen = false;
     codeError = null;
     simOn = true;
@@ -35,11 +64,18 @@ async function loadSim() {
   simx = (await WebAssembly.instantiate(bytes, {})).instance.exports;
 }
 // parts whose measured values are set with sliders
-const withKnobs = () => (simNet?.mcu ? [...simNet.mcu.i2c, ...simNet.mcu.lines, ...simNet.mcu.listeners] : []);
+const withKnobs = () => (simNet?.mcus || []).flatMap(m => [...m.i2c, ...m.lines, ...m.listeners]);
 const simText = n => new TextDecoder().decode(new Uint8Array(simx.memory.buffer, simx.sim_text(), n));
 function resetSim() {
+  const boards = brainsOf(doc),
+    shown = brain()?.ref,
+    before = units;
   if (code && code.language !== languageName()) code = null; // the board was swapped for another
-  simNet = simNetlist(doc, cat, simState, { mcu: !!code });
+  if (code?.ref && code.ref !== shown) code = null; // or taken off
+  otherErrors = [];
+  const programs = boards.map(p => (p.ref === shown ? code : codeFor(p, before))).filter(Boolean);
+  simNet = simNetlist(doc, cat, simState, { mcu: programs.length ? programs.map(c => c.ref) : false });
+  units = [];
   nano = null;
   serial = serialFromStart = '';
   simKey = circuitKey();
@@ -49,29 +85,38 @@ function resetSim() {
   new Uint8Array(simx.memory.buffer, at, bytes.length).set(bytes);
   const n = simx.sim_load();
   if (n) simError = simText(n);
-  if (code && simNet.mcu && !simError) {
-    for (const s of simNet.mcu.sonars) s.cm = () => simState[s.ref + ':cm'] ?? 20;
+  if (simNet.mcus.length && !simError) {
+    for (const m of simNet.mcus) for (const s of m.sonars) s.cm = () => simState[s.ref + ':cm'] ?? 20;
     for (const d of withKnobs()) d.see = name => simState[`${d.ref}:${name}`];
-    const step = s => {
-      const bad = simx.sim_step(1, s);
-      if (bad) throw new Error(simText(bad));
-      const volts = simVolts();
-      scopeSample(volts);
-      signalSample(volts);
-      watchSegments(s);
-    };
-    const decoder = new TextDecoder();
-    nano = new code.Run(
-      code.sketch || code.program,
-      { step, pin: (k, v, o) => simx.sim_pin(k, v, o), volts: simVolts },
-      simNet.mcu,
-      b => {
-        const text = decoder.decode(Uint8Array.of(b), { stream: true });
-        serial = (serial + text).slice(-12000);
-        if (serialFromStart.length < 20000) serialFromStart += text;
+    const sim = {
+      step: s => {
+        const bad = simx.sim_step(1, s);
+        if (bad) throw new Error(simText(bad));
+        const volts = simVolts();
+        scopeSample(volts);
+        signalSample(volts);
+        watchSegments(s);
       },
-    );
-    if (code.sketch) nano.breaks = breaks;
+      pin: (k, v, o) => simx.sim_pin(k, v, o),
+      volts: simVolts,
+    };
+    units = simNet.mcus.map(mcu => {
+      const own = programs.find(c => c.ref === mcu.ref),
+        unit = { ref: mcu.ref, code: own, serial: '', fromStart: '' },
+        decoder = new TextDecoder();
+      unit.nano = new own.Run(own.sketch || own.program, sim, mcu, b => {
+        const text = decoder.decode(Uint8Array.of(b), { stream: true });
+        unit.serial = (unit.serial + text).slice(-12000);
+        if (unit.fromStart.length < 20000) unit.fromStart += text;
+        if (unit.nano === nano) {
+          serial = unit.serial;
+          serialFromStart = unit.fromStart;
+        }
+      });
+      if (own.sketch) unit.nano.breaks = breaksOf(mcu.ref);
+      return unit;
+    });
+    nano = unitOf(shown)?.nano ?? null;
   }
   scopeReset();
   resetSignals();
@@ -92,19 +137,31 @@ function simRun() {
     if (simOn && !simError && wanted > 0) {
       const t0 = performance.now();
       const mark = simx.sim_time();
-      if (nano)
+      if (units.length)
         try {
-          for (let left = wanted; left > 1e-9 && simOn && !nano.paused && performance.now() - t0 < 14; left -= 1e-3) {
-            nano.run(Math.min(1e-3, left), t0 + 14);
+          const boards = runners(),
+            sim = boards[0].sim,
+            was = heldUnit();
+          for (let left = wanted; left > 1e-9 && simOn && !heldUnit() && performance.now() - t0 < 14; left -= 1e-3) {
+            MCU.runTogether(boards, sim, Math.min(1e-3, left), t0 + 14);
+          }
+          // a board that has just reached a breakpoint comes to the front, once
+          const stopped = heldUnit();
+          if (stopped && !was && !nano?.paused) {
+            codeOpen = true;
+            pickBoard(stopped.ref);
           }
         } catch (e) {
+          const at = units.find(u => u.nano === e.board) ?? units[0],
+            who = units.length > 1 ? `${at.ref}: ` : '';
           if (e.line) {
+            if (at.ref !== brain()?.ref) pickBoard(at.ref);
             codeError = { line: e.line, text: e.message };
-            simError = `The program stopped in line ${e.line}. ${e.message}`;
+            simError = `${who}The program stopped in line ${e.line}. ${e.message}`;
             codeOpen = true;
             render();
             showLine(e.line);
-          } else simError = e.message;
+          } else simError = who + e.message;
         }
       else
         for (
@@ -120,7 +177,7 @@ function simRun() {
           scopeSample(simVolts());
           watchSegments(step);
         }
-      if (!nano?.paused) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
+      if (!heldUnit()) simPace += ((simx.sim_time() - mark) / wanted - simPace) * 0.05;
     }
     if (simx.sim_time() > 1.5 && !simError) markRan();
     turnKnobs();
@@ -141,7 +198,7 @@ async function openSim() {
     render();
     return;
   }
-  if (doc.sketch && !code && brain()) runSketch();
+  if (program() && !code && brain()) runSketch();
   else {
     resetSim();
     render();
@@ -251,20 +308,21 @@ function paintSim() {
     states.push([ref, over ? 'over current' : parts.join(' + ') || 'off', over]);
   }
   let hum = 0;
-  if (code && nano?.lamp !== undefined) states.push([brain().ref, `its own LED is ${nano.lamp ? 'on' : 'off'}`]);
+  for (const u of units)
+    if (u.nano.lamp !== undefined) states.push([u.ref, `its own LED is ${u.nano.lamp ? 'on' : 'off'}`]);
   const screens = displaysOnBoard(); // also refreshes the pictures in the panel
   if (view === 'top') o.push(...screens); // from below the face of a screen cannot be seen
-  for (const t of nano?.servos || [])
+  for (const t of runners().flatMap(n => n.servos))
     states.push([t.ref, t.angle === null ? 'no signal' : `at ${t.angle.toFixed(0)}°`]);
-  for (const { ref, angle, skips } of nano?.steppers || [])
+  for (const { ref, angle, skips } of runners().flatMap(n => n.steppers))
     states.push([ref, `at ${angle.toFixed(1)}°${skips ? ', the steps come too fast' : ''}`, skips]);
-  for (const { ref, device, ready } of nano?.listeners || []) {
+  for (const { ref, device, ready } of runners().flatMap(n => n.listeners)) {
     if (!device.state) continue;
     const { text, bad } = ready() ? device.state() : { text: 'has no supply', bad: true };
     states.push([ref, text, bad]);
   }
-  for (const t of nano?.tones || []) {
-    const hz = nano.pitch(t);
+  for (const [board, t] of runners().flatMap(n => n.tones.map(t => [n, t]))) {
+    const hz = board.pitch(t);
     hum ||= hz;
     const row = states.find(r => r[0] === t.ref);
     if (row) row[1] = hz ? `sounding, ${hz.toFixed(0)} Hz` : 'silent';
@@ -309,14 +367,18 @@ function simPanel() {
         (hex
           ? `<div class="row"><span style="flex:1"><b>${esc(code.name)}</b></span><button data-code="load">Change</button><button data-code="off">Remove</button></div>
       <pre id="serial" aria-label="Serial output" tabindex="0"></pre><div class="row"><input id="serialin" placeholder="Send over serial" aria-label="Send over serial" style="flex:1;min-width:0"><button data-code="send">Send</button></div>`
-          : `${codeOpen ? '' : `<p class="fine">${doc.sketch ? (codeError ? 'Your program has an error.' : `Your program runs on ${brain().ref}.`) : `Write code here and ${brain().ref} runs it on this board. It starts with a program that fits your wiring.`}</p><div class="row"><button class="primary" data-code="edit">${ic('square-code')}${doc.sketch ? 'Open the code' : 'Write code'}</button></div>`}${languageName() === 'arduino' ? `<p class="fine">Compiled elsewhere? <button class="link" data-code="load">Load a .hex file</button> or <button class="link" data-code="demo">run the pin demo</button>.</p>` : ''}`)
+          : `${codeOpen ? '' : `<p class="fine">${program() ? (codeError ? 'Your program has an error.' : `Your program runs on ${brain().ref}.`) : `Write code here and ${brain().ref} runs it on this board. It starts with a program that fits your wiring.`}</p><div class="row"><button class="primary" data-code="edit">${ic('square-code')}${program() ? 'Open the code' : 'Write code'}</button></div>`}${languageName() === 'arduino' ? `<p class="fine">Compiled elsewhere? <button class="link" data-code="load">Load a .hex file</button> or <button class="link" data-code="demo">run the pin demo</button>.</p>` : ''}`)
       : '';
-  const beep = nano?.tones.length
+  const beep = runners().some(n => n.tones.length)
     ? `<label class="knob aloud"><input type="checkbox" data-sound ${sound ? 'checked' : ''}>Play the buzzer aloud</label>`
     : '';
   return (
     controls +
     `<div id="simerr">${simError ? note('error', esc(simError)) : ''}</div>` +
+    otherErrors.map(t => note('error', esc(t))).join('') +
+    (units.length > 1
+      ? `<p class="fine">${units.map(u => u.ref).join(', ')} run together on one clock. A board may see another's pin up to 20 µs late.</p>`
+      : '') +
     (codeError && !simError
       ? note('error', `<b>The program does not run</b>Line ${codeError.line}: ${esc(codeError.text)}`)
       : simNet?.skipped.length && !codeError
@@ -364,7 +426,8 @@ const SKETCH_ACTIONS = {
   demo: () => loadCode('Pin demo: D2 to A5, one at a time', PINWALK),
   off() {
     code = null;
-    if (doc.sketch) return runSketch();
+    units = units.filter(u => u.ref !== brain()?.ref);
+    if (program()) return runSketch();
     resetSim();
     render();
   },
@@ -388,7 +451,7 @@ addPanel('sim', {
   drawOnBoard() {
     if (simx && simKey !== circuitKey()) {
       resetSim();
-      if (!code && doc.sketch && brain() && !codeError) runSketch();
+      if (!code && program() && brain() && !codeError) runSketch();
     }
     paintSim();
   },

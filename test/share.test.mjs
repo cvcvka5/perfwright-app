@@ -29,7 +29,7 @@ test('the program and the user’s own parts travel in the link', async () => {
     project = { board, parts: [{ ref: 'U1', id: 'own-1', x: 2, y: 2 }], nets: [], own: [spec], sketch: 'print("ä €")' };
   const c = fresh(),
     { doc, added } = await readShare(await packShare(JSON.stringify(project)), c);
-  assert.equal(doc.sketch, 'print("ä €")');
+  assert.deepEqual(doc.programs, { '': 'print("ä €")' });
   assert.equal(added.length, 1);
   assert.equal(ownParts(c).length, 1);
 });

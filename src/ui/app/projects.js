@@ -93,7 +93,12 @@ function leaveBoard() {
   codeOpen = false;
   codeError = null;
   codeWarnings = [];
-  breaks.clear();
+  breakSets.clear();
+  breaks = new Set();
+  units = [];
+  nano = null;
+  codeRef = '';
+  otherErrors = [];
   photo = null;
   $('toast').hidden = true; // a sketch belongs to one board
   selected = null;

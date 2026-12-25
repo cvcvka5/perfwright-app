@@ -125,7 +125,7 @@ test('a breadboard project arrives placed, routed and with the right nets', () =
   assert.ok(
     notes.some(n => /became M\d, an Arduino Nano/.test(n)) && notes.some(n => /NO of .* screw terminal/.test(n)),
   );
-  assert.equal(doc.sketch, 'void setup() {}\nvoid loop() {}');
+  assert.equal(doc.programs.M1, 'void setup() {}\nvoid loop() {}');
 });
 test('hostile projects are refused or cleaned, never run', () => {
   assert.throws(() => importWokwi('{"parts":[],"connections":[]}', cat), /None of the parts/);

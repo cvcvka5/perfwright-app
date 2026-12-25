@@ -3,6 +3,7 @@ import { readDims } from './dims.mjs';
 import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
 import { cleanText } from './util.mjs';
+import { brainOf } from './boards.mjs';
 import { canStand, unusedNet } from './doc.mjs';
 import { MAX_NOTES, TAG_REACH } from './notes.mjs';
 import { BREAD } from './breadboard.mjs';
@@ -138,7 +139,13 @@ export function parseProject(text, cat) {
   }
   const sizes = cleanSizes(j.measured, cat);
   if (sizes) d.measured = sizes;
-  if (typeof j.sketch === 'string' && j.sketch.length <= 100000) d.sketch = j.sketch;
+  // one program per board; older files have one `sketch`, which is the first board's
+  const fits = text => typeof text === 'string' && text.length <= 100000;
+  const programs = Object.entries(j.programs && typeof j.programs === 'object' ? j.programs : {})
+    .filter(([ref, text]) => /^([A-Za-z]{1,6}\d{1,4})?$/.test(ref) && fits(text))
+    .slice(0, 1000);
+  if (!programs.length && fits(j.sketch) && j.sketch) programs.push([brainOf(d)?.ref ?? '', j.sketch]);
+  if (programs.length) d.programs = Object.fromEntries(programs);
   if (j.done != null)
     d.done = list(j.done, 4000, 'build progress').map(k =>
       typeof k === 'string' && k.length <= 20000 ? k : fail('build progress'),

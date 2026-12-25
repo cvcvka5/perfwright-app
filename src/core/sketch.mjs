@@ -428,8 +428,9 @@ function onPins(doc, cat, nm, used) {
 }
 
 // Returns { name, text } or { error }
-export function exportSketch(doc, cat, title = 'board') {
-  const board = doc.parts.find(p => BOARDS[p.id]);
+export function exportSketch(doc, cat, title = 'board', ref) {
+  const isFor = p => BOARDS[p.id] && (!ref || p.ref === ref);
+  const board = doc.parts.find(isFor);
   if (!board) return { error: 'Add an Arduino Nano, Pro Mini, Pro Micro or Raspberry Pi Pico first.' };
   const { nm, used, roles, all, onBus, sonar, chips } = rolesOf(doc, cat, board, name => {
     const code = pinCode(board.id, name);

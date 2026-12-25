@@ -50,7 +50,7 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `sheet.labels` | Pins whose wire was given the net's name by hand |
 | `ran` | Fingerprint of the circuit that was last simulated |
 | `readings` | Meter readings by net: a voltage, or `"moving"` |
-| `sketch` | The program, as text: an Arduino sketch or Python, as the board needs it |
+| `programs` | The programs, as text, one per board that runs code: `{"M1": "…", "M2": "…"}`. Older files have a single `sketch`, which still opens and belongs to the first such board |
 | `enclosure` | The case plan: `box` (`1590A`, `1590B`, `125B`, `1590N1`, `1590BB`, `1591B`, `1591C`, `1591D` or `custom`); for `custom` a `size` of `{ l, w, h, wall }` in mm |
 | `enclosure.board` | `{ face, x, y }`: the board is fixed to the `lid` or behind the `top`, shifted from its middle in mm. `turn: true` turns it a quarter |
 | `enclosure.place` | By part reference: `{ face, x, y }`, with `face` one of `top`, `lid`, `front`, `back`, `left`, `right`, and `x`, `y` in mm from the middle of the face, seen from outside (right and down). `d` sets the hole diameter |
