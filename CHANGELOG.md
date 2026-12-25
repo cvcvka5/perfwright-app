@@ -54,6 +54,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- The zoom buttons turn off when the board cannot go closer or farther.
 - Deleting a saved block takes a second press, like projects and versions.
 - The browser tab is named after the open project.
 - The project list opens with the search box ready, and Enter opens the first match.
