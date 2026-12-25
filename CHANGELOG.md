@@ -6,6 +6,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Added
 
+- The arrow keys in the serial send box bring back earlier lines.
 - The serial output can be cleared.
 - The serial output can be saved as a text file.
 - The status bar names the hole under the pointer.
