@@ -310,6 +310,12 @@ The **scope** draws up to four nets. Under it are the lowest, highest and mean v
 
 While a program runs, **Pins over time** shows every pin of the board that changes, one under the other, with the bytes sent over I2C, SPI and serial. Click a message to see it on the pins. Scroll to zoom, drag to go back in time. "Save as VCD" writes a file for PulseView or GTKWave.
 
+### More than one board
+
+Each board that runs a program keeps its own. With two or more on the design, pick one in the list above the editor to see its code, output and variables. In Simulate they all run at once on one clock, and a breakpoint on one stops them all.
+
+Pins wired between boards carry their level and PWM to the other side. A board may see a change up to 20 µs late. Serial, I2C and SPI between two boards are not simulated yet. Join their grounds: the simulator does it for you and says so, but the real boards need the wire.
+
 ### Arduino code
 
 With an Arduino Nano on the board, choose **Write code**. An editor opens under the board with a sketch that fits your wiring, and the Nano runs it.

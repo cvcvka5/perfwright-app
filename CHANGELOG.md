@@ -4,6 +4,11 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Every board on a design keeps its own program. The editor has a list to pick whose is shown, and older files open as before.
+- All boards with a program run together on one clock, however many there are. A breakpoint on one stops them all.
+
 ## [2.2.0] - 2026-12-25
 
 The main things since 2.1.0: a settings page and a layout you can arrange, many more ESP32 boards, Arduino Uno, ATmega328P and ATtiny85 support in Simulate, PCB export to KiCad and Gerber, and many more parts that work while the circuit runs. Auto is now off until you turn it on. The full list follows.
