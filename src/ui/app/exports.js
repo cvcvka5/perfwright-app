@@ -92,6 +92,15 @@ async function copyPicture() {
     toast('The clipboard is not available here. Export the board as PNG instead.', true);
   }
 }
+async function copyPartsList() {
+  if (!doc.parts.length) return toast('Place some parts first.', true);
+  try {
+    await navigator.clipboard.writeText(exportBom(doc, cat));
+    toast('Parts list copied.');
+  } catch {
+    toast('The clipboard is not available here. Export the BOM instead.', true);
+  }
+}
 // The desktop app asks where to save.
 async function saveOnDesktop({ name, text, blob }) {
   const { invoke } = window.__TAURI__.core;
