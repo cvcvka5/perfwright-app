@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-25
+
+### Fixed
+
+- A click that moved a pixel or two was ignored, so selecting a part took several tries.
+
 ## [2.2.1] - 2026-12-25
 
 ### Fixed

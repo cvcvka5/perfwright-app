@@ -183,6 +183,8 @@ $('stage').onmousemove = ev => {
   showHole(mouse);
   if (groupMove(s)) return;
   if (drag?.pad) return padMove();
+  // a hand is not still: a press that moves a few pixels is a click, not a drag
+  if (drag && !drag.d && drag.at && Math.hypot(ev.clientX - drag.at[0], ev.clientY - drag.at[1]) < 5) return;
   if (drag) {
     drag.d = clone(doc);
     const p = drag.d.parts.find(q => q.ref === drag.ref);
@@ -312,7 +314,7 @@ $('stage').onmousedown = ev => {
   const p = doc.parts.find(q => q.ref === g.dataset.ref),
     [x, y] = holeAt(s, ev);
   if (p.onCase) return; // it is not on the board, so there is nothing to drag
-  drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null };
+  drag = { ref: p.ref, ox: x - p.x, oy: y - p.y, d: null, at: [ev.clientX, ev.clientY] };
   selected = p.ref;
 };
 $('stage').onmouseup = () => {
