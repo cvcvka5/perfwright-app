@@ -262,3 +262,6 @@ function groupKey(e) {
   }
   return false;
 }
+$('panel').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'blockname') saveBlock(e.target.value);
+});

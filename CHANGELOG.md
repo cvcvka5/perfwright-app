@@ -63,6 +63,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- Enter in the block name box saves the block.
 - Clicking the net, error or wiring count in the status bar opens its panel.
 - Ctrl K shows the keys of the actions for the selected part.
 - Clicking the project name selects it, ready to be typed over.
