@@ -145,6 +145,7 @@ $('resize').onclick = () => {
   zoomed = false;
   commit(d);
 };
+for (const id of ['cols', 'rows']) $(id).onkeydown = e => e.key === 'Enter' && $('resize').onclick();
 $('route').onclick = () => {
   const r = route(doc, cat, { profile: $('profile').value });
   const d = withRoutes(doc, r.routes);
