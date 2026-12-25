@@ -30,6 +30,14 @@ with sync_playwright() as p:
     bare = pg.eval_on_selector_all("#gallery [data-demo] .cap", "els => els.filter(e => !e.querySelector('svg *')).map(e => e.textContent)")
     check("every demo card has its icon", not bare, bare)
     check("library tiles are pictures", pg.locator("#plist .part .art svg").count() >= 40)
+    pg.set_viewport_size({"width": 1440, "height": 900})
+    cut = pg.evaluate(
+        """() => { const i = document.querySelector('#gen'), c = document.createElement('canvas').getContext('2d');
+                   c.font = getComputedStyle(i).font; const p = document.querySelector('#flow p');
+                   return [c.measureText(i.placeholder).width - i.clientWidth, p.offsetParent ? p.scrollWidth - p.clientWidth : 0]; }"""
+    )
+    check("on a laptop the describe box and the step hint are not cut off", cut[0] <= 0 and cut[1] <= 0, cut)
+    pg.set_viewport_size({"width": 1500, "height": 900})
     check("loads with a board", pg.locator("#stage svg pattern#pad").count() == 1)
     edge = pg.evaluate(
         """() => { const s = document.querySelector('#stage').getBoundingClientRect();
