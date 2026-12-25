@@ -104,6 +104,13 @@ function commands(q) {
       icon: 'download',
       run: () => exportAs(key),
     })),
+    {
+      group: 'Export',
+      title: 'Copy a picture of the board',
+      words: 'image clipboard png',
+      icon: 'copy',
+      run: copyPicture,
+    },
     ...blocks.map(b => ({ group: 'Block', title: b.name, icon: 'blocks', run: () => placeBlock(b.doc) })),
     ...STARTERS.map(([n, t]) => ({ group: 'Block', title: n, icon: 'blocks', run: () => placeBlock(starter(t)) })),
     ...projectList(store)
