@@ -207,6 +207,11 @@ function align(axis) {
   if (d) commitMoved(d);
   else toast('They do not fit in one line there.', true);
 }
+function spread(axis) {
+  const d = spreadGroup(doc, cat, picked(), axis);
+  if (d) commitMoved(d);
+  else toast('They do not fit evenly spaced there.', true);
+}
 function turn(turns) {
   const d = turnGroup(doc, cat, picked(), turns);
   if (d) commitMoved(d);

@@ -28,6 +28,12 @@ function commands(q) {
           ['Align tops', 'y', 'arrow-up-from-line'],
         ].map(([title, axis, icon]) => ({ group: 'Part', title, icon, run: () => align(axis) }))
       : []),
+    ...(picked().length > 2
+      ? [
+          ['Space evenly across', 'x'],
+          ['Space evenly down', 'y'],
+        ].map(([title, axis]) => ({ group: 'Part', title, icon: 'layout-grid', run: () => spread(axis) }))
+      : []),
     // only when asked for: a whole board would bury the other commands
     ...(q.trim()
       ? doc.parts.map(p => ({

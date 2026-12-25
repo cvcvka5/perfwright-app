@@ -60,6 +60,7 @@ export {
   turnGroup,
   lockGroup,
   alignGroup,
+  spreadGroup,
 } from './group.mjs';
 export { guide, marksOf, spoken } from './guide.mjs';
 export { guidebook } from './guidebook.mjs';

@@ -15,6 +15,7 @@ import {
   turnGroup,
   lockGroup,
   alignGroup,
+  spreadGroup,
 } from '../src/core/group.mjs';
 const blink = generate('555 blinker 2 Hz', cat).doc,
   all = blink.parts.map(p => p.ref);
@@ -140,4 +141,20 @@ test('turned parts line up by their pins, not by where pin 1 is', () => {
       );
   assert.equal(edge('U1'), 2);
   assert.equal(edge('U2'), 2);
+});
+
+test('three parts are spaced evenly between the outer two', () => {
+  const d = newDoc(40, 20);
+  for (const [ref, x] of [
+    ['U1', 2],
+    ['U2', 7],
+    ['U3', 30],
+  ])
+    d.parts.push({ ref, id: 'ne555', x, y: 2, rot: 0 });
+  const out = spreadGroup(d, cat, ['U1', 'U2', 'U3'], 'x');
+  assert.deepEqual(
+    out.parts.map(p => p.x),
+    [2, 16, 30],
+  );
+  assert.equal(spreadGroup(d, cat, ['U1', 'U2'], 'x'), null);
 });
