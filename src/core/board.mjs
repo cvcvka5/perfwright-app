@@ -18,6 +18,7 @@ export class Board {
     this.sim = sim;
     this.wiring = wiring;
     this.inbox = [];
+    this.coming = []; // bytes on their way from another board: [cycle they arrive, byte]
     this.changed = true;
     this.last = new Map();
     this.lane = null;
@@ -132,6 +133,7 @@ export class Board {
   }
   // Once the circuit has caught up with this board: what its pins do reaches the parts, and theirs reach it.
   settle() {
+    while (this.coming.length && this.coming[0][0] <= this.cycles) this.inbox.push(this.coming.shift()[1]);
     this.drive();
     if (this.changed) this.sim.step(1 / HZ); // let the new level show at once, so pulse lengths come out right
     this.moved = false;
@@ -150,6 +152,7 @@ export class Board {
   }
   // the next moment a part on this board does something by itself
   due(from, stop) {
+    if (this.coming.length) stop = Math.min(stop, Math.max(from + 1, this.coming[0][0]));
     for (const s of this.sonars) for (const t of [s.from, s.to]) if (t > from && t < stop) stop = t;
     for (const { device } of this.lines)
       if (device.plan.length) stop = Math.min(stop, Math.max(from + 1, device.plan[0][0] * 16));

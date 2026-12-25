@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-25
+
+### Added
+
+- Serial between boards: on Arduino boards a wire from D1 of one to D0 of another carries what it prints, at the baud rate.
+
 ## [2.5.0] - 2026-12-25
 
 ### Added

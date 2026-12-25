@@ -128,6 +128,7 @@ function resetSim() {
       logIt(mcu.ref, 'started');
       return unit;
     });
+    MCU.linkSerial(runners());
     nano = unitOf(shown)?.nano ?? null;
   }
   scopeReset();

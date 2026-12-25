@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPart, newDoc, simNetlist } from '../src/core/index.mjs';
-import { compile, Sketch, runTogether } from '../src/core/mcu.mjs';
+import { compile, Sketch, runTogether, linkSerial } from '../src/core/mcu.mjs';
 import { cat, engine } from './helpers.mjs';
 
 const pin = (ref, name) => `${ref}.${cat.get('arduino-nano').pins.find(p => p.name === name).n}`;
@@ -82,4 +82,16 @@ test('asking for one board wires only that one', () => {
     simNetlist(doc, cat, {}, { mcu: 'M2' }).mcus.map(m => m.ref),
     ['M2'],
   );
+});
+
+test('serial goes from D1 of one board to D0 of the other', () => {
+  const two = chain(2);
+  two.doc.nets = [{ name: 'TX', pins: [pin('M1', 'D1'), pin('M2', 'D0')] }, two.doc.nets.at(-1)];
+  const talker = `void setup() { Serial.begin(9600); delay(5); Serial.print("ping"); } void loop() {}`;
+  const listener = `void setup() { Serial.begin(9600); pinMode(13, OUTPUT); }
+    void loop() { if (Serial.available()) { char c = Serial.read(); Serial.write(c); } }`;
+  const run = start(two, i => (i ? listener : talker));
+  linkSerial(run.boards);
+  runTogether(run.boards, run.sim, 0.03);
+  assert.equal(run.text(1), 'ping');
 });
