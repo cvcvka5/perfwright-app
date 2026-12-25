@@ -3295,7 +3295,7 @@ h4 .link {
     display: none;
   }
   body.no-toolbar .hrow.tools,
-  body.focus header,
+  body.focus > header,
   body.no-steps #flow,
   body.focus #flow,
   body.no-zoombar #zoom {

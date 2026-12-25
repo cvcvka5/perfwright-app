@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.2.3] - 2026-12-25
+
+### Fixed
+
+- While only the board showed, windows such as the shortcut list lost their title bar.
+
 ## [2.2.2] - 2026-12-25
 
 ### Fixed
