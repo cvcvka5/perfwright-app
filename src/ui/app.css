@@ -3317,8 +3317,9 @@ h4 .link {
     border: 0;
     overflow: hidden;
   }
+  /* the header is gone from the grid, so the board takes the first row */
   body.focus {
-    grid-template-rows: 0 minmax(0, 1fr) 0;
+    grid-template-rows: minmax(0, 1fr) 0;
   }
   /* compact: the same things, closer together */
   body[data-density='compact'] .hrow {

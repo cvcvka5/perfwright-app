@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-25
+
+### Fixed
+
+- "Only the board" showed an empty strip instead of the board.
+
 ### Added
 
 - Every board on a design keeps its own program. The editor has a list to pick whose is shown, and older files open as before.
