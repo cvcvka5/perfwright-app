@@ -46,6 +46,14 @@ const EXPORTS = {
   schem: { title: 'Schematic SVG', make: () => ({ name: 'schematic.svg', text: schematic(doc, cat) }) },
   print: { title: 'Print sheet 1:1 (SVG)', make: () => ({ name: 'print-1to1.svg', text: printSheet(doc, cat) }) },
 };
+// how the menu groups them
+const EXPORT_GROUPS = [
+  ['Project', ['json', 'backup']],
+  ['Lists and reports', ['bom', 'shopping', 'wires', 'net', 'report']],
+  ['Drawings and guide', ['guide', 'print', 'cuts', 'schem', 'svg', 'png']],
+  ['PCB and circuit', ['kicadpcb', 'gerber', 'spice']],
+  ['Code', ['sketch', 'python']],
+];
 // a half-routed board must not reach a board house unnoticed
 function pcbFile(result, ending, content) {
   if (!doc.parts.length) return { error: 'Place some parts first.' };
@@ -130,9 +138,10 @@ async function exportAs(key) {
 }
 $('exp').innerHTML =
   '<option value="">Export…</option>' +
-  Object.entries(EXPORTS)
-    .map(([key, { title }]) => `<option value="${key}">${title}</option>`)
-    .join('');
+  EXPORT_GROUPS.map(
+    ([group, keys]) =>
+      `<optgroup label="${group}">${keys.map(key => `<option value="${key}">${EXPORTS[key].title}</option>`).join('')}</optgroup>`,
+  ).join('');
 $('exp').onchange = () => {
   const key = $('exp').value;
   $('exp').value = '';
