@@ -41,7 +41,10 @@ function persist() {
   showProject(ok);
   return ok;
 }
+const PAGE_TITLE = document.title;
 function showProject(ok = true) {
+  // several tabs of the app can be told apart by their boards
+  document.title = projectName() === UNTITLED ? PAGE_TITLE : `${projectName()} · Perfwright`;
   if (document.activeElement !== $('pname')) $('pname').value = projectName();
   $('psave').textContent = ok ? (project() ? 'Saved' : '') : 'Not saved';
   $('psave').classList.toggle('bad', !ok);
