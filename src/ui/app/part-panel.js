@@ -101,6 +101,12 @@ addPanel('part', {
   },
   change(e) {
     if (drawerChange(e) || leadChange(e)) return;
+    if (e.target.id === 'groupvalue') {
+      const next = clone(doc),
+        value = cleanText(e.target.value);
+      for (const p of next.parts) if (picked().includes(p.ref)) p.value = value;
+      return commit(next);
+    }
     const ref = e.target.dataset.v;
     if (!ref) return;
     const next = clone(doc);

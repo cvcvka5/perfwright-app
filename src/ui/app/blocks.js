@@ -104,8 +104,15 @@ function blockClick(e) {
   } else return false;
   return true;
 }
+// one value for all, where every selected part has a value that counts
+const groupValue = () => {
+  const parts = doc.parts.filter(p => picked().includes(p.ref));
+  if (!parts.every(takesValue)) return '';
+  const shared = parts.every(p => p.value === parts[0].value) ? parts[0].value || '' : '';
+  return `<label class="field">Value for all<input id="groupvalue" value="${esc(shared)}" placeholder="330, 4.7k, 100u"></label>`;
+};
 const groupPanel =
-  () => `<h3>${picked().length} parts selected</h3><p class="fine">${picked().join(', ')}</p><div class="labform"><label>Save as a block<input id="blockname" maxlength="40" placeholder="Motor driver"></label></div>
+  () => `<h3>${picked().length} parts selected</h3><p class="fine">${picked().join(', ')}</p>${groupValue()}<div class="labform"><label>Save as a block<input id="blockname" maxlength="40" placeholder="Motor driver"></label></div>
   <div class="row"><button class="primary" data-g-save>${ic('blocks')}Save block</button><button data-g-dup>${ic('copy')}Duplicate</button><button data-g-rm>${ic('trash-2')}Remove</button></div>
   <div class="row"><button data-g-left>${ic('arrow-left')}Align left</button><button data-g-top>${ic('arrow-up-from-line')}Align tops</button></div>
   <p class="fine">Drag any of them or use the arrow keys to move them all. <kbd>Shift</kbd> + click adds or drops a part, <kbd>Ctrl</kbd> + <kbd>C</kbd> and <kbd>V</kbd> also work between projects.</p>`;
