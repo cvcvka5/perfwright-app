@@ -53,6 +53,7 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ### Changed
 
+- `Shift` with an arrow key moves five holes.
 - Auto is off by default. Turn it on with its button; the choice is remembered.
 - A solder bridge is described as straight lines from corner to corner, not as a list of every pad.
 - The top bar stays on one line, the side panels are narrower at 1024 px, and a phone opens zoomed on the parts with Route in view.
