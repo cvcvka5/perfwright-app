@@ -16,7 +16,7 @@ export { bandNames, kindOf, ledColour, screenBox, artBody, thumb } from './art.m
 export { makeRunner, expected, sayVolts, testPlan, mismatch, findFault } from './bench.mjs';
 export { cutList, cutSheet, bareEnds, padName } from './cutlist.mjs';
 export { toBread, fromBread } from './breadmove.mjs';
-export { holeExists, breadRot } from './breadboard.mjs';
+export { holeExists, holeName, breadRot } from './breadboard.mjs';
 export * as CASE from './enclosure.mjs';
 export { toCase, toBoard, moveLead, jumperTo, addLead, dropLead, setLeadLength, withNewLeads } from './leads.mjs';
 export { boardOf, brainOf, speaks } from './boards.mjs';

@@ -1172,6 +1172,13 @@ footer [data-open] {
 footer [data-open]:hover {
   text-decoration: underline;
 }
+#hole:empty {
+  display: none;
+}
+#hole {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
 footer svg.i {
   width: 15px;
   height: 15px;

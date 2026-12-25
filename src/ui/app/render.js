@@ -1,5 +1,13 @@
 // Draws the whole page from the document. Called after every change.
 
+let pointed = '';
+// the hole under the pointer, named as the build steps name it
+function showHole(at) {
+  const { cols, rows, bread } = doc.board,
+    inside = at && at[0] >= 0 && at[1] >= 0 && at[0] < cols && at[1] < rows;
+  pointed = !inside ? '' : !bread ? `(${at[0]}, ${at[1]})` : holeExists(doc.board, ...at) ? holeName(...at) : '';
+  $('hole').textContent = pointed;
+}
 function render() {
   useParts(cat, doc);
   const kind = boardKind(doc.board);
@@ -46,7 +54,7 @@ function render() {
     // a count that opens the panel which explains it
     opens = tab => `data-open="${tab}" role="button" tabindex="0"`;
   $('foot').innerHTML =
-    `<span>${ic('microchip')}${plural(doc.parts.length, 'part')}</span><span ${opens('nets')}>${ic('cable')}${plural(doc.nets.length, 'net')}</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${boardSize(doc.board)[0].toFixed(0)} × ${boardSize(doc.board)[1].toFixed(0)} mm</span><span>${ic(doc.board.bread ? 'cable' : doc.board.strip ? 'scissors' : 'spline')}${doc.board.bread ? '' : doc.board.strip ? plural(st.cuts, 'cut') + ', ' : plural(st.bridges, 'bridge') + ', '}${plural(st.wires, 'jumper')}</span><span ${opens('checks')} class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${plural(de, 'error')}</span><span ${opens('checks')} class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint"><i>v__VERSION__ ·</i> ${view === 'schematic' ? sheetHint() : tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there, Shift-click to cut with a knife to its right. Again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw, or to undo that.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
+    `<span id="hole">${pointed}</span><span>${ic('microchip')}${plural(doc.parts.length, 'part')}</span><span ${opens('nets')}>${ic('cable')}${plural(doc.nets.length, 'net')}</span><span>${ic('ruler')}${doc.board.cols} × ${doc.board.rows} holes, ${boardSize(doc.board)[0].toFixed(0)} × ${boardSize(doc.board)[1].toFixed(0)} mm</span><span>${ic(doc.board.bread ? 'cable' : doc.board.strip ? 'scissors' : 'spline')}${doc.board.bread ? '' : doc.board.strip ? plural(st.cuts, 'cut') + ', ' : plural(st.bridges, 'bridge') + ', '}${plural(st.wires, 'jumper')}</span><span ${opens('checks')} class="${de ? 'bad' : 'ok'}">${ic(de ? 'octagon-alert' : 'circle-check')}${plural(de, 'error')}</span><span ${opens('checks')} class="${doc.nets.length && !l.ok ? 'bad' : 'ok'}">${ic(doc.nets.length && !l.ok ? 'unlink' : 'link')}${doc.nets.length ? (l.ok ? 'wiring complete' : l.opens.length + ' open, ' + l.shorts.length + ' short') : 'no nets'}</span><span class="hint"><i>v__VERSION__ ·</i> ${view === 'schematic' ? sheetHint() : tool === 'trace' && doc.board.strip ? 'Click a hole to cut the strip there, Shift-click to cut with a knife to its right. Again to undo.' : tool === 'trace' ? (from ? 'Click the next hole. Esc ends the trace.' : 'Click a hole to start a solder trace.') : tool === 'wire' ? (from ? 'Click the other end.' : 'Click a hole to start a jumper.') : tool === 'mount' ? 'Click a hole to drill it for an M3 screw, or to undo that.' : tool === 'erase' ? 'Click a trace, jumper or mounting hole to remove it.' : pinA ? 'Pin ' + pinA + ' selected: click another pin' : armed ? '' : 'Click two pins to add them to a net. Drag parts to move.'}</span>`;
   $('cols').value = doc.board.cols;
   $('rows').value = doc.board.rows;
   drawFlow();

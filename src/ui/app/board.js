@@ -175,10 +175,12 @@ $('stage').addEventListener('pointerdown', e => {
 });
 
 const S = () => $('stage').querySelector('svg');
+$('stage').onmouseleave = () => showHole(null);
 $('stage').onmousemove = ev => {
   const s = S();
   if (!s || view === 'schematic') return;
   mouse = holeAt(s, ev);
+  showHole(mouse);
   if (groupMove(s)) return;
   if (drag?.pad) return padMove();
   if (drag) {
