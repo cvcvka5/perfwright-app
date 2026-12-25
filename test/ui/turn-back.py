@@ -1,0 +1,6 @@
+page.click('#plist .part[data-id="ne555"]')
+page.locator("#stage svg").click(position={"x": 250, "y": 170})
+page.keyboard.press("Escape")
+page.locator('#stage g[data-ref="U1"] rect.hit').first.click(force=True)
+page.keyboard.press("Shift+R")
+check("Shift R turns a part anticlockwise", page.evaluate("window.__pw.doc.parts[0].rot") == 3)
