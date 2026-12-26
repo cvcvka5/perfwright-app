@@ -1687,6 +1687,7 @@ button:disabled {
   position: absolute;
   inset: auto 0 0;
   height: var(--code);
+  max-height: 100%; /* a height kept from a bigger screen would push its own buttons off the top */
   display: flex;
   flex-direction: column;
   background: var(--s1);
@@ -1967,12 +1968,13 @@ button:disabled {
 }
 #cin {
   display: flex;
+  flex-wrap: wrap; /* in a narrow column the buttons go under the box, so it stays readable */
   gap: 6px;
   padding: 6px;
 }
 #cin input {
   flex: 1;
-  min-width: 0;
+  min-width: 140px;
 }
 #cmsg {
   max-height: 84px;
@@ -3788,5 +3790,14 @@ body[data-mode='simulate'] #tools {
   }
   body[data-mode='build'] .nowcard .row .primary {
     flex: 1;
+  }
+}
+/* the smallest phones: the editor's buttons take a second line instead of running into each other */
+@media (max-width: 380px) {
+  #code header {
+    flex-wrap: wrap;
+  }
+  #code header button {
+    flex: none;
   }
 }

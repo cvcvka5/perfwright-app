@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.25] - 2026-12-26
+
+### Fixed
+
+- On a phone, code mode no longer pushes its own buttons off the top of the screen, and the serial box stays readable.
+
 ## [3.0.24] - 2026-12-26
 
 ### Fixed

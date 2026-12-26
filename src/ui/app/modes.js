@@ -9,6 +9,7 @@ function setMode(mode) {
   if (mode === 'code') {
     if (!brain())
       return toast('Put a board that runs a program, such as an Arduino or a Pico, on the design first.', true);
+    showSheet(''); // the editor needs the room an open panel takes on a phone
     return openCode();
   }
   if (mode === 'simulate' || mode === 'build') {
