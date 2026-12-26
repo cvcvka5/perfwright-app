@@ -17,10 +17,10 @@ function liveCopper(v) {
       const c = col(t.net);
       return c ? line(t.cells.map(at).join(' '), c, CELL * 0.2) : '';
     })
-    .join('')}${doc.routes.wires
-    .map(w => {
-      const c = col(w.net);
-      return c ? line(at(w.a) + ' ' + at(w.b), c, CELL * 0.16) : '';
+    .join('')}${wirePaths(doc, cat)
+    .map((path, i) => {
+      const c = col(doc.routes.wires[i].net);
+      return c ? line(path.map(at).join(' '), c, CELL * 0.16) : '';
     })
     .join('')}</g>`;
 }

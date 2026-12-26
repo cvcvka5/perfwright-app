@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.20] - 2026-12-26
+
+### Fixed
+
+- The corners of a jumper are kept after a reload, an export or a shared link, and the net highlight, the voltage colours, the mounting screw check and the wire totals follow them
+
 ## [3.0.19] - 2026-12-26
 
 ### Fixed

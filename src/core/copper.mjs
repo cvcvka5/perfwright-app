@@ -168,7 +168,14 @@ export function removeConductor(doc, cat, kind, index) {
 }
 export function routeStats(r, failed = []) {
   const bridges = r.traces.reduce((s, t) => s + t.cells.length - 1, 0);
-  const wireLen = r.wires.reduce((s, w) => s + Math.abs(w.a[0] - w.b[0]) + Math.abs(w.a[1] - w.b[1]), 0);
+  const legs = w => [w.a, ...(w.via || []), w.b];
+  const wireLen = r.wires.reduce(
+    (sum, w) =>
+      legs(w)
+        .slice(1)
+        .reduce((s, b, i) => s + Math.abs(legs(w)[i][0] - b[0]) + Math.abs(legs(w)[i][1] - b[1]), sum),
+    0,
+  );
   return {
     cuts: r.cuts?.length || 0,
     traces: r.traces.length,

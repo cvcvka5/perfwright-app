@@ -80,7 +80,12 @@ export function parseProject(text, cat) {
   for (const t of list(j.routes?.traces ?? [], 5000, 'traces').map(t => entry(t, 'traces')))
     d.routes.traces.push({ ...meta(t), cells: list(t.cells, 2000, 'trace').map(hole) });
   for (const w of list(j.routes?.wires ?? [], 5000, 'wires').map(w => entry(w, 'wires')))
-    d.routes.wires.push({ ...meta(w), a: hole(w.a), b: hole(w.b) });
+    d.routes.wires.push({
+      ...meta(w),
+      a: hole(w.a),
+      b: hole(w.b),
+      ...(w.via?.length ? { via: list(w.via, 200, 'wire corners').map(hole) } : {}),
+    });
   if (j.board.strip === true) {
     d.board.strip = true;
     d.routes.cuts = list(j.routes?.cuts ?? [], 5000, 'track cuts').map(c => ({

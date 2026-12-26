@@ -22,9 +22,9 @@ function markNet(s, name, id = 'selnet') {
   g.innerHTML = `<g fill="none" stroke="#ffe08a" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity=".95">${doc.routes.traces
     .filter(t => t.net === name)
     .map(t => `<polyline points="${t.cells.map(at).join(' ')}"/>`)
-    .join('')}${doc.routes.wires
-    .filter(t => t.net === name)
-    .map(t => `<polyline points="${at(t.a)} ${at(t.b)}" stroke-dasharray="${w * 2} ${w * 1.6}"/>`)
+    .join('')}${wirePaths(doc, cat)
+    .filter((path, i) => doc.routes.wires[i].net === name)
+    .map(path => `<polyline points="${path.map(at).join(' ')}" stroke-dasharray="${w * 2} ${w * 1.6}"/>`)
     .join('')}${allPins(doc, cat)
     .filter(p => pins.has(p.id))
     .map(p => `<circle cx="${cx(p.x)}" cy="${cy(p.y)}" r="${CELL * 0.36}" stroke-width="${w * 0.8}"/>`)

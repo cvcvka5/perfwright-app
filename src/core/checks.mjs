@@ -129,9 +129,14 @@ export function drc(doc, cat) {
     if (c[0] < 0 || c[1] < 0 || c[0] >= cols || c[1] >= rows)
       E('copper-off-board', `wiring at (${c}) is outside the board`);
     else if (underScrew(doc.board, ...c)) E('mount-copper', `wiring at (${c}) lies under a mounting screw`);
-  for (const w of doc.routes.wires)
-    if (!underScrew(doc.board, ...w.a) && !underScrew(doc.board, ...w.b) && wireMeetsScrew(doc.board, w.a, w.b))
+  for (const w of doc.routes.wires) {
+    const run = [w.a, ...(w.via || []), w.b];
+    if (
+      run.every(c => !underScrew(doc.board, ...c)) &&
+      run.slice(1).some((c, i) => wireMeetsScrew(doc.board, run[i], c))
+    )
       W('mount-wire', `the jumper from (${w.a}) to (${w.b}) passes under a mounting screw; lead it around`);
+  }
   for (const t of doc.routes.traces)
     if (t.net)
       for (const c of t.cells) {

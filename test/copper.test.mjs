@@ -8,6 +8,7 @@ import { addConductor, removeConductor, reroute } from '../src/core/copper.mjs';
 import { newDoc, addPart, connect, withRoutes, removePart, renameNet } from '../src/core/doc.mjs';
 import { route } from '../src/core/route.mjs';
 import { cat } from './helpers.mjs';
+import { parseProject } from '../src/core/project.mjs';
 
 const two = () => {
   let d = newDoc(20, 12);
@@ -138,4 +139,10 @@ test('a jumper or trace pulled from the middle takes a new corner, and its ends 
   assert.deepEqual(t.routes.traces[0].cells[0], [1, 1]);
   assert.deepEqual(t.routes.traces[0].cells.at(-1), [8, 1]);
   assert.ok(t.routes.traces[0].cells.some(c => String(c) === '4,3'));
+});
+
+test('the corners of a jumper survive saving', () => {
+  const d = newDoc();
+  d.routes.wires = [{ net: '', a: [1, 1], b: [5, 5], via: [[5, 1]], manual: true }];
+  assert.deepEqual(parseProject(JSON.stringify(d), cat).routes.wires, d.routes.wires);
 });
