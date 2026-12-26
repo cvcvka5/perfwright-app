@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.26] - 2026-12-26
+
+### Fixed
+
+- Phones: the top row shows in landscape, the project name is readable, Import and New project are in the More menu, and the zoom buttons no longer cover the tools.
+
 ## [3.0.25] - 2026-12-26
 
 ### Fixed

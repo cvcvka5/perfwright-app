@@ -52,6 +52,8 @@ On a tablet, **Build** keeps previous, done and next in a bar along the bottom o
 
 Build a board on the computer, then open the project file on the phone and follow **Build** at the bench.
 
+On a phone, **Import** and **New project** are in the **⋯** menu at the top, next to the demo circuits.
+
 ## Finding things
 
 `Ctrl`/`Cmd` + `K` searches commands, parts, projects, blocks and demos. `?` lists the shortcuts. It also finds a part or a net on your board, selects every part on a net or of one kind, and copies the parts list or the wire list to the clipboard. `F8` and `Shift` + `F8` step through the findings of the checks.

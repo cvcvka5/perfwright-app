@@ -183,4 +183,7 @@ $('gallery').onclick = e => {
   if (b?.dataset.proj) openProject(b.dataset.proj);
 };
 $('clear').onclick = () => newProject();
+// a phone's header has no room for these two, so they are in the More menu
+$('newmore').onclick = () => $('clear').click();
+$('impmore').onclick = () => $('imp').click();
 // the same drawing as the SVG export, at twice the size for sharing

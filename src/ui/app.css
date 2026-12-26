@@ -2784,6 +2784,7 @@ h4 .link {
   }
   .hrow,
   .hrow + .hrow {
+    flex: none; /* shrunk, the first row lay hidden under the second */
     overflow: visible;
     border: 0;
   }
@@ -3561,6 +3562,8 @@ h4 .link {
 }
 #sheetmini svg {
   display: block;
+  max-width: 110px;
+  max-height: 28dvh; /* on a short phone it reached down over the zoom buttons */
 }
 #sheetmini .here {
   fill: var(--a);
@@ -3799,5 +3802,42 @@ body[data-mode='simulate'] #tools {
   }
   #code header button {
     flex: none;
+  }
+}
+
+.phoneonly {
+  display: none !important;
+}
+/* too narrow for the tools and the zoom side by side */
+@container stage (max-width: 380px) {
+  #zoom {
+    bottom: calc(58px + var(--code, 0px));
+  }
+}
+/* the schematic's tools stand in the middle, so they meet the zoom sooner */
+@container stage (max-width: 540px) {
+  #stagewrap:has(> #sheettools:not([hidden])) #zoom {
+    bottom: calc(58px + var(--code, 0px));
+  }
+}
+@media (max-width: 600px) {
+  .phoneonly {
+    display: flex !important;
+  }
+  /* the name of the project gets the room of two buttons */
+  #imp,
+  #clear {
+    display: none;
+  }
+  #exp {
+    width: 92px;
+  }
+  .hrow:not(.tools) .projname input {
+    width: 60px;
+    padding: 0 4px;
+  }
+  .hrow:not(.tools),
+  .hrow:not(.tools) .grp {
+    gap: 3px;
   }
 }
