@@ -49,8 +49,6 @@
         </button>
         <div class="grp">
           <select id="exp" aria-label="Export"></select
-          ><button class="sq" id="printbtn" title="Print the board at true size (Ctrl+P)" aria-label="Print the board">
-            <s data-ic="printer"></s></button
           ><button
             class="sq"
             id="imp"
@@ -58,21 +56,36 @@
             aria-label="Import"
           >
             <s data-ic="upload"></s></button
-          ><button class="sq" id="sharebtn" title="Share a link to this board" aria-label="Share a link to this board">
-            <s data-ic="share-2"></s></button
           ><button class="sq" id="clear" title="New project" aria-label="New project">
             <s data-ic="file-plus-2"></s></button
-          ><input id="hexfile" type="file" accept=".hex" hidden /><input
+          ><button
+            class="sq"
+            popovertarget="more"
+            id="morebtn"
+            title="More: demos, print, share, look, keys"
+            aria-label="More"
+          >
+            <s data-ic="ellipsis"></s>
+          </button>
+          <div id="more" popover>
+            <button id="demos" title="Demo circuits"><s data-ic="layout-grid"></s><span>Demo circuits</span></button
+            ><button id="printbtn" title="Print the board at true size (Ctrl+P)">
+              <s data-ic="printer"></s><span>Print at true size</span></button
+            ><button id="sharebtn" title="Share a link to this board">
+              <s data-ic="share-2"></s><span>Share a link</span></button
+            ><button id="lookbtn" title="Theme and text size">
+              <s data-ic="sun-moon"></s><span>Theme and text size</span></button
+            ><button id="keysbtn" title="Keyboard shortcuts (?)">
+              <s data-ic="keyboard"></s><span>Keyboard shortcuts</span>
+            </button>
+          </div>
+          <input id="hexfile" type="file" accept=".hex" hidden /><input
             id="file"
             type="file"
             multiple
             accept=".json,.net,.kicad_sch,.sch,.zip,.ino,.py"
             hidden
-          /><button class="sq" id="lookbtn" title="Theme and text size" aria-label="Theme and text size">
-            <s data-ic="sun-moon"></s></button
-          ><button class="sq" id="keysbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
-            <s data-ic="keyboard"></s>
-          </button>
+          />
         </div>
       </div>
       <div class="hrow tools">
@@ -151,14 +164,14 @@
             <s data-ic="eraser"></s>
           </button>
         </div>
-        <button id="demos" title="Demo circuits"><s data-ic="layout-grid"></s><span class="lbl">Demos</span></button>
+
         <div class="genbox">
           <s data-ic="wand-sparkles"></s
           ><input id="gen" placeholder='Describe it: "555 blinker 3 Hz"' aria-label="Describe a circuit" /><button
             id="genbtn"
             class="primary"
           >
-            Build
+            Make
           </button>
         </div>
       </div>
@@ -182,13 +195,7 @@
         >
           <s data-ic="list-checks"></s>
         </button>
-        <button data-act="search" title="Search commands (Ctrl+K)" aria-label="Search commands (Ctrl+K)">
-          <s data-ic="search"></s>
-        </button>
-        <button data-act="projects" title="Projects (Ctrl+O)" aria-label="Projects (Ctrl+O)">
-          <s data-ic="folder-open"></s>
-        </button>
-        <button data-act="demos" title="Demo circuits" aria-label="Demo circuits"><s data-ic="layout-grid"></s></button>
+
         <i></i>
         <button
           data-act="focus"

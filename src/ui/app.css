@@ -1619,6 +1619,30 @@ button:disabled {
   font-size: calc(11px * var(--text, 1));
   margin-top: 3px;
 }
+#more {
+  inset: 46px 12px auto auto;
+  margin: 0;
+  padding: 4px;
+  background: var(--s2);
+  color: var(--t);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: 0 18px 40px -12px #000c;
+}
+#more:popover-open {
+  display: grid;
+  gap: 2px;
+}
+#more button {
+  height: 34px;
+  justify-content: flex-start;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+}
+#more button:hover {
+  background: var(--s3);
+}
 #flow {
   position: absolute;
   inset: 0 0 auto;
@@ -1631,79 +1655,18 @@ button:disabled {
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
-#flow ol {
-  display: flex;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  gap: 2px;
+#flow b {
   flex: none;
+  font-size: calc(11px * var(--text, 1));
+  color: var(--a);
 }
-#flow li {
-  display: flex;
-  align-items: center;
-}
-#flow li + li::before {
-  content: '';
-  width: 12px;
-  height: 1px;
-  background: var(--line);
-  margin-right: 2px;
+#flow b.bad {
+  color: var(--bad);
 }
 #flow button {
+  flex: none;
   height: 28px;
-  padding: 0 9px 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--m);
-  gap: 6px;
   font-size: calc(12px * var(--text, 1));
-}
-#flow button:hover {
-  background: var(--s3);
-  color: var(--t);
-}
-#flow i {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  font:
-    600 calc(11px * var(--text, 1)) 'Plex Sans',
-    sans-serif;
-}
-#flow i svg {
-  width: 12px;
-  height: 12px;
-  stroke-width: 3;
-}
-#flow .done {
-  color: var(--t);
-}
-#flow .done i {
-  background: color-mix(in srgb, var(--ok) 22%, transparent);
-  border-color: var(--ok);
-  color: var(--ok);
-}
-#flow .now {
-  color: var(--t);
-  font-weight: 600;
-}
-#flow .now i {
-  border-color: var(--a);
-  background: var(--a);
-  color: var(--a-ink);
-}
-#flow .bad {
-  color: var(--t);
-  font-weight: 600;
-}
-#flow .bad i {
-  border-color: var(--bad);
-  background: var(--bad);
-  color: #2a0b08;
 }
 #flow p {
   margin: 0;
@@ -2176,20 +2139,6 @@ button:disabled {
   border-radius: 99px;
   margin: 4px 0 2px;
   background: linear-gradient(90deg, #6d7c90 0 4%, hsl(215 90% 60%), hsl(140 80% 50%), hsl(50 90% 55%), hsl(0 90% 60%));
-}
-/* the hint goes before it would be cut short; the room depends on the side bars, not the window */
-@container stage (max-width: 750px) {
-  #flow p {
-    display: none;
-  }
-}
-@media (max-width: 560px) {
-  #flow button:not([aria-current]) span {
-    display: none;
-  }
-  #flow li + li::before {
-    width: 8px;
-  }
 }
 [hidden] {
   display: none !important;

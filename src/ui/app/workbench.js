@@ -54,9 +54,6 @@ function revealPanel() {
 const ACTS = {
   library: () => flip('library'),
   panel: () => flip('panel'),
-  search: () => showCommands(),
-  projects: () => showProjects(),
-  demos: () => $('demos').click(),
   focus: toggleFocus,
   settings: () => showSettings(),
 };

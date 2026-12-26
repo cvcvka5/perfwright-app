@@ -11,6 +11,12 @@ ok = []
 root = pathlib.Path(__file__).resolve().parent.parent
 
 
+def more(page, what):
+    """an entry of the More menu"""
+    page.click("#morebtn")
+    page.click(what)
+
+
 def check(name, cond, extra=""):
     (ok if cond else errs).append(name + (" " + str(extra) if extra and not cond else ""))
     print("ok  " if cond else "FAIL", name, "" if cond else extra)
@@ -106,7 +112,7 @@ with sync_playwright() as p:
         "__nano",
         "__pico",
     ]:
-        pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
+        more(pg, "#demos") if pg.locator("#gallery").is_hidden() else None
         pg.click(f'#gallery [data-demo="{demo}"]')
         pg.wait_for_timeout(250)
         r = pg.evaluate(
@@ -114,7 +120,7 @@ with sync_playwright() as p:
         )
         check(f"demo {demo}: parts+nets present and no DRC errors", r["p"] > 0 and r["n"] > 0 and r["d"] == 0, r)
         print("     ", r, "LVS clean" if r["l"] else "LVS NOT clean")
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     pg.wait_for_timeout(200)
     for label in [
@@ -133,7 +139,7 @@ with sync_playwright() as p:
     pg.click('#modes [data-mode="build"]')
     check("guide has steps", pg.locator(".step").count() > 10)
     # build mode
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     pg.wait_for_timeout(200)
     pg.click('#modes [data-mode="build"]')
@@ -374,7 +380,7 @@ with sync_playwright() as p:
     pg.click("#q", button="right")
     check("a text box keeps the browser's menu", not pg.locator("#ctx").is_visible())
     pg.screenshot(path=str(root / "dist" / "shell.png"))
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     check("checks open with a verdict", "Ready to solder" in pg.inner_text("#panel"))
     pg.click('#panel [data-s="guide"]')
@@ -417,7 +423,7 @@ with sync_playwright() as p:
         first,
     )
     # bench: test plan and fault finder
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
     pg.click('#modes [data-mode="build"]')
     pg.wait_for_selector('.step:has-text("5V should read 5.00 V")')
@@ -501,7 +507,7 @@ with sync_playwright() as p:
         and pg.input_value("#pname") == "lamp",
     )
     # several parts, blocks
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
     pg.click("#vtop")
     s = pg.locator("#stage svg").bounding_box()
@@ -566,7 +572,7 @@ with sync_playwright() as p:
     check("code can be removed", pg.locator('[data-code="demo"]').count() == 1)
     open_tab(pg, "checks")
     # stripboard
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     pg.click("#vtop")
     pg.select_option("#kind", "strip")
@@ -646,13 +652,13 @@ with sync_playwright() as p:
     # everything connected
     pg.click("#clear")
     pg.click("#gallery [data-x]")
-    cur = lambda: pg.get_attribute("#flow [aria-current]", "data-flow")
+    cur = lambda: pg.get_attribute("#flow [data-flow]", "data-flow")
     check("the progress bar starts with parts", cur() == "place")
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
     check("a wired board asks to be simulated", cur() == "sim")
     pg.click('#flow [data-flow="sim"]')
-    pg.wait_for_selector('#flow [data-flow="sim"].done', timeout=15000)
+    pg.wait_for_selector('#flow [data-flow="build"]', timeout=15000)
     check("simulating ticks it off", cur() == "build")
     check("copper shows its voltage", pg.locator("#ov polyline").count() > 2)
     pg.hover('#stage g[data-ref="R1"] circle[data-pin="R1.1"]', force=True)
@@ -673,7 +679,7 @@ with sync_playwright() as p:
     pg.click('#stage g[data-ref="R1"] .hit', force=True)
     pg.wait_for_function("document.querySelector('#panel').textContent.includes('mA')", timeout=10000)
     check("a part says what it is for", "Limits the current through D1" in pg.inner_text("#panel"))
-    pg.click('#flow [data-flow="build"]')
+    pg.click('#modes [data-mode="build"]')
     pg.wait_for_selector('.step:has-text("LEDNET should read")')
     pg.click('.step:has-text("LEDNET should read")')
     pg.fill("#reading", "5")
@@ -733,7 +739,7 @@ with sync_playwright() as p:
     pg.click('[data-c="close"]')
     open_tab(pg, "checks")
     # photo of the board: a drawing of the solder side, tilted, stands in for one
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="LED from 5 V 10 mA"]')
     pg.click("#vbot")
     pg.wait_for_timeout(200)
@@ -781,7 +787,7 @@ with sync_playwright() as p:
     check("and leads to its build step", "bridge" in pg.inner_text(".nowcard").lower())
     open_tab(pg, "checks")
     # every Smart tool opens a page of its own and leads back to the list
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     open_tab(pg, "smart")
     for key in ["place", "cmp", "jum", "fit", "pwr", "mcu", "score"]:
@@ -817,7 +823,7 @@ with sync_playwright() as p:
     pg.click('[data-side="serial"]')
     open_tab(pg, "checks")
     # wires to cut, and steps read aloud
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     open_tab(pg, "smart")
     pg.click('[data-s="wires"]')
@@ -891,7 +897,7 @@ with sync_playwright() as p:
     check("a new board starts with that order", pg.evaluate(f"window.__pw.doc.pinouts['{oled}'].join()") == "2,1,3,4")
     pg.keyboard.press("Escape")
     # what tolerances do
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     open_tab(pg, "smart")
     pg.click('[data-s="real"]')
@@ -972,7 +978,7 @@ with sync_playwright() as p:
     pg.select_option("[data-scope-span]", "2")
     open_tab(pg, "checks")
     # the parts drawer
-    pg.click("#demos")
+    more(pg, "#demos")
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     open_tab(pg, "smart")
     pg.click('[data-s="drawer"]')
@@ -1249,7 +1255,7 @@ with sync_playwright() as p:
     pg.click('[data-signals="follow"]')
     check("the view follows the program again", not pg.locator("#signalsfollow").is_visible())
     # mounting holes
-    pg.click("#demos") if pg.locator("#gallery").is_hidden() else None
+    more(pg, "#demos") if pg.locator("#gallery").is_hidden() else None
     pg.click('#gallery [data-demo="555 blinker 2 Hz"]')
     open_tab(pg, "smart")
     pg.click('#panel [data-s="mounts"]')
@@ -1869,7 +1875,7 @@ with sync_playwright() as p:
     ctx, one = fresh()
     one.goto(page_url)
     one.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    one.click("#sharebtn")
+    more(one, "#sharebtn")
     link = one.input_value("#sharelink")
     notes = one.inner_text("#sharenotes")
     check("Share gives a link to the hosted page", link.startswith("https://cvcvka5.github.io/perfwright-app/#share=1."), link[:80])
@@ -1881,7 +1887,7 @@ with sync_playwright() as p:
     one.screenshot(path=str(root / "dist" / "share.png"))
     one.click("#share [data-close]")
     theirs = link.split("/perfwright-app/")[1]
-    one.click("#demos")
+    more(one, "#demos")
     one.click('#gallery [data-demo="divider 9 to 3.3"]')
     one.fill("#pname", "Mine")
     one.press("#pname", "Enter")
@@ -1952,7 +1958,7 @@ with sync_playwright() as p:
     wrong = ctx.new_cdp_session(web).send("Page.getInstallabilityErrors")["installabilityErrors"]
     check("the hosted copy can be installed", all(e["errorId"] == "in-incognito" for e in wrong), wrong)
     web.click('#gallery [data-demo="555 blinker 2 Hz"]')
-    web.click("#sharebtn")
+    more(web, "#sharebtn")
     check(
         "a hosted copy links to itself, without the warning",
         web.input_value("#sharelink").startswith(address + "#share=1.") and "needs the hosted page" not in web.inner_text("#sharenotes"),
@@ -2227,7 +2233,7 @@ with sync_playwright() as p:
     shade = "getComputedStyle(document.body).backgroundColor"
     size = "parseFloat(getComputedStyle(document.body).fontSize)"
     check("dark is the usual look", page.evaluate(shade) == "rgb(26, 26, 28)" and page.evaluate(size) == 13)
-    page.click("#lookbtn")
+    more(page, "#lookbtn")
     page.select_option("#pref-theme", "light")
     page.select_option("#pref-text", "larger")
     page.keyboard.press("Escape")
@@ -2323,7 +2329,7 @@ with sync_playwright() as p:
     page.goto((root / "dist" / "index.html").as_uri())
     page.wait_for_selector("#stage svg")
     page.locator("#gallery .demos button").first.click()
-    page.click("#printbtn")
+    more(page, "#printbtn")
     page.wait_for_function("window.__prints === 1")
     check("Print: both sides of the board go to the printer", page.locator("#printarea img").count() == 2)
     check("Print: nothing of it shows on screen", not page.is_visible("#printarea"))
@@ -2341,7 +2347,7 @@ with sync_playwright() as p:
     check("Print: Ctrl+P prints the board too", page.locator("#printarea img").count() == 2)
     # the desktop app hands the sheets over as a page of their own (on macOS a browser prints it)
     page.evaluate("window.__TAURI__ = { core: { invoke: async (name, args) => { window.__sent = args && args.page } } }")
-    page.click("#printbtn")
+    more(page, "#printbtn")
     page.wait_for_function("window.__sent")
     sheet = printing.new_page()
     sheet.add_init_script("window.print = () => { window.__asked = 1 }")
@@ -2696,12 +2702,12 @@ with sync_playwright() as p:
     broken = []
     for name in page.eval_on_selector_all("#gallery [data-demo]", "els => els.map(e => e.dataset.demo)"):
         if page.locator("#gallery").is_hidden():
-            page.click("#demos")
+            more(page, "#demos")
         page.click(f'#gallery [data-demo="{name}"]')
         if not page.evaluate("window.__pw.doc.parts.length && window.__pw.E.lvs(window.__pw.doc, window.__pw.cat).ok"):
             broken.append(name)
     check("every demo circuit opens placed and wired", not broken and not said, (broken, said[:3]))
-    page.click("#demos")
+    more(page, "#demos")
     page.locator("#gallery .grouph").last.scroll_into_view_if_needed()
     page.wait_for_timeout(1500)
     check("nothing on the stage covers a gallery card", page.evaluate("""[...document.querySelectorAll('#gallery [data-demo]')].every(el => {

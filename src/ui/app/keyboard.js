@@ -99,6 +99,8 @@ function showKeys() {
   $('keys').showModal();
 }
 $('keysbtn').onclick = showKeys;
+// an entry of the More menu closes it
+$('more').addEventListener('click', () => $('more').hidePopover());
 
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;

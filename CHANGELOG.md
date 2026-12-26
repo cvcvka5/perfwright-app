@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.15] - 2026-12-26
+
+### Changed
+
+- One next-step line replaces the six-step bar, the Parts step opens the part list instead of the examples, rarely used buttons are in a More menu, and the describe box button is now Make.
+
 ## [3.0.14] - 2026-12-26
 
 ### Added
