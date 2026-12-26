@@ -1,5 +1,5 @@
 // What every kind of code on a board needs, whatever its language: pins, signals that run by themselves, waiting, and stopping at a line.
-import { Board } from './board.mjs';
+import { Board, HZ } from './board.mjs';
 export { HZ } from './board.mjs';
 
 export class CodeStop extends Error {
@@ -128,10 +128,17 @@ export class Runner extends Board {
     tell(back.slice());
     return back;
   }
+  waveOf(node) {
+    const p = this.number[this.wiring.pins.find(q => q.node === node)?.name];
+    return this.mode[p] === OUT ? this.waves.get(p) : undefined;
+  }
   pulseOf(node) {
-    const p = this.number[this.wiring.pins.find(q => q.node === node)?.name],
-      w = this.waves.get(p);
-    return w && this.mode[p] === OUT ? (w.servo ? w.servo.us : w.high / 16) : null;
+    const w = this.waveOf(node);
+    return w ? (w.servo ? w.servo.us : w.high / 16) : null;
+  }
+  periodOf(node) {
+    const w = this.waveOf(node);
+    return w ? w.all / HZ : null;
   }
   // a pin that switches by itself: high for `high` cycles of every `all`
   wave(p, w) {

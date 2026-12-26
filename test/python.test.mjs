@@ -937,3 +937,15 @@ test('a servo turns by the pulse range typed on the part', () => {
   assert.equal(angle(), 84);
   assert.equal(angle('600-2212'), 90);
 });
+
+test('a buzzer on a PWM pin keeps its pitch while the program is busy', () => {
+  const doc = made('passive buzzer with Pico'),
+    buzzer = doc.parts.find(p => p.id === 'buzzer-passive'),
+    pins = wired(doc),
+    pin = Object.entries(pins).find(([end]) => end.startsWith(`${buzzer.ref}.`))[1];
+  const b = boot(doc, `from machine import Pin, PWM\nPWM(Pin(${pin}), freq=440, duty_u16=32768)`);
+  b.vm.run(0.3);
+  b.vm.cycles += 16e5; // a tenth of a second in one step, as a screen being written takes
+  b.vm.sense();
+  assert.equal(Math.round(b.vm.pitch(b.vm.tones[0])), 440);
+});

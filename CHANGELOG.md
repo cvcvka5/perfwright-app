@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.5] - 2026-12-26
+
+### Fixed
+
+- A passive buzzer on a PWM pin keeps its pitch while a display is being updated.
+
 ## [3.0.4] - 2026-12-26
 
 ### Fixed

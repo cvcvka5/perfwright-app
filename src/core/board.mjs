@@ -113,6 +113,10 @@ export class Board {
   pulseOf() {
     return null;
   }
+  // seconds from one of those pulses to the next
+  periodOf() {
+    return null;
+  }
   // the pins I2C runs on from now
   useBus({ SDA, SCL }) {
     const node = name => this.wiring.pins.find(p => p.name === name)?.node;
@@ -299,6 +303,13 @@ export class Board {
         s.angle = Math.max(0, Math.min(180, ((us - s.from) / s.span) * 180));
     }
     for (const t of this.tones) {
+      // as for the servo: a pin that pulses by itself is not measured
+      const own = this.periodOf(t.a) ?? this.periodOf(t.b);
+      if (own !== null) {
+        t.period = own;
+        t.since = now;
+        continue;
+      }
       const x = v[t.a] - v[t.b],
         high = t.high ? x > 1 : x > 2;
       if (high && !t.high) {
