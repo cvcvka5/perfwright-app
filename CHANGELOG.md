@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.10] - 2026-12-26
+
+### Fixed
+
+- Pins joined on the board now show as wires on the schematic, not as N1 written beside each pin.
+
 ## [3.0.9] - 2026-12-26
 
 ### Added

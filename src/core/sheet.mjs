@@ -138,6 +138,12 @@ export function shownDrawing(doc) {
   const wires = liveWires(doc),
     marked = new Set(doc.sheet?.labels || []),
     labels = new Map();
+  // a small net that was joined on the board has no name of its own and no line yet: it is drawn as wires,
+  // not as N1 written beside every pin
+  for (const { name, pins } of doc.nets)
+    if (!says(name) && pins.length > 1 && pins.length <= 4 && !pins.some(p => marked.has(p)))
+      if (!wires.some(([a]) => pins.includes(a)))
+        for (let i = 1; i < pins.length; i++) wires.push([pins[i - 1], pins[i]]);
   for (const net of doc.nets) {
     const done = new Set();
     for (const pin of net.pins) {
