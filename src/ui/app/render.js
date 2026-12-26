@@ -86,3 +86,8 @@ $('foot').onclick = openFromStatus;
 $('foot').onkeydown = openFromStatus;
 addEventListener('online', () => render());
 addEventListener('offline', () => render());
+// the line at the bottom can be longer than its room: resting on it shows the whole of it
+$('foot').onmouseover = e => {
+  const hint = e.target.closest('.hint');
+  if (hint) hint.title = hint.textContent;
+};

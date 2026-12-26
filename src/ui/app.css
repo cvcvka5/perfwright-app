@@ -252,7 +252,7 @@ header {
   border-radius: var(--r);
   padding: 0 3px 0 10px;
   color: var(--a);
-  min-width: 280px; /* the icon, the button and the whole example */
+  min-width: 200px;
 }
 .genbox:focus-within {
   border-color: var(--a);
@@ -3738,7 +3738,7 @@ body[data-mode='simulate'] #tools {
     display: none;
   }
   .hrow:not(.tools) .projname input {
-    width: 130px;
+    width: 150px;
   }
 }
 /* a phone: the four modes are a bar at the bottom edge, under the thumb */
@@ -3795,18 +3795,52 @@ body[data-mode='simulate'] #tools {
     flex: 1;
   }
 }
-/* the smallest phones: the editor's buttons take a second line instead of running into each other */
-@media (max-width: 380px) {
-  #code header {
-    flex-wrap: wrap;
-  }
-  #code header button {
-    flex: none;
-  }
-}
 
 .phoneonly {
   display: none !important;
+}
+.projname input {
+  min-width: 150px;
+}
+/* a narrow computer window: the board size is behind the gear, so the tool row stays one line */
+@media (min-width: 801px) and (max-width: 1150px) and (min-height: 501px) and (orientation: landscape) {
+  .hrow.tools .size > :not(button) {
+    display: none;
+  }
+  .hrow.tools #auto .word {
+    display: none;
+  }
+}
+/* the search box becomes its icon before its words are cut to two letters */
+@media (max-width: 1300px) {
+  #cmdkbtn {
+    flex: none;
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+  #cmdkbtn span,
+  #cmdkbtn kbd {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  /* a hint that does not fit one line takes two */
+  #flow p {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .projname input {
+    min-width: 0;
+  }
+}
+@media (max-width: 800px), (max-height: 500px), (max-width: 1100px) and (orientation: portrait) {
+  #tools {
+    transform: none;
+  }
 }
 /* too narrow for the tools and the zoom side by side */
 @container stage (max-width: 380px) {
@@ -3839,5 +3873,17 @@ body[data-mode='simulate'] #tools {
   .hrow:not(.tools),
   .hrow:not(.tools) .grp {
     gap: 3px;
+  }
+}
+.size i {
+  font-style: normal;
+}
+/* the smallest phones: the editor's buttons take a second line instead of running into each other */
+@media (max-width: 380px) {
+  #code header {
+    flex-wrap: wrap;
+  }
+  #code header button {
+    flex: none;
   }
 }

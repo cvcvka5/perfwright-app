@@ -51,6 +51,9 @@ function genText(t) {
       ),
   );
 }
+new ResizeObserver(() => {
+  $('gen').placeholder = $('gen').clientWidth < 225 ? 'Describe a circuit' : 'Describe it: "555 blinker 3 Hz"';
+}).observe($('gen'));
 $('genbtn').onclick = () => genText($('gen').value);
 $('gen').onkeydown = e => {
   if (e.key === 'Enter') genText($('gen').value);

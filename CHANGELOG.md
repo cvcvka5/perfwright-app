@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.27] - 2026-12-26
+
+### Fixed
+
+- Narrow windows and tablets: the tool row stays on one line, no words are cut off, and the whole wiring toolbar is on screen.
+
 ## [3.0.26] - 2026-12-26
 
 ### Fixed

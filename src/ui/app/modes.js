@@ -6,6 +6,7 @@ const modeNow = () => (tab === 'guide' ? 'build' : tab === 'sim' ? (codeOpen ? '
 
 function setMode(mode) {
   if (mode === modeNow()) return;
+  if (mode !== 'code' || brain()) $('toast').hidden = true; // what it said was about the screen being left
   if (mode === 'code') {
     if (!brain())
       return toast('Put a board that runs a program, such as an Arduino or a Pico, on the design first.', true);
