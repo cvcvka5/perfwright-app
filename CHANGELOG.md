@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-26
+
+### Fixed
+
+- A Python variable, attribute or dictionary entry holding None is read back as None, so a program such as one with a long-press switch no longer stops with an error about 'type'.
+
 ## [3.0.1] - 2026-12-25
 
 ### Fixed

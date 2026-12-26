@@ -365,9 +365,9 @@ const METHODS = {
     keys: (_, [d]) => view(d, () => items(d), 'keys'),
     values: (_, [d]) => view(d, () => [...d.map.values()].map(([, v]) => v), 'values'),
     items: (_, [d]) => view(d, () => [...d.map.values()].map(pair => new Tuple([...pair])), 'items'),
-    get: (_, [d, k, usual = null]) => d.get(k) ?? usual,
+    get: (_, [d, k, usual = null]) => (d.has(k) ? d.get(k) : usual),
     pop(_, [d, k, usual]) {
-      const v = d.get(k) ?? usual;
+      const v = d.has(k) ? d.get(k) : usual;
       if (v === undefined) raise('KeyError', k);
       d.delete(k);
       return v;

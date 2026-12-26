@@ -156,7 +156,9 @@ class Compiler {
     const { vm } = this,
       { up, global } = this.find(name, scope),
       fromGlobals = f => {
-        const v = f.globals.get(name) ?? vm.builtins.get(name);
+        // None is null here, so only a missing name may fall through to the builtins
+        let v = f.globals.get(name);
+        if (v === undefined) v = vm.builtins.get(name);
         if (v === undefined && !f.globals.has(name) && !vm.builtins.has(name))
           raise('NameError', vm.micro ? `name '${name}' isn't defined` : `name '${name}' is not defined`);
         return v;

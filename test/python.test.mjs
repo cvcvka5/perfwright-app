@@ -896,3 +896,27 @@ test('MicroPython: the DS1302 starter reads the clock', () => {
   b.vm.run(0.5);
   assert.match(b.out(), /\[20\d\d, \d+, \d+, \d+, \d+, \d+, \d+\]/);
 });
+
+test('None stays None wherever it is kept', () => {
+  const { out, error } = alone(`
+g = None
+class C:
+    a = None
+    def __init__(self):
+        self.b = None
+def read():
+    global g
+    return g
+def closure():
+    x = None
+    def inner():
+        return x
+    return inner()
+d = {'k': None}
+print(g, read(), closure(), C.a, C().b, d.get('k', 5), d.pop('k', 5), [None][0], (lambda x=None: x)())
+d.setdefault('z', None)
+print(d.setdefault('z', 5), d)
+`);
+  assert.equal(error, null);
+  assert.equal(out.replaceAll('\r', ''), "None None None None None None None None None\nNone {'z': None}\n");
+});
