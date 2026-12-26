@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.7] - 2026-12-26
+
+### Added
+
+- A part can hang over the board edge, to use only part of a long board or to wire it from outside. A pin that hangs there and is connected gets a note to solder its wire straight to it.
+
 ## [3.0.6] - 2026-12-26
 
 ### Fixed

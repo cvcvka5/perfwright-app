@@ -16,6 +16,17 @@ const holeAt = (svgEl, ev) => {
     hy = Math.floor(y);
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
 };
+// Room round the drawing for parts that hang past the edge, so they can be scrolled to and dragged. It follows the
+// design as last saved, so the board does not shift under the pointer during a drag.
+function hangRoom() {
+  const bodies = doc.parts.filter(p => !p.onCase && cat.get(p.id)).map(p => bodyRect(p, cat)),
+    { cols, rows } = doc.board,
+    most = far => Math.round(Math.max(0, ...bodies.map(far)) * CELL);
+  const left = most(r => -0.5 - r.x0),
+    right = most(r => r.x1 - cols + 0.5),
+    [a, b] = view === 'bottom' ? [right, left] : [left, right];
+  return `${most(r => -0.5 - r.y0)}px ${b}px ${most(r => r.y1 - rows + 0.5)}px ${a}px`;
+}
 // the board as it is shown on the page, also while something is being dragged
 const boardPicture = (d, more) =>
   svg(d, cat, {
@@ -45,6 +56,8 @@ function drawBoard() {
     erase: tool === 'erase',
   });
   const s = stage.firstChild;
+  s.style.margin = hangRoom();
+  s.setAttribute('overflow', 'visible'); // for parts past the edge
   s.append(...shown);
   if (selected) {
     const h = s.querySelector(`[data-ref="${selected}"] .hit`);
@@ -209,6 +222,8 @@ $('stage').onmousemove = ev => {
     const l = sc.scrollLeft,
       t = sc.scrollTop;
     sc.innerHTML = boardPicture(drag.d);
+    sc.firstChild.style.margin = hangRoom();
+    sc.firstChild.setAttribute('overflow', 'visible');
     sc.scrollLeft = l;
     sc.scrollTop = t;
   } else if (armed) ghost(s);
@@ -343,7 +358,7 @@ $('stage').onmouseup = () => {
   ) {
     const d = drag.d;
     const m = d.parts.find(q => q.ref === drag.ref),
-      to = snap({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref);
+      to = settle({ ...d, parts: d.parts.filter(q => q !== m) }, cat, m.id, m.x, m.y, m.rot || 0, m.ref);
     if (to) Object.assign(m, { x: to.x, y: to.y });
     let n = d;
     for (const l of links(n, cat, m)) n = connect(n, l.a, l.b);
@@ -371,7 +386,7 @@ function ghost(s) {
   if (!mouse) return;
   const def = cat.get(armed);
   const turn = doc.board.bread ? breadRot(def, armedRot) : armedRot,
-    part = snap(doc, cat, armed, mouse[0], mouse[1], turn);
+    part = settle(doc, cat, armed, mouse[0], mouse[1], turn);
   if (!part) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');

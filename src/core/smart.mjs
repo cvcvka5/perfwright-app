@@ -11,6 +11,7 @@ import {
   newDoc,
   partMatches,
   overlap,
+  hanging,
 } from './doc.mjs';
 import { route } from './route.mjs';
 import { artBox, roomRect } from './art.mjs';
@@ -26,7 +27,9 @@ const inHole = (r, p) => p.x > r.x0 - 0.4 && p.x < r.x1 + 0.4 && p.y > r.y0 - 0.
 export const fits = (doc, cat, part) => {
   const pins = pinHoles(part, cat),
     body = part.onCase ? null : bodyRect(part, cat); // a case part has pads, no body
-  if (pins.some(p => p.x < 0 || p.y < 0 || p.x >= doc.board.cols || p.y >= doc.board.rows)) return false;
+  // some pins may hang past the edge, not all of them; a breadboard has no room for that
+  const off = pins.filter(p => hanging(doc.board, p)).length;
+  if (off && (off === pins.length || doc.board.bread)) return false;
   if ((body && bodyMeetsScrew(doc.board, body)) || pins.some(p => underScrew(doc.board, p.x, p.y))) return false;
   if (doc.board.bread && !breadFits(doc, cat, part)) return false;
   if (
@@ -91,8 +94,10 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear) {
       const part = { ref, id, x: x + dx, y: y + dy, rot };
       if (!fits(doc, cat, part) || (taken && pinHoles(part, cat).some(p => taken.has(`${p.x},${p.y}`)))) continue;
       if (clear && doc.parts.some(o => o.ref !== ref && overlap(roomRect(part, cat), roomRect(o, cat)))) continue;
+      if (pinHoles(part, cat).some(p => hanging(doc.board, p))) continue; // only a part that was aimed there hangs
       const b = bodyRect(part, cat),
         out = b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > doc.board.cols - 0.49 || b.y1 > doc.board.rows - 0.49;
+      // where it was put is taken as meant, over the edge or not; a search for another place keeps on the board
       const s = dist - (dist <= 2 && links(doc, cat, part).length ? 2.5 : 0) + (out ? 30 : 0); // overhang only when nothing else fits
       if (s < score) {
         score = s;
@@ -100,6 +105,15 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear) {
       }
     }
   return best;
+}
+
+// Where a part that was put at (x, y) by hand ends up: there, over the edge or not, unless that place is taken or a pin
+// next to it would join up.
+export function settle(doc, cat, id, x, y, rot = 0, ref = '?') {
+  const near = snap(doc, cat, id, x, y, rot, ref);
+  if (near && Math.hypot(near.x - x, near.y - y) <= 2 && links(doc, cat, near).length) return near;
+  const there = { ref, id, x, y, rot };
+  return fits(doc, cat, there) ? there : near;
 }
 
 const onBoardWhole = (board, r) =>
@@ -400,7 +414,8 @@ export function rewire(doc, cat, profile) {
 export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
   let d = doc,
     r = drop(d, cat, id, x, y, rot, opts);
-  while (r.error && canGrow(d.board)) {
+  // with Auto on the board grows to take the whole part; with it off the part hangs over the edge as it was put
+  while ((r.error || r.hung) && canGrow(d.board)) {
     d = { ...d, board: resized(d.board, Math.min(120, d.board.cols + 10), Math.min(80, d.board.rows + 6)) };
     r = drop(d, cat, id, x, y, rot, opts);
   }
@@ -409,30 +424,35 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
 }
 
 // the whole drop: snap, place, connect touching pins, complete, route
-export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile } = {}) {
+export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile, aimed } = {}) {
   if (doc.board.strip) rot = stripRot(cat.get(id), rot);
   if (doc.board.bread) rot = breadRot(cat.get(id), rot);
   // keep out from under what other parts are drawn as, unless that would send this one far away
-  const clear = snap(doc, cat, id, x, y, rot, '?', undefined, true),
+  const there = aimed && settle(doc, cat, id, x, y, rot),
+    clear = snap(doc, cat, id, x, y, rot, '?', undefined, true),
     spot =
-      clear && Math.hypot(clear.x - x, clear.y - y) <= 14 && onBoardWhole(doc.board, bodyRect(clear, cat))
-        ? clear
-        : snap(doc, cat, id, x, y, rot);
+      there && there.x === x && there.y === y
+        ? there
+        : clear && Math.hypot(clear.x - x, clear.y - y) <= 14 && onBoardWhole(doc.board, bodyRect(clear, cat))
+          ? clear
+          : snap(doc, cat, id, x, y, rot);
   if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
   let d = addPart(doc, cat, id, spot.x, spot.y, rot, value);
   const ref = d.parts.at(-1).ref,
     added = [];
-  const own = pinHoles(d.parts.at(-1), cat);
+  const own = pinHoles(d.parts.at(-1), cat),
+    hung = own.some(p => hanging(d.board, p));
+  if (hung) added.push(`${ref} hangs past the board edge`);
   if (d.board.strip && own.some(a => own.some(b => a.y === b.y && b.x - a.x === 1)))
     added.push(`${ref} has pins side by side on one strip: Route marks where to cut between them with a knife`);
   for (const l of links(d, cat, d.parts.at(-1))) {
     d = connect(d, l.a.replace('?', ref), l.b);
     added.push(`${l.a.replace('?', ref)} joined to ${l.b}`);
   }
-  if (!auto) return { doc: d, ref, added, failed: [] };
+  if (!auto) return { doc: d, ref, added, failed: [], hung };
   const c = complete(d, cat, ref),
     w = rewire(c.doc, cat, profile);
-  return { doc: w.doc, ref, added: [...added, ...c.added], failed: w.failed };
+  return { doc: w.doc, ref, added: [...added, ...c.added], failed: w.failed, hung };
 }
 
 // "<part> with an Arduino (or Pico)": place the board, then drop the part beside it so it is wired like any drop.

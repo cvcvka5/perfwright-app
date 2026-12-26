@@ -74,6 +74,8 @@ export const shifted = (part, dx, dy) => ({
 });
 // The room a part takes on the board. For a part on the case that is no body, only the box around its pads:
 // checks that are about bodies must leave such a part out.
+// a pin past the edge of the board has no hole under it
+export const hanging = ({ cols, rows }, { x, y }) => x < 0 || y < 0 || x >= cols || y >= rows;
 export function bodyRect(part, cat) {
   if (part.onCase) {
     const pads = Object.values(part.leads || {}),

@@ -147,6 +147,13 @@ document.addEventListener('keydown', e => {
       const p = d.parts.find(q => q.ref === selected);
       if (p.onCase) return toast('A part on the case has no direction on the board. Drag its pads instead.', true);
       p.rot = ((p.rot || 0) + turns) % 4;
+      if (!fits(d, cat, p)) {
+        // turned where it stands it would sit on something, so it goes to the nearest room, or stays as it was
+        const rest = { ...d, parts: d.parts.filter(q => q !== p) },
+          to = settle(rest, cat, p.id, p.x, p.y, p.rot, p.ref);
+        if (!to) return toast('There is no room to turn this part here.', true);
+        Object.assign(p, { x: to.x, y: to.y });
+      }
       commitMoved(d);
     }
   }

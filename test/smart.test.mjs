@@ -4,7 +4,7 @@ import { newDoc, netMap, addPart } from '../src/core/doc.mjs';
 import { cat } from './helpers.mjs';
 import { drc, erc, lvs } from '../src/core/checks.mjs';
 import { parseProject } from '../src/core/project.mjs';
-import { applyFix, drop, dropGrow, snap, removeWithHelpers, withBoard } from '../src/core/smart.mjs';
+import { applyFix, drop, dropGrow, settle, snap, removeWithHelpers, withBoard } from '../src/core/smart.mjs';
 import { artBox } from '../src/core/art.mjs';
 const clean = d => {
   assert.deepEqual(
@@ -219,4 +219,23 @@ test('one header stays to feed ground when a remaining part needs it', () => {
     ground = d.nets.find(n => n.name === 'GND');
   assert.equal(d.parts.filter(p => p.supply).length, 1);
   assert.ok(ground.pins.some(p => p.startsWith(uln.ref + '.')));
+});
+
+test('a part may hang past the edge: a long board on a short one, or a part dragged to the edge', () => {
+  const small = newDoc(24, 10);
+  const pico = settle(small, cat, 'rpi-pico-2-w', 3, 2);
+  assert.deepEqual([pico.x, pico.y], [3, 2]);
+  const d = addPart(small, cat, 'rpi-pico-2-w', 3, 2);
+  const found = drc(d, cat).filter(x => x.code === 'pin-off-board' || x.code === 'body-overhang');
+  assert.deepEqual(
+    found.map(x => x.sev),
+    ['warning'],
+  );
+  // exactly on the top left holes it stays there, though its body reaches past the edge
+  const at = settle(newDoc(24, 16), cat, 'ne555', 0, 0);
+  assert.deepEqual([at.x, at.y], [0, 0]);
+  // wholly off the board is not a place
+  assert.notEqual(settle(small, cat, 'ne555', 40, 2)?.x, 40);
+  // the Auto button keeps the whole part on the board
+  assert.ok(dropGrow(small, cat, 'rpi-pico-2-w', 3, 2, 0, { aimed: true }).doc.board.rows > 10);
 });

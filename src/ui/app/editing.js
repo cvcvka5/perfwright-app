@@ -211,7 +211,11 @@ function place(id, x, y) {
   if (y >= doc.board.rows) return placeOff(id);
   const board = doc.parts.some(part => part.id === id) ? doc : withMyPins(doc, [id]);
   useParts(cat, board);
-  const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, { auto, profile: $('profile').value });
+  const r = (auto ? dropGrow : drop)(board, cat, id, x, y, armedRot, {
+    auto,
+    aimed: true,
+    profile: $('profile').value,
+  });
   if (r.error) {
     useParts(cat, doc);
     toast(r.error, true);

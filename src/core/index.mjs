@@ -130,6 +130,7 @@ export {
   fits,
   links,
   snap,
+  settle,
   FIXABLE,
   applyFix,
   removeWithHelpers,

@@ -1,7 +1,7 @@
 // The router: joins every net with solder bridges and jumpers. compareRouters and minimizeJumpers try several routes.
 import { stripRoute } from './strip.mjs';
 import { breadRoute } from './breadlayout.mjs';
-import { netMap, allPins, bodyRect, keepManual, withRoutes } from './doc.mjs';
+import { netMap, allPins, bodyRect, hanging, keepManual, withRoutes } from './doc.mjs';
 import { holesUnderScrews } from './mounts.mjs';
 import { key } from './util.mjs';
 import { copperGroups, routeStats } from './copper.mjs';
@@ -103,7 +103,7 @@ function routeInOrder(doc, cat, opts, first) {
   const order = doc.nets
     .filter(n => n.pins.length > 1)
     .map(n => {
-      const c = n.pins.map(p => pinCells.get(p)).filter(Boolean);
+      const c = n.pins.map(p => pinCells.get(p)).filter(q => q && !hanging(doc.board, { x: q[0], y: q[1] }));
       const xs = c.map(q => q[0]),
         ys = c.map(q => q[1]);
       return { n, span: Math.max(...xs) - Math.min(...xs) + (Math.max(...ys) - Math.min(...ys)), cells: c };

@@ -1,6 +1,6 @@
 // The checks: board rules (drc), electrical rules (erc), and copper against nets (lvs).
 import { overhang } from './layout.mjs';
-import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef } from './doc.mjs';
+import { allPins, circuitPins, netMap, pinHoles, bodyRect, overlap, partDef, hanging } from './doc.mjs';
 import { key } from './util.mjs';
 import { REACH, supplyPin } from './decoupling.mjs';
 import { boardStrips } from './copper.mjs';
@@ -27,7 +27,10 @@ export function lvs(doc, cat) {
     return k;
   };
   const uni = (a, b) => par.set(find(add(a)), find(add(b)));
-  const pins = allPins(doc, cat);
+  // a pin that hangs past the edge is wired by hand, so it is not missed on the board
+  const every = allPins(doc, cat),
+    pins = every.filter(p => doc.board.bread || !hanging(doc.board, p)),
+    byHand = new Set(every.filter(p => !pins.includes(p)).map(p => p.id));
   const nm = netMap(doc);
   for (const p of pins) add(key(p.x, p.y));
   for (const t of doc.routes.traces)
@@ -49,10 +52,12 @@ export function lvs(doc, cat) {
   for (const [, s] of groupNets) if (s.size > 1) shorts.push([...s].sort());
   for (const n of doc.nets) {
     const g = new Set(
-      n.pins.map(id => {
-        const p = pins.find(q => q.id === id);
-        return p ? find(key(p.x, p.y)) : id; // a pin without a hole is a piece of its own
-      }),
+      n.pins
+        .filter(id => !byHand.has(id))
+        .map(id => {
+          const p = pins.find(q => q.id === id);
+          return p ? find(key(p.x, p.y)) : id; // a pin without a hole is a piece of its own
+        }),
     );
     if (g.size > 1) opens.push({ net: n.name, pieces: g.size });
   }
@@ -60,6 +65,7 @@ export function lvs(doc, cat) {
 }
 export function drc(doc, cat) {
   const out = [];
+  const nm = netMap(doc);
   const { cols, rows, maxH } = doc.board;
   const seen = new Map();
   const E = (code, msg, refs = []) => out.push({ sev: 'error', code, msg, refs }),
@@ -72,9 +78,17 @@ export function drc(doc, cat) {
     }
     if (refs.has(p.ref)) E('duplicate-ref', `${p.ref} is used twice`, [p.ref]);
     refs.add(p.ref);
-    for (const h of pinHoles(p, cat)) {
-      if (h.x < 0 || h.y < 0 || h.x >= cols || h.y >= rows)
-        E('pin-off-board', `${h.id} sits at (${h.x},${h.y}), outside the ${cols}x${rows} board`, [p.ref]);
+    const holes = pinHoles(p, cat);
+    if (holes.every(h => hanging(doc.board, h)))
+      E('pin-off-board', `${p.ref} is not on the ${cols}x${rows} board at all`, [p.ref]);
+    for (const h of holes) {
+      // a part may hang past the edge; only a pin that has a connection then needs attention
+      if (hanging(doc.board, h) && (doc.board.bread || nm.get(h.id)))
+        (doc.board.bread ? E : W)(
+          'pin-off-board',
+          `${h.id} hangs past the board edge: solder its wire straight to the pin`,
+          [p.ref],
+        );
       const k = key(h.x, h.y);
       if (seen.has(k)) E('shared-hole', `${h.id} and ${seen.get(k)} use the same hole (${h.x},${h.y})`, [p.ref]);
       else seen.set(k, h.id);
@@ -105,7 +119,6 @@ export function drc(doc, cat) {
         pinHoles(p, cat).some(h => underScrew(doc.board, h.x, h.y)))
     )
       E('mount-blocked', `${p.ref} is in the way of a mounting screw`, [p.ref]);
-  const nm = netMap(doc);
   checkLeads(doc, cat, nm, E);
   const known = new Set(doc.parts.map(p => p.ref));
   for (const n of doc.nets)

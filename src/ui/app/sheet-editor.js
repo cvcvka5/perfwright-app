@@ -323,13 +323,18 @@ function symbolDrag(ref, start) {
   };
 }
 const symbolAt = target =>
-  onSheet() && !armed && sheetTool === 'select' && !target.closest('[data-pin-of], [data-label], [data-wire]')
+  onSheet() && sheetTool === 'select' && !target.closest('[data-pin-of], [data-label], [data-wire]')
     ? target.closest('[data-ref]')?.dataset.ref
     : null;
 $('stage').addEventListener('mousedown', e => {
   const ref = e.button === 0 && symbolAt(e.target);
   if (!ref) return;
   e.preventDefault();
+  // taking hold of a symbol means the part still waiting to be placed is not wanted
+  if (armed) {
+    armed = null;
+    renderList();
+  }
   const moving = symbolDrag(ref, e),
     move = m => moving.to(m),
     up = () => {

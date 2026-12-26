@@ -26,7 +26,14 @@ test('DRC: overlap, shared hole, off-board', () => {
   const c = drc(d, cat).map(x => x.code);
   assert.ok(c.includes('body-overlap') && c.includes('shared-hole'));
   const o = addPart(newDoc(5, 5), cat, 'atmega328p', 0, 0);
-  assert.ok(drc(o, cat).some(x => x.code === 'pin-off-board'));
+  // it may hang over the edge; a pin that hangs there and is connected has to be wired by hand
+  assert.ok(drc(o, cat).some(x => x.code === 'body-overhang'));
+  o.nets = [{ name: 'a', pins: ['U1.14', 'U1.15'] }];
+  assert.ok(drc(o, cat).some(x => x.code === 'pin-off-board' && x.sev === 'warning'));
+  assert.equal(lvs(o, cat).ok, true);
+  // wholly off the board is an error
+  const gone = addPart(newDoc(5, 5), cat, 'ne555', 20, 20);
+  assert.ok(drc(gone, cat).some(x => x.code === 'pin-off-board' && x.sev === 'error'));
 });
 test('ERC: LED straight across supply, contention, no decoupling, floating supply pin', () => {
   let d = newDoc(30, 20);
