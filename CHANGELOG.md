@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.23] - 2026-12-26
+
+### Fixed
+
+- On a 1440 pixel wide screen the describe box shows its whole example again.
+
 ## [3.0.22] - 2026-12-26
 
 ### Fixed

@@ -252,7 +252,7 @@ header {
   border-radius: var(--r);
   padding: 0 3px 0 10px;
   color: var(--a);
-  min-width: 270px; /* the icon, the button and the whole example */
+  min-width: 280px; /* the icon, the button and the whole example */
 }
 .genbox:focus-within {
   border-color: var(--a);
@@ -305,7 +305,7 @@ header {
   }
 }
 /* the three views keep their names where there is room for them */
-@media (min-width: 1400px) {
+@media (min-width: 1500px) {
   .hrow.tools .seg .lbl {
     display: inline;
   }
