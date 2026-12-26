@@ -28,6 +28,7 @@ const boardPicture = (d, more) =>
     pick: tool === 'select',
     ...more,
   });
+let drawnSide = 'top';
 function drawBoard() {
   const stage = $('stage');
   const sc = stage.scrollLeft,
@@ -35,6 +36,9 @@ function drawBoard() {
   stage.classList.toggle('noting', tool === 'note');
   if (marking()) return drawMarks(stage);
   if (view === 'schematic') return drawSheet();
+  // the solder side is the mirror image: the same holes stay in sight when the board is turned over
+  const turned = view !== drawnSide;
+  drawnSide = view;
   const shown = simOn ? [...stage.querySelectorAll(':scope > svg > :is(#screens, #ov)')] : [];
   stage.innerHTML = boardPicture(doc, {
     view: tool !== 'select' && tool !== 'note' && view === 'top' ? 'both' : view,
@@ -63,7 +67,7 @@ function drawBoard() {
   }
   if (selNet) markNet(s, selNet);
   PANELS[tab].drawOnBoard?.(s);
-  stage.scrollLeft = sc;
+  stage.scrollLeft = turned ? stage.scrollWidth - stage.clientWidth - sc : sc;
   stage.scrollTop = st;
 }
 // On a phone a whole board is too small to read, so the view starts on the part of it that is used.
@@ -153,9 +157,17 @@ $('stage').addEventListener(
     e.preventDefault();
     const next = Math.max(CELL_MIN, Math.min(CELL_MAX, CELL + (e.deltaY < 0 ? 2 : -2)));
     if (next === CELL) return;
+    // what is under the pointer stays under it
+    const box = () => $('stage').firstElementChild.getBoundingClientRect(),
+      was = box(),
+      fx = (e.clientX - was.left) / was.width,
+      fy = (e.clientY - was.top) / was.height;
     CELL = next;
     zoomed = true;
     render();
+    const is = box();
+    $('stage').scrollLeft += is.left + fx * is.width - e.clientX;
+    $('stage').scrollTop += is.top + fy * is.height - e.clientY;
   },
   { passive: false },
 );

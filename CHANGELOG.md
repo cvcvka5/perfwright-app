@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.6] - 2026-12-26
+
+### Fixed
+
+- Turning the board to the solder side keeps the same holes in view, and zooming with the wheel stays on the spot under the pointer.
+
 ## [3.0.5] - 2026-12-26
 
 ### Fixed
