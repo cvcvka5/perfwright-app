@@ -274,6 +274,14 @@ const pulled = () => {
   const [kind, i] = drag.run.split(':');
   return reroute(doc, cat, kind, +i, drag.from, drag.to);
 };
+// whatever is being dragged is let go: the board changed under it, or the button came up elsewhere
+function dropDrag() {
+  if (!drag && !box) return false;
+  drag = null;
+  box = null;
+  return true;
+}
+addEventListener('mouseup', () => dropDrag() && render());
 function runUp() {
   const next = drag.d;
   drag = null;

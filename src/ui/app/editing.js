@@ -62,6 +62,7 @@ const keepText = d => {
   return o;
 };
 function undo() {
+  dropDrag();
   if (past.length) {
     future.push(doc);
     selRun = null;
@@ -72,6 +73,7 @@ function undo() {
   }
 }
 function redo() {
+  dropDrag();
   if (future.length) {
     past.push(doc);
     selRun = null;

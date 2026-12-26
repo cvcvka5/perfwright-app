@@ -144,7 +144,7 @@ It takes a few seconds to about a minute. The same board gives the same result. 
 | Reroute a wire or trace | Click it, then drag it |
 | Remove copper | `E`, then click it |
 | Route everything that is left | **Route**. Copper you laid by hand stays |
-| Clear | The eraser removes routed copper first. Press it again for hand wiring |
+| Clear | **Clear routes** (More menu or `Ctrl`+`K`) removes routed copper first. Run it again for hand wiring |
 | Remove every wire at once | **Remove all wires** in the board's right-click menu or `Ctrl`+`K`. The nets stay |
 | Tidy up net names | In **Nets**, **Remove unnamed** drops the automatic N1, N2 nets, and **Remove all nets** drops all |
 
