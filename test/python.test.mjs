@@ -920,3 +920,20 @@ print(d.setdefault('z', 5), d)
   assert.equal(error, null);
   assert.equal(out.replaceAll('\r', ''), "None None None None None None None None None\nNone {'z': None}\n");
 });
+
+test('a servo turns by the pulse range typed on the part', () => {
+  const angle = value => {
+    const doc = made('servo with Pico'),
+      servo = doc.parts.find(p => p.id === 'servo-sg90');
+    if (value) servo.value = value;
+    const b = boot(
+      doc,
+      `from machine import Pin, PWM\nPWM(Pin(${wired(doc)[`${servo.ref}.SIG`]}), freq=50, duty_ns=1406000)`,
+    );
+    b.vm.run(0.3);
+    b.vm.sense();
+    return Math.round(b.vm.servos[0].angle);
+  };
+  assert.equal(angle(), 84);
+  assert.equal(angle('600-2212'), 90);
+});

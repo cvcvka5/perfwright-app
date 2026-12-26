@@ -38,7 +38,8 @@ function partStory(ref) {
 }
 // what only makes sense for a part that is on the board
 function placedPart(def, part) {
-  const hint = def.cat === 'led' ? 'red, green, blue' : '330, 4.7k, 100u 16V';
+  const servo = def.id === 'servo-sg90';
+  const hint = servo ? '544-2400' : def.cat === 'led' ? 'red, green, blue' : '330, 4.7k, 100u 16V';
   const bands = isResistor(def.id) && bandNames(part.value);
   return `${partStory(part.ref)}
     <div class="row">${partActions(part.ref)
@@ -46,7 +47,8 @@ function placedPart(def, part) {
       .map(([act, icon, text]) => `<button data-act="${act}">${ic(icon)}${text}</button>`)
       .join('')}</div>
     ${otherView(part.ref)}
-    <label class="field">Value<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>
+    <label class="field">${servo ? 'Pulse for 0 and 180 degrees, in µs' : 'Value'}<input data-v="${part.ref}" value="${esc(part.value || '')}" placeholder="${hint}"></label>
+    ${servo ? '<p class="muted">Type your servo\'s calibration, such as 600-2212, so that the angle shown matches your program.</p>' : ''}
     ${bands ? `<p class="muted">Colour bands: ${bands}, then tolerance</p>` : ''}`;
 }
 function partFacts({ fp, g }) {

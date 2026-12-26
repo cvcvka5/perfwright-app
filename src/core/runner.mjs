@@ -128,6 +128,11 @@ export class Runner extends Board {
     tell(back.slice());
     return back;
   }
+  pulseOf(node) {
+    const p = this.number[this.wiring.pins.find(q => q.node === node)?.name],
+      w = this.waves.get(p);
+    return w && this.mode[p] === OUT ? (w.servo ? w.servo.us : w.high / 16) : null;
+  }
   // a pin that switches by itself: high for `high` cycles of every `all`
   wave(p, w) {
     const old = this.waves.get(p);

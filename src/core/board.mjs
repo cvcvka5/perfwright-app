@@ -100,11 +100,19 @@ export class Board {
       since: 0,
       skips: false,
     }));
-    this.servos = (wiring.servos || []).map(s => ({ ...s, high: false, since: 0, angle: null }));
+    this.servos = (wiring.servos || []).map(s => {
+      // the pulse lengths for 0 and 180 degrees: as typed on the part ("600-2400"), else those of the Arduino library
+      const [, from = 544, to = 2400] = /(\d{3,4})\D+(\d{3,4})/.exec(s.value || '') || [];
+      return { ...s, from: +from, span: to - from || 1856, high: false, since: 0, angle: null };
+    });
     this.tones = (wiring.tones || []).map(t => ({ ...t, high: false, since: 0, period: 0 }));
     this.sonars = (wiring.sonars || []).map(s => ({ ...s, high: false, from: -1, to: -1 }));
   }
   after() {}
+  // microseconds of the pulses a pin on this node makes by itself; null when the program switches it
+  pulseOf() {
+    return null;
+  }
   // the pins I2C runs on from now
   useBus({ SDA, SCL }) {
     const node = name => this.wiring.pins.find(p => p.name === name)?.node;
@@ -275,16 +283,20 @@ export class Board {
     this.watch(v);
     if (this.held.size) this.drivePins();
     this.turnSteppers(v);
-    // servo: the length of the pulse sets the angle, 544 to 2400 us as in the Arduino Servo library
+    // servo: the length of the pulse sets the angle
+    // A screen being written moves the clock on by many milliseconds at once, so edges seen late give false
+    // lengths. A pin that pulses by itself says its own length; only a pin switched by the program is measured.
     for (const s of this.servos) {
-      const high = v[s.signal] - ground > 2.5;
+      const own = this.pulseOf(s.signal),
+        high = v[s.signal] - ground > 2.5;
+      let us = own;
       if (high !== s.high) {
-        const us = (now - s.since) / 16;
-        if (!high && us > 400 && us < 2600 && v[s.vcc] - v[s.gnd] > 4)
-          s.angle = Math.max(0, Math.min(180, ((us - 544) / (2400 - 544)) * 180));
+        if (own === null && !high) us = (now - s.since) / 16;
         s.high = high;
         s.since = now;
       }
+      if (us > 400 && us < 2600 && v[s.vcc] - v[s.gnd] > 4)
+        s.angle = Math.max(0, Math.min(180, ((us - s.from) / s.span) * 180));
     }
     for (const t of this.tones) {
       const x = v[t.a] - v[t.b],

@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.3] - 2026-12-26
+
+### Fixed
+
+- A servo no longer jumps while a screen is being updated, and you can type its pulse range on the part (such as 600-2212) so the angle shown matches your program.
+
 ## [3.0.2] - 2026-12-26
 
 ### Fixed

@@ -552,7 +552,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         },
         named = re => node(q => re.test(q.name)),
         power = { vcc: named(/^(VCC|VIN|VDD)$/i), gnd: node(q => q.role === 'ground') };
-      if (x.id === 'servo-sg90') mcu.servos.push({ ref: x.ref, signal: named(/^SIG$/), ...power });
+      if (x.id === 'servo-sg90') mcu.servos.push({ ref: x.ref, value: x.value, signal: named(/^SIG$/), ...power });
       else if (x.id === 'buzzer-passive')
         mcu.tones.push({ ref: x.ref, a: node(q => q.n === 1), b: node(q => q.n === 2) });
       else if (wireModel(x.id)) {
