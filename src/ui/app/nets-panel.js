@@ -43,11 +43,39 @@ function takeOffNet(name, pin) {
   commit(next);
 }
 
+// the names the app makes up by itself: N1, N2 and on
+const unnamed = () => doc.nets.filter(n => /^N\d+$/.test(n.name));
+function removeNets(gone, what) {
+  if (!gone.length) return toast(`There are no ${what} to remove.`);
+  selNet = null;
+  sheetReset();
+  const next = clone(doc);
+  next.nets = next.nets.filter(n => !gone.some(g => g.name === n.name));
+  next.routes = keepManual(next.routes);
+  commit(next);
+  toast(`${plural(gone.length, 'net')} removed. Undo brings them back.`);
+}
+// every jumper and trace, also those laid by hand, and the lines of the schematic; what is connected stays
+function removeWires() {
+  const next = clone(doc);
+  next.routes = { ...next.routes, traces: [], wires: [] };
+  if (next.sheet?.wires) next.sheet.wires = [];
+  if (JSON.stringify(next) === JSON.stringify(doc)) return toast('There are no wires to remove.');
+  selRun = null;
+  from = null;
+  sheetReset();
+  commit(next);
+  toast('All wires removed, the connections stay. Undo brings them back.');
+}
+
 addPanel('nets', {
   title: 'Nets',
   icon: 'cable',
   html: () =>
-    doc.nets.map(netItem).join('') || note('info', 'No nets yet. Click a pin on the board, then another pin.'),
+    doc.nets.length
+      ? `<div class="row">${unnamed().length ? `<button data-dropunnamed>${ic('trash-2')}Remove unnamed (${unnamed().length})</button>` : ''}<button data-dropall>${ic('trash-2')}Remove all nets</button></div>` +
+        doc.nets.map(netItem).join('')
+      : note('info', 'No nets yet. Click a pin on the board, then another pin.'),
   click(e) {
     const pin = e.target.closest('[data-del]')?.dataset.del;
     if (pin) takeOffNet(e.target.closest('[data-net]').dataset.net, pin);
@@ -55,7 +83,9 @@ addPanel('nets', {
       deleteNet(e.target.closest('[data-net]').dataset.net);
       return true;
     }
-    return !!pin;
+    if (e.target.closest('[data-dropunnamed]')) removeNets(unnamed(), 'unnamed nets');
+    if (e.target.closest('[data-dropall]')) removeNets(doc.nets, 'nets');
+    return !!pin || !!e.target.closest('[data-dropunnamed], [data-dropall]');
   },
   change(e) {
     if (e.target.dataset.n) commit(renameNet(doc, e.target.dataset.n, e.target.value));

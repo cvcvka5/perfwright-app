@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.9] - 2026-12-26
+
+### Added
+
+- Remove all wires, remove the unnamed nets (N1, N2) or remove all nets in one step, from the Nets panel, the command search, the board menu or a label on the schematic.
+
 ## [3.0.8] - 2026-12-26
 
 ### Fixed

@@ -126,7 +126,11 @@ function boardMenu(at) {
     '-',
     entry('Add a part…', 'plus', () => showCommands(), 'Ctrl K'),
     ...(flat
-      ? [entry('Route board', 'route', clickOn('route')), entry('Clear routes', 'eraser', clickOn('clearroute'))]
+      ? [
+          entry('Route board', 'route', clickOn('route')),
+          entry('Clear routes', 'eraser', clickOn('clearroute')),
+          entry('Remove all wires', 'eraser', removeWires),
+        ]
       : []),
     ...(brain() ? [entry(`Write ${language().title}`, 'square-code', () => openCode())] : []),
     '-',

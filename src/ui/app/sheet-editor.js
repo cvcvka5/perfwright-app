@@ -89,6 +89,7 @@ function drawSheetTools() {
       false,
       !(selected || sheetSel?.label || sheetSel?.wire !== undefined),
     ) +
+    (sheetSel?.label ? button('data-sheet-do="dropnet"', 'trash-2', `Remove every ${netOfSel()} label`, false) : '') +
     button('data-sheet-do="tidy"', 'layout-grid', 'Arrange automatically', false, !doc.sheet?.symbols) +
     '</div>';
 }
@@ -274,6 +275,11 @@ $('sheettools').onclick = e => {
   if (tool) setSheetTool(tool);
   else if (what === 'turn') turnSelected();
   else if (what === 'tidy') commit(tidySheet(doc));
+  else if (what === 'dropnet')
+    removeNets(
+      doc.nets.filter(n => n.name === netOfSel()),
+      'nets',
+    );
   else if (what === 'delete') {
     if (sheetSel) deleteOnSheet();
     else partAction('Delete', selected);
