@@ -1,4 +1,3 @@
-import { wirePaths } from './wirepath.mjs';
 // The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers.
 // x runs along the columns, z down the rows, y up from the component side. Faces turn anticlockwise seen from outside.
 // A part body stays inside its footprint rectangle and the height the checks use; leads may leave it.
@@ -8,6 +7,7 @@ import { wireColour } from './cutlist.mjs';
 import { dimsOf } from './dims.mjs';
 import { PITCH, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountsOf } from './mounts.mjs';
+import { wirePaths } from './wirepath.mjs';
 
 export const BOARD_MM = 1.6;
 let thick = BOARD_MM; // of the scene being built
