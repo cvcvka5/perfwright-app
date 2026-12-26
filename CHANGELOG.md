@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.11] - 2026-12-26
+
+### Added
+
+- Route a jumper by hand: each click on an empty hole is a corner, and it ends on a pin or copper. Double-click or Enter ends it anywhere, Backspace takes a corner back.
+
 ## [3.0.10] - 2026-12-26
 
 ### Fixed

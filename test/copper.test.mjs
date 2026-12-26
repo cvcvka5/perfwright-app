@@ -1,3 +1,6 @@
+import { endsAt } from '../src/core/copper.mjs';
+import { cutList } from '../src/core/cutlist.mjs';
+import { wirePaths } from '../src/core/wirepath.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lvs, drc } from '../src/core/checks.mjs';
@@ -86,4 +89,29 @@ test('wiring: erase, off-board rejection, and unique net names', () => {
   const m = renameNet(c, c.nets[1].name, 'N2');
   assert.equal(m.nets.length, 1);
   assert.equal(m.nets[0].pins.length, 4);
+});
+
+test('a jumper can be led round corners, and still connects only its ends', () => {
+  const d = addConductor(
+    newDoc(12, 12),
+    cat,
+    'wire',
+    [
+      [1, 1],
+      [8, 1],
+    ],
+    [
+      [1, 6],
+      [8, 6],
+    ],
+  );
+  assert.deepEqual(wirePaths(d, cat)[0], [
+    [1, 1],
+    [1, 6],
+    [8, 6],
+    [8, 1],
+  ]);
+  assert.equal(endsAt(d, cat, [1, 6]), false);
+  assert.equal(endsAt(d, cat, [8, 1]), true);
+  assert.ok(cutList(d, cat).wires[0].insulation > 35);
 });

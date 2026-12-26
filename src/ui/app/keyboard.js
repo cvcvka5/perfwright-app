@@ -135,6 +135,13 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     stepFinding(e.shiftKey ? -1 : 1);
   }
+  // a jumper on its way: Enter ends it at its last corner, Backspace takes that corner back
+  if (from && bends.length && (e.key === 'Enter' || e.key === 'Backspace')) {
+    e.preventDefault();
+    if (e.key === 'Enter') return endJumper(bends.at(-1));
+    bends.pop();
+    return rubber(S());
+  }
   const action = actionOf(e);
   if (TOOLBAR.some(t => t[0] === action)) setTool(action);
   if (action === 'rotate') {

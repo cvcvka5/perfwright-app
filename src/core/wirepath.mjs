@@ -114,13 +114,18 @@ let made = { key: '', paths: [] };
 export function wirePaths(doc, cat) {
   const wires = doc.routes.wires,
     // the jumpers of a breadboard arch over everything, so they stay as they are
-    straight = () => wires.map(w => [[...w.a], [...w.b]]);
+    straight = () => wires.map(w => [w.a, ...(w.via || []), w.b].map(p => [...p]));
   if (doc.board.bread || !wires.length) return straight();
   const cost = obstacles(doc, cat),
-    key = JSON.stringify([doc.board.cols, doc.board.rows, [...cost], wires.map(w => [w.a, w.b])]);
+    key = JSON.stringify([doc.board.cols, doc.board.rows, [...cost], wires.map(w => [w.a, w.via, w.b])]);
   if (made.key === key) return made.paths;
   const taken = new Set();
   const paths = straight().map(line => {
+    // a jumper that was led by hand lies as it was drawn
+    if (line.length > 2) {
+      for (const hole of passes(line)) taken.add(String(hole));
+      return line;
+    }
     const [a, b] = line,
       ends = [String(a), String(b)],
       price = (x, y) => {

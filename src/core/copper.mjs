@@ -83,13 +83,27 @@ export function lPath([x, y], [tx, ty]) {
   }
   return out;
 }
-export function addConductor(doc, cat, kind, [a, b]) {
+// Is there something at this hole for a wire to end on: a pin, other copper, or a strip that has one of them?
+export function endsAt(doc, cat, [x, y]) {
+  const find = copperGroups(doc.routes, boardStrips(doc)),
+    cells = [
+      ...allPins(doc, cat).map(p => [p.x, p.y]),
+      ...doc.routes.traces.flatMap(t => t.cells),
+      ...doc.routes.wires.flatMap(w => [w.a, w.b]),
+    ];
+  return cells.some(c => find(key(...c)) === find(key(x, y)));
+}
+// `via` are the holes a jumper is led round on its way; what it connects is still only its two ends
+export function addConductor(doc, cat, kind, [a, b], via = []) {
   const { cols, rows } = doc.board;
   const inside = ([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows;
   if (!inside(a) || !inside(b) || key(...a) === key(...b)) return clone(doc);
   const d = clone(doc);
-  const c =
-    kind === 'wire' ? { net: '', a: [...a], b: [...b], manual: true } : { net: '', cells: lPath(a, b), manual: true };
+  const bends = via.filter(inside).map(v => [...v]),
+    c =
+      kind === 'wire'
+        ? { net: '', a: [...a], b: [...b], manual: true, ...(bends.length ? { via: bends } : {}) }
+        : { net: '', cells: lPath(a, b), manual: true };
   d.routes[kind === 'wire' ? 'wires' : 'traces'].push(c);
   // Wiring pins together by hand also declares them as one net, unless that would merge two existing nets.
   const find = copperGroups(d.routes, boardStrips(d)),

@@ -222,6 +222,7 @@ with sync_playwright() as p:
     pg.click("#vbot")
     pg.mouse.click(*hole(20 - 1, 5))
     pg.mouse.click(*hole(24, 5))
+    pg.mouse.click(*hole(24, 5))  # a second click ends it on an empty hole
     check("jumper tool works on the solder side", pg.evaluate("window.__pw.doc.routes.wires.length") == 1)
     pg.click("#vtop")
     pg.click('#tools [data-tool="erase"]')

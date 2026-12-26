@@ -68,7 +68,10 @@ export function trimBoard(doc, cat) {
     shift = ([x, y]) => [x - sx, y - sy];
   for (const p of d.parts) [p.x, p.y] = shift([p.x, p.y]);
   for (const t of d.routes.traces) t.cells = t.cells.map(sx === dx && sy === dy ? move : shift);
-  for (const w of d.routes.wires) ((w.a = shift(w.a)), (w.b = shift(w.b)));
+  for (const w of d.routes.wires) {
+    [w.a, w.b] = [shift(w.a), shift(w.b)];
+    if (w.via) w.via = w.via.map(shift);
+  }
   if (d.routes.cuts) d.routes.cuts = d.routes.cuts.map(c => ({ ...c, x: c.x - sx, y: c.y - sy }));
   delete d.done;
   return d;
@@ -106,7 +109,10 @@ export function shrinkBoard(doc, cat) {
     else for (const pin of Object.keys(p.leads)) p.leads[pin] = shift(p.leads[pin]);
   }
   for (const t of d.routes.traces) t.cells = t.cells.map(shift);
-  for (const w of d.routes.wires) ((w.a = shift(w.a)), (w.b = shift(w.b)));
+  for (const w of d.routes.wires) {
+    [w.a, w.b] = [shift(w.a), shift(w.b)];
+    if (w.via) w.via = w.via.map(shift);
+  }
   if (d.routes.cuts) d.routes.cuts = d.routes.cuts.map(c => ({ ...c, x: c.x - sx, y: c.y - sy }));
   if (d.notes) d.notes = d.notes.map(n => ({ ...n, x: n.x - sx, y: n.y - sy }));
   delete d.done;

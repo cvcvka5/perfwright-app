@@ -229,12 +229,21 @@ $('stage').onmousemove = ev => {
   } else if (armed) ghost(s);
   else if (from) rubber(s);
 };
+function endJumper(h) {
+  const a = from,
+    via = bends.filter(v => String(v) !== String(h));
+  from = null;
+  bends = [];
+  commit(addConductor(doc, cat, 'wire', [a, h], via));
+}
 function rubber(s) {
   s.querySelector('.ghost')?.remove();
   if (!mouse) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
-  const pts = (tool === 'wire' ? [from, mouse] : lPath(from, mouse)).map(c => cx(c[0]) + ',' + cy(c[1])).join(' ');
+  const pts = (tool === 'wire' ? [from, ...bends, mouse] : lPath(from, mouse))
+    .map(c => cx(c[0]) + ',' + cy(c[1]))
+    .join(' ');
   g.innerHTML = `<polyline points="${pts}" fill="none" stroke="${INK.a}" stroke-width="${CELL * 0.24}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${cx(from[0])}" cy="${cy(from[1])}" r="${CELL * 0.4}" fill="none" stroke="${INK.a}" stroke-width="2"/>`;
   s.appendChild(g);
 }
@@ -271,9 +280,18 @@ $('stage').onclick = ev => {
     if (doc.board.bread && !holeExists(doc.board, ...h)) return toast('There is no hole there.', true);
     if (!from) {
       from = h;
+      bends = [];
       rubber(s);
       return;
     }
+    // an empty hole is a corner of the jumper; it ends on a pin or on copper, or where it is clicked twice
+    const last = bends.at(-1);
+    if (tool === 'wire' && String(h) !== String(from) && String(h) !== String(last) && !endsAt(doc, cat, h)) {
+      bends.push(h);
+      rubber(s);
+      return;
+    }
+    if (tool === 'wire') return endJumper(h);
     const a = from;
     from = tool === 'trace' && String(a) !== String(h) ? h : null;
     commit(addConductor(doc, cat, tool, [a, h]));

@@ -54,7 +54,8 @@ const toolbar = () =>
   );
 const boardKind = board => (board.bread ? 'bread' : board.strip ? 'strip' : 'perf');
 let tool = 'select',
-  from = null;
+  from = null,
+  bends = []; // the corners of the jumper that is being drawn
 function setTool(t) {
   lugFrom = null;
   if (!toolbar().some(([key]) => key === t)) return;
