@@ -32,9 +32,9 @@ The four buttons at the top set what the window is for. On a phone they are the 
 | Simulate | run controls, switches and sensors | parts, voltages, scope, serial output |
 | Build | the list of steps | the step you are on |
 
-## The progress bar
+## The next step
 
-Above the board are six stages: Parts, Wiring, Checks, Simulate, Solder and Test. The highlighted one is next, with a hint beside it. A red one needs attention. Click a stage to go to the right place. Changing the circuit after simulating it puts Simulate back on the list.
+A line above the board says which of six stages comes next (parts, wiring, checks, simulate, solder, test), with a hint and one button that takes you there. The number turns red when a stage needs attention. Changing the circuit after simulating it brings Simulate back.
 
 ## On a phone or tablet
 
@@ -64,7 +64,7 @@ Type the name at the top. Work is saved as you go. The folder button lists every
 
 ## Sharing a board
 
-**Share** (the button next to Import, or Ctrl+K) makes a link that holds the whole project: parts, wiring, the program, your own parts and your build progress. Photos are left out. Nothing is uploaded. Everything is in the part of the address after `#`, which browsers do not send to a server. Anyone who has the link can read it, so do not share a program with a password in it.
+**Share a link** (in the **More** menu at the top, or Ctrl+K) makes a link that holds the whole project: parts, wiring, the program, your own parts and your build progress. Photos are left out. Nothing is uploaded. Everything is in the part of the address after `#`, which browsers do not send to a server. Anyone who has the link can read it, so do not share a program with a password in it.
 
 Opening a link shows the board, its parts and its nets, read only. **Open a copy** adds it to your projects, next to the ones you have. No program runs until you open the copy and go to Simulate.
 
@@ -83,6 +83,8 @@ They are also on the two board pictures of the printed build guide and on the 1:
 ## Placing parts
 
 Search the library by name, pin or type, in any word order. Click a part and then the board, or drag it over.
+
+A part placed or dragged by hand stays where you put it, also with its body or some pins past the edge, so a module can hang over the side or be wired from outside the board. A hanging pin that a net needs is a warning on perfboard and an error on a breadboard. Turning a part keeps it where it is when there is room, and otherwise moves it to the nearest free place.
 
 **Auto** is off until you turn it on, so a part lands where you put it and nothing else changes. With Auto on, a dropped part snaps to a free spot and gets what it needs: supply, ground, a resistor for an LED, a capacitor for a chip, pull-ups for I2C. If an Arduino or Pico is on the board, its pins are used. The board grows when a part does not fit. Auto assumes 5 V unless the part is marked 3.3 V, so check the supply before you solder.
 
@@ -138,14 +140,21 @@ It takes a few seconds to about a minute. The same board gives the same result. 
 |---|---|
 | Say that two pins belong together | With Select (`V`), click one pin, then the other |
 | Lay a solder trace | `T`, then click hole after hole. `Esc` ends it |
-| Add a jumper wire | `J`, then click both ends |
+| Add a jumper wire | `J`, click the first end, click an empty hole for each corner, then click a pin or copper to finish. A second click on the same hole, or `Enter`, ends it there; `Backspace` takes a corner back |
+| Reroute a wire or trace | Click it, then drag it |
 | Remove copper | `E`, then click it |
 | Route everything that is left | **Route**. Copper you laid by hand stays |
 | Clear | The eraser removes routed copper first. Press it again for hand wiring |
+| Remove every wire at once | **Remove all wires** in the board's right-click menu or `Ctrl`+`K`. The nets stay |
+| Tidy up net names | In **Nets**, **Remove unnamed** drops the automatic N1, N2 nets, and **Remove all nets** drops all |
 
 Wiring two loose pins by hand also puts them on one net. A wire that joins two different nets is kept and reported as a short.
 
 The routing style changes the trade-off between bridges, bends and jumpers. **Tools > Compare routers** shows all four results.
+
+## Turning the board
+
+The solder side button, or `F`, turns the board over. The turn button, or `O`, turns the view a quarter at a time. Only the view turns; the layout stays as it is.
 
 ## The schematic
 
@@ -158,7 +167,9 @@ A board you have not arranged is drawn by itself, with the name of the net at ev
 | Add a part | Pick it in the library and click the sheet. It gets a free place on the board and no connections |
 | Move a symbol | Drag it, or use the arrow keys (`Shift` for bigger steps) |
 | Turn a symbol | `R`. The part on the board does not turn |
-| Draw a wire | Click one pin, then another pin or a wire |
+| Draw a wire | Click one pin, then another pin or a wire. Click empty paper on the way for each corner |
+| Move a piece of a wire | Drag it |
+| Leave a free wire with a name | Click a pin, click empty paper, press `Enter` (or click the same spot again) and type the name. The same name elsewhere is the same net |
 | Name a net at a pin | `N` or **Label**, click the pin, type the name. The same name elsewhere is the same net, and `GND` and `VCC` draw their symbols |
 | Rename a net | Click one of its wires and type the new name |
 | Delete a wire or label | Click it and press `Del` or the bin |
@@ -567,6 +578,7 @@ It also takes a project from [Wokwi](https://wokwi.com), as the downloaded `.zip
 | `Ctrl`/`Cmd` + `K`, `O`, `S`, `Z`, `Y` | search, projects, save to a file, undo, redo |
 | `V`, `T`, `J`, `M`, `E` | select, solder trace, jumper, mounting hole, erase |
 | `R`, arrows, `Del` | rotate, move one hole, remove |
+| `F`, `O` | turn the board over, turn the view a quarter |
 | `L` | keep in place, or free to move |
 | `Ctrl`/`Cmd` + `D`, `C`, `X`, `V`, `A` | duplicate, copy, cut, paste, select all |
 | `Ctrl`/`Cmd` + wheel, middle drag | zoom, pan |

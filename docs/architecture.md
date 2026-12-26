@@ -246,7 +246,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `trust` | What a part's numbers can be trusted for: the datasheet mark, your own measurements, the footprint sheet and reports |
 | `board-settings` | Settings: the dimensions of the board and of the parts on it, to fit what is on the desk |
 | `blocks` | Several parts at once, and groups kept as reusable blocks |
-| `progress` | The progress bar above the board |
+| `progress` | The next-step line above the board |
 | `trace` | Pointing at a pin or a net name lights up everything on that net |
 | `live-voltages` | Copper coloured by voltage, and the label at the probed pin |
 | `chart` | Draws curves with a scale, for the scope and for numbers from the serial port |
