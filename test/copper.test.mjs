@@ -9,6 +9,7 @@ import { newDoc, addPart, connect, withRoutes, removePart, renameNet } from '../
 import { route } from '../src/core/route.mjs';
 import { cat } from './helpers.mjs';
 import { parseProject } from '../src/core/project.mjs';
+import { shrinkBoard } from '../src/core/optimise.mjs';
 
 const two = () => {
   let d = newDoc(20, 12);
@@ -145,4 +146,24 @@ test('the corners of a jumper survive saving', () => {
   const d = newDoc();
   d.routes.wires = [{ net: '', a: [1, 1], b: [5, 5], via: [[5, 1]], manual: true }];
   assert.deepEqual(parseProject(JSON.stringify(d), cat).routes.wires, d.routes.wires);
+});
+
+test('fitting the board keeps the corners of a jumper on it', () => {
+  const d = addPart(newDoc(30, 20), cat, 'res-quarter', 10, 10, 0, '1k');
+  d.routes.wires = [
+    {
+      net: '',
+      a: [10, 10],
+      b: [14, 10],
+      via: [
+        [10, 2],
+        [24, 2],
+      ],
+      manual: true,
+    },
+  ];
+  const s = shrinkBoard(d, cat);
+  assert.equal(parseProject(JSON.stringify(s), cat).routes.wires[0].via.length, 2);
+  const [a, b] = s.routes.wires[0].via;
+  assert.ok(a[0] >= 0 && a[1] >= 0 && b[0] < s.board.cols);
 });

@@ -125,7 +125,10 @@ export function drc(doc, cat) {
     for (const pin of n.pins)
       if (!known.has(pin.split('.')[0])) E('dangling-pin', `net ${n.name} lists ${pin} but that part does not exist`);
   const cellNet = new Map();
-  for (const c of [...doc.routes.traces.flatMap(t => t.cells), ...doc.routes.wires.flatMap(w => [w.a, w.b])])
+  for (const c of [
+    ...doc.routes.traces.flatMap(t => t.cells),
+    ...doc.routes.wires.flatMap(w => [w.a, ...(w.via || []), w.b]),
+  ])
     if (c[0] < 0 || c[1] < 0 || c[0] >= cols || c[1] >= rows)
       E('copper-off-board', `wiring at (${c}) is outside the board`);
     else if (underScrew(doc.board, ...c)) E('mount-copper', `wiring at (${c}) lies under a mounting screw`);

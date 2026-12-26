@@ -37,7 +37,11 @@ function extent(doc, cat) {
     add(Math.ceil(b.x0), Math.ceil(b.y0));
     add(Math.floor(b.x1), Math.floor(b.y1));
   }
-  for (const c of [...doc.routes.traces.flatMap(t => t.cells), ...doc.routes.wires.flatMap(w => [w.a, w.b])]) add(...c);
+  for (const c of [
+    ...doc.routes.traces.flatMap(t => t.cells),
+    ...doc.routes.wires.flatMap(w => [w.a, ...(w.via || []), w.b]),
+  ])
+    add(...c);
   if (!xs.length) return { x0: 0, y0: 0, x1: -1, y1: -1 };
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
