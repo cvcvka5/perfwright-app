@@ -58,6 +58,7 @@ function padMove() {
     l = sc.scrollLeft,
     t = sc.scrollTop;
   sc.innerHTML = boardPicture(next);
+  seat(sc.firstChild);
   sc.scrollLeft = l;
   sc.scrollTop = t;
 }

@@ -2,7 +2,7 @@
 page.click('#tabs button[data-t="checks"]')
 page.evaluate("document.querySelector('#gallery').hidden = true")
 if not page.locator("#stage [data-ref]").count():
-    page.click("#demos")
+    more(page, "#demos")
     page.click('#gallery [data-demo="555 blinker 2 Hz"]')
     page.wait_for_timeout(300)
     page.click('#tabs button[data-t="checks"]')

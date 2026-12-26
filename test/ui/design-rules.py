@@ -1,6 +1,6 @@
 # docs/design-system.md, the rules that only a drawn page can show
 if not page.locator("#gallery").is_visible():
-    page.click("#demos")
+    more(page, "#demos")
 page.click("#gallery [data-demo]")
 CONTROLS = """() => { const seen = e => e.offsetParent && e.getBoundingClientRect().width > 0;
   const nameless = [...document.querySelectorAll('button,input,select,textarea,[role=button]')].filter(seen)

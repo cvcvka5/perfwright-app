@@ -43,6 +43,7 @@ function hangRoom() {
 function seat(s) {
   const stage = $('stage');
   s.style.margin = hangRoom();
+  s.setAttribute('overflow', 'visible'); // for parts past the edge
   if (!spin) return;
   s.style.rotate = spin * 90 + 'deg';
   if (!(spin % 2)) return;
@@ -81,7 +82,6 @@ function drawBoard() {
   });
   const s = stage.firstChild;
   seat(s);
-  s.setAttribute('overflow', 'visible'); // for parts past the edge
   s.append(...shown);
   if (selected) {
     const h = s.querySelector(`[data-ref="${selected}"] .hit`);

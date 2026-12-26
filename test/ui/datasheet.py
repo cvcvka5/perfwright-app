@@ -1,5 +1,5 @@
 # the datasheet: a name is asked for, and a PDF with all its pages comes out
-page.click("#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
+more(page, "#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
 page.click('#gallery [data-demo="555 blinker 2 Hz"]')
 page.wait_for_timeout(300)
 page.select_option("#exp", "pdf")

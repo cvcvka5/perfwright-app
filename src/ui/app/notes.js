@@ -73,6 +73,7 @@ $('stage').addEventListener('pointerdown', ev => {
       const stage = $('stage'),
         { scrollLeft, scrollTop } = stage;
       stage.innerHTML = boardPicture(moved);
+      seat(stage.firstChild);
       Object.assign(stage, { scrollLeft, scrollTop });
     },
     stop = () => {

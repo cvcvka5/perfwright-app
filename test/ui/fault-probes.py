@@ -1,5 +1,5 @@
 # the fault finder rings the probe points and colours the reading
-page.click("#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
+more(page, "#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
 page.click('#gallery [data-demo="divider 9 to 3.3"]')
 page.wait_for_timeout(300)
 page.keyboard.press("Control+k")

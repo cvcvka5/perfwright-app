@@ -1,5 +1,5 @@
 # a servo shows its arm on the board while the program runs
-page.click("#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
+more(page, "#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
 page.click('#gallery [data-demo="servo with Pico"]')
 page.wait_for_timeout(300)
 page.click('#modes [data-mode="simulate"]')

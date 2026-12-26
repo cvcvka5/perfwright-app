@@ -1,5 +1,5 @@
 page.set_viewport_size({"width": 390, "height": 820})
-page.click("#demos"); page.click('#gallery [data-demo="LED from 5 V 10 mA"]'); page.wait_for_timeout(300)
+more(page, "#demos"); page.click('#gallery [data-demo="LED from 5 V 10 mA"]'); page.wait_for_timeout(300)
 page.click("#vsch"); page.wait_for_timeout(500)
 check("a phone gets the part stepper", page.locator("#sheetphone").is_visible())
 first = page.inner_text("#sheetref")

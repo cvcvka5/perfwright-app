@@ -1,5 +1,5 @@
 # describing parts adds them to the design that is open
-page.click("#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
+more(page, "#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
 page.click('#gallery [data-demo="servo with Pico"]')
 page.wait_for_timeout(300)
 had = page.evaluate("window.__pw.doc.parts.length")

@@ -25,7 +25,7 @@ check("restore brings it back", page.locator("#panel [data-finding]").count() ==
 # an error asks first: saying no keeps it
 page.set_input_files(
     "#file",
-    files=[{"name": "e.json", "mimeType": "application/json", "buffer": json.dumps({"board": board, "parts": [dict(parts[0], y=12)], "nets": []}).encode()}],
+    files=[{"name": "e.json", "mimeType": "application/json", "buffer": json.dumps({"board": board, "parts": [parts[0], dict(parts[0], ref="M2")], "nets": []}).encode()}],
 )
 page.wait_for_timeout(400)
 page.click('#tabs button[data-t="checks"]')

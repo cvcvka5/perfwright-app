@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.16] - 2026-12-26
+
+### Fixed
+
+- Dragging a case pad or a note no longer shifts the picture when parts hang past the board.
+
 ## [3.0.15] - 2026-12-26
 
 ### Changed

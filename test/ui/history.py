@@ -1,4 +1,4 @@
-page.click("#demos"); page.click('#gallery [data-demo="LED from 5 V 10 mA"]'); page.wait_for_timeout(500)
+more(page, "#demos"); page.click('#gallery [data-demo="LED from 5 V 10 mA"]'); page.wait_for_timeout(500)
 page.click("#route"); page.wait_for_timeout(300)
 page.click("#verbtn"); page.wait_for_timeout(300)
 check("a version is kept before routing", "Before routing" in page.inner_text("#verlist"), page.inner_text("#verlist"))

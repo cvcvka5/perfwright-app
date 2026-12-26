@@ -645,7 +645,7 @@ with sync_playwright() as p:
         "I2C displays answer and are shown",
         pg.locator("#panel img[data-screen]").count() == 2 and "39 60" in pg.inner_text("#serial"),
     )
-    check("and appear on the board", pg.locator("#ov image").count() == 2)
+    check("and appear on the board", pg.locator("#screens image").count() == 2)
     pg.wait_for_timeout(400)
     pg.screenshot(path=str(root / "dist" / "i2c.png"))
     open_tab(pg, "checks")
@@ -1076,9 +1076,9 @@ with sync_playwright() as p:
     check("the screen stays in the panel", pg.locator(':is(#panel, #rshow) img[data-screen="M2"]').count() == 1)
     pg.click("#vbot")
     pg.wait_for_timeout(300)
-    check("a screen is not drawn on the solder side", pg.locator("#stage #ov image").count() == 0)
+    check("a screen is not drawn on the solder side", pg.locator("#stage #screens image").count() == 0)
     pg.click("#vtop")
-    pg.wait_for_selector("#stage #ov image")
+    pg.wait_for_selector("#stage #screens image")
     check("the screen returns to the board", True)
     before = pg.input_value("#csrc")
     pg.fill("#csrc", before.replace('"Edited', '"Half'))
@@ -1093,7 +1093,7 @@ with sync_playwright() as p:
     )
     pg.wait_for_selector(':is(#panel, #rshow) img[data-screen="M2"]')
     pg.wait_for_timeout(300)
-    check("a screen wired off the board is not drawn on it", pg.locator("#stage #ov image").count() == 0)
+    check("a screen wired off the board is not drawn on it", pg.locator("#stage #screens image").count() == 0)
     simulate("TM1637 with Arduino")
     pg.wait_for_function("window.__pw.displays[0]?.device.segments().some(Boolean)", timeout=30000)
     check("a TM1637 shows numbers", True)
@@ -2804,7 +2804,7 @@ with sync_playwright() as p:
         page.goto((root / "dist" / "index.html").as_uri())
         page.wait_for_selector("#stage svg")
         page.keyboard.press("Escape")
-        scope = {"page": page, "check": check, "root": root}
+        scope = {"page": page, "check": check, "root": root, "more": more}
         exec(compile(f.read_text(), str(f), "exec"), scope)
         check(f.stem + ": no console errors", not said, said[:3])
         fresh_window.close()

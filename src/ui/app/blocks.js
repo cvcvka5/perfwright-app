@@ -166,6 +166,7 @@ function groupMove(s) {
     l = el.scrollLeft,
     t = el.scrollTop;
   el.innerHTML = boardPicture(d);
+  if (el === $('stage')) seat(el.firstChild);
   el.scrollLeft = l;
   el.scrollTop = t;
   return true;

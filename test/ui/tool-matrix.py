@@ -1,5 +1,5 @@
 # every board tool against every view and mode: something half done is given up cleanly, and nothing changes by itself
-page.click("#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
+more(page, "#demos") if not page.locator("#gallery [data-demo]").first.is_visible() else None
 page.click('#gallery [data-demo="555 blinker 2 Hz"]')
 page.wait_for_timeout(300)
 state = lambda: page.evaluate("JSON.stringify([window.__pw.doc.parts, window.__pw.doc.nets, window.__pw.doc.routes, window.__pw.doc.notes])")
