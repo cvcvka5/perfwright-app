@@ -73,6 +73,7 @@ function commands(q) {
       .map(([kind, title]) => ({ group: 'Board', title, icon: 'rows-3', run: () => changeBoard(kind) })),
     { group: 'Board', title: 'Mounting holes in the corners', icon: 'circle-dot', run: drillCorners },
     { group: 'Board', title: 'Clear routes', icon: 'eraser', run: clickOn('clearroute') },
+    { group: 'Board', title: 'Fit the board to the layout', icon: 'minimize-2', run: shrinkToFit },
     {
       group: 'Board',
       title: 'Remove all wires',

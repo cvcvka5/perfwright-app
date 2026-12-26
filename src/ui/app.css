@@ -304,6 +304,12 @@ header {
     display: none;
   }
 }
+/* the three views keep their names where there is room for them */
+@media (min-width: 1400px) {
+  .hrow.tools .seg .lbl {
+    display: inline;
+  }
+}
 @media (max-width: 600px) {
   .brand .lbl {
     display: none;

@@ -138,14 +138,20 @@ function changeBoard(kind) {
   );
 }
 $('kind').onchange = () => changeBoard($('kind').value);
-$('resize').onclick = () => {
+function applySize() {
   const within = (id, most) => Math.max(6, Math.min(most, +$(id).value | 0)),
     d = clone(doc);
   d.board = resized(d.board, within('cols', 120), within('rows', 80));
+  if (d.board.cols === doc.board.cols && d.board.rows === doc.board.rows) return render();
   zoomed = false;
   commit(d);
-};
-for (const id of ['cols', 'rows']) $(id).onkeydown = e => e.key === 'Enter' && $('resize').onclick();
+}
+for (const id of ['cols', 'rows']) {
+  $(id).onchange = applySize;
+  $(id).onkeydown = e => {
+    if (e.key === 'Enter') applySize();
+  };
+}
 $('route').onclick = () => {
   keepBefore('routing');
   const before = doc,

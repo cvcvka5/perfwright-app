@@ -1,0 +1,10 @@
+# every box takes real key presses, and Tab leaves it
+page.keyboard.press("Escape")
+page.click("#cols")
+page.keyboard.press("Control+a")
+page.keyboard.type("33")
+page.keyboard.press("Tab")
+page.wait_for_timeout(150)
+check("a board size can be typed", page.evaluate("window.__pw.doc.board.cols") == 33)
+check("Tab leaves the size box", page.evaluate("document.activeElement.id") != "cols")
+page.keyboard.press("Control+z")

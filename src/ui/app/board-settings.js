@@ -75,7 +75,7 @@ $('boarddlg').onchange = e => {
 $('boarddlg').onclick = e => {
   if (e.target === $('boarddlg') || e.target.closest('[data-x]')) return $('boarddlg').close();
   if (e.target.closest('[data-fit]')) {
-    $('fitbtn').onclick();
+    shrinkToFit();
     return fillBoardDialog();
   }
   if (e.target.closest('[data-measure]')) $('boarddlg').close();
@@ -85,7 +85,7 @@ $('boarddlg').onclick = e => {
     fillBoardDialog();
   }
 };
-$('fitbtn').onclick = () => {
+function shrinkToFit() {
   const d = shrinkBoard(doc, cat);
   if (!d)
     return toast(
@@ -99,4 +99,4 @@ $('fitbtn').onclick = () => {
   commit(d);
   render();
   toast(`The board is now ${d.board.cols} × ${d.board.rows} holes. Ctrl+Z puts it back.`);
-};
+}
