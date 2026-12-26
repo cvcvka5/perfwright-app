@@ -1,3 +1,4 @@
+import { wirePaths } from './wirepath.mjs';
 // The board in three dimensions: solids in millimetres for the board, every part, the solder and the jumpers.
 // x runs along the columns, z down the rows, y up from the component side. Faces turn anticlockwise seen from outside.
 // A part body stays inside its footprint rectangle and the height the checks use; leads may leave it.
@@ -671,19 +672,22 @@ function solderNode(doc, cat) {
 }
 // Jumpers are soldered on the solder side, each a little deeper than the one before so crossings stay readable
 // On a breadboard they plug in from the top instead, each arching a little higher.
-function wireNodes(doc) {
-  const { bread } = doc.board;
+function wireNodes(doc, cat) {
+  const { bread } = doc.board,
+    paths = wirePaths(doc, cat);
   return doc.routes.wires.map((w, i) => {
     const out = node(`W${i + 1}`, 'wire'),
       face = bread ? 0 : -thick,
       deep = bread ? 1.4 + (i % 4) * 0.5 : -thick - 1.4 - (i % 4) * 0.5,
       colour = wireColour(doc, w.net).hex;
-    const ends = [w.a, w.b].map(([x, y]) => [x * PITCH, y * PITCH]);
-    for (const [x, z] of ends) {
+    // the same way round other things, with the same corners, as on the flat board
+    const run = paths[i].map(([x, y]) => [x * PITCH, y * PITCH]);
+    for (const [x, z] of [run[0], run.at(-1)]) {
       bar(out.mesh(LEAD), [x, face, z], [x, deep, z], 0.3, 6);
       if (!bread) column(out.mesh(SOLDER), x, z, 0.8, face - 0.5, face, 8);
     }
-    bar(out.mesh(colour), [ends[0][0], deep, ends[0][1]], [ends[1][0], deep, ends[1][1]], 0.5, 8);
+    for (let k = 1; k < run.length; k++)
+      bar(out.mesh(colour), [run[k - 1][0], deep, run[k - 1][1]], [run[k][0], deep, run[k][1]], 0.5, 8);
     return out;
   });
 }
@@ -699,7 +703,7 @@ export function buildScene(doc, cat) {
     parts.push(solid);
   }
   const solder = doc.board.bread ? [] : [solderNode(doc, cat)];
-  const nodes = [boardNode(doc), ...parts, ...solder, ...wireNodes(doc)];
+  const nodes = [boardNode(doc), ...parts, ...solder, ...wireNodes(doc, cat)];
   return {
     nodes: nodes.filter(n => n.meshes.length).map(({ mesh, ...rest }) => rest),
     size: { w: doc.board.cols * PITCH, d: doc.board.rows * PITCH },

@@ -10,6 +10,7 @@ import { route } from '../src/core/route.mjs';
 import { cat } from './helpers.mjs';
 import { parseProject } from '../src/core/project.mjs';
 import { shrinkBoard } from '../src/core/optimise.mjs';
+import { buildScene } from '../src/core/scene.mjs';
 
 const two = () => {
   let d = newDoc(20, 12);
@@ -166,4 +167,19 @@ test('fitting the board keeps the corners of a jumper on it', () => {
   assert.equal(parseProject(JSON.stringify(s), cat).routes.wires[0].via.length, 2);
   const [a, b] = s.routes.wires[0].via;
   assert.ok(a[0] >= 0 && a[1] >= 0 && b[0] < s.board.cols);
+});
+
+test('the 3D view leads a jumper round its corners', () => {
+  const d = newDoc(20, 20);
+  const bars = via => {
+    d.routes.wires = [{ net: '', a: [2, 2], b: [8, 2], ...(via ? { via } : {}), manual: true }];
+    const wire = buildScene(d, cat).nodes.find(n => n.name === 'W1');
+    return Math.max(...wire.meshes.flatMap(m => m.positions.filter((_, i) => i % 3 === 2)));
+  };
+  assert.ok(
+    bars([
+      [2, 9],
+      [8, 9],
+    ]) > bars(),
+  );
 });
