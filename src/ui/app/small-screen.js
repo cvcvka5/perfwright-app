@@ -60,7 +60,7 @@ function pinch(e) {
 }
 function dragByFinger(e) {
   const el = e.target,
-    part = el.closest('[data-pad], [data-ref]'), // also when the finger is on one of its pins
+    part = el.closest('[data-pad], [data-c], [data-ref]'), // also when the finger is on one of its pins
     stage = $('stage');
   const like = ({ clientX, clientY }) => ({ clientX, clientY, target: part, button: 0 });
   let moved = false;
@@ -92,10 +92,11 @@ $('stage').addEventListener(
     // a pad of a lead counts as its part
     const ref =
       e.target.closest('[data-ref]')?.dataset.ref || e.target.closest('[data-pad]')?.dataset.pad.split('.')[0];
+    // and so is a wire or a trace that was tapped before
+    const run = e.target.closest('[data-c]')?.dataset.c;
     if (
       e.touches.length === 1 &&
-      ref &&
-      (ref === selected || picked().includes(ref)) &&
+      ((run && run === selRun) || (ref && (ref === selected || picked().includes(ref)))) &&
       tool === 'select' &&
       !armed &&
       !modeOn()

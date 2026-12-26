@@ -369,14 +369,16 @@ const symbolAt = target =>
 $('stage').addEventListener('mousedown', e => {
   const ref = e.button === 0 && symbolAt(e.target);
   if (!ref) return;
-  e.preventDefault();
   // taking hold of a symbol means the part still waiting to be placed is not wanted
   if (armed) {
     armed = null;
     renderList();
   }
-  const moving = symbolDrag(ref, e),
-    move = m => moving.to(m),
+  followMouse(e, symbolDrag(ref, e));
+});
+function followMouse(e, moving) {
+  e.preventDefault();
+  const move = m => moving.to(m),
     up = () => {
       removeEventListener('mousemove', move);
       removeEventListener('mouseup', up);
@@ -388,15 +390,18 @@ $('stage').addEventListener('mousedown', e => {
     };
   addEventListener('mousemove', move);
   addEventListener('mouseup', up);
-});
-// a finger drags the symbol that is chosen, and scrolls the sheet anywhere else
+}
+// a finger drags the symbol or wire that is chosen, and scrolls the sheet anywhere else
 $('stage').addEventListener(
   'touchstart',
   e => {
-    const ref = e.touches.length === 1 && symbolAt(e.target);
-    if (!ref || ref !== selected) return;
+    if (e.touches.length !== 1) return;
+    const ref = symbolAt(e.target),
+      wire = wireAt(e.target),
+      chosen = wire && sheetSel?.wire === +wire.dataset.wire;
+    if (!chosen && (!ref || ref !== selected)) return;
     const el = e.target,
-      moving = symbolDrag(ref, e.touches[0]);
+      moving = chosen ? wireDrag(wire, e.touches[0]) : symbolDrag(ref, e.touches[0]);
     const move = m => {
       m.preventDefault();
       moving.to(m.touches[0]);
@@ -467,32 +472,32 @@ function drawFree(at) {
     line = svgEl.querySelector('.ghost');
   if (line && pin) line.setAttribute('points', freeWay(pin, at));
 }
-// a straight piece of a wire can be dragged sideways
-$('stage').addEventListener('mousedown', e => {
-  const g = e.target.closest('[data-wire]');
-  if (e.button || !onSheet() || armed || sheetTool !== 'select' || sheetFrom || !g) return;
-  e.preventDefault();
+// a straight piece of a wire can be dragged sideways. Returns { to(event), drop() } like a symbol's.
+function wireDrag(g, start) {
   const index = +g.dataset.wire,
     path = [...g.querySelector('polyline').points].map(p => [p.x, p.y]),
-    from = sheetPoint(e);
+    from = sheetPoint(start);
   let next = null;
-  const move = m => {
-      const to = sheetPoint(m);
-      if (!next && Math.hypot(to[0] - from[0], to[1] - from[1]) < 5) return;
-      next = bendWire(autoDrawn(doc), index, slide(path, from, to).slice(1, -1));
+  return {
+    to(ev) {
+      const at = sheetPoint(ev);
+      if (!next && Math.hypot(at[0] - from[0], at[1] - from[1]) < 5) return;
+      next = bendWire(autoDrawn(doc), index, slide(path, from, at).slice(1, -1));
       drawSheet(next);
     },
-    up = () => {
-      removeEventListener('mousemove', move);
-      removeEventListener('mouseup', up);
-      if (!next) return;
-      swallow = true;
-      setTimeout(() => (swallow = false), 50);
+    drop() {
+      if (!next) return false;
       sheetReset();
       commit(next);
-    };
-  addEventListener('mousemove', move);
-  addEventListener('mouseup', up);
+      return true;
+    },
+  };
+}
+const wireAt = target =>
+  onSheet() && !armed && sheetTool === 'select' && !sheetFrom ? target.closest('[data-wire]') : null;
+$('stage').addEventListener('mousedown', e => {
+  const g = e.button === 0 && wireAt(e.target);
+  if (g) followMouse(e, wireDrag(g, e));
 });
 // the wire that is being drawn follows the pointer, at right angles like the wire it will be
 $('stage').addEventListener('mousemove', e => {
