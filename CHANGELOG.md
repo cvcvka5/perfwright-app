@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.14] - 2026-12-26
+
+### Added
+
+- Turn the view in quarter turns (button or O), and turn the board over with F.
+
 ## [3.0.13] - 2026-12-26
 
 ### Added

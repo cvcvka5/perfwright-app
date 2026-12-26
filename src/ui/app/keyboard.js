@@ -39,6 +39,8 @@ const KEYS = [
       ['@mount', 'Mounting hole'],
       ['@erase', 'Erase'],
       ['@note', 'Note: write on the board, move name tags'],
+      ['@flip', 'Turn the board over'],
+      ['@spin', 'Turn the view a quarter'],
       ['Esc', 'Stop what you are doing'],
     ],
   ],
@@ -164,6 +166,8 @@ document.addEventListener('keydown', e => {
       commitMoved(d);
     }
   }
+  if (action === 'flip' && !modeOn()) $(view === 'bottom' ? 'vtop' : 'vbot').click();
+  if (action === 'spin' && view !== 'schematic') turnView();
   if (action === 'stand' && selected) {
     const d = clone(doc);
     const p = d.parts.find(q => q.ref === selected);
@@ -196,7 +200,10 @@ document.addEventListener('keydown', e => {
   if (step && onBoard && !armed && view !== 'schematic') {
     e.preventDefault();
     const by = e.shiftKey ? 5 : 1; // Shift for longer moves
-    nudge((view === 'bottom' ? -step[0] : step[0]) * by, step[1] * by);
+    // the arrows go the way they point on the screen, however the board is turned
+    let [dx, dy] = step;
+    for (let k = 0; k < spin; k++) [dx, dy] = [dy, -dx];
+    nudge((view === 'bottom' ? -dx : dx) * by, dy * by);
   }
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
     e.preventDefault();

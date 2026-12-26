@@ -7,11 +7,23 @@ let CELL = 20,
   zoomed = false;
 let drag = null,
   mouse = null;
+// quarter turns of the picture on the screen; the layout itself does not change
+let spin = 0;
 const holeAt = (svgEl, ev) => {
   const r = svgEl.getBoundingClientRect(),
-    hole = r.width / doc.board.cols; // square; the drawing may go on below the board
-  const x = (ev.clientX - r.left) / hole,
-    y = (ev.clientY - r.top) / hole;
+    [w, h] = spin % 2 ? [r.height, r.width] : [r.width, r.height],
+    // the pointer, turned back round the middle of the picture
+    dx = ev.clientX - r.left - r.width / 2,
+    dy = ev.clientY - r.top - r.height / 2,
+    [ux, uy] = [
+      [dx, dy],
+      [dy, -dx],
+      [-dx, -dy],
+      [-dy, dx],
+    ][spin],
+    hole = w / doc.board.cols; // square; the drawing may go on below the board
+  const x = (ux + w / 2) / hole,
+    y = (uy + h / 2) / hole;
   const hx = Math.floor(x),
     hy = Math.floor(y);
   return [view === 'bottom' ? doc.board.cols - 1 - hx : hx, hy];
@@ -26,6 +38,18 @@ function hangRoom() {
     right = most(r => r.x1 - cols + 0.5),
     [a, b] = view === 'bottom' ? [right, left] : [left, right];
   return `${most(r => -0.5 - r.y0)}px ${b}px ${most(r => r.y1 - rows + 0.5)}px ${a}px`;
+}
+// where the picture sits in the stage, and which way up
+function seat(s) {
+  const stage = $('stage');
+  s.style.margin = hangRoom();
+  if (!spin) return;
+  s.style.rotate = spin * 90 + 'deg';
+  if (!(spin % 2)) return;
+  // on its side the picture takes a box of the other shape, centred while there is room
+  const { width: w, height: h } = s.viewBox.baseVal,
+    room = (across, size) => Math.max(20, (across - size) / 2);
+  s.style.margin = `${room(stage.clientHeight, w) + (w - h) / 2}px ${(h - w) / 2}px ${(w - h) / 2}px ${room(stage.clientWidth, h) + (h - w) / 2}px`;
 }
 // the board as it is shown on the page, also while something is being dragged
 const boardPicture = (d, more) =>
@@ -56,7 +80,7 @@ function drawBoard() {
     erase: tool === 'erase',
   });
   const s = stage.firstChild;
-  s.style.margin = hangRoom();
+  seat(s);
   s.setAttribute('overflow', 'visible'); // for parts past the edge
   s.append(...shown);
   if (selected) {
@@ -100,7 +124,7 @@ let framed = '';
 function showParts() {
   const el = $('stage'),
     now = `${doc.parts.length} ${doc.board.cols} ${doc.board.rows} ${el.clientWidth}`,
-    at = !zoomed && view === 'top' && now !== framed && partsFit(el);
+    at = !zoomed && !spin && view === 'top' && now !== framed && partsFit(el);
   // once for a new set of parts, so a board the reader has scrolled stays put
   if (!at) return;
   framed = now;
@@ -112,17 +136,16 @@ const fit = whole => {
     margin = el.clientWidth < 600 ? 36 : 40; // never less than the hole numbers need on both sides
   // with parts on the case the drawing goes on below the board
   const rows = doc.parts.some(p => p.onCase)
-    ? boardPicture(doc, { cell: 10 }).match(/viewBox="0 0 [\d.]+ ([\d.]+)/)[1] / 10
-    : doc.board.rows;
+      ? boardPicture(doc, { cell: 10 }).match(/viewBox="0 0 [\d.]+ ([\d.]+)/)[1] / 10
+      : doc.board.rows,
+    [across, down] = spin % 2 ? [rows, doc.board.cols] : [doc.board.cols, rows];
   // a wide edge around the outer holes takes room too
   const past = doc.board.bread ? 0 : Math.max(0, (2 * dimsOf(doc.board).border) / pitchNow() - 1);
   CELL = Math.max(
     CELL_MIN,
     Math.min(
       40,
-      Math.floor(
-        Math.min((el.clientWidth - margin) / (doc.board.cols + past), (el.clientHeight - margin) / (rows + past)),
-      ),
+      Math.floor(Math.min((el.clientWidth - margin) / (across + past), (el.clientHeight - margin) / (down + past))),
     ),
   );
   CELL = Math.max(CELL, (!whole && partsFit(el)?.cell) || 0);
@@ -203,6 +226,12 @@ $('stage').addEventListener('pointerdown', e => {
 });
 
 const S = () => $('stage').querySelector('svg');
+function turnView() {
+  spin = (spin + 1) % 4;
+  zoomed = false;
+  render();
+}
+$('vspin').onclick = turnView;
 $('stage').onmouseleave = () => showHole(null);
 $('stage').onmousemove = ev => {
   const s = S();
@@ -227,7 +256,7 @@ $('stage').onmousemove = ev => {
     const l = sc.scrollLeft,
       t = sc.scrollTop;
     sc.innerHTML = boardPicture(drag.d);
-    sc.firstChild.style.margin = hangRoom();
+    seat(sc.firstChild);
     sc.firstChild.setAttribute('overflow', 'visible');
     sc.scrollLeft = l;
     sc.scrollTop = t;

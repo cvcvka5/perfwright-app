@@ -26,6 +26,8 @@ const KEYMAP = [
   ['rotate', 'Rotate the part', 'R'],
   ['stand', 'Stand a part up', 'U'],
   ['lock', 'Keep a part in place', 'L'],
+  ['flip', 'Turn the board over', 'F'],
+  ['spin', 'Turn the view a quarter', 'O'],
 ];
 
 const onOffSetting = (id, cat, title, text, def = true) => ({ id, cat, title, text, type: 'bool', def });
