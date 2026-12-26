@@ -21,7 +21,8 @@ pub enum Kind {
     /// A microcontroller pin: a voltage behind a resistance, both set from outside.
     Pin { volts: f64, ohms: f64 },
     Gate { op: Gate, high: bool },
-    Amp { open_drain: bool, region: i8, start: i8, ohms: f64 },
+    /// With a gain: nodes 5 is the reference, and the output is the reference plus gain times the difference.
+    Amp { open_drain: bool, region: i8, start: i8, ohms: f64, gain: f64 },
     Timer { q: bool },
     Counter { count: usize, clk: bool },
     Shift { reg: u8, latch: u8, srclk: bool, rclk: bool },
@@ -156,7 +157,7 @@ pub struct Sim {
 impl Sim {
     /// R a b ohms | C a b farads | L a b henry | V plus minus volts
     /// D anode cathode forward_volts_at_10mA | Q c b e polarity | M d g s polarity vth
-    /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain [ohms]
+    /// S a b closed | G op vdd gnd out in.. | A out in+ in- vneg vpos open_drain [ohms [gain ref]]
     /// T gnd trig out reset ctrl thr dis vcc | J vdd gnd clk inh rst co q0..q9
     /// P pin gnd [volts ohms] (starts floating without them, see `set_pin`)
     /// U in out volts reference drop amps
@@ -204,7 +205,12 @@ impl Sim {
                     if n.len() < 4 { return Err(bad()); }
                     (Kind::Gate { op, high: false }, n)
                 }
-                "A" => (Kind::Amp { open_drain: num(5)? != 0.0, region: 1, start: 1, ohms: if rest.len() > 6 { positive(6)? } else { R_OUT } }, nodes(0, 5)?),
+                "A" => {
+                    let mut n = nodes(0, 5)?;
+                    let fixed = rest.len() > 8;
+                    if fixed { n.push(nodes(8, 9)?[0]); }
+                    (Kind::Amp { open_drain: num(5)? != 0.0, region: 1, start: 1, ohms: if rest.len() > 6 { positive(6)? } else { R_OUT }, gain: if fixed { positive(7)? } else { 2000.0 } }, n)
+                }
                 "T" => (Kind::Timer { q: false }, nodes(0, 8)?),
                 "J" => (Kind::Counter { count: 0, clk: false }, nodes(0, 16)?),
                 "H" => (Kind::Shift { reg: 0, latch: 0, srclk: false, rclk: false }, nodes(0, 16)?),
@@ -449,14 +455,17 @@ impl Sim {
                         let rail = if *high { n[0] } else { n[1] };
                         m.drive(n[2], rail, 0.0, R_OUT);
                     }
-                    Kind::Amp { open_drain, region, start, ohms } => {
+                    Kind::Amp { open_drain, region, start, ohms, gain } => {
                         let (out, p, neg, lo, hi) = (n[0], n[1], n[2], n[3], n[4]);
                         let vd = at(&x, p) - at(&x, neg);
-                        const GAIN: f64 = 2000.0;
-                        let floor = at(&x, lo);
+                        let reference = n.get(5).copied();
+                        // an op-amp of the usual kind reaches the lower rail, a gain block stays a volt off both
+                        let off = if reference.is_some() { ((at(&x, hi) - at(&x, lo)) / 2.0).clamp(0.0, 1.0) } else { 0.0 };
+                        let floor = at(&x, lo) + off;
                         let top = (at(&x, hi) - 1.2).max(floor);
-                        let mid = (floor + top) / 2.0;
-                        let want = mid + GAIN * vd;
+                        let gain = *gain;
+                        let mid = reference.map_or((floor + top) / 2.0, |r| at(&x, r));
+                        let want = mid + gain * vd;
                         if iteration == 0 { *start = *region; }
                         // Move one region at a time. Positive feedback never settles that way,
                         // so after 30 tries the part snaps to the other rail and stays there.
@@ -482,12 +491,15 @@ impl Sim {
                             m.add(out, out, g);
                             m.inject(out, g * top);
                         } else if next < 0 {
-                            m.drive(out, lo, 0.0, r);
+                            m.drive(out, lo, off, r);
                         } else {
                             m.add(out, out, g);
-                            m.add(out, p, -g * GAIN);
-                            m.add(out, neg, g * GAIN);
-                            m.inject(out, g * mid);
+                            m.add(out, p, -g * gain);
+                            m.add(out, neg, g * gain);
+                            match reference {
+                                Some(r) => m.add(out, r, -g),
+                                None => m.inject(out, g * mid),
+                            }
                         }
                     }
                     Kind::Regulator { volts, drop, amps, region } => {

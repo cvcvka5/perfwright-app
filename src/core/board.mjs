@@ -80,12 +80,15 @@ export class Board {
       const drive = (pin, high) =>
         drives[pin] !== undefined &&
         this.set(drives[pin], ...(high === null ? OPEN : high ? [Math.round(level(supply) * 10) / 10, DRIVE] : DOWN));
+      // like drive, but with any voltage and strength
+      const put = (pin, volts, ohms) =>
+        drives[pin] !== undefined && this.set(drives[pin], Math.round(volts * 10) / 10, Math.round(ohms));
       const watched = Object.keys(pins).filter(pin => pin !== supply && pin !== ground);
       return {
         ref,
         kind,
         fedBy: d.fedBy,
-        device: new Make(id, { level, drive, see: reader(d), value: d.value, wired: new Set(Object.keys(pins)) }),
+        device: new Make(id, { level, drive, put, see: reader(d), value: d.value, wired: new Set(Object.keys(pins)) }),
         ready: () => level(supply) > 2.8,
         watched: watched.map(pin => ({ pin, node: pins[pin], high: false })),
         ground: pins[ground],
@@ -166,6 +169,8 @@ export class Board {
   due(from, stop) {
     if (this.coming.length) stop = Math.min(stop, Math.max(from + 1, this.coming[0][0]));
     for (const s of this.sonars) for (const t of [s.from, s.to]) if (t > from && t < stop) stop = t;
+    for (const { device } of this.listeners)
+      if (device.next !== undefined) stop = Math.min(stop, Math.max(from + 1, Math.ceil(device.next * HZ)));
     for (const { device } of this.lines)
       if (device.plan.length) stop = Math.min(stop, Math.max(from + 1, device.plan[0][0] * 16));
     return stop;

@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.28] - 2026-12-26
+
+### Added
+
+- The simulator now has the MAX7219 on its own (it scans a seven-segment display wired to it), the LM386 audio amplifier and the AD620 instrumentation amplifier.
+
 ## [3.0.27] - 2026-12-26
 
 ### Fixed

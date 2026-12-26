@@ -101,11 +101,15 @@ class Max7219 {
     this.test = false;
     this.word = 0;
     this.version = 0;
+    this.latch = 'CS';
   }
   edge(pin, high) {
     if (!high) return;
     if (pin === 'CLK') this.word = ((this.word << 1) | (this.level('DIN') > 2 ? 1 : 0)) & 0xffff;
-    if (pin !== 'CS') return;
+    if (pin !== this.latch) return;
+    this.load();
+  }
+  load() {
     const register = (this.word >> 8) & 15,
       data = this.word & 255;
     this.version++;
@@ -122,6 +126,79 @@ class Max7219 {
       if (!this.on || i > this.limit) return 0;
       return (this.decode >> i) & 1 ? CODE_B[row & 15] | (row & 128) : row;
     });
+  }
+}
+
+// The MAX7219 on its own scans its digits one after the other, 800 times a second for eight (its datasheet).
+// DIG pins sink, SEG pins source a current set by the resistor from ISET to the supply.
+const SEGMENTS = ['SEGDP', 'SEGA', 'SEGB', 'SEGC', 'SEGD', 'SEGE', 'SEGF', 'SEGG'],
+  SLOT = 1 / (800 * 8);
+class Max7219Chip extends Max7219 {
+  constructor(id, context) {
+    super(id, context);
+    this.put = context.put;
+    this.latch = 'LOAD';
+    this.intensity = 0;
+    this.digit = 0;
+    this.lit = false;
+  }
+  edge(pin, high) {
+    // the last bit of a 16-bit word comes out again, for the next chip in a chain
+    if (pin === 'CLK' && !high) return this.put('DOUT', this.word & 0x8000 ? this.level('V+') : 0, 40);
+    super.edge(pin, high);
+  }
+  load() {
+    if (((this.word >> 8) & 15) === 10) this.intensity = this.word & 15;
+    super.load();
+    this.next ??= 0;
+  }
+  // amps of a lit segment: about 20 mA with 28 kohm, at most 40 mA. ISET has 100 ohm inside to ground.
+  current() {
+    const at = this.level('ISET'),
+      resistor = at > 1e-4 ? (100 * (this.level('V+') - at)) / at : Infinity;
+    return Math.min(0.04, 560 / resistor);
+  }
+  blank() {
+    const supply = this.level('V+');
+    for (const name of SEGMENTS) this.put(name, 0, 40);
+    for (let i = 0; i < 8; i++) this.put('DIG' + i, supply, 40);
+  }
+  // next: when something changes again
+  look(now) {
+    if (this.next === undefined || now < this.next - 1e-9) return;
+    if (!this.on && !this.test) {
+      this.blank();
+      this.next = undefined;
+      return;
+    }
+    const duty = (2 * (this.test ? 15 : this.intensity) + 1) / 32;
+    if (this.lit && duty < 0.9) {
+      this.blank();
+      this.lit = false;
+      this.next = now + SLOT * (1 - duty);
+      return;
+    }
+    const count = this.test ? 8 : this.limit + 1,
+      supply = this.level('V+'),
+      amps = this.current();
+    this.blank();
+    this.digit = (this.digit + 1) % count;
+    let byte = this.rows[this.digit];
+    if ((this.decode >> this.digit) & 1) byte = CODE_B[byte & 15] | (byte & 128);
+    if (this.test) byte = 255;
+    SEGMENTS.forEach((name, i) => {
+      // SEGDP is bit 7, then A down to G
+      const bit = i ? 7 - i : 7;
+      if ((byte >> bit) & 1 && amps > 0) this.put(name, supply, Math.max(20, (supply - 2) / amps));
+    });
+    this.put('DIG' + this.digit, 0, 5);
+    this.lit = true;
+    this.next = now + SLOT * (duty < 0.9 ? duty : 1);
+  }
+  state() {
+    if (this.current() <= 0) return { text: 'no resistor from ISET to the supply, so nothing lights', bad: true };
+    if (this.test) return { text: 'display test: everything lit' };
+    return { text: this.on ? `showing ${this.limit + 1} digits` : 'shut down until the program wakes it' };
   }
 }
 
@@ -255,6 +332,16 @@ export const SCREENS = [
   { test: /^lcd-(1602|2004)$/, kind: 'lcd', Make: ParallelLcd, supply: 'VDD', ground: 'VSS', held: [] },
   { test: /^tm1637-display$/, kind: 'digits', Make: Tm1637, supply: 'VCC', ground: 'GND', held: ['CLK', 'DIO'] },
   { test: /^max7219-matrix$/, kind: 'dots', Make: Max7219, supply: 'VCC', ground: 'GND', held: [] },
+  {
+    test: /^max7219$/,
+    kind: 'scan',
+    Make: Max7219Chip,
+    supply: 'V+',
+    ground: 'GND',
+    held: [],
+    driven: [...SEGMENTS, 'DOUT', ...Array.from({ length: 8 }, (_, i) => 'DIG' + i)],
+    inside: [['ISET', 100]], // resistors to ground within the chip
+  },
   { test: /^ws2812b-strip$/, kind: 'strip', Make: Strip, supply: '+5V', ground: 'GND', held: [] },
   { test: /^ds1302$/, kind: 'clock', Make: Ds1302, supply: 'VCC2', ground: 'GND', held: [], driven: ['IO'] },
 ].map(model => ({ driven: ['DIO'], knobs: [], ...model }));

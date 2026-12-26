@@ -86,6 +86,28 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
   };
 
   // sensor modules and relays, from what modules.mjs says about them
+  // the parts of a kind that sit straight between two nodes
+  const twoEnds = (a, b, kind) =>
+    doc.parts.filter(q => {
+      if (!kind(q.id)) return false;
+      const ends = [pinNode(q.ref + '.1'), pinNode(q.ref + '.2')];
+      return ends.includes(a) && ends.includes(b) && a !== b;
+    });
+  // LM386: 20 alone, 200 with a capacitor from pin 1 to pin 8, in between with a resistor in series with it
+  // (1.2 kohm gives 50, as in the datasheet)
+  const lm386Gain = (a, b) => {
+    const isCap = id => /^(cap-|supercap)/.test(id);
+    if (twoEnds(a, b, isCap).length) return 200;
+    for (const r of doc.parts.filter(q => isResistor(q.id))) {
+      const ends = [pinNode(r.ref + '.1'), pinNode(r.ref + '.2')];
+      for (const [near, far] of [ends, [...ends].reverse()])
+        if (near === a && twoEnds(far, b, isCap).length)
+          return Math.round(20 + (180 * 240) / (240 + parseValue(r.value, 1200)));
+        else if (near === b && twoEnds(far, a, isCap).length)
+          return Math.round(20 + (180 * 240) / (240 + parseValue(r.value, 1200)));
+    }
+    return 20;
+  };
   const addModule = ({ ref, id }, pieces, at) => {
     const supply = at('VCC') ?? at('VDD') ?? at('3.3V') ?? at('VS') ?? at('+') ?? at('+5V'),
       gnd = at('GND') ?? at('-') ?? 0,
@@ -405,7 +427,27 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         'ic',
         `H ${['VCC', 'GND', 'SER', 'SRCLK', 'RCLK', 'nOE', 'nSRCLR', 'QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH', "QH'"].map(at).join(' ')}`,
       );
-    else if (
+    else if (id === 'lm386') {
+      // half the supply at rest, both inputs tied to ground inside; the output is strong enough for a speaker
+      const [vs, gnd, out, bypass] = [at('VS'), at('GND'), at('OUT'), at('BYPASS')];
+      add(
+        ref,
+        'ic',
+        `A ${out} ${at('IN+')} ${at('IN-')} ${gnd} ${vs} 0 1 ${lm386Gain(at('GAIN1'), at('GAIN2'))} ${bypass}`,
+      );
+      lines.push(`R ${vs} ${bypass} 15000`, `R ${bypass} ${gnd} 15000`);
+      lines.push(`R ${at('IN+')} ${gnd} 50000`, `R ${at('IN-')} ${gnd} 50000`, `R ${vs} ${gnd} 1800`);
+    } else if (id === 'ad620') {
+      // gain 1 + 49.4k over the resistor between the two RG pins
+      const resistor = twoEnds(at('RG1'), at('RG2'), isResistor)
+        .map(q => parseValue(q.value, 1000))
+        .reduce((sum, ohms) => sum + 1 / ohms, 0);
+      add(
+        ref,
+        'ic',
+        `A ${at('OUT')} ${at('IN+')} ${at('IN-')} ${at('V-')} ${at('V+')} 0 40 ${1 + 49400 * resistor} ${at('REF')}`,
+      );
+    } else if (
       def.cat === 'analog' &&
       (def.pins.some(q => q.name === 'OUT1') || /^(lm741|op07|ne5534|lm311)$/.test(id))
     ) {
@@ -567,7 +609,7 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         });
         add(x.ref, 'wire', `P ${wire} ${power.gnd}`);
       } else if (listenerModel(x.id)) {
-        const { supply, ground, held, driven, knobs } = listenerModel(x.id),
+        const { supply, ground, held, driven, knobs, inside = [] } = listenerModel(x.id),
           pins = connected(x),
           drives = {};
         for (const name of driven)
@@ -575,6 +617,8 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
             drives[name] = lines.length;
             add(x.ref, 'wire', `P ${pins[name]} ${pins[ground] ?? 0}`);
           }
+        for (const [name, ohms] of inside)
+          if (pins[name] !== undefined) lines.push(`R ${pins[name]} ${pins[ground] ?? 0} ${ohms}`);
         for (const name of held)
           if (pins[name] !== undefined && pins[supply] !== undefined)
             lines.push(`R ${pins[supply]} ${pins[name]} 10000`);
