@@ -1916,15 +1916,12 @@
       "ssd1306-i2c-vcc-gnd",
       "micro-sd-module",
       "pca9685-servo-driver",
-      "adafruit-aht20",
-      "adafruit-adxl345",
       "sparkfun-max30105",
       "adafruit-mcp4725",
       "adafruit-max31855",
       "adafruit-hmc5883l",
       "adafruit-as5600",
       "sparkfun-ad8232",
-      "adafruit-mpr121",
       "hc-12",
       "max485-module",
       "uln2003-board",
@@ -1936,9 +1933,7 @@
       "adafruit-bmp280-stemma-qt",
       "reed-switch-glass",
       "ds1307-tiny-rtc",
-      "st7735-tft-18",
       "adafruit-ili9341-tft",
-      "nokia-5110",
       "ttp223-touch",
       "esp32-devkit-v1",
       "esp32-c3-devkitm-1",
@@ -2127,5 +2122,10 @@
   ],
   "unverified": true,
   "note": "no drawing with a length was read for these"
-}
+},
+  {"ids": ["adafruit-aht20"], "w": 25.4, "d": 17.8, "dy": -6.36, "source": "https://makerlab-electronics.com/products/adafruit-aht20-temperature-and-humidity-sensor-breakout-board-stemma-qt-qwiic", "note": "board size from a reseller listing; pin row taken as 2.54 from a long edge"},
+  {"ids": ["adafruit-adxl345"], "w": 25, "d": 19, "dy": -6.96, "source": "https://www.rapidonline.com/adafruit-1231-adxl345-triple-axis-accelerometer-73-5332", "note": "board size from a distributor listing; pin row taken as 2.54 from a long edge"},
+  {"ids": ["adafruit-mpr121"], "w": 33, "d": 19, "dy": -6.96, "source": "https://www.melopero.com/?p=50897", "note": "board size from a reseller listing; pin row taken as 2.54 from a long edge"},
+  {"ids": ["nokia-5110"], "w": 45, "d": 45, "dy": -19.96, "source": "https://sparkfun.com/products/retired/10773", "note": "45 x 45 board; pin row taken as 2.54 from one edge"},
+  {"ids": ["st7735-tft-18"], "w": 35, "d": 56, "dy": -25.46, "source": "https://funduinoshop.com/media/pdf/7c/25/56/F23109098.pdf", "note": "35 x 56 module; pin row taken as 2.54 from a short edge"}
 ]

@@ -14,4 +14,4 @@ What is planned next, most useful first. Ideas are welcome as [issues](https://g
 
 **Waiting for data**
 
-- Drawings of some modules are larger than their real size. This needs dimensions from datasheets.
+- Many modules are still drawn as just their pin header, smaller than the real board. Each needs a size from its maker.

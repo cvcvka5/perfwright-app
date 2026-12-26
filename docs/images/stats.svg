@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="880" height="128" viewBox="0 0 880 128" role="img" aria-label="552 parts built in, 488 work in the simulator, 417 with a sourced body size, 3 board types" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="128" viewBox="0 0 880 128" role="img" aria-label="552 parts built in, 506 work in the simulator, 422 with a sourced body size, 3 board types" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
 <rect width="880" height="128" rx="12" fill="#0f1420"/>
 <text x="110" y="66" text-anchor="middle" font-size="38" font-weight="700" fill="#e3b341">552</text>
 <text x="110" y="96" text-anchor="middle" font-size="13" fill="#b8c3d6">parts built in</text>
-<text x="330" y="66" text-anchor="middle" font-size="38" font-weight="700" fill="#e3b341">488</text>
+<text x="330" y="66" text-anchor="middle" font-size="38" font-weight="700" fill="#e3b341">506</text>
 <text x="330" y="96" text-anchor="middle" font-size="13" fill="#b8c3d6">work in the simulator</text>
-<text x="550" y="66" text-anchor="middle" font-size="38" font-weight="700" fill="#e3b341">417</text>
+<text x="550" y="66" text-anchor="middle" font-size="38" font-weight="700" fill="#e3b341">422</text>
 <text x="550" y="96" text-anchor="middle" font-size="13" fill="#b8c3d6">with a sourced body size</text>
 <text x="770" y="66" text-anchor="middle" font-size="38" font-weight="700" fill="#e3b341">3</text>
 <text x="770" y="96" text-anchor="middle" font-size="13" fill="#b8c3d6">board types</text>

@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.33] - 2026-12-26
+
+### Changed
+
+- The AHT20, ADXL345, MPR121, Nokia 5110 and 1.8 inch ST7735 modules are drawn at their real board size instead of as a bare pin header.
+
 ## [3.0.32] - 2026-12-26
 
 ### Added
