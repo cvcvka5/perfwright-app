@@ -52,6 +52,15 @@ jobs:
           cp dist/index.html "release/perfwright-$VERSION.html"
           for kind in .AppImage .deb .rpm -setup.exe .dmg .html; do ls release/*"$kind"; done
           (cd release && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
-          awk -v v="$VERSION" '$0 ~ "^## \\[" { on = index($0, "[" v "]") } on && $0 !~ "^## \\["' CHANGELOG.md > notes.md
+          # every version since the last release, grouped by kind
+          prev=$(gh release view --json tagName --jq '.tagName | ltrimstr("v")' || true)
+          awk -v v="$VERSION" -v prev="$prev" '
+            /^## \[/ { if (prev != "" && index($0, "[" prev "]")) exit; if (index($0, "[" v "]")) on = 1; next }
+            on && /^### / { kind = $2; next }
+            on && /^- / { list[kind] = list[kind] $0 "\n" }
+            END {
+              n = split("Added Changed Fixed Removed", k, " ")
+              for (i = 1; i <= n; i++) if (list[k[i]] != "") printf "### %s\n\n%s\n", k[i], list[k[i]]
+            }' CHANGELOG.md > notes.md
           printf '\n[How to install](https://github.com/%s/blob/main/docs/install.md)\n' "$GITHUB_REPOSITORY" >> notes.md
       - run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Perfwright $VERSION" --notes-file notes.md release/*

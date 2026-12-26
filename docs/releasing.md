@@ -14,6 +14,6 @@
 3. Merge to `main` through a pull request.
 4. Run the **Release** workflow on `main` (Actions > Release > Run workflow).
 
-The workflow builds for Linux, Windows and macOS, starts each app and lets it check itself, and only then publishes a release with the installers, the single-file page, checksums and the changelog entry. If any system fails, nothing is published.
+The workflow builds for Linux, Windows and macOS, starts each app and lets it check itself, and only then publishes a release with the installers, the single-file page, checksums and the changelog entries of every version since the last release. If any system fails, nothing is published.
 
 macOS runners use ten times as many Actions minutes as Linux ones on a private repository, and Windows runners twice as many. Pull requests therefore build macOS only when the desktop code itself changed.
