@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.32] - 2026-12-26
+
+### Added
+
+- Code can read the AS5600 angle sensor, the HMC5883L compass and the TCS34725 colour sensor, with sliders for what they measure.
+
 ## [3.0.31] - 2026-12-26
 
 ### Added

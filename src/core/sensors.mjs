@@ -345,6 +345,56 @@ class Light {
   }
 }
 
+// ---- AS5600: the angle of a magnet, 4096 steps to a turn ----
+class Angle extends Registers {
+  sample() {
+    const steps = Math.round((this.see('angle') / 360) * 4096) & 4095;
+    this.memory[0x0b] = 0x20; // a magnet is there
+    this.put(0x0c, steps); // raw
+    this.put(0x0e, steps);
+  }
+}
+
+// ---- HMC5883L: a compass held level in a field of 0.2 gauss along the ground and 0.4 down ----
+const LSB_PER_GAUSS = [1370, 1090, 820, 660, 440, 390, 330, 230];
+class Compass extends Registers {
+  constructor(see) {
+    super(see);
+    this.memory.set([0x10, 0x20, 0x01]);
+    this.memory.set([0x48, 0x34, 0x33], 0x0a); // "H43"
+  }
+  sample() {
+    const scale = LSB_PER_GAUSS[this.memory[1] >> 5],
+      heading = (this.see('heading') * Math.PI) / 180;
+    const axes = [0.2 * Math.cos(heading), -0.4, 0.2 * Math.sin(heading)]; // the chip's order: X, Z, Y
+    axes.forEach((gauss, i) => this.put(3 + 2 * i, Math.round(gauss * scale) & 0xffff));
+    this.memory[9] = 1;
+  }
+}
+
+// ---- TCS34725: every address goes with the command bit; clear, red, green and blue, low byte first ----
+class Colour extends Registers {
+  constructor(see) {
+    super(see);
+    this.memory[0x12] = 0x44;
+  }
+  write(byte) {
+    if (!this.first) return super.write(byte);
+    if (byte & 0x80) this.at = byte & 0x1f;
+    this.first = false;
+    return true;
+  }
+  sample() {
+    const colours = ['red', 'green', 'blue'].map(name => this.see(name) * 4),
+      clear = colours.reduce((sum, v) => sum + v, 0);
+    [clear, ...colours].forEach((count, i) => {
+      this.memory[0x14 + 2 * i] = count & 255;
+      this.memory[0x15 + 2 * i] = count >> 8;
+    });
+    this.memory[0x13] = 1; // a reading is there
+  }
+}
+
 // What the user can set: [name, label, lowest, highest, step, at the start]
 const TEMPERATURE = ['temperature', '°C', -20, 60, 0.5, 21],
   HUMIDITY = ['humidity', '% humidity', 0, 100, 1, 45],
@@ -387,6 +437,15 @@ export const SENSORS = [
   [/^(adafruit-|ky-053-)?ads1115$/, 'adc', byPin(/^ADDR$/, 0x48, 0x48, 0x49, 0x4a, 0x4b), see => new Adc(see), []],
   [/^(adafruit-)?ina219(-stemma-qt)?$/, 'power', 0x40, see => new Power(see), []],
   [/^adafruit-aht20$/, 'humidity', 0x38, see => new Aht20(see), [TEMPERATURE, HUMIDITY]],
+  [/^adafruit-as5600$/, 'angle', 0x36, see => new Angle(see), [['angle', '° of the magnet', 0, 359, 1, 90]]],
+  [/^adafruit-hmc5883l$/, 'compass', 0x1e, see => new Compass(see), [['heading', '° heading', 0, 359, 1, 0]]],
+  [
+    /^adafruit-tcs34725$/,
+    'colour',
+    0x29,
+    see => new Colour(see),
+    ['red', 'green', 'blue'].map(c => [c, `${c} light`, 0, 255, 1, 128]),
+  ],
   [/^adafruit-sht31$/, 'humidity', byPin(/^ADR$/, 0x44, 0x44, 0x45), see => new Sht31(see), [TEMPERATURE, HUMIDITY]],
 ].map(([test, kind, address, make, knobs]) => ({
   test,
