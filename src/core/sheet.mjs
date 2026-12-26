@@ -2,7 +2,8 @@
 //
 // The nets of the document say what is connected, here as everywhere. doc.sheet only says how that is drawn:
 //   symbols  { ref: [x, y, turns] }   a symbol that is not listed gets a place by itself
-//   wires    [[pin, pin]]             pins of one net that are drawn with a line between them
+//   wires    [[pin, pin, corners?]]   pins of one net that are drawn with a line between them
+//   stubs    { pin: [[x, y]] }        a free wire from a pin, with the name of its net at the far end
 //   labels   [pin]                    pins whose wire was given the name of the net by hand
 //   hand     true                     the drawing is a person's now, so nothing is wired by itself
 import { addPart, connect, keepManual, netMap, pinHoles, renameNet, unusedNet } from './doc.mjs';
@@ -167,7 +168,9 @@ export function pruneSheet(doc) {
     symbols = Object.entries(doc.sheet.symbols || {}).filter(([ref]) => refs.has(ref)),
     wires = liveWires(doc),
     labels = (doc.sheet.labels || []).filter(pin => nets.has(pin)),
+    stubs = Object.entries(doc.sheet.stubs || {}).filter(([pin]) => labels.includes(pin)),
     sheet = {
+      ...(stubs.length ? { stubs: Object.fromEntries(stubs) } : {}),
       ...(symbols.length ? { symbols: Object.fromEntries(symbols) } : {}),
       ...(wires.length ? { wires } : {}),
       ...(labels.length ? { labels } : {}),
@@ -180,12 +183,15 @@ export function pruneSheet(doc) {
 }
 // the drawing with other references; `now` gives the new one for an old one
 export function renameOnSheet(sheet, now) {
+  // a schematic without stubs stays without
+  const stubs = sheet.stubs && Object.entries(sheet.stubs).map(([id, at]) => [id.replace(/^[^.]+/, now), at]);
   const pin = id => id.replace(/^[^.]+/, now);
   return {
     ...(sheet.symbols
       ? { symbols: Object.fromEntries(Object.entries(sheet.symbols).map(([ref, at]) => [now(ref), at])) }
       : {}),
-    ...(sheet.wires ? { wires: sheet.wires.map(wire => wire.map(pin)) } : {}),
+    ...(sheet.wires ? { wires: sheet.wires.map(([a, b, ...rest]) => [pin(a), pin(b), ...rest]) } : {}),
+    ...(stubs ? { stubs: Object.fromEntries(stubs) } : {}),
     ...(sheet.labels ? { labels: sheet.labels.map(pin) } : {}),
     ...(sheet.hand ? { hand: true } : {}),
   };
@@ -215,12 +221,15 @@ export function tidySheet(doc) {
   if (!doc.sheet?.symbols) return doc;
   const d = clone(doc);
   delete d.sheet.symbols;
+  // corners and free wires were drawn round the old places
+  delete d.sheet.stubs;
+  if (d.sheet.wires) d.sheet.wires = d.sheet.wires.map(([a, b]) => [a, b]);
   return pruneSheet(d);
 }
 
 const withSheet = (doc, changes) => ({ ...doc, sheet: { ...doc.sheet, ...changes } });
 // Draws a wire between two pins. Pins that were apart are on one net afterwards.
-export function drawWire(doc, a, b) {
+export function drawWire(doc, a, b, via = []) {
   if (a === b) return doc;
   const nets = netMap(doc),
     from = nets.get(a),
@@ -233,7 +242,10 @@ export function drawWire(doc, a, b) {
     if (from !== undefined && rank(to) > rank(from)) d = renameNet(d, netMap(d).get(a), to);
   }
   const wires = liveWires(d);
-  if (!wires.some(([p, q]) => pairKey(p, q) === pairKey(a, b))) wires.push([a, b]);
+  const same = wires.findIndex(([p, q]) => pairKey(p, q) === pairKey(a, b)),
+    wire = via.length ? [a, b, via] : [a, b];
+  if (same < 0) wires.push(wire);
+  else if (via.length) wires[same] = wire;
   return pruneSheet(withSheet(d, { wires }));
 }
 
@@ -262,6 +274,50 @@ export function eraseWire(doc, index) {
     net = d.nets.find(n => n.pins.includes(a));
   leave(d, net, goes);
   return pruneSheet(d);
+}
+// The corners of the wire at `index` of shownDrawing().wires, as it was drawn or dragged
+export function bendWire(doc, index, via) {
+  const { wires } = shownDrawing(doc);
+  if (!wires[index]) return doc;
+  const [a, b] = wires[index];
+  wires[index] = via.length ? [a, b, via] : [a, b];
+  return pruneSheet(withSheet(doc, { hand: true, wires }));
+}
+// A free wire: it runs from a pin over `points`, and its end carries the name, which joins it to the same name
+export function stubLabel(doc, pin, points, name) {
+  const d = labelPin(doc, pin, name);
+  if (d === doc || !points.length) return d;
+  return withSheet(d, { stubs: { ...d.sheet?.stubs, [pin]: points } });
+}
+// A pull on a schematic wire moves the straight piece that was taken hold of, sideways. The pins stay put, so a
+// piece at an end grows a corner. `path` and the answer are corner points.
+export function slide(path, at, to) {
+  const far = i => {
+    const [ax, ay] = path[i],
+      [bx, by] = path[i + 1],
+      x = Math.max(Math.min(ax, bx), Math.min(at[0], Math.max(ax, bx))),
+      y = Math.max(Math.min(ay, by), Math.min(at[1], Math.max(ay, by)));
+    return Math.hypot(at[0] - x, at[1] - y);
+  };
+  let i = 0;
+  for (let k = 1; k < path.length - 1; k++) if (far(k) < far(i)) i = k;
+  const out = path.map(p => [...p]),
+    axis = out[i][1] === out[i + 1][1] ? 1 : 0,
+    value = Math.round(to[axis] / SHEET_GRID) * SHEET_GRID;
+  if (i + 1 === out.length - 1) out.push([...out[i + 1]]);
+  if (i === 0) {
+    out.unshift([...out[0]]);
+    i = 1;
+  }
+  out[i][axis] = value;
+  out[i + 1][axis] = value;
+  return out
+    .filter((p, k) => !k || String(p) !== String(out[k - 1]))
+    .filter((p, k, all) => {
+      const a = all[k - 1],
+        b = all[k + 1];
+      return !a || !b || !((a[0] === p[0] && p[0] === b[0]) || (a[1] === p[1] && p[1] === b[1]));
+    });
 }
 // Removes the label at a pin: the wire it sits on is no longer on that net.
 export function eraseLabel(doc, pin) {

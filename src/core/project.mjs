@@ -121,9 +121,17 @@ export function parseProject(text, cat) {
           ];
         }),
       );
-    const wires = list(sheet.wires ?? [], 4000, 'schematic wires').map(w =>
-      list(w, 2, 'schematic wire').length === 2 ? w.map(pin) : fail('schematic wire'),
-    );
+    const points = v =>
+      list(v, 60, 'schematic corners').map(c =>
+        list(c, 2, 'schematic corner').map(n => int(n, 0, 1e5, 'schematic corner')),
+      );
+    const wires = list(sheet.wires ?? [], 4000, 'schematic wires').map(w => {
+      const [a, b, via] = list(w, 3, 'schematic wire');
+      return via ? [pin(a), pin(b), points(via)] : [pin(a), pin(b)];
+    });
+    const stubs = Object.entries(entry(sheet.stubs ?? {}, 'schematic free wires'));
+    if (stubs.length > 1000) fail('schematic free wires');
+    if (stubs.length) d.sheet.stubs = Object.fromEntries(stubs.map(([at, way]) => [pin(at), points(way)]));
     if (wires.length) d.sheet.wires = wires;
     const labels = list(sheet.labels ?? [], 4000, 'schematic labels').map(pin);
     if (labels.length) d.sheet.labels = labels;

@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.13] - 2026-12-26
+
+### Added
+
+- Schematic wires can be led by hand: click empty paper for each corner, drag a straight piece to move it, and press Enter to leave a free wire with a net name at its end.
+
 ## [3.0.12] - 2026-12-26
 
 ### Added

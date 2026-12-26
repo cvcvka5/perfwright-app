@@ -63,12 +63,21 @@ function end(x, y, net, [dx, dy], color) {
   );
 }
 
+// straight pieces only: between two points that share no line there is a corner, across first and then down
+export const elbows = points =>
+  points.flatMap((p, i) => {
+    const q = points[i - 1];
+    return q && q[0] !== p[0] && q[1] !== p[1] ? [[p[0], q[1]], p] : [p];
+  });
+
 // columns: how many symbols side by side without a stored place. min: the least size of the sheet.
 // mark: { refs, pins, net, wire, label } to stand out. edit: pins, wires and labels can be reached by keyboard.
 export function schematic(doc, cat, { columns = 4, min, mark = {}, edit = false } = {}) {
   const nets = netMap(doc),
     { wires, labels } = shownDrawing(autoDrawn(doc)),
-    wired = new Set(wires.flat()),
+    wired = new Set(wires.flatMap(([a, b]) => [a, b])),
+    stubs = doc.sheet?.stubs || {},
+    free = [],
     layout = sheetLayout(doc, cat, { columns }),
     anchors = new Map(),
     bodies = [],
@@ -122,28 +131,58 @@ export function schematic(doc, cat, { columns = 4, min, mark = {}, edit = false 
           y1: at.y + Math.max(0, dy * 20) + (dy ? 0 : 6),
         });
       }
+      // a free wire carries the name at its own end
+      let to = at,
+        dir = out;
+      if (labels.has(id) && stubs[id]) {
+        const way = elbows([[at.x, at.y], ...stubs[id]]),
+          [px0, py0] = way.at(-2),
+          [px1, py1] = way.at(-1);
+        to = { x: px1, y: py1 };
+        dir = [Math.sign(px1 - px0), Math.sign(py1 - py0)];
+        width = Math.max(width, px1 + 80);
+        height = Math.max(height, py1 + 40);
+        free.push({ way, net });
+      }
       if (labels.has(id))
-        targets += `<g data-label="${id}" data-net="${esc(net)}"${lit || mark.label === id ? ' data-marked' : ''}${reach('label ' + id)}${edit ? ` aria-label="Label ${esc(net)} at ${id}"` : ''}>${end(at.x, at.y, net, out, lit || mark.label === id ? MARK : '')}</g>`;
+        targets += `<g data-label="${id}" data-net="${esc(net)}"${lit || mark.label === id ? ' data-marked' : ''}${reach('label ' + id)}${edit ? ` aria-label="Label ${esc(net)} at ${id}"` : ''}>${end(to.x, to.y, net, dir, lit || mark.label === id ? MARK : '')}</g>`;
       else if (net === undefined && !wired.has(id)) targets += end(at.x, at.y, undefined, out);
       targets += `<circle data-pin-of="${id}"${reach('pin ' + id)}${edit ? ` aria-label="Pin ${esc(pin.name)} of ${esc(part.ref)}"` : ''} cx="${at.x}" cy="${at.y}" r="8" fill="${lit ? MARK : 'transparent'}" fill-opacity=".55"/>`;
     }
   }
   // a project file may name a pin its part does not have
-  const drawable = wires.map((wire, i) => ({ wire, i })).filter(({ wire }) => wire.every(id => anchors.has(id))),
+  const drawable = wires.map((wire, i) => ({ wire, i })).filter(({ wire: [a, b] }) => anchors.has(a) && anchors.has(b)),
+    routed = drawable.filter(({ wire }) => !wire[2]),
     ways = routeWires(
-      drawable.map(({ wire: [a, b] }) => ({ a: anchors.get(a), b: anchors.get(b), net: nets.get(a) })),
+      routed.map(({ wire: [a, b] }) => ({ a: anchors.get(a), b: anchors.get(b), net: nets.get(a) })),
       { bodies, labels: written, pins: [...anchors.values()] },
-    );
+    ),
+    // a wire that was drawn by hand keeps its corners; the others find their own way
+    pathOf = new Map(routed.map(({ i }, k) => [i, ways.paths[k]]));
+  for (const {
+    wire: [a, b, via],
+    i,
+  } of drawable)
+    if (via) {
+      const from = anchors.get(a),
+        to = anchors.get(b);
+      pathOf.set(i, elbows([[from.x, from.y], ...via, [to.x, to.y]]));
+    }
   let lines = '';
-  drawable.forEach(({ wire: [a, b], i }, k) => {
+  drawable.forEach(({ wire: [a, b], i }) => {
     const net = nets.get(a),
       lit = net === mark.net || mark.wire === i,
-      points = ways.paths[k].map(p => p.join(',')).join(' ');
+      points = pathOf
+        .get(i)
+        .map(p => p.join(','))
+        .join(' ');
     lines +=
       `<g data-wire="${i}" data-net="${esc(net)}"${lit ? ' data-marked' : ''}${reach('wire ' + i)}${edit ? ` aria-label="Wire ${a} to ${b}"` : ''}>` +
       `<polyline points="${points}" fill="none" stroke="${lit ? MARK : '#62d4a0'}" stroke-width="${mark.wire === i ? 3.2 : 1.8}" stroke-linejoin="round" stroke-linecap="round"/>` +
       `<polyline points="${points}" fill="none" stroke="transparent" stroke-width="12"/></g>`;
   });
+  for (const { way, net } of free)
+    lines += `<polyline data-free="${esc(net)}" points="${way.map(p => p.join(',')).join(' ')}" fill="none" stroke="${net === mark.net ? MARK : '#62d4a0'}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
   for (const [x, y] of ways.dots) lines += `<circle cx="${x}" cy="${y}" r="3.5" fill="#62d4a0"/>`;
   width = Math.max(width, min?.width || 0);
   height = Math.max(height, min?.height || 0);

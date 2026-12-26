@@ -10,6 +10,8 @@ import { importKicad, updateFromKicad } from '../src/core/kicad.mjs';
 import { readSchematic } from '../src/core/kicadsch.mjs';
 import { schematic } from '../src/core/schematic.mjs';
 import {
+  slide,
+  stubLabel,
   addFromSheet,
   autoDrawn,
   drawWire,
@@ -285,4 +287,33 @@ test('wires stay on the sheet', () => {
     m[1].split(' ').map(p => p.split(',').map(Number)),
   );
   assert.ok(points.length && points.every(([x, y]) => x > 0 && y > 0), JSON.stringify(points));
+});
+
+test('a schematic wire keeps the corners it was given, and a free wire carries a name', () => {
+  let d = addPart(addPart(newDoc(30, 20), cat, 'res-quarter', 2, 2), cat, 'res-quarter', 2, 8);
+  d = drawWire(d, 'R1.1', 'R2.1', [[100, 400]]);
+  assert.deepEqual(parseProject(JSON.stringify(d), cat).sheet.wires, [['R1.1', 'R2.1', [[100, 400]]]]);
+  d = stubLabel(d, 'R1.2', [[500, 500]], 'SIG');
+  assert.deepEqual(d.sheet.stubs['R1.2'], [[500, 500]]);
+  assert.ok(schematic(d, cat).includes('data-free="SIG"'));
+  assert.deepEqual(parseProject(JSON.stringify(d), cat).sheet.stubs, d.sheet.stubs);
+});
+test('a pull moves one straight piece of a wire sideways', () => {
+  assert.deepEqual(
+    slide(
+      [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+      ],
+      [100, 50],
+      [160, 50],
+    ),
+    [
+      [0, 0],
+      [160, 0],
+      [160, 100],
+      [100, 100],
+    ],
+  );
 });
