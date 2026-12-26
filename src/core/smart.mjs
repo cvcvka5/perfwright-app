@@ -131,8 +131,8 @@ export function complete(doc, cat, ref) {
   const board = d.parts.find(p => cat.get(p.id).cat === 'board');
   const brain = board && (boardOf(board.id) || boardOf('arduino-nano')), // the other boards have the pin names of a Nano
     low = brain && brain.high < 5 && worksOn3V3(def);
-  // ESP32 pins are printed IO8 or D4; the code and the board's facts call them GP8
-  const called = q => (brain.esp ? codeName(board.id, q.name) : q.name);
+  // the code and the board's facts may call a pin by another name than the one printed on it
+  const called = q => codeName(board.id, q.name);
   const spare = q => q.role === 'io' && !brain.keep.test(called(q));
   const bpin = test => board && pinHoles(board, cat).find(p => test(p) && !netMap(d).has(p.id));
   const helper = (id, value, near) => {

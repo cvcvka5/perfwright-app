@@ -39,6 +39,8 @@ const MEGA328 = {
   led: undefined,
   code: { ...span('PD', 0, 7, 'D', 0), ...span('PB', 0, 5, 'D', 8), ...span('PC', 0, 5, 'A', 0) },
 };
+// The 5 V Pro Mini: the same chip and pin numbers as the Nano, without its USB and 3.3 V parts
+const PROMINI = { ...NANO, name: 'Arduino Pro Mini', rails: { VCC: 5 }, gives: {}, code: { TXO: 'D0', RXI: 'D1' } };
 // Arduino numbers as in the ATTinyCore package: 0 to 4 are PB0 to PB4
 const TINY85 = {
   ...NANO,
@@ -125,6 +127,48 @@ const xiao = gpio =>
       ]),
     ),
   );
+// GPIOs behind the D pads of the XIAO RP2040, from Seeed's pin map
+const XIAO_RP2040 = {
+  ...pico('XIAO RP2040'),
+  rails: { '5V': 5, '3V3': 3.3 },
+  feeds: [],
+  bus: { SDA: 'GP6', SCL: 'GP7' },
+  spi: { SCK: 'GP2', MOSI: 'GP3', MISO: 'GP4', CS: 'GP28' },
+  analog: ['GP26', 'GP27', 'GP28', 'GP29'],
+  keep: /^GP[012367]$/,
+  code: xiao([26, 27, 28, 29, 6, 7, 0, 1, 2, 4, 3]),
+};
+// ESP8266 boards in MicroPython: GPIO numbers behind the D labels. Their one analog input is not simulated.
+const esp8266 = name => ({
+  ...esp(
+    name,
+    [],
+    [4, 5],
+    [14, 13, 12, 15],
+    numbered({
+      D0: 16,
+      D1: 5,
+      D2: 4,
+      D3: 0,
+      D4: 2,
+      D5: 14,
+      D6: 12,
+      D7: 13,
+      D8: 15,
+      'SCL/D1': 5,
+      'SDA/D2': 4,
+      'SCK/D5': 14,
+      'MISO/D6': 12,
+      'MOSI/D7': 13,
+      'CS/D8': 15,
+      RX: 3,
+      TX: 1,
+    }),
+  ),
+  each: 12,
+  gives: { '3V3': 300 },
+  keep: /^GP(0|1|2|3|15)$/,
+});
 const span1 = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const CLASSIC = numbered({ VP: 36, VN: 39 });
 const DEVKIT_V1 = numbered({
@@ -183,6 +227,11 @@ const BOARDS = {
   'arduino-nano': NANO,
   'arduino-uno': { ...NANO, name: 'Arduino Uno' },
   atmega328p: MEGA328,
+  'pro-mini': PROMINI,
+  'sparkfun-pro-mini': PROMINI,
+  'seeed-xiao-rp2040': XIAO_RP2040,
+  'nodemcu-devkit-1.0': esp8266('NodeMCU (ESP8266)'),
+  'wemos-d1-mini': esp8266('Wemos D1 mini (ESP8266)'),
   attiny85: TINY85,
   'rpi-pico': pico('Raspberry Pi Pico', 'GP25'),
   'rpi-pico-w': pico('Raspberry Pi Pico W', 'LED'),

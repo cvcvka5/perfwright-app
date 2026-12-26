@@ -411,7 +411,7 @@ Sliders set what a sensor sees. The INA219 and the ADS1115 have none: they measu
 
 ### Python
 
-A Raspberry Pi Pico runs MicroPython, a larger Raspberry Pi runs ordinary Python. **Write code** starts with a program that fits your wiring. Everything in the table above works here too.
+A Raspberry Pi Pico runs MicroPython, a larger Raspberry Pi runs ordinary Python. **Write code** starts with a program that fits your wiring. Everything in the table above works here too. A Pro Mini runs sketches like a Nano. A XIAO RP2040 runs MicroPython, and so do the NodeMCU and Wemos D1 mini, without Wi-Fi and without their analog input.
 
 | On | These libraries are included |
 |---|---|

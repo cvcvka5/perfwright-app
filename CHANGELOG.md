@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.30] - 2026-12-26
+
+### Added
+
+- The simulator now runs code on the Pro Mini boards, the XIAO RP2040, the NodeMCU and the Wemos D1 mini (without Wi-Fi).
+
 ## [3.0.29] - 2026-12-26
 
 ### Added
