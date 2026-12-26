@@ -6,7 +6,7 @@ tp.on("pageerror", lambda e: said.append(str(e)))
 tp.goto((root / "dist" / "index.html").as_uri())
 tp.locator('#gallery [data-demo="555 blinker 2 Hz"]').tap()
 tp.wait_for_timeout(300)
-cdp = phone.new_cdp_session(page)
+cdp = phone.new_cdp_session(tp)
 MIDDLE = """sel => {
   for (const el of document.querySelectorAll(sel)) {
     const l = el.tagName === 'polyline' ? el : el.querySelector('polyline');
