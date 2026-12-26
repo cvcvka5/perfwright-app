@@ -16,6 +16,8 @@ export const ROUTE_PROFILES = {
   clear: { wire: 3, bend: 0.15, maxJump: 40, over: 200 },
   tidy: { wire: 8, bend: 3, maxJump: 24, over: 16 },
 };
+// what it costs to put a jumper into a hole that already has one
+const DOUBLE = 3;
 class Heap {
   constructor() {
     this.a = [];
@@ -100,6 +102,10 @@ function routeInOrder(doc, cat, opts, first) {
   const traces = [...hand.traces],
     wires = [...hand.wires],
     failed = [];
+  // how many jumpers are soldered into each hole: a second one is hard to get in
+  const ends = new Map();
+  const landed = q => ends.set(key(...q), (ends.get(key(...q)) || 0) + 1);
+  for (const w of wires) [w.a, w.b].forEach(landed);
   const order = doc.nets
     .filter(n => n.pins.length > 1)
     .map(n => {
@@ -175,7 +181,8 @@ function routeInOrder(doc, cat, opts, first) {
               const along = key(x + dx * (L - 1), y + dy * (L - 1));
               if (screws.has(along)) break; // a jumper must not lie under a screw
               if (under.has(along)) crossed++;
-              tryTo(x + dx * L, y + dy * L, prof.wire + L * 0.4 + crossed * prof.over, i, 'w');
+              const full = (ends.get(k) || 0) + (ends.get(key(x + dx * L, y + dy * L)) || 0);
+              tryTo(x + dx * L, y + dy * L, prof.wire + L * 0.4 + crossed * prof.over + full * DOUBLE, i, 'w');
             }
           });
       }
@@ -198,6 +205,7 @@ function routeInOrder(doc, cat, opts, first) {
         if (mode === 'w') {
           run = null;
           wires.push({ net: n.name, a: A, b: B });
+          [A, B].forEach(landed);
         } else {
           if (!run) {
             run = { net: n.name, cells: [A] };

@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.17] - 2026-12-26
+
+### Changed
+
+- The router avoids putting two jumpers into one hole, and jumper corners stay out of holes used by another net's solder.
+
 ## [3.0.16] - 2026-12-26
 
 ### Fixed

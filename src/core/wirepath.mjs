@@ -3,7 +3,7 @@
 import { bodyRect, pinHoles } from './doc.mjs';
 
 // what it costs to run over a pin, over a part's body, along another jumper, and to bend
-const COST = { pin: 14, body: 1.5, wire: 2, bend: 0.6 };
+const COST = { pin: 14, body: 1.5, wire: 2, bend: 0.6, trace: 1 };
 const WAYS = [
   [1, 0],
   [1, 1],
@@ -91,7 +91,8 @@ function search(board, a, b, price) {
         ny = y + WAYS[w][1];
       if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
       const step = w % 2 ? Math.SQRT2 : 1,
-        next = cost + step + (way !== 8 && way !== w ? COST.bend : 0) + price(nx, ny),
+        // a corner in a hole that is taken looks like a joint there, so it costs more than passing over
+        next = cost + step + (way !== 8 && way !== w ? COST.bend + price(x, y) : 0) + price(nx, ny),
         key = id(nx, ny, w);
       if (next >= best[key]) continue;
       best[key] = next;
@@ -117,10 +118,18 @@ export function wirePaths(doc, cat) {
     straight = () => wires.map(w => [w.a, ...(w.via || []), w.b].map(p => [...p]));
   if (doc.board.bread || !wires.length) return straight();
   const cost = obstacles(doc, cat),
-    key = JSON.stringify([doc.board.cols, doc.board.rows, [...cost], wires.map(w => [w.a, w.via, w.b])]);
+    // the solder traces of the other nets: a jumper is better not laid along them
+    soldered = new Map(doc.routes.traces.flatMap(t => t.cells.map(c => [String(c), t.net]))),
+    key = JSON.stringify([
+      doc.board.cols,
+      doc.board.rows,
+      [...cost],
+      [...soldered],
+      wires.map(w => [w.a, w.via, w.b, w.net]),
+    ]);
   if (made.key === key) return made.paths;
   const taken = new Set();
-  const paths = straight().map(line => {
+  const paths = straight().map((line, i) => {
     // a jumper that was led by hand lies as it was drawn
     if (line.length > 2) {
       for (const hole of passes(line)) taken.add(String(hole));
@@ -130,7 +139,9 @@ export function wirePaths(doc, cat) {
       ends = [String(a), String(b)],
       price = (x, y) => {
         const hole = x + ',' + y;
-        return ends.includes(hole) ? 0 : (cost.get(hole) || 0) + (taken.has(hole) ? COST.wire : 0);
+        if (ends.includes(hole)) return 0;
+        const other = soldered.has(hole) && soldered.get(hole) !== wires[i].net;
+        return (cost.get(hole) || 0) + (taken.has(hole) ? COST.wire : 0) + (other ? COST.trace : 0);
       },
       direct = pathLength(line) + passes(line).reduce((sum, h) => sum + price(...h), 0),
       found = direct > pathLength(line) && search(doc.board, a, b, price),
