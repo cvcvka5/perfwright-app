@@ -168,6 +168,7 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `stepdrivers` | Stepper motor drivers with a STEP and a DIR pin: A4988 and DRV8825 |
 | `tft` | The controllers of colour displays on SPI: ST7735, ST7789 and ILI9341 |
 | `modules` | Sensor modules and relays without a chip that needs code: what their pins do, for the simulator |
+| `interfaces` | MAX485, MAX232 and MCP2551: line drivers and receivers, as gates, switches and comparators of the simulator |
 | `signals` | What the pins of a running board say: every change of a line, and the I2C, SPI and serial traffic on them as bytes |
 | `regulators` | Voltage regulators: how much input they need, how much current they give and how warm they get |
 | `plot` | Finds the numbers in serial output, so they can be drawn as curves |

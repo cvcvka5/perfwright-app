@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.29] - 2026-12-26
+
+### Added
+
+- The simulator now has the MAX485 (and its module), the MAX232 and the MCP2551 CAN transceiver.
+
 ## [3.0.28] - 2026-12-26
 
 ### Added

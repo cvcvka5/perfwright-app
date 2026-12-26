@@ -6,6 +6,7 @@ import { i2cModel } from './i2c.mjs';
 import { chipOf } from './chips.mjs';
 import { moduleOf } from './modules.mjs';
 import { enoughFor, regulatorOf } from './regulators.mjs';
+import { INTERFACES } from './interfaces.mjs';
 import { listenerModel } from './listeners.mjs';
 import { wireModel } from './onewire.mjs';
 import { INA219_OHMS } from './sensors.mjs';
@@ -427,7 +428,11 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         'ic',
         `H ${['VCC', 'GND', 'SER', 'SRCLK', 'RCLK', 'nOE', 'nSRCLR', 'QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH', "QH'"].map(at).join(' ')}`,
       );
-    else if (id === 'lm386') {
+    else if (INTERFACES[id]) {
+      const [first, ...rest] = INTERFACES[id](at, fresh);
+      add(ref, 'ic', first);
+      lines.push(...rest);
+    } else if (id === 'lm386') {
       // half the supply at rest, both inputs tied to ground inside; the output is strong enough for a speaker
       const [vs, gnd, out, bypass] = [at('VS'), at('GND'), at('OUT'), at('BYPASS')];
       add(
