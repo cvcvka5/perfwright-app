@@ -35,11 +35,13 @@ function drawBoard() {
   stage.classList.toggle('noting', tool === 'note');
   if (marking()) return drawMarks(stage);
   if (view === 'schematic') return drawSheet();
+  const shown = simOn ? [...stage.querySelectorAll(':scope > svg > :is(#screens, #ov)')] : [];
   stage.innerHTML = boardPicture(doc, {
     view: tool !== 'select' && tool !== 'note' && view === 'top' ? 'both' : view,
     erase: tool === 'erase',
   });
   const s = stage.firstChild;
+  s.append(...shown);
   if (selected) {
     const h = s.querySelector(`[data-ref="${selected}"] .hit`);
     h?.setAttribute('stroke', INK.a);

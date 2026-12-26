@@ -351,7 +351,6 @@ function paintSim() {
   for (const u of units)
     if (u.nano.lamp !== undefined) states.push([u.ref, `its own LED is ${u.nano.lamp ? 'on' : 'off'}`]);
   const screens = displaysOnBoard(); // also refreshes the pictures in the panel
-  if (view === 'top') o.push(...screens); // from below the face of a screen cannot be seen
   for (const t of runners().flatMap(n => n.servos)) {
     const at = partMiddle(t.ref);
     if (at)
@@ -386,7 +385,11 @@ function paintSim() {
     if (at) o.push(tag(...at, 'not simulated', INK.warn));
   }
   o.push(probeTag(v));
-  if (view !== 'schematic') overlay(s).innerHTML = o.join(''); // the sheet has no holes to draw over
+  if (view !== 'schematic') {
+    // the sheet has no holes to draw over; from below the face of a screen cannot be seen
+    paintScreens(s, view === 'top' ? screens : []);
+    overlay(s).innerHTML = o.join('');
+  }
   const live = $('simlive');
   if (!live) return;
   live.innerHTML = `<h4>${ic('activity')}Parts</h4>${states.map(([r, t, bad]) => `<div class="pinrow"><span>${r}</span><small class="${bad ? 'bad' : ''}">${t}</small></div>`).join('') || '<small>Nothing to show.</small>'}

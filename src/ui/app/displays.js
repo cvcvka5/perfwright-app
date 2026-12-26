@@ -165,7 +165,7 @@ const caption = ({ ref, address, device }) =>
   (address ? ` at 0x${address.toString(16)}` : '') +
   (device.clear === false ? '. The letters are too pale to see: lower the voltage on its contrast pin' : '');
 const displaysOnBoard = () =>
-  displays().map(display => {
+  displays().flatMap(display => {
     const p = doc.parts.find(q => q.ref === display.ref),
       box = screenBox(cat.get(p.id)),
       url = screenshot(display),
@@ -175,13 +175,19 @@ const displaysOnBoard = () =>
       img.src = url;
       document.querySelector(`[data-caption="${display.ref}"]`).textContent = caption(display);
     }
-    if (p.onCase) return ''; // off the board: its place on the board holds nothing
-    const turn = box.turn ? ` rotate(${box.turn} ${x + w / 2} ${y + h / 2})` : '',
-      frame = `transform="translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})${turn}" x="${x}" y="${y}" width="${w}" height="${h}"`;
+    if (p.onCase) return []; // off the board: its place on the board holds nothing
+    const turn = box.turn ? ` rotate(${box.turn} ${x + w / 2} ${y + h / 2})` : '';
+    const attributes = {
+      x,
+      y,
+      width: w,
+      height: h,
+      transform: `translate(${p.x * CELL + CELL / 2} ${p.y * CELL + CELL / 2}) rotate(${(p.rot || 0) * 90})${turn}`,
+    };
+    const picture = { ref: display.ref, href: url, attributes };
     // a colour display keeps its proportions, on a dark glass; the others fill it
-    return display.kind === 'tft'
-      ? `<rect ${frame} fill="#05070a"/><image href="${url}" ${frame}/>`
-      : `<image href="${url}" ${frame} preserveAspectRatio="none"/>`;
+    if (display.kind !== 'tft') return { ...picture, attributes: { ...attributes, preserveAspectRatio: 'none' } };
+    return [{ ref: display.ref + ' glass', tag: 'rect', attributes: { ...attributes, fill: '#05070a' } }, picture];
   });
 const displayPanel = () =>
   displays()

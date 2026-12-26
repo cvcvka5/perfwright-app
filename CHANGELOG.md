@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.4] - 2026-12-26
+
+### Fixed
+
+- A simulated display no longer blinks back to the bare part each time its picture changes.
+
 ## [3.0.3] - 2026-12-26
 
 ### Fixed
