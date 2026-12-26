@@ -4,7 +4,7 @@ import { wirePaths } from '../src/core/wirepath.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lvs, drc } from '../src/core/checks.mjs';
-import { addConductor, removeConductor } from '../src/core/copper.mjs';
+import { addConductor, removeConductor, reroute } from '../src/core/copper.mjs';
 import { newDoc, addPart, connect, withRoutes, removePart, renameNet } from '../src/core/doc.mjs';
 import { route } from '../src/core/route.mjs';
 import { cat } from './helpers.mjs';
@@ -114,4 +114,28 @@ test('a jumper can be led round corners, and still connects only its ends', () =
   assert.equal(endsAt(d, cat, [1, 6]), false);
   assert.equal(endsAt(d, cat, [8, 1]), true);
   assert.ok(cutList(d, cat).wires[0].insulation > 35);
+});
+
+test('a jumper or trace pulled from the middle takes a new corner, and its ends stay', () => {
+  let d = addConductor(newDoc(12, 12), cat, 'wire', [
+    [1, 1],
+    [8, 1],
+  ]);
+  d = reroute(d, cat, 'wire', 0, [4, 1], [4, 5]);
+  assert.deepEqual(d.routes.wires[0].via, [[4, 5]]);
+  assert.deepEqual(reroute(d, cat, 'wire', 0, [4, 5], [4, 1]).routes.wires[0].via, undefined);
+  const t = reroute(
+    addConductor(newDoc(12, 12), cat, 'trace', [
+      [1, 1],
+      [8, 1],
+    ]),
+    cat,
+    'trace',
+    0,
+    [4, 1],
+    [4, 3],
+  );
+  assert.deepEqual(t.routes.traces[0].cells[0], [1, 1]);
+  assert.deepEqual(t.routes.traces[0].cells.at(-1), [8, 1]);
+  assert.ok(t.routes.traces[0].cells.some(c => String(c) === '4,3'));
 });

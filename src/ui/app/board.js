@@ -214,10 +214,15 @@ $('stage').onmousemove = ev => {
   // a hand is not still: a press that moves a few pixels is a click, not a drag
   if (drag && !drag.d && drag.at && Math.hypot(ev.clientX - drag.at[0], ev.clientY - drag.at[1]) < 5) return;
   if (drag) {
-    drag.d = clone(doc);
-    const p = drag.d.parts.find(q => q.ref === drag.ref);
-    p.x = mouse[0] - drag.ox;
-    p.y = mouse[1] - drag.oy;
+    if (drag.run) {
+      drag.to = mouse;
+      drag.d = pulled();
+    } else {
+      drag.d = clone(doc);
+      const p = drag.d.parts.find(q => q.ref === drag.ref);
+      p.x = mouse[0] - drag.ox;
+      p.y = mouse[1] - drag.oy;
+    }
     const sc = $('stage');
     const l = sc.scrollLeft,
       t = sc.scrollTop;
@@ -235,6 +240,19 @@ function endJumper(h) {
   from = null;
   bends = [];
   commit(addConductor(doc, cat, 'wire', [a, h], via));
+}
+const pulled = () => {
+  const [kind, i] = drag.run.split(':');
+  return reroute(doc, cat, kind, +i, drag.from, drag.to);
+};
+function runUp() {
+  const next = drag.d;
+  drag = null;
+  if (!next || next === doc) return;
+  selRun = null;
+  swallow = true; // the click that ends a drag chooses nothing
+  setTimeout(() => (swallow = false), 50);
+  commit(next);
 }
 function rubber(s) {
   s.querySelector('.ghost')?.remove();
@@ -356,6 +374,9 @@ $('stage').onmousedown = ev => {
   const pad = ev.target.closest('[data-pad]');
   if (pad) return void (drag = { pad: pad.dataset.pad, d: null });
   if (ev.target.closest('[data-pin]')) return;
+  // the copper that was clicked first is pulled into another shape; so is any with no part under it
+  const run = ev.target.closest('[data-c^="wire:"], [data-c^="trace:"]')?.dataset.c;
+  if (run && (run === selRun || !partAt(ev))) return void (drag = { run, from: holeAt(s, ev), d: null });
   // a drag that starts on copper moves the part under it; a plain click there still picks the copper
   const g = partAt(ev);
   if (groupDown(ev, s, g?.dataset.ref) || !g) return;
@@ -368,6 +389,7 @@ $('stage').onmousedown = ev => {
 $('stage').onmouseup = () => {
   if (groupUp()) return;
   if (drag?.pad) return padUp();
+  if (drag?.run) return runUp();
   if (
     drag &&
     drag.d &&

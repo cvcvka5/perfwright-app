@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.12] - 2026-12-26
+
+### Added
+
+- Reroute a jumper or trace by dragging it: click it, then pull it where it should go. Its ends stay.
+
 ## [3.0.11] - 2026-12-26
 
 ### Added

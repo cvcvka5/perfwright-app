@@ -28,7 +28,7 @@ export { datasheet, pageTexts, REPO, PAGE, LINK_BOX } from './datasheet.mjs';
 export { boardOf, brainOf, brainsOf, programOf, withProgram, speaks } from './boards.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
-export { relabel, lPath, addConductor, endsAt, removeConductor, routeStats } from './copper.mjs';
+export { relabel, lPath, addConductor, endsAt, removeConductor, reroute, routeStats } from './copper.mjs';
 export {
   makeCatalog,
   newDoc,
