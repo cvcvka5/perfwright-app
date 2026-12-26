@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.34] - 2026-12-26
+
+### Added
+
+- On a phone, a toolbar that runs off the side shows an arrow that scrolls to the rest of it and back.
+
 ## [3.0.33] - 2026-12-26
 
 ### Changed

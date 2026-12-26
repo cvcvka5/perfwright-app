@@ -3887,3 +3887,20 @@ body[data-mode='simulate'] #tools {
     flex: none;
   }
 }
+
+/* the arrow that says a toolbar goes on to the side */
+.more-across {
+  position: sticky;
+  right: 0;
+  order: 999;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  align-self: center;
+  justify-content: center;
+  background: var(--s2);
+  box-shadow: -10px 0 10px var(--s1);
+}
+.more-across[hidden] {
+  display: none;
+}

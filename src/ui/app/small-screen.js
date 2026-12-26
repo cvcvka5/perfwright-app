@@ -115,3 +115,30 @@ function bringMarksIntoView() {
   stage.scrollLeft += middle('left', 'right') - room.left - room.width / 2;
   stage.scrollTop += middle('top', 'bottom') - room.top - room.height / 2;
 }
+
+// A toolbar that runs off the side says so: an arrow at its edge, which also goes there, and back from the end.
+function watchStrip(strip) {
+  const arrow = document.createElement('button');
+  arrow.className = 'more-across';
+  arrow.type = 'button';
+  const look = () => {
+    arrow.hidden = true; // measured without itself
+    const hidden = strip.scrollWidth - strip.clientWidth;
+    if (hidden < 8 || getComputedStyle(strip).overflowX !== 'auto') return;
+    const end = strip.scrollLeft >= hidden - 8;
+    arrow.hidden = false;
+    arrow.innerHTML = ic(end ? 'chevron-left' : 'chevron-right');
+    arrow.setAttribute('aria-label', end ? 'Back to the start of the toolbar' : 'Show the rest of the toolbar');
+  };
+  arrow.addEventListener('click', () => {
+    const end = arrow.getAttribute('aria-label').startsWith('Back');
+    strip.scrollBy({ left: end ? -strip.scrollWidth : strip.clientWidth * 0.8, behavior: 'smooth' });
+  });
+  strip.append(arrow);
+  strip.addEventListener('scroll', look, { passive: true });
+  const sizes = new ResizeObserver(look);
+  for (const part of [strip, ...strip.children]) if (part !== arrow) sizes.observe(part);
+  look();
+}
+const top = document.querySelector('header');
+for (const strip of [top, ...top.querySelectorAll(':scope > .hrow')]) watchStrip(strip);
