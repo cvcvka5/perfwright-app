@@ -16,7 +16,7 @@
 
 ![A sentence becomes a wired board, and the Arduino sketch blinks its LEDs](docs/images/demo.gif)
 
-<img src="docs/images/stats.svg" alt="552 parts, 488 simulated, 417 with a sourced body size, 3 board types">
+<img src="docs/images/stats.svg" alt="552 parts, 506 simulated, 422 with a sourced body size, 3 board types">
 
 [How it works](#how-it-works) · [By the numbers](#by-the-numbers) · [Install](#install) · [First board](docs/getting-started.md) · [User guide](docs/user-guide.md) · [Discussions](https://github.com/cvcvka5/perfwright-app/discussions)
 
@@ -94,7 +94,7 @@ Right-click the board, a part, a panel tab or any bar. Hide what you don't use, 
 
 | | |
 |---|---|
-| **Parts** | 552 built in, and 488 of them work in the simulator, connectors included. Describe your own, sensors with your own values included, or set the pin order printed on your module |
+| **Parts** | 552 built in, and 506 of them work in the simulator, connectors included. Describe your own, sensors with your own values included, or set the pin order printed on your module |
 | **Layout** | Breadboard, perfboard and stripboard, parts wired off the board, hole numbers, mounting holes, your own hole spacing and thickness, standing resistors and diodes, align and space evenly, reusable blocks, parts that Auto-place leaves where you put them |
 | **Auto** | Once turned on, a dropped part finds a free spot and gets supply, ground, resistor, capacitor or pull-ups |
 | **Wiring** | Solder traces and jumpers by hand, autorouting in four styles, editable schematic |
@@ -173,7 +173,7 @@ Or press the demo button on the left and pick one of 26 ready-made circuits, fro
 
 ## Before you solder
 
-Part data is **not taken from datasheets**. 138 chips, transistors, diodes and regulators were compared pin by pin with the KiCad library, the rest passed script rules or come from an existing catalogue. Each part shows how well it was checked. 128 body sizes are unverified, so measure those before you build around them. Compare the pinout with the datasheet of the part in your hand. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not for mains wiring.
+Part data is **not taken from datasheets**. 138 chips, transistors, diodes and regulators were compared pin by pin with the KiCad library, the rest passed script rules or come from an existing catalogue. Each part shows how well it was checked. 130 body sizes are unverified, so measure those before you build around them. Compare the pinout with the datasheet of the part in your hand. The simulator uses generic models, so treat its numbers as a sanity check. Perfwright is for low-voltage projects, not for mains wiring.
 
 ## Contribute
 
