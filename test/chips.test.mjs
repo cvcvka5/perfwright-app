@@ -58,7 +58,7 @@ test('every chip names pins that exist, and uses all its signal pins', () => {
       chipOf(def.id)
         .flatMap(({ inputs, outputs = [], between = [] }) => [...inputs, ...outputs, ...between])
         .map(name => name.replace('!', ''))
-        .filter(name => !/^(~|high$|low$)/.test(name)),
+        .filter(name => def.pins.some(q => q.name === name) || !/^(~|high$|low$)/.test(name)),
     );
     const pins = def.pins.map(q => q.name).filter(name => !/^(VCC|VDD|GND|VSS|VEE)$/.test(name));
     assert.deepEqual([...used].sort(), [...new Set(pins)].sort(), def.id);

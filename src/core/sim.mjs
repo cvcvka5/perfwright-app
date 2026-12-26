@@ -6,7 +6,7 @@ import { i2cModel } from './i2c.mjs';
 import { chipOf } from './chips.mjs';
 import { moduleOf } from './modules.mjs';
 import { enoughFor, regulatorOf } from './regulators.mjs';
-import { INTERFACES } from './interfaces.mjs';
+import { BUILT_UP } from './builtup.mjs';
 import { listenerModel } from './listeners.mjs';
 import { wireModel } from './onewire.mjs';
 import { INA219_OHMS } from './sensors.mjs';
@@ -94,10 +94,14 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       const ends = [pinNode(q.ref + '.1'), pinNode(q.ref + '.2')];
       return ends.includes(a) && ends.includes(b) && a !== b;
     });
+  const isCap = id => /^(cap-|supercap)/.test(id);
+  const around = {
+    cap: (a, b) => twoEnds(a, b, isCap).length > 0,
+    ohms: (a, b) => 1 / twoEnds(a, b, isResistor).reduce((sum, q) => sum + 1 / parseValue(q.value, 1000), 0),
+  };
   // LM386: 20 alone, 200 with a capacitor from pin 1 to pin 8, in between with a resistor in series with it
   // (1.2 kohm gives 50, as in the datasheet)
   const lm386Gain = (a, b) => {
-    const isCap = id => /^(cap-|supercap)/.test(id);
     if (twoEnds(a, b, isCap).length) return 200;
     for (const r of doc.parts.filter(q => isResistor(q.id))) {
       const ends = [pinNode(r.ref + '.1'), pinNode(r.ref + '.2')];
@@ -276,7 +280,8 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       inside = new Map();
     const node = name => {
       if (name === 'high' || name === 'low') return name === 'high' ? supply : ground;
-      if (!name.startsWith('~')) return at(name);
+      // a pin whose name itself begins with ~ is a pin
+      if (!name.startsWith('~') || at(name) !== null) return at(name);
       if (!inside.has(name)) inside.set(name, fresh());
       return inside.get(name);
     };
@@ -428,8 +433,8 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
         'ic',
         `H ${['VCC', 'GND', 'SER', 'SRCLK', 'RCLK', 'nOE', 'nSRCLR', 'QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QH', "QH'"].map(at).join(' ')}`,
       );
-    else if (INTERFACES[id]) {
-      const [first, ...rest] = INTERFACES[id](at, fresh);
+    else if (BUILT_UP[id]) {
+      const [first, ...rest] = BUILT_UP[id](at, fresh, around);
       add(ref, 'ic', first);
       lines.push(...rest);
     } else if (id === 'lm386') {
@@ -444,13 +449,10 @@ export function simNetlist(doc, cat, state = {}, { mcu: withMcu = false } = {}) 
       lines.push(`R ${at('IN+')} ${gnd} 50000`, `R ${at('IN-')} ${gnd} 50000`, `R ${vs} ${gnd} 1800`);
     } else if (id === 'ad620') {
       // gain 1 + 49.4k over the resistor between the two RG pins
-      const resistor = twoEnds(at('RG1'), at('RG2'), isResistor)
-        .map(q => parseValue(q.value, 1000))
-        .reduce((sum, ohms) => sum + 1 / ohms, 0);
       add(
         ref,
         'ic',
-        `A ${at('OUT')} ${at('IN+')} ${at('IN-')} ${at('V-')} ${at('V+')} 0 40 ${1 + 49400 * resistor} ${at('REF')}`,
+        `A ${at('OUT')} ${at('IN+')} ${at('IN-')} ${at('V-')} ${at('V+')} 0 40 ${1 + 49400 / around.ohms(at('RG1'), at('RG2'))} ${at('REF')}`,
       );
     } else if (
       def.cat === 'analog' &&

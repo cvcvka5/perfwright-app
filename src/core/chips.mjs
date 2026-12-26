@@ -19,6 +19,16 @@ const ripple = (bits, missing) =>
     ['!CLK', 'RESET'],
     range(bits, i => (missing.includes(i + 1) ? `~q${i + 1}` : `Q${i + 1}`)),
   );
+// CD4060: two inverters for its own RC oscillator, and a counter that leaves out Q1 to Q3 and Q11
+const oscillatorCounter = [
+  does('buffer', ['high', 'high', '!PHI'], ['~PHO']),
+  does('buffer', ['high', 'high', 'PHI'], ['PHO']), // read from PHI too: in step with each other they would never start
+  does(
+    'count',
+    ['!PHI', 'RESET'],
+    range(14, i => ([1, 2, 3, 11].includes(i + 1) ? `~q${i + 1}` : `Q${i + 1}`)),
+  ),
+];
 const switches = (pairs, control) => pairs.map(([a, b], i) => ({ between: [a, b], inputs: [control(i + 1)] }));
 const oneOfEight = (off, lines) => [
   does(
@@ -82,6 +92,7 @@ const CHIPS = {
   ),
   ...both(['cd4020', '74hc4020'], [ripple(14, [2, 3])]),
   ...both(['cd4040', '74hc4040'], [ripple(12, [])]),
+  cd4060: oscillatorCounter,
   ...both(
     ['cd4094', '74hc4094'],
     [

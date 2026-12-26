@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.31] - 2026-12-26
+
+### Added
+
+- The simulator now has the ICL7660 voltage inverter, the LM3914 bar and dot driver and the CD4060 with its RC oscillator.
+
 ## [3.0.30] - 2026-12-26
 
 ### Added
