@@ -4,6 +4,12 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [3.0.8] - 2026-12-26
+
+### Fixed
+
+- A part dragged or placed exactly at the edge stays there, turning a part checks that there is room, and a symbol on the schematic drags on the first try while another part is waiting to be placed.
+
 ## [3.0.7] - 2026-12-26
 
 ### Added
