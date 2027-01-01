@@ -15,9 +15,12 @@ export const isSupply = net => !!net && (railVolts(net) != null || /^(VCC|VDD|V\
 // a loose resistor with two leads, not an array or a potentiometer
 export const isResistor = id => /^res-(eighth|quarter|half|1w|2w)$/.test(id);
 export function parseValue(text, fallback) {
-  const m = /^\s*(\d+(?:[.,]\d+)?)\s*([pnuµmkKMG]|R)?(\d*)/.exec(text || '');
+  // "meg" is tried first: to SPICE users "1meg" is a million, and its "m" alone would read as a thousandth
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*(meg|Meg|MEG|[pnuµmkKMG]|R)?(\d*)/.exec(text || '');
   if (!m) return fallback;
-  const scale = { p: 1e-12, n: 1e-9, u: 1e-6, µ: 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, R: 1 }[m[2]] || 1;
+  const scale =
+    { p: 1e-12, n: 1e-9, u: 1e-6, µ: 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, R: 1 }[m[2]] ||
+    (m[2]?.length === 3 ? 1e6 : 1);
   const x = parseFloat(m[1].replace(',', '.') + (m[3] && !m[1].match(/[.,]/) ? '.' + m[3] : '')) * scale;
   return x > 0 ? x : fallback;
 }
@@ -40,3 +43,6 @@ export const fmtF = v =>
 const LED_VOLTS = { red: 2, yellow: 2.1, green: 2.2, blue: 3, white: 3 };
 export const ledVolts = text =>
   LED_VOLTS[Object.keys(LED_VOLTS).find(colour => new RegExp(colour, 'i').test(text))] ?? LED_VOLTS.red;
+
+// "pin 1 (VCC)", and not "pin 1 (1)" for a pin whose name is its number
+export const named = ({ name, pin }) => (name && String(name) !== String(pin) ? ` (${name})` : '');

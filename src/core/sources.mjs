@@ -8,6 +8,8 @@ const NAMES = {
 };
 const MAIN = { arduino: 'sketch.ino', python: 'main.py' };
 export const MOST_FILES = 20;
+// characters in one file of a program
+export const MOST_TEXT = 100000;
 // files of a zip or a folder that can belong to a program
 export const PROGRAM_FILE = /\.(ino|py|h|hpp|c|cpp)$/i;
 

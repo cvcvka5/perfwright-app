@@ -40,7 +40,17 @@ export { twoBoards } from './multidemo.mjs';
 export { writePdf } from './pdfwrite.mjs';
 export { datasheet, pageTexts, REPO, PAGE, LINK_BOX } from './datasheet.mjs';
 export { boardOf, brainOf, brainsOf, programOf, withProgram, filesOf, withFiles, speaks } from './boards.mjs';
-export { MOST_FILES, PROGRAM_FILE, caseTwin, mainName, validName, lineBase, placeOf, lineText } from './sources.mjs';
+export {
+  MOST_FILES,
+  MOST_TEXT,
+  PROGRAM_FILE,
+  caseTwin,
+  mainName,
+  validName,
+  lineBase,
+  placeOf,
+  lineText,
+} from './sources.mjs';
 export { partList } from './bom.mjs';
 export { lvs, drc, erc } from './checks.mjs';
 export { relabel, lPath, addConductor, endsAt, removeConductor, reroute, routeStats } from './copper.mjs';
@@ -48,6 +58,7 @@ export {
   makeCatalog,
   newDoc,
   pinHoles,
+  hanging,
   bodyRect,
   netMap,
   allPins,

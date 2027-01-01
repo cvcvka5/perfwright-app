@@ -159,31 +159,53 @@ function zoomToParts(refs) {
   const bodies = doc.parts.filter(p => refs.includes(p.ref)).map(p => bodyRect(p, cat));
   if (!bodies.length || view === 'schematic') return;
   const edge = key => bodies.map(b => b[key]),
-    x0 = Math.min(...edge('x0')),
-    x1 = Math.max(...edge('x1')),
-    y0 = Math.min(...edge('y0')),
-    y1 = Math.max(...edge('y1')),
+    size = [
+      Math.max(...edge('x1')) - Math.min(...edge('x0')) + 5,
+      Math.max(...edge('y1')) - Math.min(...edge('y0')) + 5,
+    ],
+    [across, down] = spin % 2 ? size.reverse() : size,
     el = $('stage');
-  CELL = Math.max(
-    CELL_MIN,
-    Math.min(CELL_MAX, Math.floor(Math.min(el.clientWidth / (x1 - x0 + 5), el.clientHeight / (y1 - y0 + 5)))),
-  );
+  CELL = Math.max(CELL_MIN, Math.min(CELL_MAX, Math.floor(Math.min(el.clientWidth / across, el.clientHeight / down))));
   zoomed = true;
   render();
-  el.scrollLeft = cx((x0 + x1) / 2) - el.clientWidth / 2;
-  el.scrollTop = cy((y0 + y1) / 2) - el.clientHeight / 2;
+  centreOn(refs.map(ref => el.querySelector(`[data-ref="${ref}"]`)).filter(Boolean));
+}
+// scrolls so that these are in the middle, measured on screen, so a turned or flipped board counts too
+function centreOn(things) {
+  if (!things.length) return;
+  const stage = $('stage'),
+    room = stage.getBoundingClientRect(),
+    boxes = things.map(el => el.getBoundingClientRect()),
+    middle = (low, high) => (Math.min(...boxes.map(r => r[low])) + Math.max(...boxes.map(r => r[high]))) / 2;
+  stage.scrollLeft += middle('left', 'right') - room.left - room.width / 2;
+  stage.scrollTop += middle('top', 'bottom') - room.top - room.height / 2;
+}
+// a new hole size, with what is under (x, y) on the screen staying there
+function zoomAt(size, x, y) {
+  const next = Math.max(CELL_MIN, Math.min(CELL_MAX, size));
+  if (next === CELL) return;
+  const box = () => $('stage').firstElementChild.getBoundingClientRect(),
+    was = box(),
+    fx = (x - was.left) / was.width,
+    fy = (y - was.top) / was.height;
+  CELL = next;
+  zoomed = true;
+  render();
+  const is = box();
+  $('stage').scrollLeft += is.left + fx * is.width - x;
+  $('stage').scrollTop += is.top + fy * is.height - y;
 }
 $('zoom').onclick = e => {
   const z = e.target.closest('button')?.dataset.z;
   if (!z) return;
   if (view === 'schematic') return sheetZoom(z);
-  zoomed = true; // the Fit button shows the whole board, on a phone too
-  if (z === '+') CELL = Math.min(CELL_MAX, CELL + 4);
-  else if (z === '-') CELL = Math.max(CELL_MIN, CELL - 4);
-  else {
-    fit(true);
-    zoomed = innerWidth <= 600;
+  if (z !== '0') {
+    const r = $('stage').getBoundingClientRect();
+    return zoomAt(CELL + (z === '+' ? 4 : -4), r.left + r.width / 2, r.top + r.height / 2);
   }
+  zoomed = true; // the Fit button shows the whole board, on a phone too
+  fit(true);
+  zoomed = innerWidth <= 600;
   render();
 };
 addEventListener('resize', () => {
@@ -195,19 +217,7 @@ $('stage').addEventListener(
   e => {
     if (!(e.ctrlKey || e.metaKey) || view === 'schematic') return;
     e.preventDefault();
-    const next = Math.max(CELL_MIN, Math.min(CELL_MAX, CELL + (e.deltaY < 0 ? 2 : -2)));
-    if (next === CELL) return;
-    // what is under the pointer stays under it
-    const box = () => $('stage').firstElementChild.getBoundingClientRect(),
-      was = box(),
-      fx = (e.clientX - was.left) / was.width,
-      fy = (e.clientY - was.top) / was.height;
-    CELL = next;
-    zoomed = true;
-    render();
-    const is = box();
-    $('stage').scrollLeft += is.left + fx * is.width - e.clientX;
-    $('stage').scrollTop += is.top + fy * is.height - e.clientY;
+    zoomAt(CELL + (e.deltaY < 0 ? 2 : -2), e.clientX, e.clientY);
   },
   { passive: false },
 );
@@ -520,8 +530,11 @@ function ghost(s) {
   if (!part) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');
+  // seen from the solder side the part is mirrored, and its printing would read backwards
+  const back = view === 'bottom',
+    body = back ? artBody(def, CELL).replace(/<text[^>]*>[^<]*<\/text>/g, '') : artBody(def, CELL);
   g.innerHTML =
-    `<g transform="translate(${cx(part.x)} ${cy(part.y)}) rotate(${turn * 90})">${artBody(def, CELL)}</g>` +
+    `<g transform="translate(${cx(part.x)} ${cy(part.y)}) ${back ? 'scale(-1 1) ' : ''}rotate(${turn * 90})">${body}</g>` +
     pinHoles(part, cat)
       .map(h => `<circle cx="${cx(h.x)}" cy="${cy(h.y)}" r="${CELL * 0.2}" fill="#fff"/>`)
       .join('') +

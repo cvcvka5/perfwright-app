@@ -12,7 +12,7 @@ import { moduleOf } from './modules.mjs';
 import { bodyMeetsScrew, mountsOf, onBoard, underScrew, wireMeetsScrew } from './mounts.mjs';
 import { addressOn, busPin, i2cModel } from './i2c.mjs';
 import { stripShorts } from './strip.mjs';
-import { railVolts, parseValue, isGround, isSupply } from './names.mjs';
+import { railVolts, parseValue, isGround, isSupply, isResistor } from './names.mjs';
 
 export function lvs(doc, cat) {
   const par = new Map();
@@ -382,6 +382,20 @@ export function erc(doc, cat) {
         `${part.ref} is rated ${max} V but sits across ${+Math.abs(a - b).toFixed(1)} V; use a higher voltage rating`,
         [part.ref],
       );
+  }
+  // a value with no number in it is not read, and Simulate quietly takes a usual one instead
+  for (const part of doc.parts) {
+    const usual = isResistor(part.id)
+      ? '1 kΩ'
+      : /^cap-(elec|tant)/.test(part.id)
+        ? '10 µF'
+        : /^cap-/.test(part.id)
+          ? '100 nF'
+          : null;
+    if (usual && part.value && !/\d/.test(part.value))
+      W('value-unreadable', `${part.ref} has the value "${part.value}", which has no number; Simulate takes ${usual}`, [
+        part.ref,
+      ]);
   }
   // both leads on one net: the part does nothing
   for (const part of doc.parts) {

@@ -3,6 +3,7 @@ import { newDoc, nextRef } from './doc.mjs';
 import { nearestE12, fmtOhm, fmtF } from './names.mjs';
 import { autoPlace } from './place.mjs';
 import { erc } from './checks.mjs';
+import { BOARD_WORDS } from './smart.mjs';
 
 const SUPPLY = /regulat|supply|(\d+(?:\.\d+)?)\s*v\b.*(from|out)/;
 const FIXED = { 5: '7805', 6: '7806', 8: '7808', 9: '7809', 12: '7812', 15: '7815', 3.3: 'ld1117v33' };
@@ -433,7 +434,8 @@ export const RECIPES = [
   {
     kind: '555 astable',
     say: '555 blinker 2 Hz',
-    fits: t => /555|blink|astable|flasher/.test(t),
+    // "blink" with a microcontroller named asks for that board and an LED, not for a timer
+    fits: t => /555|astable/.test(t) || (/blink|flasher/.test(t) && !BOARD_WORDS.some(([name]) => name.test(t))),
     build({ P, N, hertz, notes }) {
       const f = hertz(2);
       if (!(f > 0 && f <= 100e3)) return { error: `This 555 circuit runs above 0 and up to 100 kHz, not at ${f} Hz.` };

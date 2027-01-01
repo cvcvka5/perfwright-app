@@ -34,6 +34,8 @@ function nextOpenStep() {
 }
 function openBuild() {
   resetAsked = false;
+  // Enter marks the step done, not the button that brought us here
+  if (document.activeElement?.closest('#modes, header, #tabs')) document.activeElement.blur();
   const all = steps();
   const first = all.findIndex(s => !isDone(s));
   goStep(first < 0 ? all.length - 1 : first);
@@ -51,9 +53,10 @@ function buildPanel() {
     `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all.length}" aria-valuenow="${n}"><i style="width:${(n / all.length) * 100}%"></i></div>
     <div class="nowcard"><small>Step ${buildAt + 1} of ${all.length} · ${cur.phase} · ${cur.side === 'solder' ? 'solder side (mirrored)' : 'component side'}</small>
       ${part ? `<div class="hero">${thumb(cat.get(part.id), 300, 120, part.value)}</div>` : ''}<p>${esc(cur.text)}</p>${cur.tip ? `<p class="tip">${ic('info')}<span>${esc(cur.tip)}</span></p>` : ''}${cur.phase === 'Power on' && cur.net ? meterRow(cur.net) : cur.phase === 'Before power' && !doc.board.bread ? `<p><button class="link" data-s="photo">Compare your board with the plan</button></p>` : ''}
-      <div class="row"><button data-b="prev" aria-label="Previous step">${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" aria-label="Next step">${ic('arrow-right')}</button></div>
+      ${n === all.length ? note('ok', 'All steps done. The board is built and tested.') : ''}
+      <div class="row"><button data-b="prev" title="Previous step (←)" aria-label="Previous step" ${buildAt ? '' : 'disabled'}>${ic('arrow-left')}</button><button class="primary" data-b="done">${ic('check')}${isDone(cur) ? 'Done, next' : 'Mark done'}</button><button data-b="next" title="Next step (→)" aria-label="Next step" ${buildAt < all.length - 1 ? '' : 'disabled'}>${ic('arrow-right')}</button></div>
       ${all.slice(0, buildAt).some(s => !isDone(s)) ? `<p><button class="link" data-b="earlier">Mark all earlier steps done</button></p>` : ''}
-      <small><span class="keyhint"><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done. </span>${n} of ${all.length} done.${n ? ` <button class="link" data-b="reset">${resetAsked ? 'Press again to reset' : 'Reset'}</button>` : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
+      <small><span class="keyhint"><kbd>←</kbd> <kbd>→</kbd> move, <kbd>Enter</kbd> done, <kbd>N</kbd> next to do. </span>${n} of ${all.length} done.${n ? ` <button class="link" data-b="reset">${resetAsked ? 'Press again to reset' : 'Reset'}</button>` : ''}</small>${canSpeak ? `<label class="knob aloud"><input type="checkbox" data-aloud ${aloud ? 'checked' : ''}>Read each step aloud</label>` : ''}</div>` +
     (split ? '' : stepList(all))
   );
 }
@@ -132,6 +135,7 @@ addPanel('guide', {
   click(e) {
     if (e.target.dataset.aloud !== undefined) {
       setAloud(e.target.checked);
+      if (e.detail) e.target.blur(); // after a mouse click the step keys and a foot pedal go on working
       return true;
     }
     const box = e.target.dataset.g,
@@ -165,12 +169,26 @@ addPanel('guide', {
     if (i >= 0) goStep(i);
   },
   key(e) {
+    // Alt+Left goes back in the browser, and the other shortcuts are not ours either
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    // a step in the list that has the focus is opened, not ticked off
+    const row = e.target.closest?.('.step[data-at]');
+    if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      goStep(+row.dataset.at);
+      document.querySelector('.step.now')?.focus();
+      return true;
+    }
     // a foot pedal or a presentation remote sends Page Down and Page Up
-    if (e.key === 'ArrowRight') goStep(buildAt + 1);
+    const ticks =
+      e.key === 'PageDown' ||
+      (e.key === 'Enter' && !e.target.closest?.('button, a, summary, [role="button"], [role="tab"]'));
+    // a key or pedal that is held down would tick off steps that nobody has done
+    if (ticks && e.repeat) e.preventDefault();
+    else if (ticks) finishStep();
+    else if (e.key === 'ArrowRight') goStep(buildAt + 1);
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') goStep(buildAt - 1);
-    else if (e.key === 'PageDown') finishStep();
-    else if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey) nextOpenStep();
-    else if (e.key === 'Enter' && !e.target.closest?.('.row, .link')) finishStep();
+    else if (e.key.toLowerCase() === 'n') nextOpenStep();
     else return false;
     e.preventDefault();
     return true;

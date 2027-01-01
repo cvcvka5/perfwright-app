@@ -14,6 +14,7 @@ import {
   FLOAT,
   VOID,
   LIBRARY,
+  TOO_DEEP,
 } from './cparse.mjs';
 import { DRIVER_MACROS, driverText } from './drivers.mjs';
 import { FUNCTIONS, CLASSES, INSTANCES, CONSTANTS, PRELUDE } from './library.mjs';
@@ -175,6 +176,8 @@ export function compile(source, files = {}) {
   try {
     return new Compiler(source, files).run();
   } catch (e) {
+    // the parser calls itself for every bracket, so enough of them fill the stack
+    if (e instanceof RangeError && /call stack/.test(e.message)) throw new SketchError(TOO_DEEP, 1);
     const why = e instanceof SketchError && warnings.find(w => w.define && textOf(e.line)?.includes(w.define));
     if (why) throw new SketchError(why.text, why.line);
     throw e;

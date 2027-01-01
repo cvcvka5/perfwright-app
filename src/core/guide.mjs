@@ -7,7 +7,7 @@ import { BARE_ENDS, bareEnds, cutOf, leadList, wireKey } from './cutlist.mjs';
 import { boardSize } from './dims.mjs';
 import { allPins, partDef, pinHoles } from './doc.mjs';
 import { MOUNT, mountPlan } from './mounts.mjs';
-import { isResistor } from './names.mjs';
+import { isResistor, named } from './names.mjs';
 import { materials, needsBareWire, solderTip } from './soldering.mjs';
 
 const PHASE = def =>
@@ -68,7 +68,7 @@ export function guide(doc, cat) {
       ref: p.ref,
       key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}${def.up ? ',up' : ''}`,
       side: 'parts',
-      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.${def.up ? STAND : ''}`,
+      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1${named(holes[0])} at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin${named(holes[holes.length - 1])} at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.${def.up ? STAND : ''}`,
       tip: solderTip(def, holes),
     });
   }

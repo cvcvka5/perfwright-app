@@ -88,6 +88,17 @@ addPanel('nets', {
     return !!pin || !!e.target.closest('[data-dropunnamed], [data-dropall]');
   },
   change(e) {
-    if (e.target.dataset.n) commit(renameNet(doc, e.target.dataset.n, e.target.value));
+    const from = e.target.dataset.n;
+    if (!from) return;
+    const next = renameNet(doc, from, e.target.value);
+    const said = joinedNets(next, from);
+    commit(next);
+    if (said) toast(said);
   },
 });
+// two nets becoming one changes the circuit, so it is said and not left to be noticed
+function joinedNets(next, from) {
+  if (next.nets.length >= doc.nets.length) return '';
+  const pin = doc.nets.find(n => n.name === from)?.pins[0];
+  return pin ? `${from} and ${netMap(next).get(pin)} are now one net. Undo separates them.` : '';
+}

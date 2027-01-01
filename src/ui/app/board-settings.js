@@ -31,6 +31,8 @@ addTool('dims', {
   },
   change(e) {
     const { dim, count } = e.target.dataset;
+    // an emptied box means nothing, not zero
+    if ((dim || count) && e.target.value === '') return render();
     try {
       if (dim) commit(setDim(doc, dim, +e.target.value));
       if (count) {

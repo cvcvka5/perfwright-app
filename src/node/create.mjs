@@ -1,5 +1,4 @@
 // New projects: from a sentence, a demo, a list of parts and nets, or a file made by another tool.
-import fs from 'node:fs';
 import { newDoc, addPart, withRoutes } from '../core/doc.mjs';
 import { generate, circuitAsked } from '../core/recipes.mjs';
 import { mentions } from '../core/intent.mjs';
@@ -14,12 +13,12 @@ import { isZip, readZip } from '../core/zip.mjs';
 import { PROGRAM_FILE } from '../core/sources.mjs';
 import { isShare, readShare } from '../core/share.mjs';
 import { useParts } from '../core/measured.mjs';
-import { catalog, loadProject, parseProjectText } from './project.mjs';
+import { catalog, loadProject, parseProjectText, readInput } from './project.mjs';
 import { applyOps, joinPins, layOut, generateProgram } from './edit.mjs';
 
-function emptyState(name, board = {}) {
+function emptyState(name, board) {
   const state = { cat: catalog(), doc: newDoc(30, 20), name };
-  if (board.kind || board.cols || board.rows) applyOps(state, [{ op: 'set_board', ...board }], { reroute: false });
+  if (board?.kind || board?.cols || board?.rows) applyOps(state, [{ ...board, op: 'set_board' }], { reroute: false });
   return state;
 }
 
@@ -65,7 +64,7 @@ function fromText(name, text, board) {
   if (g.ok) {
     useParts(cat, g.doc);
     const state = { cat, doc: withRoutes(g.doc, route(g.doc, cat).routes), name };
-    if (board?.kind || board?.cols || board?.rows) applyOps(state, [{ op: 'set_board', ...board }]);
+    if (board?.kind || board?.cols || board?.rows) applyOps(state, [{ ...board, op: 'set_board' }]);
     return { state, notes: g.notes };
   }
   if (!wanted.parts.length && !wanted.boards.length)
@@ -86,7 +85,7 @@ function fromDemo(name, demo, board) {
     return fromText(name, ask === '__nano' ? 'shift register LEDs' : 'BME280 with Pico', board);
   else doc = sentenceDemo(ask, cat);
   const state = { cat, doc, name: name === 'board' ? known[1] : name };
-  if (board?.kind || board?.cols || board?.rows) applyOps(state, [{ op: 'set_board', ...board }]);
+  if (board?.kind || board?.cols || board?.rows) applyOps(state, [{ ...board, op: 'set_board' }]);
   return { state };
 }
 
@@ -112,7 +111,7 @@ export async function importFrom({ from, sketch, update, name }) {
       { text } = await readShare(hash, cat);
     return { state: parseProjectText(text) };
   }
-  const bytes = fs.readFileSync(from),
+  const bytes = readInput(from, null),
     texts = new Map();
   if (isZip(bytes))
     for (const [file, text] of await readZip(
@@ -155,7 +154,7 @@ export async function importFrom({ from, sketch, update, name }) {
     return { state: { ...state, doc }, report };
   }
   if (isWokwi(source)) {
-    if (sketch) code = fs.readFileSync(sketch, 'utf8');
+    if (sketch) code = readInput(sketch);
     const { doc, ...report } = importWokwi(source, state.cat, code || '', others);
     return { state: { ...state, doc }, report };
   }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The command line: node bin/perfwright.mjs help
+import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { FORMATS, checkProject, exportProject, routeProject, searchParts, writeNew } from '../src/node/api.mjs';
@@ -10,6 +11,7 @@ const HELP = `Usage: perfwright <command>
   route  <project.json> [-o file] [--profile p]   route the nets (profile: balanced, traces, ...)
   export <project.json> <format> [-o file]        write one file from the project
   parts  [words...] [--json]                      search the parts catalogue
+  --version                                       print the version
   mcp                                             serve these to an agent over stdio (MCP)
 
 Formats: ${Object.keys(FORMATS).join(', ')}.
@@ -26,14 +28,18 @@ async function run(argv) {
       force: { type: 'boolean' },
       json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
     },
   });
   const [command, ...rest] = positionals;
+  if (values.version)
+    return console.log(JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version);
   if (values.help || !command || command === 'help') return console.log(HELP);
   if (command === 'mcp') return (await import('../src/node/mcp.mjs')).serve();
   if (command === 'parts') {
     const found = searchParts(rest.join(' '), values.json ? Infinity : 40);
-    return console.log(values.json ? JSON.stringify(found, null, 1) : found.map(p => `${p.id}\t${p.name}`).join('\n'));
+    if (values.json) return console.log(JSON.stringify(found, null, 1));
+    return console.log(found.map(p => `${p.id}\t${p.name}`).join('\n') || 'No part matches.');
   }
   const [file, format] = rest;
   if (!file) throw new Error('Give the project file. See: perfwright help');
@@ -57,6 +63,7 @@ async function run(argv) {
       process.exitCode = 1;
     }
   } else if (command === 'export') {
+    if (!format) throw new Error(`Name the format: ${Object.keys(FORMATS).join(', ')}.`);
     const { ending, data } = exportProject(file, format),
       out = values.out || `${path.basename(file).replace(/\.json$/i, '')}-${format}.${ending}`;
     writeNew(out, data, values.force);

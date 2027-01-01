@@ -6,6 +6,7 @@ The same router, checks and exports run without the page. You need [Node](https:
 git clone https://github.com/cvcvka5/perfwright-app.git
 cd perfwright-app && npm ci
 node bin/perfwright.mjs help
+node bin/perfwright.mjs --version
 ```
 
 The project file is the one **Export > Project JSON** saves. The [file format](file-format.md) describes it.

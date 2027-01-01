@@ -1874,6 +1874,56 @@ body.no-steps #flow {
 #cfiles span {
   flex: 1;
 }
+#cfind {
+  position: absolute;
+  z-index: 4;
+  top: 6px;
+  right: 14px;
+  display: grid;
+  gap: 4px;
+  max-width: calc(100% - 20px);
+  padding: 6px;
+  background: var(--s1);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+#cfind.low {
+  top: auto;
+  bottom: 6px;
+}
+#cfind > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#cfind [hidden] {
+  display: none;
+}
+#cfind input {
+  flex: 1;
+  min-width: 0;
+  width: 180px;
+  height: 28px;
+}
+#cfind button {
+  flex: none;
+  height: 28px;
+}
+#cfind .sq {
+  width: 28px;
+  padding: 0;
+}
+#cfind small {
+  min-width: 62px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+#cmark {
+  position: absolute;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--a) 30%, transparent);
+  outline: 1px solid var(--a);
+}
 #cgut,
 #chl,
 #csrc {
@@ -2318,6 +2368,15 @@ body.no-steps #flow {
 .nowcard p {
   font-size: calc(14px * var(--text, 1));
   margin: 8px 0;
+}
+/* a screen too short for the whole card keeps the buttons in reach */
+@media (max-height: 500px) {
+  .nowcard .row {
+    position: sticky;
+    bottom: 0;
+    background: var(--s2);
+    padding: 4px 0;
+  }
 }
 .nowcard .tip {
   display: flex;
@@ -4176,6 +4235,21 @@ body[data-mode='simulate'] #tools {
     bottom: calc(64px + var(--code, 0px));
   }
 }
+/* on a phone the icons fit beside the zoom, as on the board, which leaves the sheet more height */
+@container stage (min-width: 360px) and (max-width: 540px) {
+  #stagewrap > #sheettools:not(:has(form)) {
+    left: 8px;
+    transform: none;
+    bottom: calc(8px + var(--code, 0px));
+  }
+  #stagewrap:not(:has(#sheetname)):has(> #sheettools:not([hidden])) #zoom {
+    bottom: calc(8px + var(--code, 0px));
+  }
+}
+/* the part stepper lies over the top of the sheet: the top symbol can be scrolled out from under it */
+#stagewrap:has(> #sheetphone:not([hidden])) #stage > svg {
+  margin-top: 60px;
+}
 /* too short for both rows of buttons: a pinch and Whole sheet still zoom */
 @container stage (max-height: 250px) {
   #stagewrap:has(> #sheetphone:not([hidden])) #zoom {
@@ -4201,6 +4275,7 @@ body[data-mode='simulate'] #tools {
 }
 #psave {
   flex: none;
+  white-space: nowrap;
 }
 /* on a phone a long command or setting wraps and does not push its neighbour into a sliver */
 @media (max-width: 600px) {
@@ -4213,5 +4288,18 @@ body[data-mode='simulate'] #tools {
   .pref select {
     width: 100%;
     min-width: 0;
+  }
+}
+/* on a phone the search box of the settings has a row to itself, or larger text squeezes it shut */
+@media (max-width: 600px) {
+  #settings .dh {
+    flex-wrap: wrap;
+  }
+  #settings .dh h3 {
+    margin-right: auto;
+  }
+  #prefq {
+    order: 1;
+    flex: 1 0 100%;
   }
 }

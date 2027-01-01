@@ -21,9 +21,15 @@ const PULL_UP = 1,
 export const builtIntoBoard = name => !!(BOARD[name] || SYSTEM[name]);
 export function readPython(source, language, files = {}) {
   const vm = { round: x => x, builtins: new Map() };
-  compilePython(vm, source); // finds what is wrong before it starts
-  for (const [name, text] of Object.entries(files))
-    if (name.endsWith('.py')) compilePython(vm, text, true, lineBase(files, name));
+  try {
+    compilePython(vm, source); // finds what is wrong before it starts
+    for (const [name, text] of Object.entries(files))
+      if (name.endsWith('.py')) compilePython(vm, text, true, lineBase(files, name));
+  } catch (e) {
+    if (e instanceof RangeError && /call stack/.test(e.message))
+      throw new PySyntax('This is nested too deeply to read.', 1);
+    throw e;
+  }
   return { source, files, language, warnings: [] };
 }
 

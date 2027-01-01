@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { testPlan } from '../src/core/bench.mjs';
 import { partList } from '../src/core/bom.mjs';
+import { cutList } from '../src/core/cutlist.mjs';
 import { addPart, newDoc, withRoutes } from '../src/core/doc.mjs';
 import { guide, marksOf } from '../src/core/guide.mjs';
 import { guidebook } from '../src/core/guidebook.mjs';
@@ -59,4 +60,13 @@ test('the page has every step, each picture refers to something that is there, a
     assert.ok(page.includes('A &lt;b&gt; &amp; '));
     assert.ok(!/NaN|undefined|Infinity|<b> &/.test(page));
   }
+});
+
+test('the wire table gives the lengths and labels of the steps', () => {
+  const doc = blinker(),
+    page = guidebook(doc, cat, guide(doc, cat).steps, 't'),
+    { wires } = cutList(doc, cat);
+  assert.ok(wires.length);
+  for (const wire of wires)
+    assert.match(page, new RegExp(`<td>${wire.label}</td>(?:(?!</tr>).)*<td>${wire.cut} mm</td>`, 's'));
 });

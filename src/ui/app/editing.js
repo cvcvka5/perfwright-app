@@ -55,14 +55,23 @@ function followed(d) {
 }
 const commitMoved = d => commit(followed(d));
 const handOnly = d => keepManual(d.routes);
-// undo is for the board; the sketch and the meter readings have a life of their own
+// undo is for the board; the sketch, the meter readings and the build ticks have a life of their own
 const keepText = d => {
   const o = { ...d };
+  if (doc.done === undefined) delete o.done;
+  else o.done = doc.done;
   if (doc.programs === undefined) delete o.programs;
   else o.programs = doc.programs;
   if (doc.files === undefined) delete o.files;
   else o.files = doc.files;
   return o;
+};
+// the states on both sides of restoring a version: crossing from one to the other brings its code along
+const wholeStates = new WeakSet();
+const returned = (to, from) => {
+  if (!wholeStates.has(to)) return keepText(to);
+  wholeStates.add(from);
+  return to;
 };
 function undo() {
   dropDrag();
@@ -70,7 +79,7 @@ function undo() {
     future.push(doc);
     selRun = null;
     sheetReset();
-    doc = keepText(past.pop());
+    doc = returned(past.pop(), doc);
     save();
     render();
   }
@@ -81,7 +90,7 @@ function redo() {
     past.push(doc);
     selRun = null;
     sheetReset();
-    doc = keepText(future.pop());
+    doc = returned(future.pop(), doc);
     save();
     render();
   }
@@ -145,12 +154,21 @@ function changeBoard(kind) {
 }
 $('kind').onchange = () => changeBoard($('kind').value);
 function applySize() {
-  const within = (id, most) => Math.max(6, Math.min(most, +$(id).value | 0)),
+  // an emptied box means nothing, not the smallest board
+  const within = (id, most) => ($(id).value ? Math.max(6, Math.min(most, +$(id).value | 0)) : doc.board[id]),
     d = clone(doc);
   d.board = resized(d.board, within('cols', 120), within('rows', 80));
   if (d.board.cols === doc.board.cols && d.board.rows === doc.board.rows) return render();
   zoomed = false;
+  from = null; // a wire half drawn may start outside the new size
   commit(d);
+  // a part left wholly outside cannot be seen or dragged back, so say so while Undo is at hand
+  const lost = d.parts.filter(p => !p.onCase && pinHoles(p, cat).every(h => hanging(d.board, h))).map(p => p.ref);
+  if (lost.length)
+    toast(
+      `${lost.join(', ')} ${lost.length > 1 ? 'are' : 'is'} now off the board. Undo, or make the board bigger.`,
+      true,
+    );
 }
 for (const id of ['cols', 'rows']) {
   $(id).onchange = applySize;

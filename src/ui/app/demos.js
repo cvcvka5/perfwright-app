@@ -148,9 +148,10 @@ const preview = d => {
       /viewBox="[^"]*" width="\d+" height="\d+"/,
       `viewBox="${x0 * 18} ${y0 * 18} ${(x1 - x0) * 18} ${(y1 - y0) * 18}"`,
     )
-    .replace('id="pad"', 'id="pad-pv"')
-    .replace('url(#pad)', 'url(#pad-pv)');
+    .replace('id="pad"', `id="pad-pv${++previewCount}"`)
+    .replace('url(#pad)', `url(#pad-pv${previewCount})`);
 };
+let previewCount = 0;
 // a preview is routed only when its card is about to be seen, so that opening stays quick
 const previewOf = v => {
   if (!previews.has(v))

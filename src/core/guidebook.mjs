@@ -88,8 +88,8 @@ function partTable(doc, cat) {
   );
   return `<h2>Parts</h2><table>${rows.join('')}</table>`;
 }
-function wireTable(doc) {
-  const { wires, totals } = cutList(doc);
+function wireTable(doc, cat) {
+  const { wires, totals } = cutList(doc, cat);
   if (!wires.length) return '';
   const rows = wires.map(
     wire =>
@@ -122,9 +122,10 @@ export function guidebook(doc, cat, steps, title) {
   const picture = (name, caption) =>
     `<figure><svg viewBox="${size}" role="img" aria-label="${caption}"><use href="#side-${name}"/></svg><figcaption>${caption}</figcaption></figure>`;
   const bread = doc.board.bread,
+    parts = `${doc.parts.length} part${doc.parts.length === 1 ? '' : 's'}`,
     about = bread
-      ? `${doc.parts.length} parts on a breadboard with ${cols} columns, ${steps.length} steps. Nothing on the breadboard is soldered.`
-      : `${doc.parts.length} parts on ${cols} × ${rows} holes, ${steps.length} steps. Pictures of the solder side are mirrored, as you see the board when you turn it over.`;
+      ? `${parts} on a breadboard with ${cols} columns, ${steps.length} steps. Nothing on the breadboard is soldered.`
+      : `${parts} on ${cols} × ${rows} holes, ${steps.length} steps. Pictures of the solder side are mirrored, as you see the board when you turn it over.`;
   let phase = '';
   const list = steps.map(step => {
     const heading = step.phase === phase ? '' : `<h2>${(phase = step.phase)}</h2>`;
@@ -137,7 +138,7 @@ export function guidebook(doc, cat, steps, title) {
 <g id="side-parts">${side(doc, cat, 'top')}</g>${doc.board.bread ? '' : `<g id="side-solder">${side(doc, cat, 'bottom')}</g>`}</defs></svg>
 <h1>${esc(title)}</h1><p class="muted">${about}</p>
 ${picture('parts', bread ? 'The breadboard' : 'Component side')}${bread ? '' : picture('solder', 'Solder side, mirrored')}
-${partTable(doc, cat)}${wireTable(doc)}${wiringPage(doc, cat)}
+${partTable(doc, cat)}${wireTable(doc, cat)}${wiringPage(doc, cat)}
 ${list.join('\n')}
 </body></html>
 `;

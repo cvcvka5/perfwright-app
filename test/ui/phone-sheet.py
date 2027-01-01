@@ -3,6 +3,12 @@ more(page, "#demos"); page.click('#gallery [data-demo="LED from 5 V 10 mA"]'); p
 page.click("#vsch"); page.wait_for_timeout(500)
 check("a phone gets the part stepper", page.locator("#sheetphone").is_visible())
 first = page.inner_text("#sheetref")
+box = lambda s: page.locator(s).first.bounding_box()
+page.wait_for_timeout(200)
+part = page.inner_text("#sheetref").split()[0]
+symbol, stepper, tools, zoom = box(f'#stage [data-ref="{part}"]'), box("#sheetphone"), box("#sheettools"), box("#zoom")
+check("the shown part is clear of the stepper and the tools", symbol["y"] >= stepper["y"] + stepper["height"] - 2 and symbol["y"] + symbol["height"] <= tools["y"] + 2, (symbol, stepper, tools))
+check("the zoom buttons stand beside the tools", abs(zoom["y"] - tools["y"]) < 4 and zoom["x"] >= tools["x"] + tools["width"], (zoom, tools))
 page.click('[data-sheetphone="1"]'); page.wait_for_timeout(300)
 check("the next button moves to the next part", page.inner_text("#sheetref") != first, first)
 check("a small map marks the part", page.locator("#sheetmini .here").count() == 1)

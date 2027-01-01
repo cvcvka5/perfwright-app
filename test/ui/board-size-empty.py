@@ -1,0 +1,12 @@
+# emptying a size box leaves the board as it is, instead of shrinking it to the smallest one
+page.fill("#gen", "traffic light")
+page.press("#gen", "Enter")
+size = lambda: page.evaluate("[__pw.doc.board.cols, __pw.doc.board.rows]")
+was = size()
+page.fill("#cols", "")
+page.press("#cols", "Enter")
+check("an empty column box changes nothing", size() == was and page.input_value("#cols") == str(was[0]), size())
+page.click("#dimsbtn")
+page.fill('#boarddlg [data-count="rows"]', "")
+page.press('#boarddlg [data-count="rows"]', "Tab")
+check("nor does one in board settings", size() == was, size())

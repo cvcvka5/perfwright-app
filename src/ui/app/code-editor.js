@@ -21,18 +21,32 @@ const sketchName = () =>
     .replace(/[^A-Za-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 40) || 'sketch';
-// Puts other text into the editor. The box is taken out and put back, which empties its undo history:
-// Ctrl+Z would otherwise bring the text of one file into another.
+// where the cursor was in each file, for coming back to it
+const views = new Map();
+let shownAt = '',
+  editorText = '';
+// Puts other text into the editor. The box is taken out and put back, which empties the browser's undo history:
+// its Undo would otherwise bring the text of one file into another.
 function showText(text) {
-  const t = $('csrc');
-  if (t.value === text) return;
+  const t = $('csrc'),
+    key = draftKey(),
+    moved = key !== shownAt;
+  if (moved && shownAt)
+    views.set(shownAt, { from: t.selectionStart, to: t.selectionEnd, top: t.scrollTop, left: t.scrollLeft });
+  shownAt = key;
+  editorText = text;
+  const view = moved && views.get(key);
+  if (t.value === text && !moved) return void fileHistory();
+  forgetFound();
   const focused = document.activeElement === t,
     { scrollTop, scrollLeft, nextSibling, parentNode } = t;
   t.remove();
   t.value = text;
   parentNode.insertBefore(t, nextSibling);
-  t.scrollTop = scrollTop;
-  t.scrollLeft = scrollLeft;
+  if (moved) t.setSelectionRange(view?.from ?? 0, view?.to ?? 0);
+  t.scrollTop = moved ? (view?.top ?? 0) : scrollTop;
+  t.scrollLeft = moved ? (view?.left ?? 0) : scrollLeft;
+  fileHistory();
   if (focused) t.focus({ preventScroll: true });
 }
 function setSketch(text) {
@@ -241,6 +255,7 @@ function scrollCode() {
   const t = $('csrc');
   $('chl').style.transform = `translate(${-t.scrollLeft}px,${-t.scrollTop}px)`;
   $('cline').style.transform = `translateY(${-t.scrollTop}px)`;
+  $('cmark').style.transform = `translate(${-t.scrollLeft}px,${-t.scrollTop}px)`;
   $('cgut').scrollTop = t.scrollTop;
 }
 // opens the file the line is in, and scrolls to it
@@ -380,23 +395,80 @@ function codeAct(k) {
   }
   lastHalt = null;
 }
-// goes through the browser's own editing, so Ctrl+Z works
+// Writes over the selection. Not through the browser's own editing, which takes many seconds for a long text;
+// the editor keeps its own undo history.
 function typeCode(text, all) {
   const t = $('csrc');
-  t.focus();
+  t.focus({ preventScroll: true });
+  markCursor();
   if (all) t.select();
-  if (!document.execCommand('insertText', false, text)) {
-    t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end');
-  }
+  t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end');
+  if (all) t.setSelectionRange(0, 0);
+  closeOffer();
+  revealCursor();
   edited();
 }
+const textWidth = text => {
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.font = getComputedStyle($('csrc')).font;
+  return pen.measureText(text.replaceAll('\t', '  ')).width;
+};
+// the cursor is brought into view
+function revealCursor() {
+  const t = $('csrc'),
+    lines = t.value.slice(0, t.selectionEnd).split('\n'),
+    high = lineHeight(),
+    y = (lines.length - 1) * high,
+    x = textWidth(lines.at(-1));
+  if (y < t.scrollTop) t.scrollTop = y;
+  else if (y > t.scrollTop + t.clientHeight - 2 * high) t.scrollTop = y - t.clientHeight + 2 * high;
+  if (x < t.scrollLeft) t.scrollLeft = Math.max(0, x - 40);
+  else if (x > t.scrollLeft + t.clientWidth - 30) t.scrollLeft = x - t.clientWidth + 60;
+}
+// breakpoints stay with their lines while lines are added or taken out above them
+function moveBreaks(before, after) {
+  const base = shownBase(),
+    mine = [...breaks].filter(b => placeOf(b, codeFiles()).file === (codeFile || undefined));
+  if (!mine.length) return;
+  const most = Math.min(before.length, after.length);
+  let head = 0,
+    tail = 0;
+  while (head < most && before[head] === after[head]) head++;
+  while (tail < most - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  // lines that start alike leave open which one changed: take whole lines where the text allows it
+  let end = before.length - tail,
+    endAfter = after.length - tail;
+  while (
+    head &&
+    before[head - 1] !== '\n' &&
+    before[head - 1] === before[end - 1] &&
+    after[head - 1] === after[endAfter - 1]
+  )
+    (head--, end--, endAfter--);
+  const count = text => text.split('\n').length - 1,
+    by = count(after.slice(head, endAfter)) - count(before.slice(head, end)),
+    starts = [0];
+  for (let at = before.indexOf('\n'); at >= 0; at = before.indexOf('\n', at + 1)) starts.push(at + 1);
+  const total = count(after) + 1;
+  // whole lines were taken out from here, so the line that started here is gone
+  const cut = endAfter === head && before.slice(head, end).includes('\n');
+  for (const b of mine) breaks.delete(b);
+  for (const b of mine) {
+    const line = b - base,
+      at = starts[line - 1],
+      now = at >= end ? line + by : at > head || (at === head && cut) ? 0 : line;
+    if (now >= 1 && now <= total) breaks.add(base + now);
+  }
+}
 function edited() {
+  const text = $('csrc').value;
   deleting = '';
-  setDraft($('csrc').value);
+  moveBreaks(editorText, text);
+  editorText = text;
+  forgetFound();
+  recordEdit();
+  setDraft(text);
   if (codeError) codeError = null;
-  const last = shownBase() + $('csrc').value.split('\n').length;
-  for (const b of [...breaks])
-    if (placeOf(b, codeFiles()).file === (codeFile || undefined) && b > last) breaks.delete(b);
   drawCode();
 }
 // Saved text is checked, and a circuit that is running takes it up. Nothing is checked while it is typed.
@@ -413,7 +485,10 @@ function applyEdit() {
   if (tab === 'sim' && simOn && !nano?.paused && code?.source !== codeStamp()) runSketch();
   else drawCode();
 }
-$('csrc').addEventListener('input', edited);
+$('csrc').addEventListener('input', e => {
+  if (e.inputType?.startsWith('history')) menuStep(e.inputType === 'historyUndo');
+  else edited();
+});
 $('csrc').addEventListener('scroll', scrollCode);
 $('csrc').addEventListener('keydown', e => {
   const t = $('csrc'),
@@ -421,15 +496,27 @@ $('csrc').addEventListener('keydown', e => {
     to = t.selectionEnd,
     start = t.value.lastIndexOf('\n', from - 1) + 1;
   e.stopPropagation();
+  // keys that belong to an input method while it composes a character
+  if (e.isComposing) return;
+  markCursor();
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key)) {
+    e.preventDefault();
+    return stepHistory(e.key.toLowerCase() === 'z' && !e.shiftKey);
+  }
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     e.preventDefault();
     return runSketch();
   }
   const { indent, comment, opens, leaves, braces } = language(),
     mark = comment.trim();
+  // the lines the selection touches: where they start and end
+  const block = () => {
+    const last = to > from && t.value[to - 1] === '\n' ? to - 1 : to,
+      at = t.value.indexOf('\n', last);
+    return [start, at < 0 ? t.value.length : at];
+  };
   const lines = fn => {
-    const endAt = t.value.indexOf('\n', to),
-      stop = endAt < 0 ? t.value.length : endAt,
+    const [, stop] = block(),
       next = t.value.slice(start, stop).split('\n').map(fn).join('\n');
     t.setSelectionRange(start, stop);
     typeCode(next);
@@ -438,12 +525,6 @@ $('csrc').addEventListener('keydown', e => {
   const key = e.key.toLowerCase(),
     // AltGr comes as Ctrl with Alt, and types brackets on many keyboards
     mod = (e.ctrlKey || e.metaKey) && !e.altKey;
-  // the lines the selection touches: where they start and end
-  const block = () => {
-    const last = to > from && t.value[to - 1] === '\n' ? to - 1 : to,
-      at = t.value.indexOf('\n', last);
-    return [start, at < 0 ? t.value.length : at];
-  };
   // writes over a stretch of the text, then selects
   const put = (a, b, text, selA, selB = selA) => {
     t.setSelectionRange(a, b);
@@ -536,8 +617,13 @@ $('csrc').addEventListener('keydown', e => {
         at = next < 0 ? t.value.indexOf(word) : next;
       t.setSelectionRange(at, at + word.length);
     }
+  } else if (mod && (key === 'f' || key === 'h')) {
+    e.preventDefault();
+    openFind(key === 'h');
+    return;
   } else if (e.key === 'Escape') {
-    t.blur();
+    if ($('cfind').hidden) t.blur();
+    else closeFind();
     return;
   }
   if (e.key === 'Tab') {
@@ -547,11 +633,17 @@ $('csrc').addEventListener('keydown', e => {
   } else if ((e.ctrlKey || e.metaKey) && e.key === '/') {
     e.preventDefault();
     const off = t.value
-      .slice(start, to)
+      .slice(...block())
       .split('\n')
       .every(l => !l.trim() || l.trim().startsWith(mark));
+    const rows = t.value.slice(...block()).split('\n'),
+      blank = rows.every(l => !l.trim()); // a comment can be started on an empty line
     lines(l =>
-      off ? l.replace(mark, '').replace(/^(\s*) (?=\S)/, '$1') : l.trim() ? l.replace(/^(\s*)/, '$1' + comment) : l,
+      off && !blank
+        ? l.replace(mark, '').replace(/^(\s*) (?=\S)/, '$1')
+        : l.trim() || blank
+          ? l.replace(/^(\s*)/, '$1' + comment)
+          : l,
     );
   } else if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
@@ -630,6 +722,8 @@ $('csend').addEventListener('keydown', e => {
 $('cin').addEventListener('submit', e => {
   e.preventDefault();
   const line = $('csend').value;
+  // or the line would be gone without anything having read it
+  if ($('cstop').disabled) return toast('Nothing is running to read it. Run the code first.', true);
   if (line && line !== sent.at(-1)) sent.push(line);
   sentAt = sent.length;
   nano?.send($('csend').value + '\n');
@@ -638,7 +732,7 @@ $('cin').addEventListener('submit', e => {
 $('inofile').onchange = async () => {
   const f = $('inofile').files[0];
   $('inofile').value = '';
-  if (f) openedFile(f.name, (await f.text()).replaceAll('\r\n', '\n').slice(0, 100000));
+  if (f) openedFile(f.name, (await f.text()).replaceAll('\r\n', '\n'));
 };
 $('cgrip').addEventListener('pointerdown', e => {
   e.preventDefault();

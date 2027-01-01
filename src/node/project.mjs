@@ -21,7 +21,17 @@ export function parseProjectText(text) {
 
 export function loadProject(file) {
   if (typeof file !== 'string' || !file) throw new Error('Name the project file.');
-  return parseProjectText(fs.readFileSync(file, 'utf8'));
+  return parseProjectText(readInput(file));
+}
+
+export function readInput(file, encoding = 'utf8') {
+  try {
+    return fs.readFileSync(file, encoding);
+  } catch (e) {
+    if (e.code === 'ENOENT') throw new Error(`There is no file ${file}.`);
+    if (e.code === 'EISDIR') throw new Error(`${file} is a folder. Name a file in it.`);
+    throw e;
+  }
 }
 
 export function projectText({ cat, doc, name }) {

@@ -105,7 +105,12 @@ export function addConductor(doc, cat, kind, [a, b], via = []) {
       kind === 'wire'
         ? { net: '', a: [...a], b: [...b], manual: true, ...(bends.length ? { via: bends } : {}) }
         : { net: '', cells: lPath(a, b), manual: true };
-  d.routes[kind === 'wire' ? 'wires' : 'traces'].push(c);
+  const list = d.routes[kind === 'wire' ? 'wires' : 'traces'],
+    way = x => (x.cells ?? [x.a, ...(x.via ?? []), x.b]).map(String),
+    said = [way(c).join(), way(c).reverse().join()];
+  // one laid exactly over another cannot be seen, and deleting it would seem to do nothing
+  if (list.some(x => said.includes(way(x).join()))) return d;
+  list.push(c);
   // Wiring pins together by hand also declares them as one net, unless that would merge two existing nets.
   const find = copperGroups(d.routes, boardStrips(d)),
     g = find(headKey(c)),

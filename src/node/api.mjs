@@ -1,12 +1,11 @@
 // What the command line and the MCP server can do with a project file: search parts, check, route and export.
 // Reading and writing files happens only here; the core stays the same as in the page.
-import fs from 'node:fs';
 import { readStock } from '../core/stock.mjs';
 import { withRoutes } from '../core/doc.mjs';
-import { catalog, loadProject, projectText, writeNew } from './project.mjs';
+import { catalog, loadProject, projectText, readInput, writeNew } from './project.mjs';
 import { drc, erc, lvs } from '../core/checks.mjs';
 import { notIgnored } from '../core/ignore.mjs';
-import { route } from '../core/route.mjs';
+import { route, ROUTE_PROFILES } from '../core/route.mjs';
 import { exportBom, exportNetlist, exportReport, exportShopping, exportSpice, exportWires } from '../core/exports.mjs';
 import { datasheet } from '../core/datasheet.mjs';
 import { drillSheet } from '../core/enclosure.mjs';
@@ -58,10 +57,12 @@ export function checkProject(file) {
 
 // Routes every net and returns the project text with the new routes in it. Everything else in the file is kept.
 export function routeProject(file, { profile } = {}) {
+  if (profile && !Object.hasOwn(ROUTE_PROFILES, profile))
+    throw new Error(`Unknown profile "${profile}". Choose one of: ${Object.keys(ROUTE_PROFILES).join(', ')}.`);
   const { cat, doc } = loadProject(file),
     made = route(doc, cat, { profile }),
     routed = withRoutes(doc, made.routes),
-    kept = JSON.parse(fs.readFileSync(file, 'utf8'));
+    kept = JSON.parse(readInput(file).replace(/^\ufeff/, ''));
   return {
     text: JSON.stringify({ ...kept, routes: routed.routes }, null, 1),
     failed: made.failed,

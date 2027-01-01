@@ -6,6 +6,7 @@ import { drc, erc, lvs } from '../src/core/checks.mjs';
 import { parseProject } from '../src/core/project.mjs';
 import { applyFix, drop, dropGrow, settle, snap, removeWithHelpers, withBoard } from '../src/core/smart.mjs';
 import { artBox } from '../src/core/art.mjs';
+import { circuitAsked } from '../src/core/recipes.mjs';
 const clean = d => {
   assert.deepEqual(
     drc(d, cat).filter(x => x.sev === 'error'),
@@ -238,4 +239,16 @@ test('a part may hang past the edge: a long board on a short one, or a part drag
   assert.notEqual(settle(small, cat, 'ne555', 40, 2)?.x, 40);
   // the Auto button keeps the whole part on the board
   assert.ok(dropGrow(small, cat, 'rpi-pico-2-w', 3, 2, 0, { aimed: true }).doc.board.rows > 10);
+});
+
+test('to blink something with a named board is that board and an LED, not a timer chip', () => {
+  for (const text of ['blinker with Arduino Nano', 'blink an LED with Arduino', 'blink led on a Pico', 'esp32 blink']) {
+    const g = withBoard(text, cat);
+    assert.ok(g, text);
+    const ids = g.doc.parts.map(p => p.id);
+    assert.ok(ids.includes('led-5mm') && !ids.includes('ne555'), text + ': ' + ids);
+    assert.equal(circuitAsked(text), false, text);
+  }
+  assert.equal(circuitAsked('555 blinker with Arduino'), true);
+  assert.equal(circuitAsked('blinker'), true);
 });

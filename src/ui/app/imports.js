@@ -151,7 +151,7 @@ function openSchematic(files, name) {
   openDesign(read, name || read.root.replace(/^.*\/|\.kicad_sch$/g, '') || 'KiCad import');
 }
 // sketch: the code that came along with a Wokwi diagram
-function openText(text, name, sketch, link, others) {
+function openText(text, name, sketch, link, others, file) {
   try {
     if (isBackup(text)) restoreBackup(text);
     else if (isKicad(text)) openDesign(text, name);
@@ -165,11 +165,13 @@ function openText(text, name, sketch, link, others) {
       );
     else openOwnFormat(text, name, link);
   } catch (e) {
-    importFailed(e, name);
+    importFailed(e, file || name);
   }
 }
 // what went wrong in a plain sentence, then what the reader said
 function importFailed(e, name) {
+  // the panel may be shut, as on a phone, so it is said over the board as well
+  toast(`Could not open ${name || 'this file'}. ${e.message}`, true);
   tab = 'checks';
   out(
     note(
@@ -215,6 +217,7 @@ async function openFiles(files, link) {
       sketch,
       link,
       [...texts].filter(([name]) => name !== program && PROGRAM_FILE.test(name)),
+      files[0].name,
     );
   } catch (e) {
     importFailed(e, files[0]?.name);

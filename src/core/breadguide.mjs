@@ -3,7 +3,7 @@ import { bandNames } from './art.mjs';
 import { holeName } from './breadboard.mjs';
 import { wireColour, wireKey } from './cutlist.mjs';
 import { PITCH, partDef, pinHoles } from './doc.mjs';
-import { isResistor } from './names.mjs';
+import { isResistor, named } from './names.mjs';
 
 // which way round a part goes, in words that need no iron
 function howToSeat(def, holes) {
@@ -40,7 +40,7 @@ export function breadGuide(doc, cat, caseSteps = []) {
       ref: p.ref,
       key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}`,
       side: 'parts',
-      text: `Push in ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bands ? ', bands ' + bands : ''}): pin 1 (${first.name}) at ${holeName(first.x, first.y)}${holes.length > 1 ? `, last pin (${last.name}) at ${holeName(last.x, last.y)}` : ''}.`,
+      text: `Push in ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bands ? ', bands ' + bands : ''}): pin 1${named(first)} at ${holeName(first.x, first.y)}${holes.length > 1 ? `, last pin${named(last)} at ${holeName(last.x, last.y)}` : ''}.`,
       tip: howToSeat(def, holes),
     });
   }

@@ -69,6 +69,7 @@ const TITLES = {
   'pins-overload': 'Total pin current too high',
   'resistor-overload': 'Resistor power too high',
   'reversed-polarity': 'Reversed polarity',
+  'value-unreadable': 'Value not understood',
   'shared-hole': 'Two pins in one hole',
   'solder-on-breadboard': 'Solder on a breadboard',
   'strip-short': 'Pins joined by a strip',

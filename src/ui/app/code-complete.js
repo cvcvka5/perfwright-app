@@ -44,14 +44,13 @@ function drawOffer() {
   box.hidden = false;
   // under the word, or above it where there is no room
   const lines = t.value.slice(0, from).split('\n'),
-    pen = document.createElement('canvas').getContext('2d');
-  pen.font = getComputedStyle(t).font;
-  const x = 10 + pen.measureText(lines.at(-1).replaceAll('\t', '  ')).width - t.scrollLeft,
-    y = 8 + lines.length * 19 - t.scrollTop,
+    high = lineHeight(),
+    x = 10 + textWidth(lines.at(-1)) - t.scrollLeft,
+    y = 8 + lines.length * high - t.scrollTop,
     { offsetWidth: w, offsetHeight: h } = box,
-    above = y + h > t.clientHeight && y - 19 - h > 0;
+    above = y + h > t.clientHeight && y - high - h > 0;
   box.style.left = Math.max(4, Math.min(x, t.clientWidth - w - 4)) + 'px';
-  box.style.top = (above ? y - 21 - h : y + 2) + 'px';
+  box.style.top = (above ? y - high - 2 - h : y + 2) + 'px';
   $('coffer' + pick)?.scrollIntoView({ block: 'nearest' });
 }
 function takeOffer(i) {
@@ -72,6 +71,7 @@ $('csrc').addEventListener('input', e => {
 });
 // comes before the keys of the editor itself, which would indent or start a new line
 $('csrc').addEventListener('keydown', e => {
+  if (e.isComposing) return;
   const done = () => {
     e.preventDefault();
     e.stopImmediatePropagation();

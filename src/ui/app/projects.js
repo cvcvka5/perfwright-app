@@ -4,7 +4,13 @@
 const STORE_KEY = 'perfwright-projects';
 let store = emptyStore();
 try {
-  store = readStore(localStorage.getItem(STORE_KEY));
+  const saved = localStorage.getItem(STORE_KEY);
+  store = readStore(saved);
+  // saved projects that cannot be read are kept aside, because the next change writes over them
+  if (saved && !Object.keys(store.items).length && !/^\{"current":/.test(saved)) {
+    localStorage.setItem(STORE_KEY + '-unreadable', saved);
+    setTimeout(() => toast('Your saved projects could not be read. A copy was kept in this browser.', true), 500);
+  }
 } catch {}
 const project = () => store.items[store.current];
 const projectName = () => project()?.name || UNTITLED;

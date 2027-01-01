@@ -9,7 +9,7 @@ import { lvs, drc, erc } from './checks.mjs';
 // always quoted, and a leading formula character is defused for spreadsheets
 const csv = s =>
   `"${String(s || '')
-    .replace(/^(?=[=@]|[+-](?!\d))/, "'")
+    .replace(/^(?=[=@]|[+-](?![\d.]+ ?[A-Za-zµΩ]{0,3}\d*$))/, "'") // +5V and -12 stay, a formula does not
     .replace(/"/g, '""')}"`;
 export function exportNetlist(doc, cat) {
   const L = [
@@ -17,17 +17,25 @@ export function exportNetlist(doc, cat) {
     ...doc.parts.map(
       p => `part ${p.ref} ${p.id}${p.value ? ' value=' + p.value : ''} at ${p.x},${p.y} rot=${(p.rot || 0) * 90}`,
     ),
-    ...doc.nets.map(n => `net ${n.name} ${n.pins.join(' ')}`),
+    // a name with a space in it is quoted, or it would read as a pin
+    ...doc.nets.map(n => `net ${/\s/.test(n.name) ? `"${n.name}"` : n.name} ${n.pins.join(' ')}`),
   ];
   return L.join('\n');
 }
 export function exportSpice(doc, cat) {
   const L = ['* Perfwright SPICE-style netlist (two-pin passives only; ICs as subckt calls)'];
-  const nm = netMap(doc);
+  const nm = netMap(doc),
+    node = new Map(); // SPICE splits a line at spaces, so a node name cannot have any
+  for (const { name } of doc.nets) {
+    const plain = name.replace(/[^\w+.-]+/g, '_') || 'N';
+    let as = plain;
+    for (let n = 2; [...node.values()].includes(as); n++) as = `${plain}_${n}`;
+    node.set(name, as);
+  }
   for (const p of doc.parts) {
     const def = cat.get(p.id);
-    const nodes = def.pins.map(q => nm.get(p.ref + '.' + q.n) || 'NC_' + p.ref + '_' + q.n);
-    const val = p.value || '';
+    const nodes = def.pins.map(q => node.get(nm.get(p.ref + '.' + q.n)) || 'NC_' + p.ref + '_' + q.n);
+    const val = (p.value || '').replace(/\s+/g, '');
     const pre = refPrefix(def);
     if (pre === 'R' || pre === 'C') L.push(`${p.ref} ${nodes[0]} ${nodes[1]} ${val || (pre === 'R' ? '1k' : '100n')}`);
     else if (def.cat === 'led' && def.pins.length === 2) L.push(`${p.ref} ${nodes[0]} ${nodes[1]} LED`);

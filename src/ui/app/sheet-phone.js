@@ -23,14 +23,18 @@ function focusSymbol(ref) {
     svg = stage.querySelector('svg'),
     symbol = svg.querySelector(`[data-ref="${CSS.escape(ref)}"]`);
   if (!symbol) return;
-  const { width, height } = svg.viewBox.baseVal;
-  sheetScale = Math.max(1, Math.min(2, (stage.clientWidth * 0.45) / symbol.getBBox().width));
+  const { width, height } = svg.viewBox.baseVal,
+    frame = stage.getBoundingClientRect(),
+    // the stepper lies over the top and the tools over the bottom: the symbol goes between them
+    top = $('sheetphone').getBoundingClientRect().bottom,
+    bottom = $('sheettools').hidden ? frame.bottom : $('sheettools').getBoundingClientRect().top,
+    size = symbol.getBBox();
+  sheetScale = Math.max(1, Math.min(2, (stage.clientWidth * 0.45) / size.width, (bottom - top - 8) / size.height));
   svg.setAttribute('width', width * sheetScale);
   svg.setAttribute('height', height * sheetScale);
-  const at = symbol.getBoundingClientRect(),
-    frame = stage.getBoundingClientRect();
+  const at = symbol.getBoundingClientRect();
   stage.scrollLeft += at.x + at.width / 2 - (frame.x + frame.width / 2);
-  stage.scrollTop += at.y + at.height / 2 - (frame.y + frame.height / 2);
+  stage.scrollTop += at.y + at.height / 2 - (top + bottom) / 2;
 }
 function drawMap(ref) {
   const map = $('stage').querySelector('svg').cloneNode(true);

@@ -264,6 +264,8 @@ Core functions take a document and return a new one. Nothing edits it in place, 
 | `languages` | What the code editor needs to know about each language a board can run |
 | `code-complete` | Offers names, pins and short help while you type in the code editor |
 | `code-files` | The files of the program that is shown: the tabs above the editor, and adding, renaming and deleting |
+| `code-find` | Find and replace in the code editor |
+| `code-history` | Undo and redo in the code editor, one history for each file |
 | `code-editor` | The code editor under the board in Simulate |
 | `live-bench` | Live bench (experimental): a real board on a USB serial port, next to the simulated one |
 | `photo` | Compares the soldered board with the plan |

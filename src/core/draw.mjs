@@ -216,12 +216,13 @@ export function svg(
   if (erase || pick) {
     const cu = erase ? 'class="cu"' : 'class="run"',
       hit = `fill="none" stroke="#ff6b5e" stroke-opacity="0" stroke-width="${cell * 0.7}" stroke-linecap="round" pointer-events="stroke"`;
-    // choosing with the pointer must not get in the way of the pins: the targets have a hole at each one
-    const free = pick && !erase && !bottom;
+    // choosing with the pointer must not get in the way of the pins and pads: the targets have a hole at each one.
+    // On the solder side the pins are drawn above the copper, but the pads of parts on the case are not.
+    const free = pick && !erase;
     if (free) {
       const r = cell * 0.24,
         holes = doc.parts
-          .filter(p => cat.get(p.id) && !p.onCase)
+          .filter(p => cat.get(p.id))
           .flatMap(p => pinHoles(p, cat))
           .map(h => `M${X(h.x) - r} ${Y(h.y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`);
       o.push(

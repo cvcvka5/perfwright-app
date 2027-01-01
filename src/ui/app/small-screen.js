@@ -105,15 +105,9 @@ $('stage').addEventListener(
   },
   { passive: true },
 );
-// Zoomed in, the holes of the step may be off the screen.
+// The holes of the step may be off the screen: zoomed in, or on a screen smaller than the board.
 function bringMarksIntoView() {
-  const marks = [...$('stage').querySelectorAll('#ov > circle, #ov > polyline')].map(el => el.getBoundingClientRect());
-  if (!zoomed || !marks.length) return;
-  const stage = $('stage'),
-    room = stage.getBoundingClientRect(),
-    middle = (low, high) => (Math.min(...marks.map(r => r[low])) + Math.max(...marks.map(r => r[high]))) / 2;
-  stage.scrollLeft += middle('left', 'right') - room.left - room.width / 2;
-  stage.scrollTop += middle('top', 'bottom') - room.top - room.height / 2;
+  centreOn([...$('stage').querySelectorAll('#ov > circle, #ov > polyline')]);
 }
 
 // A toolbar that runs off the side says so: an arrow at its edge, which also goes there, and back from the end.

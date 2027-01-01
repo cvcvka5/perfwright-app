@@ -1,6 +1,7 @@
 // Reads the part of C++ that Arduino sketches use: tokens, #define, and a syntax tree for compile.mjs.
 import { lineBase, placeOf } from './sources.mjs';
 import { DRIVERS, driverOf } from './drivers.mjs';
+export const TOO_DEEP = 'This is nested too deeply to read.';
 export class SketchError extends Error {
   constructor(message, line) {
     super(message);

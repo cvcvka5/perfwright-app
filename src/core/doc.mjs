@@ -1,5 +1,5 @@
 // The document: a catalogue, an empty board, and editing parts and nets. Every edit returns a new document.
-import { isResistor } from './names.mjs';
+import { isResistor, isGround } from './names.mjs';
 import { clone, cleanText } from './util.mjs';
 
 // Positions are in holes. The catalogue draws its bodies in holes of UNIT mm; PITCH is what the open board has.
@@ -172,13 +172,17 @@ export function renameNet(doc, from, to) {
     name = cleanText(to),
     n = d.nets.find(q => q.name === from);
   if (!n || !name || name === from) return d;
-  const other = d.nets.find(q => q.name === name);
+  // "gnd" and "GND" are the same ground to every check, so they are one net
+  const other = d.nets.find(
+    q => q !== n && (q.name === name || (isGround(name) && q.name.toLowerCase() === name.toLowerCase())),
+  );
+  const called = other?.name ?? name;
   if (other) {
     other.pins.push(...n.pins);
     Object.assign(other, { ...lookOf(n), ...lookOf(other) });
     d.nets.splice(d.nets.indexOf(n), 1);
   } else n.name = name;
-  for (const c of [...d.routes.traces, ...d.routes.wires]) if (c.net === from) c.net = name;
+  for (const c of [...d.routes.traces, ...d.routes.wires]) if (c.net === from) c.net = called;
   return d;
 }
 export function nameNet(doc, pin, name) {

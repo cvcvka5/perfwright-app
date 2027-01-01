@@ -365,7 +365,9 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 | Go on, or run one line | **Continue**, **Step** |
 | Look at values | **Variables**, beside **Serial** |
 | See printed numbers as curves | **Plot**. `Serial.print("temp:")` before a number names its curve |
+| Undo and redo | `Ctrl` `Z`, `Ctrl` `Y`. Each file has its own history |
 | Turn lines into comments | `Ctrl` `/` |
+| Find, or find and replace | `Ctrl` `F`, `Ctrl` `H`. `Enter` goes to the next match, `Shift` `Enter` back, `Esc` closes |
 | Brackets and quotes | They close themselves. Type one over a selection to put it round it |
 | Move or copy a line | `Alt` `Up` or `Down`, with `Shift` to copy. `Ctrl` `Shift` `K` deletes it |
 | Select a line, or the next same word | `Ctrl` `L`, `Ctrl` `D` |
@@ -377,6 +379,8 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 Where a function wants a pin, the list shows the pins you have wired and the part on each.
 
 While a sketch is stopped the circuit stands still, so you can point at pins and read their voltages.
+
+A breakpoint stays with its line when you add or delete lines above it. One file can have up to 100,000 characters.
 
 Problems are listed under the code with their line. Click one to go there. Some are about the wiring, such as a pin that is used in the code but not connected on the board.
 
@@ -538,7 +542,7 @@ Everything lives in this browser, so clearing its data clears your work. "Back u
 
 ## Version history
 
-The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board back, and one Undo returns to where you were. **Open as new** starts a project from that version and leaves this one as it is. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
+The clock button next to the project name (on a phone: search for "version") keeps the board under a name of your choosing. Do it before a change you might regret, such as moving to stripboard. Restore brings that board and its code back, and one Undo returns to where you were. **Open as new** starts a project from that version and leaves this one as it is. A project holds up to 30 versions, the oldest one making room for the next. They stay in this browser with the project and are not part of an exported file.
 
 Route and Auto-place keep a version first, named "Before routing" or "Before auto-place", and say what they changed. The same window lists your recent changes, so you can undo back to any of them.
 

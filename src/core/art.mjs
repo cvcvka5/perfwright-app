@@ -44,7 +44,7 @@ const BAND = [
 ];
 export function bands(value) {
   const o = ohms(value) ?? 1000;
-  if (o < 1) return ['#111', '#111', '#111'];
+  if (!(o >= 1 && o < 1e11)) return ['#111', '#111', '#111']; // no band says more
   let e = Math.floor(Math.log10(o)) - 1,
     m = Math.round(o / 10 ** e);
   if (m >= 100) {

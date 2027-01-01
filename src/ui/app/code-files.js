@@ -45,6 +45,7 @@ function saveCode(check = true) {
   const key = draftKey(),
     text = drafts.get(key);
   if (text === undefined) return;
+  if (text.length > MOST_TEXT) return toast(TOO_LONG, true);
   drafts.delete(key);
   keepDrafts();
   setSketch(text);
@@ -67,6 +68,7 @@ const stampOf = (ref, text) => text + '\0' + JSON.stringify(filesOf(doc, ref));
 const codeStamp = () => stampOf(brain()?.ref, program());
 
 // a name being typed and an armed delete belong to what was open
+const TOO_LONG = `A file can have ${MOST_TEXT.toLocaleString('en')} characters. A longer one would be lost.`;
 function openFile(name) {
   codeFile = name in codeFiles() ? name : '';
   naming = null;
@@ -116,6 +118,7 @@ function nameFile(name) {
     draft = naming ? drafts.get(draftKey(naming)) : undefined;
   if (naming) drafts.delete(draftKey(naming));
   if (draft !== undefined) drafts.set(draftKey(name), draft);
+  if (naming) moveHistory(draftKey(naming), draftKey(name));
   keepDrafts();
   delete mine[naming];
   mine[name] = text;
@@ -135,6 +138,7 @@ const imported = module =>
 // A file that was opened goes to the tab of its name, which is made for a header, a source file or a module
 // that the program imports. A sketch or a script that has no tab is the program itself.
 function openedFile(name, text) {
+  if (text.length > MOST_TEXT) return toast(`${name} is too long. ${TOO_LONG}`, true);
   const language = languageName(),
     arduino = language === 'arduino',
     mine = codeFiles(),
@@ -182,6 +186,8 @@ function deleteFile() {
   const mine = { ...codeFiles() };
   delete mine[codeFile];
   setDraft(undefined);
+  moveHistory(draftKey());
+  shownAt = '';
   changeFiles(mine);
   showFile('');
   applyEdit();

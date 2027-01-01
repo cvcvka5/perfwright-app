@@ -99,7 +99,8 @@ function restoreVersion(i) {
     delete d.name;
     $('versions').close();
     leaveBoard();
-    commit(d); // one Undo brings back what was on the board
+    wholeStates.add(doc); // one Undo brings back what was on the board, code included
+    commit(d);
     renderList();
     toast(`Back to "${v.name}". Undo returns to where you were.`);
   } catch (e) {

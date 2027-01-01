@@ -25,9 +25,10 @@ const whole = (v, lo, hi, what) =>
 // The values of a part of your own that can be changed while it is simulated: each drives one pin with a voltage that
 // runs from `low` at `min` to `high` at `max`.
 function readings(list, pins) {
-  if (!list?.length) return [];
+  if (!Array.isArray(list) || !list.length) return [];
   if (!pins.some(p => p.role === 'ground')) fail('A part with values needs a GND pin');
   return list.slice(0, 4).map(r => {
+    if (!r || typeof r !== 'object') fail('Give each value a name');
     const name = cleanText(r.name).slice(0, 20) || fail('Give each value a name'),
       min = range(r.min, -1e6, 1e6, `The smallest ${name}`),
       max = range(r.max, -1e6, 1e6, `The largest ${name}`),
@@ -50,6 +51,7 @@ function readings(list, pins) {
 // spec: { name, rows: 1|2, count (pins per row), spacing (holes between rows), look: 'module'|'chip', edge: 'centre'|'above'|'below',
 //         width, length, height (mm), pins: [{ name, role }] }. Pin 1 is top left; two rows count down the left and up the right.
 export function makeOwn(spec, id) {
+  if (!spec || typeof spec !== 'object') fail('Describe the part: name, pins and sizes');
   const name = cleanText(spec.name) || fail('Give the part a name'),
     rows = whole(spec.rows, 1, 2, 'Rows'),
     count = whole(spec.count, 1, 40, 'Pins per row');
@@ -61,8 +63,8 @@ export function makeOwn(spec, id) {
   if (!Array.isArray(spec.pins) || spec.pins.length !== total) fail(`This part needs ${total} pins`);
   const pins = spec.pins.map((p, i) => ({
     n: i + 1,
-    name: cleanText(p.name).slice(0, 14) || String(i + 1),
-    role: PIN_ROLES.includes(p.role) ? p.role : guessRole(p.name),
+    name: cleanText(p?.name).slice(0, 14) || String(i + 1),
+    role: PIN_ROLES.includes(p?.role) ? p.role : guessRole(p?.name),
   }));
   const reads = readings(spec.readings, pins);
   const link = String(spec.link ?? '').trim();
@@ -130,8 +132,13 @@ export const ownUsed = (doc, cat) =>
 // Reads a project file that may carry its own parts. A part that clashes with a different one of yours gets a new id.
 // Returns { doc, added } and adds the new parts to the catalogue only when the whole file is valid.
 export function parseWithOwn(text, cat) {
-  const j = JSON.parse(text),
-    ids = new Map(),
+  let j;
+  try {
+    j = JSON.parse(text.replace(/^\ufeff/, '')); // some Windows editors put a mark in front
+  } catch {
+    throw new Error('Not a valid Perfwright project: the file is cut off or not JSON');
+  }
+  const ids = new Map(),
     added = [];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   try {

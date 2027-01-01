@@ -55,6 +55,8 @@ export const APP = [
   'languages',
   'code-complete',
   'code-files',
+  'code-find',
+  'code-history',
   'code-editor',
   'live-bench',
   'photo',

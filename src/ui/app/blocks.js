@@ -260,7 +260,7 @@ function groupKey(e) {
   const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (step && view !== 'schematic') {
     const by = e.shiftKey ? 5 : 1;
-    shift((view === 'bottom' ? -step[0] : step[0]) * by, step[1] * by);
+    shift(...onBoardStep(step, by));
     return true;
   }
   if (actionOf(e) === 'lock') {

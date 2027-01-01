@@ -183,3 +183,20 @@ test('the 3D view leads a jumper round its corners', () => {
     ]) > bars(),
   );
 });
+
+test('a conductor laid exactly over another is not added again', () => {
+  let d = newDoc(20, 10);
+  for (const ends of [
+    [
+      [2, 2],
+      [8, 2],
+    ],
+    [
+      [8, 2],
+      [2, 2],
+    ],
+  ])
+    for (const kind of ['trace', 'wire']) d = addConductor(d, cat, kind, ends);
+  assert.equal(d.routes.traces.length, 1);
+  assert.equal(d.routes.wires.length, 1);
+});

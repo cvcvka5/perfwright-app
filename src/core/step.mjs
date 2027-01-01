@@ -55,10 +55,23 @@ const num = v => {
   const s = String(+v.toFixed(4));
   return s.includes('.') ? s : s + '.';
 };
+// ISO 10303-21 writes anything beyond plain ASCII as the code of each character in hex
+const hex = run => {
+  const codes = [...run].map(c => c.codePointAt(0)),
+    wide = codes.some(c => c > 0xffff);
+  return `\\X${wide ? 4 : 2}\\${codes
+    .map(c =>
+      c
+        .toString(16)
+        .toUpperCase()
+        .padStart(wide ? 8 : 4, '0'),
+    )
+    .join('')}\\X0\\`;
+};
 const quote = s =>
   `'${String(s)
-    .replace(/[^ -~]/g, '_')
-    .replace(/\\/g, '_')
+    .replace(/\\/g, '\\\\')
+    .replace(/[^ -~]+/g, hex)
     .replace(/'/g, "''")}'`;
 
 function writer() {

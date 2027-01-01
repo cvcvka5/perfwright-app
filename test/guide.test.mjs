@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { withRoutes, addPart, newDoc } from '../src/core/doc.mjs';
 import { bridgeLine, guide, spoken } from '../src/core/guide.mjs';
+import { named } from '../src/core/names.mjs';
 import { parseProject } from '../src/core/project.mjs';
 import { route } from '../src/core/route.mjs';
 import { cat, gen } from './helpers.mjs';
@@ -40,8 +41,8 @@ test('resistor colour bands: in the guide, exact values only', () => {
 test('steps read well aloud', () => {
   const say = text => spoken({ text });
   assert.equal(
-    say('Insert R1 (Resistor, 330) from the top: pin 1 (1) at hole (5,11).'),
-    'Insert R 1 Resistor, 330 from the top: pin 1 1 at hole 5, 11.',
+    say('Insert R1 (Resistor, 330) from the top: pin 1 at hole (5,11).'),
+    'Insert R 1 Resistor, 330 from the top: pin 1 at hole 5, 11.',
   );
   assert.equal(
     say('Net A: bridge the pads (9,11) -> (9,10) -> (9,9) with solder.'),
@@ -72,4 +73,9 @@ test('a bridge is told as straight lines between its corners, not pad by pad', (
     ]),
     'from (1,1) to (2,1)',
   );
+});
+
+test('a pin whose name is its number is not named twice', () => {
+  assert.equal(named({ pin: 1, name: '1' }), '');
+  assert.equal(named({ pin: 1, name: 'VCC' }), ' (VCC)');
 });

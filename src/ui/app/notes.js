@@ -66,8 +66,8 @@ $('stage').addEventListener('pointerdown', ev => {
   if (!$('noteedit').hidden) closeNote();
   let moved = null;
   const move = m => {
-      const dx = ((view === 'bottom' ? -1 : 1) * (m.clientX - ev.clientX)) / CELL,
-        dy = (m.clientY - ev.clientY) / CELL;
+      // the drag is on the screen; the note moves on the board, which may be turned or flipped
+      const [dx, dy] = onBoardStep([m.clientX - ev.clientX, m.clientY - ev.clientY], 1 / CELL);
       if (!hit || (!moved && Math.hypot(m.clientX - ev.clientX, m.clientY - ev.clientY) < 4)) return;
       moved = hit.to(dx, dy);
       const stage = $('stage'),

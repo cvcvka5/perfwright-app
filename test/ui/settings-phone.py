@@ -1,0 +1,11 @@
+# on a small phone with the largest text the settings search stays wide enough to read
+page.set_viewport_size({"width": 360, "height": 740})
+page.evaluate("localStorage.setItem('perfwright-look', JSON.stringify({theme:'dark',text:'larger'}))")
+page.reload()
+page.wait_for_timeout(800)
+page.keyboard.press("Control+,")
+box = page.locator("#prefq").bounding_box()
+check("the settings search has room", box and box["width"] > 250, box)
+page.evaluate("localStorage.removeItem('perfwright-look')")
+page.keyboard.press("Escape")
+page.set_viewport_size({"width": 1500, "height": 900})

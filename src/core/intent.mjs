@@ -128,7 +128,7 @@ const COUNTS = {
 };
 // a number followed by one of these is a value, as in "5 volt relay" or "3 mm LED", and so is a pin number
 const UNIT = '(?:v|volts?|mm|cm|ohms?|k|ma|hz|pins?|uf|nf|pf|watts?|w)';
-const COUNT = `(?:(?<!\\b(?:pin|gpio) )\\b(\\d{1,2}|${Object.keys(COUNTS).join('|')}) +)?(?:(?!${UNIT}\\b)[a-z]+ )??`;
+const COUNT = `(?:(?<!\\b(?:pin|gpio) )\\b(\\d{1,2}|${Object.keys(COUNTS).join('|')}) +)?(?:\\b(?!${UNIT}\\b)[a-z]+ )??`;
 const MOST = 8; // of one part in one sentence
 export const CAPPED = `At most ${MOST} of one part are added at a time.`;
 

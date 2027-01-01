@@ -4,6 +4,7 @@ import { lvs, drc, erc } from '../src/core/checks.mjs';
 import { newDoc, addPart, withRoutes, allPins, connect, nameNet } from '../src/core/doc.mjs';
 import { route } from '../src/core/route.mjs';
 import { cat, gen } from './helpers.mjs';
+import { parseValue } from '../src/core/names.mjs';
 
 test('LVS catches a short and an open', () => {
   const g = gen('divider 5 to 3.3');
@@ -187,4 +188,16 @@ test('DRC: a body past the board edge is reported', () => {
   const codes = x => drc(addPart(newDoc(30, 20), cat, 'seeed-xiao-esp32c3', x, 4, 1), cat).map(i => i.code);
   assert.ok(codes(6).includes('body-overhang'));
   assert.ok(!codes(12).includes('body-overhang'));
+});
+
+test('a value with no number is pointed out, and "meg" is a million', () => {
+  const codes = value => {
+    const d = newDoc(20, 12);
+    d.parts.push({ ref: 'R1', id: 'res-quarter', x: 2, y: 2, rot: 0, value });
+    return erc(d, cat).filter(x => x.code === 'value-unreadable').length;
+  };
+  assert.equal(codes('abc'), 1);
+  for (const value of ['4k7', '1 meg', 'R010', '0R', '']) assert.equal(codes(value), 0, value);
+  for (const text of ['1meg', '1MEG', '1Meg', '1M']) assert.equal(parseValue(text), 1e6, text);
+  assert.equal(parseValue('1m'), 0.001);
 });

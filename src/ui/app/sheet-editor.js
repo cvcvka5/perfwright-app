@@ -326,10 +326,12 @@ $('sheettools').onsubmit = e => {
         ? stubLabel(autoDrawn(doc), sheetPin(), sheetStub, name)
         : renameNet(doc, netOfSel(), name),
     pin = sheetPin() || shownDrawing(autoDrawn(doc)).wires[sheetSel.wire][0];
+  const said = sheetSel.wire === undefined ? '' : joinedNets(next, netOfSel());
   sheetReset();
   selNet = netMap(next).get(pin) || null;
   if (next === doc) render();
   else commit(next);
+  if (said) toast(said);
 };
 $('sheettools').onkeydown = e => {
   if (e.key !== 'Escape') return;

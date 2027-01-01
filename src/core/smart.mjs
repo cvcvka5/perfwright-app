@@ -521,6 +521,11 @@ export function withBoard(text, cat) {
     .replace(said, ' ')
     .split(/[^a-z0-9.+-]+/)
     .filter(w => w && !FILLER.test(w));
+  // to blink or flash something is to blink an LED, unless a timer chip is asked for
+  if (boardId && !/555|astable/.test(t)) {
+    const blinks = w => /^(blink|flash)/.test(w);
+    if (words.some(blinks) && words.every(w => blinks(w) || /^leds?$/.test(w))) words.splice(0, words.length, 'led');
+  }
   if (!boardId || !words.length || /traffic/.test(t)) return null;
   const query = words.join(' '),
     starts = p => p.id.startsWith(words[0]) || p.name.toLowerCase().startsWith(words[0]);

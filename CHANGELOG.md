@@ -7,8 +7,40 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 ### Added
 
 - The desktop app asks to save unsaved code before it closes.
+- Find and replace in the code editor, with `Ctrl` `F` and `Ctrl` `H`.
+- `--version` on the command line.
 
 ### Fixed
+
+- In Build, Enter on a focused button no longer ticks the step, browser shortcuts such as Alt+Left are left alone, and on a phone the holes of the step are brought into view.
+- Build says when every step is done, greys out the arrows at either end, keeps its buttons in reach on a short screen, and the line at the bottom says what a click does.
+- Steps no longer read "pin 1 (1)" when a pin has no name of its own.
+- Holding down Enter or a pedal marks one build step, and the step keys keep working after ticking "Read each step aloud".
+- On a phone the part shown in the schematic is no longer hidden behind the buttons over the sheet.
+- Zoom to part finds the part on a turned board, and the zoom buttons keep the middle of the view in place.
+- Notes and name tags follow the pointer on a turned board.
+- The preview of a part being placed on the solder side is mirrored like the part.
+- On the solder side the pad of a flying lead can be dragged again when a trace lies under it.
+- In Build, Enter or Space on a step in the list opens it instead of ticking off the current one.
+- Undo no longer takes back build ticks.
+- The printed build guide lists the same wire lengths and labels as the steps.
+- With two or more parts picked, the arrow keys follow the screen on a turned board, as they do for one part.
+- A solder trace or jumper drawn over an identical one is no longer added twice.
+- Making the board smaller now says which parts are left off it.
+- Each code file keeps its own undo history, and its cursor and scroll position, when you switch files or boards.
+- Opening a long file, Replace all, the starter program and indenting a large block no longer freeze the editor.
+- Replace no longer writes over other text after the file was edited or switched.
+- A program longer than a project can keep is refused with a message, instead of being lost at the next start.
+- Breakpoints move with their lines while you edit.
+- The list of suggested names stays under the line at larger text sizes.
+- Find matches the right letters next to characters such as "İ".
+- A line sent over serial while nothing runs is kept in the box.
+- Undo after restoring a saved version brings your code back, not only the board.
+- Undo and Redo from the browser's menu step through the editor's own history.
+- A request to blink or flash something with a named board builds that board and an LED, not a 555 timer circuit.
+- A value such as "1meg" is read as one million, not a thousandth.
+- A resistor or capacitor value with no number in it is pointed out, instead of a usual one being taken silently.
+- Renaming a net to a name already in use says that the two were joined, and "gnd" joins "GND".
 
 - On a narrow phone or with larger text, the project list, settings and command list no longer cut text off.
 - The zoom buttons no longer lie over the schematic's tools, and the start gallery stays below the progress strip.
@@ -17,6 +49,20 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 - The schematic tools, the part groups at larger text sizes and the Route button on a phone are no longer cut off or covered.
 - The example gallery leaves the drawing tools free, and a short screen keeps the progress strip above the code.
 - "1 jumper" is no longer written as "1 jumpers".
+- A file that cannot be opened now says so on screen, also on a phone, and names the file.
+- Emptying a board size box no longer shrinks the board to its smallest size.
+- `Ctrl` `/` works with the cursor at the start of a line and on an empty line, and indenting leaves alone a line the
+  selection only reaches.
+- Very deeply nested code is reported as an error instead of stopping the editor.
+- A long word in the build box no longer freezes the app.
+- Saved projects that cannot be read are kept aside and not written over.
+- A damaged or unusual project file no longer breaks exports: parts with the same name, empty traces, huge values and
+  control characters are mended when it opens.
+- STEP files keep names with accents and other characters, and the netlist quotes net names with spaces.
+- The CSV parts list keeps formulas in part values from running in a spreadsheet, and SPICE names have no spaces.
+- The command line and the MCP server explain a missing file, a folder, a bad argument or an unknown route style
+  instead of failing with an internal error.
+- The settings search is no longer squeezed shut on a small phone with larger text.
 
 ## [3.6.2] - 2026-12-31
 

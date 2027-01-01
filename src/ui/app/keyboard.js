@@ -32,6 +32,16 @@ const KEYS = [
     ],
   ],
   [
+    'Code editor',
+    [
+      ['Ctrl S', 'Save the file'],
+      ['Ctrl Enter', 'Run the saved code'],
+      ['Ctrl F', 'Find'],
+      ['Ctrl H', 'Find and replace'],
+      ['Ctrl /', 'Turn lines into comments'],
+    ],
+  ],
+  [
     'Tools',
     [
       ['@select', 'Select'],
@@ -102,6 +112,12 @@ function showKeys() {
 $('keysbtn').onclick = showKeys;
 // an entry of the More menu closes it
 $('more').addEventListener('click', () => $('more').hidePopover());
+
+// the arrows go the way they point on the screen, however the board is turned or flipped
+function onBoardStep([dx, dy], by) {
+  for (let k = 0; k < spin; k++) [dx, dy] = [dy, -dx];
+  return [(view === 'bottom' ? -dx : dx) * by, dy * by]; // also for the distance of a drag
+}
 
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
@@ -205,10 +221,7 @@ document.addEventListener('keydown', e => {
   if (step && onBoard && !armed && view !== 'schematic') {
     e.preventDefault();
     const by = e.shiftKey ? 5 : 1; // Shift for longer moves
-    // the arrows go the way they point on the screen, however the board is turned
-    let [dx, dy] = step;
-    for (let k = 0; k < spin; k++) [dx, dy] = [dy, -dx];
-    nudge((view === 'bottom' ? -dx : dx) * by, dy * by);
+    nudge(...onBoardStep(step, by));
   }
   const z = (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z',
     y = (e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'));
@@ -217,7 +230,7 @@ document.addEventListener('keydown', e => {
     // beside the editor these are still the text's: the board's history would swap the program under it
     if (codeOpen) {
       $('csrc').focus({ preventScroll: true });
-      document.execCommand(z ? 'undo' : 'redo');
+      stepHistory(z);
     } else if (z) undo();
     else redo();
   }

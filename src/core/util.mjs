@@ -5,8 +5,10 @@ export const clone = d => JSON.parse(JSON.stringify(d));
 export const cleanText = s =>
   String(typeof s === 'object' ? '' : (s ?? '')) // an object can carry its own toString
     .replace(/[<>&"'`\\]/g, '')
+    .replace(/[\x00-\x1f\x7f\ufffe\uffff]+/g, ' ') // an SVG with one of these in it does not open
     .trim()
-    .slice(0, 40);
+    .slice(0, 40)
+    .toWellFormed(); // the cut may have gone through an emoji
 export function mulberry32(a) {
   return () => {
     a |= 0;

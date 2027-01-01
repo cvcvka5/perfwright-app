@@ -1,5 +1,5 @@
 // Reads project files. They are untrusted input, so only known fields and bounded values get through.
-import { pickFiles, validName } from './sources.mjs';
+import { pickFiles, validName, MOST_TEXT } from './sources.mjs';
 import { readDims } from './dims.mjs';
 import { cleanSizes } from './measured.mjs';
 import { canReorder, isOrder } from './pinout.mjs';
@@ -11,6 +11,42 @@ import { BREAD } from './breadboard.mjs';
 import { readEnclosure } from './enclosure.mjs';
 import { WIRE_COLOURS, WIRE_GAUGES } from './cutlist.mjs';
 
+// What the page never writes but a hand-made file can hold: two parts of one reference, a pin that is not there,
+// two nets of one name, one pin in two nets. Nothing is refused for it; the file opens with each of them put right.
+function mend(d, cat) {
+  const pins = new Map();
+  for (const part of d.parts) {
+    if (pins.has(part.ref)) {
+      const pre = part.ref.replace(/\d+$/, '');
+      let n = 1;
+      while (d.parts.some(p => p.ref === pre + n)) n++;
+      part.ref = pre + n;
+    }
+    pins.set(part.ref, new Set(cat.get(part.id).pins.map(pin => String(pin.n))));
+  }
+  const nets = [],
+    at = new Map(); // pin -> the net that has it
+  for (const net of d.nets) {
+    const mine = [...new Set(net.pins)].filter(id => {
+      const [ref, pin] = id.split('.');
+      return pins.get(ref)?.has(pin);
+    });
+    // a pin in two nets joins them
+    const into = mine.map(id => at.get(id)).find(Boolean);
+    const target = into || { ...net, pins: [] };
+    if (!into) {
+      for (let n = 2; nets.some(q => q.name === target.name); n++) target.name = `${net.name} ${n}`;
+      nets.push(target);
+    }
+    for (const id of mine)
+      if (!at.has(id)) {
+        at.set(id, target);
+        target.pins.push(id);
+      }
+  }
+  d.nets = nets;
+}
+
 // Project files are untrusted input: keep only known fields, bounded numbers and markup-free strings.
 export function parseProject(text, cat) {
   const fail = what => {
@@ -18,7 +54,7 @@ export function parseProject(text, cat) {
   };
   let j = text;
   try {
-    if (typeof text === 'string') j = JSON.parse(text);
+    if (typeof text === 'string') j = JSON.parse(text.replace(/^\ufeff/, ''));
   } catch {
     fail('the file is cut off or not JSON');
   }
@@ -86,9 +122,12 @@ export function parseProject(text, cat) {
       name: cleanText(n.name) || unusedNet(d.nets),
       pins: list(n.pins, 2000, 'net pins').map(x => (/^[A-Za-z]{1,6}\d{1,4}\.\d{1,3}$/.test(x) ? x : fail('pin id'))),
     });
+  mend(d, cat);
   const meta = c => ({ net: cleanText(c.net), ...(c.manual ? { manual: true } : {}) });
-  for (const t of list(j.routes?.traces ?? [], 5000, 'traces').map(t => entry(t, 'traces')))
-    d.routes.traces.push({ ...meta(t), cells: list(t.cells, 2000, 'trace').map(hole) });
+  for (const t of list(j.routes?.traces ?? [], 5000, 'traces').map(t => entry(t, 'traces'))) {
+    const cells = list(t.cells, 2000, 'trace').map(hole);
+    if (cells.length) d.routes.traces.push({ ...meta(t), cells });
+  }
   for (const w of list(j.routes?.wires ?? [], 5000, 'wires').map(w => entry(w, 'wires')))
     d.routes.wires.push({
       ...meta(w),
@@ -166,7 +205,7 @@ export function parseProject(text, cat) {
   const sizes = cleanSizes(j.measured, cat);
   if (sizes) d.measured = sizes;
   // one program per board; older files have one `sketch`, which is the first board's
-  const fits = text => typeof text === 'string' && text.length <= 100000;
+  const fits = text => typeof text === 'string' && text.length <= MOST_TEXT;
   const programs = Object.entries(j.programs && typeof j.programs === 'object' ? j.programs : {})
     .filter(([ref, text]) => /^([A-Za-z]{1,6}\d{1,4})?$/.test(ref) && fits(text))
     .slice(0, 1000);
@@ -192,7 +231,18 @@ export function parseProject(text, cat) {
   if (ignored.length) d.ignored = ignored;
   // what the datasheet says about the project
   const info = Object.entries({ name: 80, description: 600, author: 60, version: 20 }).flatMap(([key, most]) =>
-    typeof j.info?.[key] === 'string' && j.info[key] ? [[key, j.info[key].slice(0, most)]] : [],
+    // line breaks stay; other control characters would stop the datasheet drawing from opening
+    typeof j.info?.[key] === 'string' && j.info[key]
+      ? [
+          [
+            key,
+            j.info[key]
+              .replace(/[\x00-\x08\x0b-\x1f\x7f\ufffe\uffff]+/g, ' ')
+              .slice(0, most)
+              .toWellFormed(),
+          ],
+        ]
+      : [],
   );
   if (info.length) d.info = Object.fromEntries(info);
   if (j.enclosure != null) d.enclosure = readEnclosure(j.enclosure, fail);

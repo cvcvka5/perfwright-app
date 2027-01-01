@@ -251,6 +251,7 @@
             <div class="cedit">
               <div id="cline" hidden></div>
               <pre id="chl" aria-hidden="true"></pre>
+              <div id="cmark" hidden></div>
               <textarea
                 id="csrc"
                 spellcheck="false"
@@ -261,6 +262,34 @@
                 aria-autocomplete="list"
                 aria-controls="cofferlist"
               ></textarea>
+              <div id="cfind" role="search" aria-label="Find in the code" hidden>
+                <div>
+                  <input id="cfindfor" placeholder="Find" aria-label="Find" autocomplete="off" spellcheck="false" />
+                  <small id="cfindn" role="status"></small>
+                  <button
+                    class="sq"
+                    data-search="back"
+                    title="Previous match (Shift+Enter)"
+                    aria-label="Previous match"
+                  >
+                    <s data-ic="chevron-up"></s></button
+                  ><button class="sq" data-search="next" title="Next match (Enter)" aria-label="Next match">
+                    <s data-ic="chevron-down"></s></button
+                  ><button class="sq" data-search="close" title="Close (Esc)" aria-label="Close find">
+                    <s data-ic="x"></s>
+                  </button>
+                </div>
+                <div id="creprow" hidden>
+                  <input
+                    id="crepby"
+                    placeholder="Replace"
+                    aria-label="Replace with"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button data-search="one">Replace</button><button data-search="all">All</button>
+                </div>
+              </div>
               <div id="coffer" hidden>
                 <div id="cofferlist" role="listbox" aria-label="Names that fit"></div>
                 <p id="cofferhelp" aria-live="polite"></p>

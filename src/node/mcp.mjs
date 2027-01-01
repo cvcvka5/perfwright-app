@@ -6,7 +6,7 @@ import readline from 'node:readline';
 import { packShare, SHARE_ADDRESS } from '../core/share.mjs';
 import { footprintSheet } from '../core/footprint.mjs';
 import { FORMATS, checkProject, exportProject, routeProject, searchParts } from './api.mjs';
-import { loadProject, projectText, writeNew, catalog } from './project.mjs';
+import { loadProject, projectText, writeNew, catalog, readInput } from './project.mjs';
 import { applyOps, OPS } from './edit.mjs';
 import { create, importFrom } from './create.mjs';
 import {
@@ -189,7 +189,7 @@ const TOOLS = [
     },
     ['project'],
     async a => {
-      const hex = a.hex && fs.readFileSync(a.hex, 'utf8'),
+      const hex = a.hex && readInput(a.hex),
         { vcd, ...result } = await simulate(loadProject(a.project), { ...a, hex });
       if (vcd !== undefined) writeNew(a.timeline, vcd, a.overwrite === true);
       return { ...result, ...(a.timeline ? { timeline: a.timeline } : {}) };
@@ -256,15 +256,19 @@ const content = value => ({
 const failure = e => ({ content: [{ type: 'text', text: e.message }], isError: true });
 
 const TYPES = { string: 'string', boolean: 'boolean', object: 'object', array: 'object', integer: 'number' };
+const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 function checkArguments({ inputSchema }, args) {
+  if (!plain(args)) throw new Error('The arguments are an object');
   const missing = inputSchema.required.filter(k => args[k] === undefined || args[k] === '');
   if (missing.length) throw new Error(`Missing: ${missing.join(', ')}`);
   for (const [key, value] of Object.entries(args)) {
-    const wanted = inputSchema.properties[key];
+    const wanted = Object.hasOwn(inputSchema.properties, key) && inputSchema.properties[key];
     if (!wanted)
       throw new Error(`Unknown argument "${key}". It takes: ${Object.keys(inputSchema.properties).join(', ')}`);
     if (typeof value !== (TYPES[wanted.type] || wanted.type) || (wanted.type === 'array') !== Array.isArray(value))
       throw new Error(`"${key}" must be of type ${wanted.type}`);
+    if (wanted.type === 'integer' && !(Number.isInteger(value) && value > 0))
+      throw new Error(`"${key}" must be a whole number above 0`);
   }
 }
 
@@ -324,10 +328,16 @@ export function serve(input = process.stdin, output = process.stdout) {
   readline.createInterface({ input }).on('line', line => {
     if (!line.trim()) return;
     last = last.then(async () => {
+      let message;
       try {
-        send(await answer(JSON.parse(line)));
+        message = JSON.parse(line);
       } catch {
-        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON' } });
+        return send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Not JSON' } });
+      }
+      try {
+        send(await answer(message));
+      } catch (e) {
+        send({ jsonrpc: '2.0', id: message?.id ?? null, error: { code: -32603, message: e.message } });
       }
     });
   });
