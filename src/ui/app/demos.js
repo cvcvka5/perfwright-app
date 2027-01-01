@@ -66,7 +66,7 @@ function genText(t) {
       (plugged?.error ? note('warning', esc(plugged.error)) : '') +
       note(
         'ok',
-        `Placed and routed: ${d.board.bread ? '' : strip ? rt.stats.cuts + ' track cuts, ' : rt.stats.bridges + ' bridges, '}${rt.stats.wires} jumpers.`,
+        `Placed and routed: ${d.board.bread ? '' : strip ? plural(rt.stats.cuts, 'track cut') + ', ' : plural(rt.stats.bridges, 'bridge') + ', '}${plural(rt.stats.wires, 'jumper')}.`,
       ),
   );
 }
@@ -178,7 +178,7 @@ function showGallery() {
     .filter(p => p.id !== store.current && p.doc.parts.length)
     .slice(0, 4);
   $('gallery').innerHTML =
-    `<button class="sq x" data-x aria-label="Close">${ic('x')}</button>${recent.length ? `<h2>Pick up where you left off</h2><div class="recent">${recent.map(p => `<button data-proj="${p.id}">${ic('circuit-board')}<span>${esc(p.name)}<small>${plural(p.doc.parts.length, 'part')}</small></span></button>`).join('')}</div>` : ''}<h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the left onto the board: it comes powered and wired.</p>${DEMO_GROUPS.map(([group, list]) => `<h4 class="grouph">${group}</h4><div class="demos">${list.map(demoCard).join('')}</div>`).join('')}`;
+    `<button class="sq x" data-x aria-label="Close">${ic('x')}</button>${recent.length ? `<h2>Pick up where you left off</h2><div class="recent">${recent.map(p => `<button data-proj="${p.id}">${ic('circuit-board')}<span>${esc(p.name)}<small>${plural(p.doc.parts.length, 'part')}</small></span></button>`).join('')}</div>` : ''}<h2>Start from a working circuit</h2><p>Each one opens placed and routed. Or drag a part from the library onto the board: it comes powered and wired.</p>${DEMO_GROUPS.map(([group, list]) => `<h4 class="grouph">${group}</h4><div class="demos">${list.map(demoCard).join('')}</div>`).join('')}`;
   $('gallery').hidden = false;
   $('gallery')
     .querySelectorAll('.pv:empty')

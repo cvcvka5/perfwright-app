@@ -302,7 +302,7 @@ header {
     width: 44px;
   }
   #kind {
-    max-width: 104px;
+    max-width: calc(104px * var(--text, 1));
   }
 }
 /* with their labels the tools leave the describe box too narrow to read on a laptop */
@@ -363,7 +363,7 @@ aside {
 }
 .cats {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(calc(48px * var(--text, 1)), 1fr));
   gap: 4px;
   padding: 0 10px 10px;
   border-bottom: 1px solid var(--line);
@@ -815,13 +815,17 @@ kbd {
 }
 #gallery {
   z-index: 3;
-  inset: 22px;
+  --top: max(22px, var(--flow) + 8px);
+  inset: var(--top) 22px 66px;
   margin: auto;
   max-width: 900px;
   height: max-content;
-  max-height: calc(100% - 44px);
+  max-height: calc(100% - 66px - var(--top));
   overflow: auto;
   padding: 20px;
+}
+#stagewrap:has(> #gallery:not([hidden])) #zoom {
+  visibility: hidden;
 }
 #gallery h2 {
   margin: 0 0 2px;
@@ -1286,6 +1290,8 @@ footer .hint i {
   font-style: normal;
 }
 footer .hint {
+  display: block;
+  min-width: 0;
   margin-left: auto;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1709,7 +1715,7 @@ button:disabled {
 #flow {
   position: absolute;
   inset: 0 0 auto;
-  height: 38px;
+  height: var(--flow);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1717,6 +1723,14 @@ button:disabled {
   background: var(--s1);
   border-bottom: 1px solid var(--line);
   overflow: hidden;
+}
+/* the room the progress strip takes in code mode: none when it is not shown. The other modes keep it,
+   for the bars that float over the top of the board */
+body {
+  --flow: 38px;
+}
+body.no-steps {
+  --flow: 0px;
 }
 body.no-steps #flow {
   display: none;
@@ -2275,9 +2289,6 @@ body.no-steps #flow {
     grid-template-columns: 232px minmax(0, 1fr) 272px;
     --lw-auto: 232px;
     --rw-auto: 272px;
-  }
-  .cats {
-    grid-template-columns: repeat(4, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2865,8 +2876,9 @@ h4 .link {
     bottom: calc(8px + var(--code, 0px));
   }
   #gallery {
-    inset: 8px;
-    max-height: calc(100% - 16px);
+    --top: max(8px, var(--flow) + 4px);
+    inset: var(--top) 8px 58px;
+    max-height: calc(100% - 58px - var(--top));
     padding: 14px;
     z-index: 4;
   }
@@ -2951,6 +2963,8 @@ h4 .link {
   .hrow.tools #route {
     padding: 0 8px;
   }
+  /* the arrow at the edge must not lie over Route */
+  #route .word,
   #auto .word {
     display: none;
   }
@@ -3422,6 +3436,9 @@ h4 .link {
   body.focus {
     --rw: 0px;
   }
+  body.focus {
+    --flow: 0px;
+  }
   body.no-activity #activity,
   body.no-library #left,
   body.no-panel #right,
@@ -3604,6 +3621,16 @@ h4 .link {
     display: none;
   }
 }
+@container stage (max-width: 580px) {
+  #sheettools button > span {
+    display: none;
+  }
+}
+@container stage (max-width: 760px) {
+  :root:is([data-text='large'], [data-text='larger']) #sheettools button > span {
+    display: none;
+  }
+}
 
 .pdfform {
   display: grid;
@@ -3712,7 +3739,7 @@ h4 .link {
   }
 }
 /* too short to be a map */
-@container stage (max-height: 270px) {
+@container stage (max-height: 300px) {
   #sheetmini {
     display: none;
   }
@@ -3806,9 +3833,10 @@ body[data-mode='code'] #files {
 }
 body[data-mode='code'] #code {
   height: max(var(--code, 0px), 62%);
+  max-height: calc(100% - var(--flow));
 }
 body[data-mode='code'] #stage {
-  inset: 38px 0 max(var(--code, 0px), 62%);
+  inset: var(--flow) 0 max(var(--code, 0px), 62%);
 }
 body[data-mode='code'] :is(#tools, #zoom),
 body[data-mode='simulate'] #tools {
@@ -3826,13 +3854,13 @@ body[data-mode='simulate'] #tools {
     display: none;
   }
   body[data-mode='code'] #code {
-    top: 38px;
+    top: var(--flow);
     right: var(--preview);
     height: auto;
     border-top: 0;
   }
   body[data-mode='code'] #stage {
-    inset: 38px 0 42% calc(100% - var(--preview));
+    inset: var(--flow) 0 42% calc(100% - var(--preview));
     border-left: 1px solid var(--line);
   }
   body[data-mode='code'] #beside {
@@ -4134,4 +4162,56 @@ body[data-mode='simulate'] #tools {
 .unsaved {
   margin-left: 4px;
   color: var(--accent);
+}
+/* the narrowest phones: the view buttons give up room so that Route stays clear of the arrow */
+@media (max-width: 374px) {
+  .hrow.tools .seg button {
+    width: 29px;
+  }
+}
+
+/* the schematic tools sit in the middle and their names reach the zoom buttons, so those go above them */
+@container stage (min-width: 621px) and (max-width: 1040px) {
+  #stagewrap:has(> #sheettools:not([hidden])) #zoom {
+    bottom: calc(64px + var(--code, 0px));
+  }
+}
+/* too short for both rows of buttons: a pinch and Whole sheet still zoom */
+@container stage (max-height: 250px) {
+  #stagewrap:has(> #sheetphone:not([hidden])) #zoom {
+    display: none;
+  }
+}
+/* the project list on a phone or with larger text: the buttons and the line under a name wrap */
+#projects .dh {
+  position: relative;
+  flex-wrap: wrap;
+  padding-right: 58px;
+}
+#projects .dh [data-close] {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+}
+.knob select {
+  min-width: 0;
+}
+.proj small {
+  white-space: normal;
+}
+#psave {
+  flex: none;
+}
+/* on a phone a long command or setting wraps and does not push its neighbour into a sliver */
+@media (max-width: 600px) {
+  #cmdlist [role='option'] span {
+    white-space: normal;
+  }
+  .pref {
+    grid-template-columns: minmax(120px, 1fr) minmax(0, auto) 34px;
+  }
+  .pref select {
+    width: 100%;
+    min-width: 0;
+  }
 }

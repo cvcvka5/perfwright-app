@@ -4,6 +4,20 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- The desktop app asks to save unsaved code before it closes.
+
+### Fixed
+
+- On a narrow phone or with larger text, the project list, settings and command list no longer cut text off.
+- The zoom buttons no longer lie over the schematic's tools, and the start gallery stays below the progress strip.
+- With the progress strip off, its room no longer stays empty above the code editor.
+- The board is centred again instead of sitting in the top left corner.
+- The schematic tools, the part groups at larger text sizes and the Route button on a phone are no longer cut off or covered.
+- The example gallery leaves the drawing tools free, and a short screen keeps the progress strip above the code.
+- "1 jumper" is no longer written as "1 jumpers".
+
 ## [3.6.2] - 2026-12-31
 
 ### Added

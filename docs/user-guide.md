@@ -372,7 +372,7 @@ With an Arduino Nano on the board, choose **Write code**. An editor opens under 
 | Indent or take back | `Tab` and `Shift` `Tab`, or `Ctrl` `]` and `[` |
 | Get names and help while typing | Type two letters, a dot or `(`. `Enter` or `Tab` takes a name, `Esc` closes the list, `Ctrl` `Space` opens it |
 
-**Run**, the simulator and every export use the saved code, so save first. The code is checked when you save, not while you type. Text that is not saved is kept on this computer if you close the tab, and the browser asks before it closes. The desktop app keeps it too, without asking.
+**Run**, the simulator and every export use the saved code, so save first. The code is checked when you save, not while you type. Text that is not saved is kept on this computer if you close the tab, and the browser asks before it closes. The desktop app asks whether to save it.
 
 Where a function wants a pin, the list shows the pins you have wired and the part on each.
 

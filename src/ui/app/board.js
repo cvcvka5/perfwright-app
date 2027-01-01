@@ -37,20 +37,25 @@ function hangRoom() {
   const left = most(r => -0.5 - r.x0),
     right = most(r => r.x1 - cols + 0.5),
     [a, b] = view === 'bottom' ? [right, left] : [left, right];
-  return `${most(r => -0.5 - r.y0)}px ${b}px ${most(r => r.y1 - rows + 0.5)}px ${a}px`;
+  return [most(r => -0.5 - r.y0), b, most(r => r.y1 - rows + 0.5), a];
 }
 // where the picture sits in the stage, and which way up
 function seat(s) {
   const stage = $('stage');
-  s.style.margin = hangRoom();
+  const [top, right, bottom, left] = hangRoom(),
+    { width: w, height: h } = s.viewBox.baseVal,
+    room = (across, size, least) => Math.max(least, (across - size) / 2);
+  // left to the style sheet the picture is centred; a margin of its own is only for what hangs past the edge
+  s.style.margin =
+    top || right || bottom || left
+      ? `${room(stage.clientHeight, h, top)}px ${right}px ${bottom}px ${room(stage.clientWidth, w, left)}px`
+      : '';
   s.setAttribute('overflow', 'visible'); // for parts past the edge
   if (!spin) return;
   s.style.rotate = spin * 90 + 'deg';
   if (!(spin % 2)) return;
   // on its side the picture takes a box of the other shape, centred while there is room
-  const { width: w, height: h } = s.viewBox.baseVal,
-    room = (across, size) => Math.max(20, (across - size) / 2);
-  s.style.margin = `${room(stage.clientHeight, w) + (w - h) / 2}px ${(h - w) / 2}px ${(w - h) / 2}px ${room(stage.clientWidth, h) + (h - w) / 2}px`;
+  s.style.margin = `${room(stage.clientHeight, w, 20) + (w - h) / 2}px ${(h - w) / 2}px ${(w - h) / 2}px ${room(stage.clientWidth, h, 20) + (h - w) / 2}px`;
 }
 // the board as it is shown on the page, also while something is being dragged
 const boardPicture = (d, more) =>

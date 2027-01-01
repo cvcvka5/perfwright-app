@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{webview::PageLoadEvent, AppHandle, Manager, Runtime, State};
+use tauri::{webview::PageLoadEvent, AppHandle, Manager, Runtime, State, WindowEvent};
 
 /// Files the person picked or opened. The page names one by its place in this list,
 /// so it can never write anywhere else.
@@ -157,6 +157,15 @@ fn print_page(window: tauri::WebviewWindow, page: String) -> Result<(), String> 
     window.print().map_err(|e| e.to_string())
 }
 
+/// The page decides whether the window may go, so that it can ask about unsaved code first.
+/// Without the page there is nothing to ask about.
+const CLOSE: &str = "window.perfClose ? window.perfClose() : window.__TAURI__.core.invoke('quit_app')";
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
 /// Used by CI: with PERFWRIGHT_SMOKE set, the page checks itself, writes the
 /// result there and the app exits.
 #[tauri::command]
@@ -237,7 +246,7 @@ fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         menu.append(&Submenu::with_items(app, "Perfwright", true, &[
             &PredefinedMenuItem::about(app, None, None)?, &line()?,
             &PredefinedMenuItem::hide(app, None)?, &PredefinedMenuItem::hide_others(app, None)?, &line()?,
-            &PredefinedMenuItem::quit(app, None)?,
+            &item("quit", "Quit Perfwright", keys("CmdOrCtrl+Q"))?,
         ])?)?;
         file.append_items(&[&line()?, &PredefinedMenuItem::close_window(app, None)?])?;
         edit.append_items(&[
@@ -265,7 +274,7 @@ fn main() {
         .on_menu_event(|app, event| {
             let id = event.id().0.as_str();
             match id {
-                "quit" => app.exit(0),
+                "quit" => run_js(app, CLOSE),
                 "fullscreen" => {
                     if let Some(w) = app.get_webview_window("main") {
                         let _ = w.set_fullscreen(!w.is_fullscreen().unwrap_or(false));
@@ -275,6 +284,12 @@ fn main() {
                 _ => run_js(app, &format!("window.perfMenu?.('{id}')")),
             }
         })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                run_js(window.app_handle(), CLOSE);
+            }
+        })
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Finished && std::env::var_os("PERFWRIGHT_SMOKE").is_some() {
                 let _ = webview.eval(SMOKE);
@@ -282,7 +297,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             save_file, save_bytes, print_page, smoke_report, open_dialog, pick_project, write_project,
-            take_opened, open_releases
+            take_opened, open_releases, quit_app
         ])
         .build(tauri::generate_context!())
         .expect("error while running Perfwright");

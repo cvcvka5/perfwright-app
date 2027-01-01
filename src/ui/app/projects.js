@@ -158,13 +158,15 @@ function startDoc(d, name, scratch) {
   render();
 }
 // a file keeps its own name even when a second project here had to be numbered
-function nameInFile() {
-  const link = fileLinks.get(store.current);
-  return link && projectName() === link.as ? link.title : projectName();
+function nameInFile(id = store.current) {
+  const link = fileLinks.get(id),
+    name = id === store.current ? projectName() : store.items[id].name;
+  return link && name === link.as ? link.title : name;
 }
-const projectText = () => {
-  const own = ownUsed(doc, cat);
-  return JSON.stringify({ name: nameInFile(), ...doc, ...(own.length ? { own } : {}) }, null, 1);
+const projectText = (id = store.current) => {
+  const of = id === store.current ? doc : store.items[id].doc,
+    own = ownUsed(of, cat);
+  return JSON.stringify({ name: nameInFile(id), ...of, ...(own.length ? { own } : {}) }, null, 1);
 };
 function openProject(id) {
   const p = store.items[id];

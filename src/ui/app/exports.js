@@ -174,6 +174,7 @@ $('exp').onchange = () => {
 // Desktop app only: the native menu calls these.
 if (window.__TAURI__) {
   window.perfPending = () => openPending();
+  window.perfClose = closeApp;
   window.perfMenu = id => {
     if (id === 'open') openDialog();
     else if (id === 'save' && codeOpen && tab === 'sim') saveCode();

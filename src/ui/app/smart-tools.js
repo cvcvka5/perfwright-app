@@ -161,7 +161,7 @@ addTool('score', {
       <text x="50" y="52" font-size="27" text-anchor="middle" dominant-baseline="middle" fill="${INK.t}">${total}</text></svg>`;
     const lost = Object.entries(parts).filter(([, points]) => points);
     const reasons = lost.length ? lost.map(([why, points]) => [why, points.toFixed(1)]) : [['No deductions']];
-    const facts = `Board fill ${fill} %. ${st.bridges} bridges, ${st.wires} jumpers.`;
+    const facts = `Board fill ${fill} %. ${plural(st.bridges, 'bridge')}, ${plural(st.wires, 'jumper')}.`;
     const html = `<div class="scorebox">${dial}<div>out of 100</div></div>${table(null, reasons)}<p class="fine">${facts}</p>`;
     showResult('gauge', 'Design score', html);
   },
