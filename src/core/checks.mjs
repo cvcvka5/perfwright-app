@@ -115,6 +115,8 @@ export function drc(doc, cat) {
       const a = doc.parts[i],
         b = doc.parts[j];
       if (!cat.get(a.id) || !cat.get(b.id) || a.onCase || b.onCase) continue;
+      // a part on each side of the board may sit over the other; only parts on the same side get in each other's way
+      if ((a.side === 'bottom') !== (b.side === 'bottom')) continue;
       const [ra, rb] = [bodyRect(a, cat), bodyRect(b, cat)];
       if (overlap(ra, rb)) E('body-overlap', `${a.ref} and ${b.ref} overlap`, [a.ref, b.ref]);
       const [warm, feels] = WARM.test(a.id) ? [a, b] : [b, a];

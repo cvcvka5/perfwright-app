@@ -52,6 +52,7 @@ export function parseProject(text, cat) {
     if (p.value != null) q.value = cleanText(p.value);
     if (p.name != null && cleanText(p.name)) q.name = cleanText(p.name).slice(0, 24);
     if (p.up === true && canStand(cat.get(p.id))) q.up = true;
+    if (p.side === 'bottom') q.side = 'bottom'; // the component side is the default and is left out
     if (typeof p.uid === 'string' && /^[\w/-]{1,200}$/.test(p.uid)) q.uid = p.uid;
     if (/^[A-Za-z]{1,6}\d{1,4}$/.test(p.for)) q.for = p.for;
     if (p.supply === 'VCC' || p.supply === '3V3') q.supply = p.supply;

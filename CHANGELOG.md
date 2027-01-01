@@ -4,6 +4,16 @@ Notable changes to Perfwright. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+
+- Parts can sit on the solder side. Right-click a part, or use the Part panel, for **Move to solder side** and
+  **Move to component side**; its wires follow its pins. A part placed while the solder side is on screen goes there.
+- The component side shows solder-side parts faintly through the board, and the solder side shows the parts in front of
+  it solid and the others faint. The 3D view, STEP file and build guide put solder-side parts under the board and
+  insert them from the solder side.
+- Checks compare bodies only on the same side of the board; two pins in one hole still clash, whichever side they
+  are on. A project keeps the new `side` field (`docs/file-format.md`).
+
 ## [3.6.2] - 2026-12-31
 
 ### Added

@@ -225,6 +225,8 @@ $('stage').addEventListener('pointerdown', e => {
 });
 
 const S = () => $('stage').querySelector('svg');
+// a new part goes on whichever side of the board is on screen
+const placingSide = () => (view === 'bottom' ? 'bottom' : 'top');
 function turnView() {
   spin = (spin + 1) % 4;
   zoomed = false;
@@ -473,6 +475,7 @@ $('stage').onmouseup = () => {
       m.rot || 0,
       m.ref,
       joinNow(),
+      m.side,
     );
     if (to) Object.assign(m, { x: to.x, y: to.y });
     let n = moved;
@@ -511,7 +514,8 @@ function ghost(s) {
   if (!mouse) return;
   const def = cat.get(armed);
   const turn = doc.board.bread ? breadRot(def, armedRot) : armedRot,
-    part = settle(doc, cat, armed, mouse[0], mouse[1], turn, '?', joinNow());
+    side = placingSide(),
+    part = settle(doc, cat, armed, mouse[0], mouse[1], turn, '?', joinNow(), side);
   if (!part) return;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   g.setAttribute('class', 'ghost');

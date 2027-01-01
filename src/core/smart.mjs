@@ -40,13 +40,20 @@ export const fits = (doc, cat, part) => {
     )
   )
     return false; // no room for a cut
-  return doc.parts.every(
-    o =>
-      o.ref === part.ref ||
-      (!(body && !o.onCase && overlap(body, bodyRect(o, cat))) &&
-        !pinHoles(o, cat).some(q => (body && inHole(body, q)) || pins.some(p => p.x === q.x && p.y === q.y)) &&
-        !(!o.onCase && pins.some(p => inHole(bodyRect(o, cat), p)))),
-  );
+  const side = part.side === 'bottom' ? 'bottom' : 'top';
+  return doc.parts.every(o => {
+    if (o.ref === part.ref) return true;
+    const holes = pinHoles(o, cat);
+    // a hole takes one pin, whichever side the parts are on
+    if (pins.some(p => holes.some(q => p.x === q.x && p.y === q.y))) return false;
+    // bodies on opposite sides of the board pass each other; only the same side has to make room
+    if ((o.side === 'bottom' ? 'bottom' : 'top') !== side) return true;
+    return !(
+      (body && !o.onCase && overlap(body, bodyRect(o, cat))) ||
+      holes.some(q => body && inHole(body, q)) ||
+      (!o.onCase && pins.some(p => inHole(bodyRect(o, cat), p)))
+    );
+  });
 };
 const kind = r =>
   !r
@@ -86,16 +93,25 @@ export function links(doc, cat, part) {
 }
 // nearest free position to (x, y); within two holes, a position that touches another pin wins
 // taken: holes that must stay free of pins, as "x,y". clear: keep out from under what other parts are drawn as.
-export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear) {
+export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear, side = 'top') {
   let best = null,
     score = 1e9;
   for (let dy = -30; dy <= 30; dy++)
     for (let dx = -30; dx <= 30; dx++) {
       const dist = Math.hypot(dx, dy);
       if (dist - 2 >= score) continue;
-      const part = { ref, id, x: x + dx, y: y + dy, rot };
+      const part = { ref, id, x: x + dx, y: y + dy, rot, ...(side === 'bottom' ? { side } : {}) };
       if (!fits(doc, cat, part) || (taken && pinHoles(part, cat).some(p => taken.has(`${p.x},${p.y}`)))) continue;
-      if (clear && doc.parts.some(o => o.ref !== ref && overlap(roomRect(part, cat), roomRect(o, cat)))) continue;
+      if (
+        clear &&
+        doc.parts.some(
+          o =>
+            o.ref !== ref &&
+            (o.side === 'bottom' ? 'bottom' : 'top') === side &&
+            overlap(roomRect(part, cat), roomRect(o, cat)),
+        )
+      )
+        continue;
       if (pinHoles(part, cat).some(p => hanging(doc.board, p))) continue; // only a part that was aimed there hangs
       const b = bodyRect(part, cat),
         out = b.x0 < -0.51 || b.y0 < -0.51 || b.x1 > doc.board.cols - 0.49 || b.y1 > doc.board.rows - 0.49;
@@ -111,10 +127,10 @@ export function snap(doc, cat, id, x, y, rot = 0, ref = '?', taken, clear) {
 
 // Where a part that was put at (x, y) by hand ends up: there, over the edge or not, unless that place is taken or a pin
 // next to it would join up.
-export function settle(doc, cat, id, x, y, rot = 0, ref = '?', join = true) {
-  const near = snap(doc, cat, id, x, y, rot, ref);
+export function settle(doc, cat, id, x, y, rot = 0, ref = '?', join = true, side = 'top') {
+  const near = snap(doc, cat, id, x, y, rot, ref, undefined, undefined, side);
   if (join && near && Math.hypot(near.x - x, near.y - y) <= 2 && links(doc, cat, near).length) return near;
-  const there = { ref, id, x, y, rot };
+  const there = { ref, id, x, y, rot, ...(side === 'bottom' ? { side } : {}) };
   return fits(doc, cat, there) ? there : near;
 }
 
@@ -130,6 +146,7 @@ export function complete(doc, cat, ref) {
   const added = [];
   const part = d.parts.find(p => p.ref === ref),
     def = cat.get(part.id);
+  const side = part.side === 'bottom' ? 'bottom' : 'top';
   const board = d.parts.find(p => cat.get(p.id).cat === 'board');
   const brain = board && (boardOf(board.id) || boardOf('arduino-nano')), // the other boards have the pin names of a Nano
     low = brain && brain.high < 5 && worksOn3V3(def);
@@ -147,9 +164,9 @@ export function complete(doc, cat, ref) {
     // clear of every drawing if the board has the room, else clear of the bodies
     for (const clear of [true, false])
       for (const rot of d.board.strip ? [1] : [0, 1])
-        spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot, '?', undefined, clear);
+        spot ||= snap(d, cat, id, at.x + (rot ? 2 : 0), at.y + 2, rot, '?', undefined, clear, side);
     if (!spot) return null;
-    d = addPart(d, cat, id, spot.x, spot.y, spot.rot, value);
+    d = addPart(d, cat, id, spot.x, spot.y, spot.rot, value, side);
     const h = d.parts.at(-1);
     h.for = ref;
     return h.ref;
@@ -356,6 +373,7 @@ export function applyFix(doc, cat, issue) {
     ref = issue.refs[0],
     part = d.parts.find(p => p.ref === ref);
   if (!part) return null;
+  const side = part.side === 'bottom' ? 'bottom' : 'top';
   const pins = pinHoles(part, cat),
     pin = name => pins.find(p => p.name === name);
   const gnd = d.nets.find(n => isGround(n.name))?.name || 'GND';
@@ -363,9 +381,9 @@ export function applyFix(doc, cat, issue) {
     let spot = null;
     for (const clear of [true, false])
       for (const rot of d.board.strip ? [1] : [0, 1])
-        spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot, '?', undefined, clear);
+        spot ||= snap(d, cat, id, at.x + 2, at.y + rot * 2, rot, '?', undefined, clear, side);
     if (!spot || Math.hypot(spot.x - at.x, spot.y - at.y) > 7) return null;
-    const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value),
+    const next = addPart(d, cat, id, spot.x, spot.y, spot.rot, value, side),
       h = next.parts.at(-1);
     h.for = ref;
     for (const [net, leg] of [
@@ -420,7 +438,11 @@ export function follow(before, after, cat, { auto, profile } = {}) {
     was = new Map(before.parts.map(p => [p.ref, p]));
   for (const p of after.parts) {
     const o = was.get(p.ref);
-    if (!o || (o.x === p.x && o.y === p.y && (o.rot || 0) === (p.rot || 0))) continue;
+    if (
+      !o ||
+      (o.x === p.x && o.y === p.y && (o.rot || 0) === (p.rot || 0) && (o.side === 'bottom') === (p.side === 'bottom'))
+    )
+      continue;
     const now = new Map(pinHoles(p, cat).map(h => [h.id, [h.x, h.y]]));
     for (const h of pinHoles(o, cat)) moved.set(h.x + ',' + h.y, now.get(h.id) || null);
   }
@@ -453,20 +475,29 @@ export function dropGrow(doc, cat, id, x, y, rot = 0, opts = {}) {
 }
 
 // the whole drop: snap, place, connect touching pins, complete, route
-export function drop(doc, cat, id, x, y, rot = 0, { auto = true, value, profile, aimed, join = true } = {}) {
+export function drop(
+  doc,
+  cat,
+  id,
+  x,
+  y,
+  rot = 0,
+  { auto = true, value, profile, aimed, join = true, side = 'top' } = {},
+) {
+  if (doc.board.bread) side = 'top'; // a breadboard has no solder side
   if (doc.board.strip) rot = stripRot(cat.get(id), rot);
   if (doc.board.bread) rot = breadRot(cat.get(id), rot);
   // keep out from under what other parts are drawn as, unless that would send this one far away
-  const there = aimed && settle(doc, cat, id, x, y, rot, '?', join),
-    clear = snap(doc, cat, id, x, y, rot, '?', undefined, true),
+  const there = aimed && settle(doc, cat, id, x, y, rot, '?', join, side),
+    clear = snap(doc, cat, id, x, y, rot, '?', undefined, true, side),
     spot =
       there && there.x === x && there.y === y
         ? there
         : clear && Math.hypot(clear.x - x, clear.y - y) <= 14 && onBoardWhole(doc.board, bodyRect(clear, cat))
           ? clear
-          : snap(doc, cat, id, x, y, rot);
+          : snap(doc, cat, id, x, y, rot, '?', undefined, undefined, side);
   if (!spot) return { error: 'No free space for this part. Enlarge the board.' };
-  let d = addPart(doc, cat, id, spot.x, spot.y, rot, value);
+  let d = addPart(doc, cat, id, spot.x, spot.y, rot, value, side);
   const ref = d.parts.at(-1).ref,
     added = [];
   const own = pinHoles(d.parts.at(-1), cat),

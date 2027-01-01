@@ -22,7 +22,8 @@ export function changeNote(before, after) {
     added = [...is.keys()].filter(ref => !was.has(ref)),
     removed = [...was.keys()].filter(ref => !is.has(ref)),
     kept = [...is.values()].filter(p => was.has(p.ref)),
-    moved = kept.filter(p => ['x', 'y', 'rot'].some(k => p[k] !== was.get(p.ref)[k])),
+    turned = p => (p.side === 'bottom') !== (was.get(p.ref).side === 'bottom'),
+    moved = kept.filter(p => ['x', 'y', 'rot'].some(k => p[k] !== was.get(p.ref)[k]) || turned(p)),
     valued = kept.filter(p => p.value !== was.get(p.ref).value),
     out = [];
   if (added.length) out.push(`added ${list(added)}`);

@@ -3,7 +3,9 @@ import { isResistor } from './names.mjs';
 import { clone, cleanText } from './util.mjs';
 
 // Positions are in holes. The catalogue draws its bodies in holes of UNIT mm; PITCH is what the open board has.
-// A document is { board:{cols,rows,maxH}, parts:[{ref,id,x,y,rot,value?}], nets:[{name,pins:["U1.3",..]}], routes:{traces,wires} }.
+// A document is { board:{cols,rows,maxH}, parts:[{ref,id,x,y,rot,value?,side?}], nets:[{name,pins:["U1.3",..]}], routes:{traces,wires} }.
+// A part on the solder side (side: "bottom") is turned over: its pins and its body are mirrored in x on the
+// component side's grid, so that it reads the right way round when the board is looked at from that side.
 export const UNIT = 2.54;
 export let PITCH = UNIT;
 export const setPitch = mm => (PITCH = mm);
@@ -51,8 +53,10 @@ export function pinHoles(part, cat) {
       const pad = part.leads?.[p.n];
       return pad ? [{ ...pinInfo(part, p), x: pad[0], y: pad[1] }] : [];
     });
+  const bottom = part.side === 'bottom';
   return def.pins.map((p, i) => {
-    const [dx, dy] = rotXY(def.g.pins[i][0], def.g.pins[i][1], part.rot || 0);
+    let [dx, dy] = rotXY(def.g.pins[i][0], def.g.pins[i][1], part.rot || 0);
+    if (bottom) dx = -dx; // the same part seen from the other side is its mirror image
     return { ...pinInfo(part, p), x: part.x + dx, y: part.y + dy };
   });
 }
@@ -90,7 +94,8 @@ export function bodyRect(part, cat) {
       [b.x, b.y + b.h],
       [b.x + b.w, b.y + b.h],
     ].map(([x, y]) => rotXY(x, y, part.rot || 0));
-  const xs = c.map(q => q[0]),
+  const mirror = part.side === 'bottom' ? -1 : 1,
+    xs = c.map(q => q[0] * mirror),
     ys = c.map(q => q[1]);
   return {
     x0: part.x + Math.min(...xs),
@@ -131,9 +136,17 @@ export function refPrefix(def) {
   if (def.cat === 'module' || def.cat === 'board' || def.cat === 'sensor' || def.cat === 'display') return 'M';
   return 'U';
 }
-export function addPart(doc, cat, id, x, y, rot = 0, value) {
+export function addPart(doc, cat, id, x, y, rot = 0, value, side) {
   const d = clone(doc);
-  d.parts.push({ ref: nextRef(d, cat, id), id, x, y, rot, ...(value ? { value } : {}) });
+  d.parts.push({
+    ref: nextRef(d, cat, id),
+    id,
+    x,
+    y,
+    rot,
+    ...(value ? { value } : {}),
+    ...(side === 'bottom' ? { side } : {}),
+  });
   return d;
 }
 export const keepManual = r => ({

@@ -259,7 +259,7 @@ function findPart(ref) {
 }
 function arm(id, value = '') {
   leaveModes();
-  if (view !== 'top') setView('top');
+  if (view === 'schematic') setView('top'); // a new part goes on the side on screen
   armed = id;
   armedRot = 0;
   document.activeElement?.blur(); // the keys are for the part now, not for a search box

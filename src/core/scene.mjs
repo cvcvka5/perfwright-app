@@ -587,6 +587,19 @@ export function partNode(part, cat) {
   if (s.kind === 'unknown') box(s.mesh('#5b6572'), s.x0, 0, s.z0, s.x1, s.h, s.z1);
   else draw(s, def, part.value);
   place(out, part.rot || 0, part.x * PITCH, part.y * PITCH);
+  // A part on the solder side hangs under the board, mirrored in x across its own place so that it reads normally
+  // from that side. Mirroring both x and y keeps the turn of every face, so the triangle winding still holds.
+  if (part.side === 'bottom')
+    for (const { positions, normals } of out.meshes) {
+      for (let i = 0; i < positions.length; i += 3) {
+        positions[i] = 2 * part.x * PITCH - positions[i];
+        positions[i + 1] = -thick - positions[i + 1];
+      }
+      for (let i = 0; i < normals.length; i += 3) {
+        normals[i] = -normals[i];
+        normals[i + 1] = -normals[i + 1];
+      }
+    }
   return out;
 }
 
