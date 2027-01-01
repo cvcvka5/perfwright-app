@@ -5,6 +5,7 @@
 const PART_ACTIONS = [
   ['r', 'rotate-cw', 'Rotate', 'rotate'],
   ['u', 'arrow-up-from-line', 'Stand up or lay flat', 'stand'],
+  ['side', 'flip-horizontal-2', 'Move to solder side', ''],
   ['d', 'copy', 'Duplicate', 'Ctrl D'],
   ['l', 'lock', 'Keep in place', 'lock'],
   ['case', 'box', 'Wire off board', ''],
@@ -17,9 +18,15 @@ const shownKey = key => (KEYMAP.some(([id]) => id === key) ? keyOf(key) : key);
 const partActions = ref => {
   const part = doc.parts.find(p => p.ref === ref);
   // a part on the case has no direction on the board
-  const offered = act => (act === 'u' ? canStand(cat.get(part?.id)) && !part.onCase : act !== 'r' || !part?.onCase);
+  const offered = act =>
+    act === 'u'
+      ? canStand(cat.get(part?.id)) && !part.onCase
+      : act === 'side'
+        ? !part?.onCase
+        : act !== 'r' || !part?.onCase;
   return [['name', 'pencil', 'Rename', ''], ...PART_ACTIONS.filter(([act]) => offered(act))].map(a => {
     if (a[0] === 'l' && part?.fixed) return ['l', 'lock-open', 'Free to move', 'lock'];
+    if (a[0] === 'side' && part?.side === 'bottom') return ['side', 'flip-horizontal-2', 'Move to component side', ''];
     return a[0] === 'case' && part?.onCase ? ['case', 'circuit-board', 'Move to board', ''] : a;
   });
 };
@@ -28,6 +35,7 @@ function partAction(act, ref) {
   // the action is for this part, not for one still waiting to be placed
   armed = null;
   if (act === 'case') return moveToCase(ref);
+  if (act === 'side') return moveToSide(ref);
   if (act === 'name') {
     setTab('part');
     render();
@@ -43,6 +51,24 @@ function partAction(act, ref) {
     new KeyboardEvent('keydown', { key: letter ? keyOf(letter).toLowerCase() : act, ctrlKey: act === 'd' }),
   );
   render();
+}
+// Moves a part to the other side of the board. Its pins take the mirrored holes on the way, and the wires and nets
+// stay on them; when the new place is taken the part goes to the nearest room on that side.
+function moveToSide(ref) {
+  const part = doc.parts.find(p => p.ref === ref);
+  if (!part || part.onCase) return;
+  const d = clone(doc),
+    p = d.parts.find(q => q.ref === ref),
+    side = p.side === 'bottom' ? 'top' : 'bottom';
+  if (side === 'bottom') p.side = 'bottom';
+  else delete p.side;
+  if (!fits(d, cat, p)) {
+    const rest = { ...d, parts: d.parts.filter(q => q !== p) },
+      to = settle(rest, cat, p.id, p.x, p.y, p.rot || 0, p.ref, joinNow(), side);
+    if (!to) return toast('There is no room for this part on the other side. Enlarge the board.', true);
+    Object.assign(p, { x: to.x, y: to.y });
+  }
+  commitMoved(d);
 }
 function showPinout() {
   setTab('part');

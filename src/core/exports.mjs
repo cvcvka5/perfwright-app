@@ -15,7 +15,8 @@ export function exportNetlist(doc, cat) {
   const L = [
     '# Perfwright netlist',
     ...doc.parts.map(
-      p => `part ${p.ref} ${p.id}${p.value ? ' value=' + p.value : ''} at ${p.x},${p.y} rot=${(p.rot || 0) * 90}`,
+      p =>
+        `part ${p.ref} ${p.id}${p.value ? ' value=' + p.value : ''} at ${p.x},${p.y} rot=${(p.rot || 0) * 90}${p.side === 'bottom' ? ' side=bottom' : ''}`,
     ),
     ...doc.nets.map(n => `net ${n.name} ${n.pins.join(' ')}`),
   ];

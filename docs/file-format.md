@@ -25,8 +25,9 @@ A project is a JSON file. Unknown fields are ignored. Anything invalid is refuse
 | `board.pitch`, `border`, `thickness` | Optional, in mm: hole spacing (1 to 10), edge beyond the outer holes (0.5 to 15) and board thickness (0.4 to 5). Left out when usual: 2.54, half the spacing, 1.6 |
 | `parts[].ref` | Letters and a number, such as `U1`. Unique |
 | `parts[].id` | Part id from the catalogue, or `own-…` |
-| `parts[].x`, `y` | Hole of pin 1. `(0, 0)` is top left, seen from the component side |
-| `parts[].rot` | Quarter turns clockwise, 0 to 3 |
+| `parts[].x`, `y` | Hole of pin 1. `(0, 0)` is top left, seen from the component side. A part on the solder side is placed on the same component-side grid |
+| `parts[].rot` | Quarter turns clockwise, 0 to 3, seen from the side the part is on |
+| `parts[].side` | `"bottom"` for a part on the solder side. Left out on the component side. Its pins and its body are mirrored in x about its place `(x, y)` on the component side's grid: after the turn, a pin at `(dx, dy)` from `(x, y)` is at `(x - dx, y + dy)`. Any other value is ignored |
 | `parts[].up` | `true` for a resistor or axial diode standing on end |
 | `parts[].for`, `supply` | Set by Auto: the part this one was added for, or the rail it feeds |
 | `parts[].uid` | Set by netlist import: KiCad's own id of the symbol, so a renumbered part is still found |

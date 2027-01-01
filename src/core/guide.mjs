@@ -61,14 +61,15 @@ export function guide(doc, cat) {
     .filter(x => x.def && !x.p.onCase)
     .sort((a, b) => PHASE(a.def)[0] - PHASE(b.def)[0] || a.p.ref.localeCompare(b.p.ref, undefined, { numeric: true }));
   for (const { p, def } of items) {
-    const holes = pinHoles(p, cat);
-    const ph = PHASE(def)[1];
+    const holes = pinHoles(p, cat),
+      ph = PHASE(def)[1],
+      bottom = p.side === 'bottom';
     steps.push({
       phase: ph,
       ref: p.ref,
-      key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}${def.up ? ',up' : ''}`,
-      side: 'parts',
-      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from the top: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.${def.up ? STAND : ''}`,
+      key: `part:${p.ref}:${p.id}:${p.x},${p.y},${p.rot || 0}${def.up ? ',up' : ''}${bottom ? ',bottom' : ''}`,
+      side: bottom ? 'solder' : 'parts',
+      text: `Insert ${p.ref} (${def.name}${p.value ? ', ' + p.value : ''}${bandText(def, p.value)}) from ${bottom ? 'the solder side' : 'the top'}: pin 1 (${holes[0].name}) at hole (${holes[0].x},${holes[0].y})${holes.length > 1 ? `, last pin (${holes[holes.length - 1].name}) at (${holes[holes.length - 1].x},${holes[holes.length - 1].y})` : ''}. Solder ${holes.length} joint${holes.length > 1 ? 's' : ''}.${def.up ? STAND : ''}`,
       tip: solderTip(def, holes),
     });
   }

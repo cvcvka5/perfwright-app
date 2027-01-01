@@ -34,21 +34,22 @@ const colourOf = (def, value) => {
   return COLOURS[kind] || EPOXY;
 };
 
-/** The body of one part as a STEP solid: round where the real part is, else a box. */
-function body(step, name, kind, r, h) {
+/** The body of one part as a STEP solid: round where the real part is, else a box, with its underside at `base`. */
+function body(step, name, kind, r, h, base = 0) {
   const x = [r.x0 * PITCH, r.x1 * PITCH],
     y = [-r.y1 * PITCH, -r.y0 * PITCH],
     w = x[1] - x[0],
-    d = y[1] - y[0];
+    d = y[1] - y[0],
+    z = base;
   if (UPRIGHT.has(kind))
-    return step.cylinder(name, [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, 0], [0, 0, 1], [1, 0, 0], Math.min(w, d) / 2, h);
+    return step.cylinder(name, [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, z], [0, 0, 1], [1, 0, 0], Math.min(w, d) / 2, h);
   if (LYING.has(kind)) {
     const radius = Math.min(w > d ? d : w, h) / 2;
     return w > d
-      ? step.cylinder(name, [x[0], (y[0] + y[1]) / 2, radius], [1, 0, 0], [0, 0, 1], radius, w)
-      : step.cylinder(name, [(x[0] + x[1]) / 2, y[0], radius], [0, 1, 0], [0, 0, 1], radius, d);
+      ? step.cylinder(name, [x[0], (y[0] + y[1]) / 2, z + radius], [1, 0, 0], [0, 0, 1], radius, w)
+      : step.cylinder(name, [(x[0] + x[1]) / 2, y[0], z + radius], [0, 1, 0], [0, 0, 1], radius, d);
   }
-  return step.solid(name, [x[0], y[0], 0], [x[1], y[1], h]);
+  return step.solid(name, [x[0], y[0], z], [x[1], y[1], z + h]);
 }
 
 const num = v => {
@@ -217,7 +218,17 @@ export function stepFile(doc, cat, name = 'board') {
       h = partDef(part, cat).g.h;
     if (!(h > 0 && r.x1 > r.x0 && r.y1 > r.y0)) continue;
     const def = partDef(part, cat);
-    put(body(step, `${part.ref} ${cat.get(part.id).name}`, kindOf(def), r, h), colourOf(def, part.value));
+    put(
+      body(
+        step,
+        `${part.ref} ${cat.get(part.id).name}`,
+        kindOf(def),
+        r,
+        h,
+        part.side === 'bottom' ? -thickness - h : 0,
+      ),
+      colourOf(def, part.value),
+    );
     for (const pin of pinHoles(part, cat)) {
       if (doc.board.bread || pin.x < 0 || pin.y < 0 || pin.x >= cols || pin.y >= rows) continue;
       const [x, y] = at(pin.x, pin.y),

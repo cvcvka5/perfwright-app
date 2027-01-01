@@ -115,7 +115,7 @@ export function toBoard(doc, cat, ref) {
   const [d, part] = edit(doc, ref),
     others = { ...d, parts: d.parts.filter(p => p !== part) },
     rot = d.board.strip ? stripRot(cat.get(part.id), part.rot) : part.rot,
-    spot = snap(others, cat, part.id, part.x, part.y, rot, ref);
+    spot = snap(others, cat, part.id, part.x, part.y, rot, ref, undefined, undefined, part.side);
   if (!spot) return { error: `There is no free space for ${ref} on the board. Enlarge the board.` };
   Object.assign(part, { x: spot.x, y: spot.y, rot: spot.rot });
   delete part.onCase;

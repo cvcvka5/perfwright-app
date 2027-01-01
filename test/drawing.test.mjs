@@ -67,5 +67,7 @@ test('pin names are drawn on screen, and the solder side shows the parts faintly
   for (const view of ['top', 'bottom'])
     assert.match(svg(d, cat, { view, names: true, pick: true }), /pin-names[^]*>3V3</);
   assert.match(svg(d, cat, { view: 'bottom', pick: true }), /opacity="\.28"/);
-  assert.doesNotMatch(svg(d, cat, { view: 'bottom' }), /opacity="\.28"/);
+  // a part on the other side of the board is always seen faintly through it; only the pick handles stay off prints
+  assert.match(svg(d, cat, { view: 'bottom' }), /opacity="\.28"/);
+  assert.doesNotMatch(svg(d, cat, { view: 'bottom' }), /data-ref=/);
 });

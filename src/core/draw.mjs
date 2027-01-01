@@ -154,20 +154,22 @@ export function svg(
       `<g class="mount${erase ? ' cu' : ''}" data-c="mount:${i}"><rect x="${X(x) - cell * 1.45}" y="${Y(y) - cell * 1.45}" width="${cell * 2.9}" height="${cell * 2.9}" rx="${cell * 1.45}" fill="#000" fill-opacity=".32"/><circle cx="${X(x)}" cy="${Y(y)}" r="${((MOUNT.drill / 2 / PITCH) * cell).toFixed(2)}" fill="#0a0d11" stroke="#e8eef6" stroke-opacity=".75" stroke-width="${cell * 0.07}"/><title>${MOUNT.screw} mounting hole (${x},${y})</title></g>`,
     ),
   );
-  // the solder side on screen: where each part sits, so that it can be picked and moved from here too
-  // the solder side on screen: each part faintly, as if seen through the board, and a place to pick it by
-  if (bottom && pick)
-    for (const p of doc.parts) {
-      const def = partDef(p, cat);
-      if (!def || p.onCase) continue;
-      const r = bodyRect(p, cat),
-        // mirrored, and without markings, which would read backwards
-        shape = upright(artBody(def, cell, p.value), p.rot || 0).replace(/<text[^>]*>[^<]*<\/text>/g, '');
+  // the parts on the other side of the board are seen through it: faint and mirrored, so they read the right way
+  // round from the side they are on, with a place to pick and move them by when the pointer is choosing
+  for (const p of doc.parts) {
+    const def = partDef(p, cat);
+    if (!def || p.onCase || (p.side === 'bottom') === bottom) continue;
+    const r = bodyRect(p, cat),
+      // mirrored, and without markings, which would read backwards
+      shape = upright(artBody(def, cell, p.value), p.rot || 0).replace(/<text[^>]*>[^<]*<\/text>/g, '');
+    o.push(
+      `<g opacity=".28" pointer-events="none" transform="translate(${X(p.x)} ${Y(p.y)}) scale(-1 1) rotate(${(p.rot || 0) * 90})">${shape}</g>`,
+    );
+    if (pick)
       o.push(
-        `<g opacity=".28" pointer-events="none" transform="translate(${X(p.x)} ${Y(p.y)}) scale(-1 1) rotate(${(p.rot || 0) * 90})">${shape}</g>`,
-        `<g data-ref="${p.ref}"><rect class="hit" x="${X(r.x1)}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0" stroke="#e8eef6" stroke-opacity=".3" stroke-dasharray="3 3"/></g>`,
+        `<g data-ref="${p.ref}"><rect class="hit" x="${Math.min(X(r.x0), X(r.x1))}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0" stroke="#e8eef6" stroke-opacity=".3" stroke-dasharray="3 3"/></g>`,
       );
-    }
+  }
   if (bottom || view === 'both')
     for (const t of doc.routes.traces) {
       const pts = t.cells.map(c => X(c[0]) + ',' + Y(c[1])).join(' ');
@@ -187,29 +189,29 @@ export function svg(
   };
   // a lead takes clicks along its length, but a part or a pad over it comes first
   o.push(band?.under || '');
-  if (bottom) wires();
-  if (!bottom) {
-    for (const p of doc.parts) {
-      const def = partDef(p, cat);
-      if (!def || p.onCase) continue;
-      const r = bodyRect(p, cat);
-      const hit = `<rect class="hit" x="${(r.x0 + 0.5) * cell}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0"/>`;
-      o.push(
-        `<g data-ref="${p.ref}">${hit}<g transform="translate(${X(p.x)} ${Y(p.y)}) rotate(${(p.rot || 0) * 90})">${upright(artBody(def, cell, p.value), p.rot || 0)}</g>`,
-      );
+  // the parts on the side in view, solid, with their pins
+  for (const p of doc.parts) {
+    const def = partDef(p, cat);
+    if (!def || p.onCase || (p.side === 'bottom') !== bottom) continue;
+    const r = bodyRect(p, cat),
+      at = Math.min(X(r.x0), X(r.x1));
+    const hit = `<rect class="hit" x="${at}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="#000" fill-opacity="0"/>`;
+    o.push(
+      `<g data-ref="${p.ref}">${hit}<g transform="translate(${X(p.x)} ${Y(p.y)}) rotate(${(p.rot || 0) * 90})">${upright(artBody(def, cell, p.value), p.rot || 0)}</g>`,
+    );
+    if (!bottom)
       for (const h of pinHoles(p, cat))
         o.push(
           `<circle data-pin="${h.id}" cx="${X(h.x)}" cy="${Y(h.y)}" r="${cell * 0.19}" fill="${h.pin === 1 ? '#fff3c4' : '#e7c15a'}" stroke="#3a2c08" stroke-width="1"><title>${h.id} ${h.name}</title></circle>`,
         );
-      // parts kept in place get a dashed frame on screen; prints and pictures stay clean
-      if (locks && p.fixed)
-        o.push(
-          `<rect class="kept" x="${(r.x0 + 0.5) * cell}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="none" stroke="#ffe9ad" stroke-width="${cell * 0.09}" stroke-dasharray="${cell * 0.25} ${cell * 0.18}" pointer-events="none"/>`,
-        );
-      o.push('</g>');
-    }
-    wires();
+    // parts kept in place get a dashed frame on screen; prints and pictures stay clean
+    if (locks && p.fixed)
+      o.push(
+        `<rect class="kept" x="${at}" y="${(r.y0 + 0.5) * cell}" width="${(r.x1 - r.x0) * cell}" height="${(r.y1 - r.y0) * cell}" rx="4" fill="none" stroke="#ffe9ad" stroke-width="${cell * 0.09}" stroke-dasharray="${cell * 0.25} ${cell * 0.18}" pointer-events="none"/>`,
+      );
+    o.push('</g>');
   }
+  wires();
   // tags belong to the component side, notes are written on both
   if (labels) o.push(...writing(doc, cat, cell, X, Y, W, H, bottom));
   o.push(...padMarks(doc, cat, cell, X, Y, bottom, labels, pick), band?.svg || '');
@@ -237,14 +239,21 @@ export function svg(
     doc.routes.wires.forEach((w, i) => o.push(`<polyline ${cu} data-c="wire:${i}" points="${lie[i]}" ${hit}/>`));
     if (free) o.push('</g>');
   }
-  // on the solder side the pins themselves are drawn here, above the copper
+  // the pins are drawn here above the copper on the solder side, and those of the parts on the other side take
+  // clicks here on either side
+  if (pick)
+    for (const p of doc.parts) {
+      if (!cat.get(p.id) || p.onCase) continue;
+      const own = (p.side === 'bottom') === bottom;
+      if (!bottom && own) continue; // on the component side the head of the pin was drawn with its part
+      for (const h of pinHoles(p, cat))
+        o.push(
+          `<circle data-pin="${h.id}" cx="${X(h.x)}" cy="${Y(h.y)}" r="${cell * 0.19}" fill="${own ? (h.pin === 1 ? '#fff3c4' : '#e7c15a') : '#000'}" ${own ? 'stroke="#3a2c08" stroke-width="1"' : 'fill-opacity="0"'}><title>${h.id} ${h.name}</title></circle>`,
+        );
+    }
   if (pick && bottom)
     for (const p of doc.parts) {
       if (!cat.get(p.id) || p.onCase) continue;
-      for (const h of pinHoles(p, cat))
-        o.push(
-          `<circle data-pin="${h.id}" cx="${X(h.x)}" cy="${Y(h.y)}" r="${cell * 0.19}" fill="#000" fill-opacity="0"><title>${h.id} ${h.name}</title></circle>`,
-        );
       o.push(
         `<text x="${X(p.x)}" y="${Y(p.y) - cell * 0.42}" text-anchor="middle" font-size="${cell * 0.4}" fill="#ffe9ad" stroke="#0b0f14" stroke-width="${cell * 0.12}" paint-order="stroke" font-family="Plex Mono, monospace" pointer-events="none">${esc(nameOf(p))}</text>`,
       );

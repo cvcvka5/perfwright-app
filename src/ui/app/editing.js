@@ -8,12 +8,12 @@ function duplicate() {
     selected = d.parts.at(-1).ref;
     return commit(CASE.arrangeCase(toCase(d, cat, selected), cat));
   }
-  const at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0);
+  const at = snap(doc, cat, p.id, p.x + 1, p.y + 1, p.rot || 0, '?', undefined, undefined, p.side);
   if (!at) {
     tab = 'checks';
     return out(note('warning', 'No free space for a copy. Enlarge the board.'));
   }
-  const d = addPart(doc, cat, p.id, at.x, at.y, p.rot || 0, p.value);
+  const d = addPart(doc, cat, p.id, at.x, at.y, p.rot || 0, p.value, p.side);
   selected = d.parts.at(-1).ref;
   commit(d);
 }
@@ -251,6 +251,7 @@ function place(id, x, y) {
     aimed: true,
     join: joinNow(),
     profile: $('profile').value,
+    side: placingSide(),
   });
   if (r.error) {
     useParts(cat, doc);

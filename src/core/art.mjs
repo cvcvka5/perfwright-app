@@ -819,6 +819,11 @@ export function artBox(d) {
 // the layout tools keep others out from under them.
 export function roomRect(part, cat) {
   if (part.onCase) return bodyRect(part, cat);
+  if (part.side === 'bottom') {
+    // the drawing on the solder side is the mirror image of the one on the component side
+    const r = roomRect({ ...part, side: undefined }, cat);
+    return { x0: 2 * part.x - r.x1, y0: r.y0, x1: 2 * part.x - r.x0, y1: r.y1 };
+  }
   const r = roomAt(part, cat);
   return { x0: r.x0 + part.x, y0: r.y0 + part.y, x1: r.x1 + part.x, y1: r.y1 + part.y };
 }
